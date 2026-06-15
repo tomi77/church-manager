@@ -35,11 +35,11 @@ func _refresh() -> void:
 		return
 	_name_label.text = "%s %s" % [religion.icon, religion.display_name]
 	if relation != null:
-		_z_label.text = "Z %d" % int(relation.theological_trust)
+		_z_label.text = "Z %.1f" % relation.theological_trust
 		_e_label.text = "E %d" % int(relation.economic_cooperation)
 		_n_label.text = "N %d" % int(relation.military_tension)
 	else:
-		_z_label.text = "Z 0"
+		_z_label.text = "Z 0.0"
 		_e_label.text = "E 0"
 		_n_label.text = "N 0"
 	_marker_label.text = marker

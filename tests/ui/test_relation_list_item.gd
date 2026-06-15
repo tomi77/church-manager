@@ -35,7 +35,7 @@ func test_renders_name_and_icon():
 func test_renders_zen_values():
 	var item := await _instance()
 	item.set_data(_make_relation(65.0, 40.0, 35.0), _make_religion("x", "X", "?"), "")
-	assert_eq(item.get_node("%ZLabel").text, "Z 65")
+	assert_eq(item.get_node("%ZLabel").text, "Z 65.0")
 	assert_eq(item.get_node("%ELabel").text, "E 40")
 	assert_eq(item.get_node("%NLabel").text, "N 35")
 
@@ -62,7 +62,7 @@ func test_set_selected_changes_modulate():
 func test_null_relation_renders_zero():
 	var item := await _instance()
 	item.set_data(null, _make_religion("x", "X", "?"), "")
-	assert_eq(item.get_node("%ZLabel").text, "Z 0")
+	assert_eq(item.get_node("%ZLabel").text, "Z 0.0")
 
 # Regresja: PanelContainer > Button > HBox(anchors) kolapsowal do 0 wysokosci,
 # wiersze nakladaly sie w VBox listy. Wymuszamy ze min_size.y > 0 po set_data.
