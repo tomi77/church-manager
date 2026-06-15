@@ -1884,3 +1884,58 @@ func test_compute_affinity_self_pair_returns_same_family() -> void:
 	var dm := DiplomacyManager.new()
 	var islam: Religion = gs.get_religion("islam")
 	assert_almost_eq(dm.compute_affinity(islam, islam), 35.0, 0.001)
+
+# === Plan 21: integration ===
+
+func test_interdict_recovers_via_drift() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# Setup trust = 35 (same-family baseline, islam ↔ western_christianity)
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.theological_trust = 35.0
+	# Interdykt obniża −25 → 10
+	var islam: Religion = gs.get_religion("islam")
+	islam.prestige = 100  # wymagany dla interdict cost
+	dm.proclaim_interdict(gs, "islam", "western_christianity")
+	assert_almost_eq(rel.theological_trust, 10.0, 0.001, "Interdykt −25")
+	# Po 50 turach drift powinien recover do 35
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	for i in range(50):
+		tm.process_turn(gs)
+	assert_almost_eq(rel.theological_trust, 35.0, 0.001, "Drift recovery do baseline po 50 turach (10 → 10+50*0.5=35)")
+
+func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# Setup: start trust=0 (default), islam ↔ western_christianity (same family abrahamic, baseline 35)
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	assert_almost_eq(rel.theological_trust, 0.0, 0.001, "Start trust = 0")
+	var western: Religion = gs.get_religion("western_christianity")
+	var islam: Religion = gs.get_religion("islam")
+	western.prestige = 100
+	islam.prestige = 100
+	# Explicit pre-check: send_missionaries failuje przed bootstrap (trust=0 ≤ 30)
+	assert_false(dm.send_missionaries(gs, "western_christianity", "islam"),
+		"Pre-bootstrap: misjonarze blokowani trust=0")
+	# Reset western prestige (send_missionaries cost was attempted ale failed bez deducting? — sprawdź)
+	western.prestige = 100
+	islam.prestige = 100
+	# Disable scholar/declare noise dla pozostałych NPC (nie islam, nie western)
+	for r: Religion in gs.all_religions():
+		if r.id != "islam" and r.id != "western_christianity":
+			r.prestige = 0
+	# Drift przez 70 turn (0 → 35). UWAGA: passive pressure / inne mechaniki tury mogą zmienić prestige
+	# islam/western, więc po pętli re-pin'ujemy explicit.
+	for i in range(70):
+		tm.process_turn(gs)
+	# Po drift trust >= 30 → misjonarze unlock
+	assert_true(rel.theological_trust > 30.0, "Po 70 turach drift > 30 (próg misjonarzy)")
+	# Anti-flake: re-pin prestige before send_missionaries (po 70 turach prestige mógł się zmienić)
+	western.prestige = 100
+	islam.prestige = 100
+	var success := dm.send_missionaries(gs, "western_christianity", "islam")
+	assert_true(success, "Misjonarze unlocked po bootstrap")
