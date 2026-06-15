@@ -24,7 +24,7 @@
 ## Test command reference
 
 ```bash
-# Cała suite (po Plan 20: 793; po Plan 21 oczekiwane ~807)
+# Cała suite (po Plan 20: 793; po Plan 21 oczekiwane ~808: 793 + 1 loader + 6 affinity + 6 drift + 2 integration = 15 nowych)
 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
 
 # Pojedynczy plik
@@ -98,6 +98,8 @@ Per spec §9 R1, drift modyfikuje trust per turn. Sklasyfikuj failing-candidate 
 
 Zapisz listę testów wymagających mitigation (Opcja A/B/C/D z spec §9 R1). Najczęstsze mitigation: **Opcja A (explicit reset)** dla multi-turn, **Opcja C (start trust > affinity)** dla stable assertions.
 
+**Persistence:** subagent powinien wyloguj listę inline w output (która trafi do orchestrator'a). Orchestrator przekaże tę listę explicit w prompcie dla subagenta Task 3. Brak file scratch — komunikacja przez agent output.
+
 Brak commitu — pre-flight inspection only.
 
 ---
@@ -114,7 +116,7 @@ Brak commitu — pre-flight inspection only.
 
 - [ ] **Step 1: Napisz failing test (loader integration)**
 
-W `tests/engine/test_religion_loader.gd` (jeśli istnieje) na końcu, ewentualnie w `test_diplomacy_manager.gd`:
+W `tests/engine/test_religion_loader.gd` (plik istnieje, potwierdzony) na końcu:
 
 ```gdscript
 
@@ -140,7 +142,7 @@ func test_religious_family_loaded_from_fixture() -> void:
 - [ ] **Step 2: Run — expect FAIL (pole nie istnieje)**
 
 ```bash
-godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests/engine -gtest=res://tests/engine/test_diplomacy_manager.gd -gexit
+godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests/engine -gtest=res://tests/engine/test_religion_loader.gd -gexit
 ```
 
 - [ ] **Step 3: Dodaj pole na Religion**
@@ -539,21 +541,29 @@ func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
 	# Setup: start trust=0 (default), islam ↔ western_christianity (same family abrahamic, baseline 35)
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
 	assert_almost_eq(rel.theological_trust, 0.0, 0.001, "Start trust = 0")
-	# Pre-check: send_missionaries powinno failować na początku (trust ≤ 30)
 	var western: Religion = gs.get_religion("western_christianity")
-	western.prestige = 100  # send_missionaries cost
 	var islam: Religion = gs.get_religion("islam")
+	western.prestige = 100
 	islam.prestige = 100
-	# Drift przez 70 turn (0 → 35)
+	# Explicit pre-check: send_missionaries failuje przed bootstrap (trust=0 ≤ 30)
+	assert_false(dm.send_missionaries(gs, "western_christianity", "islam"),
+		"Pre-bootstrap: misjonarze blokowani trust=0")
+	# Reset western prestige (send_missionaries cost was attempted ale failed bez deducting? — sprawdź)
+	western.prestige = 100
+	islam.prestige = 100
+	# Disable scholar/declare noise dla pozostałych NPC (nie islam, nie western)
 	for r: Religion in gs.all_religions():
-		if r.id != gs.player_religion_id:
+		if r.id != "islam" and r.id != "western_christianity":
 			r.prestige = 0
-	western.prestige = 100  # restore — disable noise dotyczy tylko niezaangażowanych
-	islam.prestige = 100
+	# Drift przez 70 turn (0 → 35). UWAGA: passive pressure / inne mechaniki tury mogą zmienić prestige
+	# islam/western, więc po pętli re-pin'ujemy explicit.
 	for i in range(70):
 		tm.process_turn(gs)
 	# Po drift trust >= 30 → misjonarze unlock
 	assert_true(rel.theological_trust > 30.0, "Po 70 turach drift > 30 (próg misjonarzy)")
+	# Anti-flake: re-pin prestige before send_missionaries (po 70 turach prestige mógł się zmienić)
+	western.prestige = 100
+	islam.prestige = 100
 	var success := dm.send_missionaries(gs, "western_christianity", "islam")
 	assert_true(success, "Misjonarze unlocked po bootstrap")
 ```
@@ -564,7 +574,7 @@ func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
 
 - [ ] **Step 3: Cała suite (sanity)**
 
-Expected: ~807-808.
+Expected: ~808 (793 baseline + 1 Task 1 loader + 6 Task 2 affinity + 6 Task 3 drift + 2 Task 4 integration = 15 nowych).
 
 - [ ] **Step 4: Commit**
 
@@ -604,7 +614,7 @@ Expected: 1 linia.
 
 - [ ] **Step 4: Cała suite (sanity)**
 
-Expected: ~807 testów pass.
+Expected: ~808 testów pass.
 
 - [ ] **Step 5: Commit**
 
@@ -621,7 +631,7 @@ git commit -m "docs: cross-reference do spec 21 (trust bootstrap)"
   - Spec compliance (14 acceptance criteria z §8).
   - Code quality (tab indent, AIManager NIE modyfikowany, drift logic correctness).
   - Test coverage (~14 nowych + warunkowe izolacje).
-  - Brak regresji (~807 pass).
+  - Brak regresji (~808 pass).
   - Architektura — Religion field addition backward compatible, ReligionLoader parser pattern matches.
 
 - [ ] **Po approval**: push do origin/master.
@@ -642,7 +652,7 @@ Plan 21 jest gotowy do merge gdy:
 8. ✅ Fixture: 12 religii ma `religious_family`.
 9. ✅ `ReligionLoader` parse `religious_family`.
 10. ✅ Pre-existing testy Plan 12-20 pass (warunkowa izolacja Task 0+3).
-11. ✅ ~14 nowych testów pass.
-12. ✅ Cała suite (~807) pass.
+11. ✅ ~15 nowych testów pass (1 loader + 6 affinity + 6 drift + 2 integration).
+12. ✅ Cała suite (~808) pass.
 13. ✅ CLAUDE.md wzmiankuje Plan 21.
 14. ✅ Brak zmian w WarManager.gd, RelationState.gd, AIManager.gd, UI, inne fixture.
