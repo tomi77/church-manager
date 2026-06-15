@@ -97,6 +97,18 @@ const PEOPLE_COUNCIL_IMMUNITY_TURNS := 5   # uwaga: proclaim_interdict używa `>
 const GRIEVANCE_WINDOW_TURNS := 10
 const GRIEVANCE_EKSKLUZYWIZM_THRESHOLD := 30.0	 # C<30 (Ekskluzywizm>70) — konsumowane przez WarManager.available_casus_belli
 
+
+# --- Stałe trust bootstrap (Plan 21) ---
+const AFFINITY_SAME_FAMILY := 35.0
+const AFFINITY_RELATED_FAMILY := 20.0
+const AFFINITY_CROSS_FAMILY := 5.0
+const TRUST_AFFINITY_DRIFT_PER_TURN := 0.5
+const RELATED_FAMILY_PAIRS := [
+	["abrahamic", "iranian"],    # monoteistyczny ferment (Sassanid ↔ Bizancjum)
+	["iranian", "dharmic"],      # Indo-Iranian roots + Manichaeism syncretism
+	["iranian", "pagan"],        # Indo-European common roots (Avesta ↔ Rig Veda)
+]
+
 func _pair_key(a: String, b: String) -> Array:
 	var pair: Array = [a, b]
 	pair.sort()
@@ -195,6 +207,19 @@ func evaluate_coalitions(state: Node) -> void:
 			c.target_id = aggressor_id
 			c.members = members
 			state.active_coalitions.append(c)
+
+func compute_affinity(rel_a: Religion, rel_b: Religion) -> float:
+	# Plan 21 §4.2: returns baseline trust affinity for a pair.
+	if rel_a == null or rel_b == null:
+		return AFFINITY_CROSS_FAMILY
+	if rel_a.religious_family == "" or rel_b.religious_family == "":
+		return AFFINITY_CROSS_FAMILY
+	if rel_a.religious_family == rel_b.religious_family:
+		return AFFINITY_SAME_FAMILY
+	for pair: Array in RELATED_FAMILY_PAIRS:
+		if (rel_a.religious_family in pair) and (rel_b.religious_family in pair):
+			return AFFINITY_RELATED_FAMILY
+	return AFFINITY_CROSS_FAMILY
 
 func _has_active_coalition(state: Node, target_id: String) -> bool:
 	for c: Coalition in state.active_coalitions:

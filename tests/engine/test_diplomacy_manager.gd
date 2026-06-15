@@ -1823,3 +1823,64 @@ func test_integration_vassal_auto_join_in_turn_manager_pipeline() -> void:
 	# Klient w teście nie ma wojny z aggressorem, więc tension spadnie z 10 do 9 (>= 0, < COALITION_MEMBER_TENSION_THRESHOLD=40).
 	assert_lt(rel_client_aggressor.military_tension, DiplomacyManager.COALITION_MEMBER_TENSION_THRESHOLD,
 			  "klient ma niskie tension — nie wszedłby do koalicji przez własne napięcie")
+
+# === Plan 21: compute_affinity ===
+
+func test_plan21_constants_exist() -> void:
+	assert_almost_eq(DiplomacyManager.AFFINITY_SAME_FAMILY, 35.0, 0.001)
+	assert_almost_eq(DiplomacyManager.AFFINITY_RELATED_FAMILY, 20.0, 0.001)
+	assert_almost_eq(DiplomacyManager.AFFINITY_CROSS_FAMILY, 5.0, 0.001)
+	assert_almost_eq(DiplomacyManager.TRUST_AFFINITY_DRIFT_PER_TURN, 0.5, 0.001)
+	assert_eq(DiplomacyManager.RELATED_FAMILY_PAIRS.size(), 3, "3 related pairs (Iranian bridge)")
+
+func test_compute_affinity_same_family() -> void:
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# islam i western_christianity oba "abrahamic"
+	var aff := dm.compute_affinity(gs.get_religion("islam"), gs.get_religion("western_christianity"))
+	assert_almost_eq(aff, 35.0, 0.001)
+
+func test_compute_affinity_related_family() -> void:
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# islam (abrahamic) + zoroastrianism (iranian) — pair w RELATED_FAMILY_PAIRS
+	var aff := dm.compute_affinity(gs.get_religion("islam"), gs.get_religion("zoroastrianism"))
+	assert_almost_eq(aff, 20.0, 0.001)
+
+func test_compute_affinity_cross_family() -> void:
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# islam (abrahamic) + hinduism (dharmic) — brak w RELATED_FAMILY_PAIRS
+	var aff := dm.compute_affinity(gs.get_religion("islam"), gs.get_religion("hinduism"))
+	assert_almost_eq(aff, 5.0, 0.001)
+
+func test_compute_affinity_no_family_default_cross() -> void:
+	# Religia bez religious_family → cross
+	var dm := DiplomacyManager.new()
+	var r1 := Religion.new()
+	r1.id = "test_a"
+	r1.religious_family = ""
+	var r2 := Religion.new()
+	r2.id = "test_b"
+	r2.religious_family = "abrahamic"
+	var aff := dm.compute_affinity(r1, r2)
+	assert_almost_eq(aff, 5.0, 0.001, "Empty family → cross")
+
+func test_compute_affinity_symmetric() -> void:
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# Wszystkie 3 tiery symetryczne
+	var islam: Religion = gs.get_religion("islam")
+	var western: Religion = gs.get_religion("western_christianity")
+	var zoro: Religion = gs.get_religion("zoroastrianism")
+	var hindu: Religion = gs.get_religion("hinduism")
+	assert_eq(dm.compute_affinity(islam, western), dm.compute_affinity(western, islam))
+	assert_eq(dm.compute_affinity(islam, zoro), dm.compute_affinity(zoro, islam))
+	assert_eq(dm.compute_affinity(islam, hindu), dm.compute_affinity(hindu, islam))
+
+func test_compute_affinity_self_pair_returns_same_family() -> void:
+	# Spec §4.2 edge case — self-pair zwraca SAME (35). State.relations w produkcji nigdy nie zawiera self-pair.
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var islam: Religion = gs.get_religion("islam")
+	assert_almost_eq(dm.compute_affinity(islam, islam), 35.0, 0.001)
