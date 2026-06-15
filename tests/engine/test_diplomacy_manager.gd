@@ -1921,9 +1921,8 @@ func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
 	# Explicit pre-check: send_missionaries failuje przed bootstrap (trust=0 ≤ 30)
 	assert_false(dm.send_missionaries(gs, "western_christianity", "islam"),
 		"Pre-bootstrap: misjonarze blokowani trust=0")
-	# Reset western prestige (send_missionaries cost was attempted ale failed bez deducting? — sprawdź)
-	western.prestige = 100
-	islam.prestige = 100
+	# send_missionaries early-returns przy trust<=30 PRZED prestige deduction
+	# (DiplomacyManager.gd:360), więc western/islam prestige pozostają 100 — brak potrzeby re-pin.
 	# Disable scholar/declare noise dla pozostałych NPC (nie islam, nie western)
 	for r: Religion in gs.all_religions():
 		if r.id != "islam" and r.id != "western_christianity":
@@ -1932,8 +1931,9 @@ func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
 	# islam/western, więc po pętli re-pin'ujemy explicit.
 	for i in range(70):
 		tm.process_turn(gs)
-	# Po drift trust >= 30 → misjonarze unlock
-	assert_true(rel.theological_trust > 30.0, "Po 70 turach drift > 30 (próg misjonarzy)")
+	# Po drift trust == 35 (drift cap na affinity baseline) → > 30 unlock misjonarzy.
+	# Stronger assertion: weryfikuje że drift terminuje na baseline (nie overshootuje) i jednocześnie spełnia próg.
+	assert_almost_eq(rel.theological_trust, 35.0, 0.001, "Drift cap na affinity baseline (same family abrahamic = 35)")
 	# Anti-flake: re-pin prestige before send_missionaries (po 70 turach prestige mógł się zmienić)
 	western.prestige = 100
 	islam.prestige = 100
