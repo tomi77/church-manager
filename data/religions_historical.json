@@ -2,6 +2,7 @@
   "religions": [
     {
       "id": "islam",
+      "religious_family": "abrahamic",
       "display_name": "Islam",
       "icon": "☪",
       "axes": {"A": 70.0, "B": 65.0, "C": 30.0, "D": 75.0},
@@ -21,6 +22,7 @@
     },
     {
       "id": "western_christianity",
+      "religious_family": "abrahamic",
       "display_name": "Chrześcijaństwo Zachodnie",
       "icon": "✝",
       "axes": {"A": 65.0, "B": 80.0, "C": 35.0, "D": 55.0},
@@ -40,6 +42,7 @@
     },
     {
       "id": "eastern_christianity",
+      "religious_family": "abrahamic",
       "display_name": "Chrześcijaństwo Wschodnie",
       "icon": "✝",
       "axes": {"A": 60.0, "B": 75.0, "C": 40.0, "D": 60.0},
@@ -59,6 +62,7 @@
     },
     {
       "id": "judaism",
+      "religious_family": "abrahamic",
       "display_name": "Judaizm",
       "icon": "✡",
       "axes": {"A": 75.0, "B": 45.0, "C": 20.0, "D": 65.0},
@@ -78,6 +82,7 @@
     },
     {
       "id": "zoroastrianism",
+      "religious_family": "iranian",
       "display_name": "Zoroastryzm",
       "icon": "🔥",
       "axes": {"A": 60.0, "B": 70.0, "C": 30.0, "D": 70.0},
@@ -97,6 +102,7 @@
     },
     {
       "id": "coptic_christianity",
+      "religious_family": "abrahamic",
       "display_name": "Koptyjski Kościół",
       "icon": "☥",
       "axes": {"A": 55.0, "B": 50.0, "C": 35.0, "D": 70.0},
@@ -116,6 +122,7 @@
     },
     {
       "id": "manichaeism",
+      "religious_family": "iranian",
       "display_name": "Manicheizm",
       "icon": "☯",
       "axes": {"A": 40.0, "B": 35.0, "C": 85.0, "D": 80.0},
@@ -135,6 +142,7 @@
     },
     {
       "id": "arabian_paganism",
+      "religious_family": "pagan",
       "display_name": "Religie Arabskie",
       "icon": "🌙",
       "axes": {"A": 25.0, "B": 30.0, "C": 55.0, "D": 45.0},
@@ -154,6 +162,7 @@
     },
     {
       "id": "hinduism",
+      "religious_family": "dharmic",
       "display_name": "Hinduizm",
       "icon": "🕉",
       "axes": {"A": 50.0, "B": 70.0, "C": 45.0, "D": 65.0},
@@ -173,6 +182,7 @@
     },
     {
       "id": "buddhism",
+      "religious_family": "dharmic",
       "display_name": "Buddyzm",
       "icon": "☸",
       "axes": {"A": 35.0, "B": 40.0, "C": 70.0, "D": 85.0},
@@ -192,6 +202,7 @@
     },
     {
       "id": "germanic_paganism",
+      "religious_family": "pagan",
       "display_name": "Religie Germańskie",
       "icon": "⚡",
       "axes": {"A": 20.0, "B": 35.0, "C": 60.0, "D": 50.0},
@@ -211,6 +222,7 @@
     },
     {
       "id": "slavic_paganism",
+      "religious_family": "pagan",
       "display_name": "Religie Słowiańskie",
       "icon": "🌿",
       "axes": {"A": 20.0, "B": 25.0, "C": 65.0, "D": 55.0},

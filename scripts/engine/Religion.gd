@@ -9,6 +9,7 @@ extends Resource
 @export var holy_sites: Array[String] = []
 @export var factions: Array[Faction] = []
 @export var trait_id: String = ""
+@export var religious_family: String = ""
 @export var color: String = "#ffffff"
 @export var accent_color: String = "#ffffff"
 @export var war_weariness: float = 0.0
