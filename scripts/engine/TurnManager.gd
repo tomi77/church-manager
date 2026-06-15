@@ -236,6 +236,12 @@ func _process_diplomacy(state: Node) -> void:
 	for rel: RelationState in state.relations:
 		if not _pair_in_active_war(state, rel.religion_a_id, rel.religion_b_id):
 			rel.military_tension = clampf(rel.military_tension - DiplomacyManager.PEACE_TENSION_DECAY_PER_TURN, 0.0, 100.0)
+		# Plan 21: asymetryczny drift trust → affinity (tylko UP)
+		var rel_a: Religion = state.get_religion(rel.religion_a_id)
+		var rel_b: Religion = state.get_religion(rel.religion_b_id)
+		var affinity := dm.compute_affinity(rel_a, rel_b)
+		if rel.theological_trust < affinity:
+			rel.theological_trust = minf(affinity, rel.theological_trust + DiplomacyManager.TRUST_AFFINITY_DRIFT_PER_TURN)
 	dm.evaluate_coalitions(state)
 	dm.auto_join_allies_to_coalitions(state)
 	dm.auto_join_vassals_to_coalitions(state)

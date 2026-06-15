@@ -495,3 +495,88 @@ func test_npc_declares_war_when_tension_high() -> void:
 	var new_war: War = gs.active_wars[initial_wars]
 	assert_eq(new_war.attacker_id, "western_christianity")
 	assert_eq(new_war.defender_id, "eastern_christianity")
+
+# === Plan 21: theological_trust drift ===
+
+func test_trust_drifts_up_to_baseline_same_family() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()  # player = islam
+	var dm := DiplomacyManager.new()
+	# Same family (islam ↔ western_christianity, oba abrahamic) → baseline 35
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.theological_trust = 0.0
+	# Disable NPC noise (Plan 18 scholar dispatch / Plan 20 declarations)
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	# Po 1 turze: drift +0.5
+	assert_almost_eq(rel.theological_trust, 0.5, 0.001)
+
+func test_trust_drift_caps_at_baseline_from_above_step() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.theological_trust = 34.7  # affinity=35, drift=0.5 → 35.2 ale minf=35.0
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.theological_trust, 35.0, 0.001, "minf cap zapobiega overshoot 35.2")
+
+func test_trust_drift_lands_exactly_on_baseline() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.theological_trust = 34.5  # drift +0.5 → 35.0 exact
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.theological_trust, 35.0, 0.001)
+
+func test_no_drift_when_trust_above_baseline() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.theological_trust = 50.0  # above 35
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.theological_trust, 50.0, 0.001, "Above baseline → brak drift")
+
+func test_no_drift_when_trust_equals_baseline() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.theological_trust = 35.0  # exact baseline
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.theological_trust, 35.0, 0.001, "Equals baseline → brak drift (strict <)")
+
+func test_drift_continues_during_war() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# Setup wojny pomiędzy islam (player) i western_christianity (same family)
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.theological_trust = 10.0
+	var war := WarScript.new()
+	war.attacker_id = "islam"
+	war.defender_id = "western_christianity"
+	war.casus_belli = "wojna_sprawiedliwa"
+	war.state = "BATTLING"
+	gs.active_wars.append(war)
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	# Trust drift uruchamia się mimo wojny
+	assert_almost_eq(rel.theological_trust, 10.5, 0.001, "Drift działa podczas wojny (military_tension blokowany, trust nie)")
