@@ -45,7 +45,7 @@ Mechanizmy zmiany `theological_trust` (przez `DiplomacyManager`):
 
 → **Bez mechanizmu bootstrapu, theological_trust system jest praktycznie martwy.** Gracz nie ma sposobu na zbudowanie zaufania, więc dyplomacja teologiczna (sobór + misjonarze + suzerainty + alliance) jest faktycznie niedostępna.
 
-**Plan 20 vidget pośredni:** NPC declarations dependent na `military_tension >= 70`, niezależnie od trust. Ale Plan 20 użytkownik (user) obserwuje, że "nic się nie dzieje" — bo dyplomacja teologiczna (która mogłaby budować vsions militarne) jest zablokowana.
+**Plan 20 wsparcie pośrednie:** NPC declarations dependent na `military_tension >= 70`, niezależnie od trust. Ale Plan 20 użytkownik obserwuje, że "nic się nie dzieje" — bo dyplomacja teologiczna (która mogłaby budować napięcie pośrednio) jest zablokowana.
 
 **Po Plan 21:**
 
@@ -55,6 +55,16 @@ Po ~70 turach pasywnego pokoju:
 - Same-family pairs (5 abrahamic + 2 iranian + 2 dharmic + 3 pagan = 12 same-family pairs spośród 66) osiągają trust=35 → misjonarze (>30) odblokowane organicznie.
 - Related family pairs (po Iranian bridge) osiągają trust=20 — bootstrap częściowy, player nudge wymagany.
 - Cross-family (np. islam ↔ hinduism) osiągają trust=5 — wyłącznie player elevation.
+
+**Co bootstrap odblokowuje vs co wymaga player elevation:**
+
+| Akcja | Próg | Same-family bootstrap (35) | Related (20) | Cross (5) |
+|-------|------|---|---|---|
+| Misjonarze | >30 | ✅ unlock pasywnie ~70t | ✗ player nudge | ✗ player |
+| Suzerainty | >40 | ✗ wymaga +1 missionaries (35+10=45) | ✗ player | ✗ player |
+| Sobór ekumeniczny | >60 | ✗ wymaga ~3 missionaries lub mix akcji | ✗ player | ✗ player |
+
+→ **Plan 21 odblokowuje TYLKO próg misjonarzy organicznie.** Suzerainty (40) i sobór (60) wymagają aktywnej akcji gracza nawet dla same-family. To design intent — bootstrap aktywuje wejście do systemu, ale wyższe tiery dyplomatyczne pozostają znaczącymi inwestycjami.
 
 **MVP rationale:** Plan 21 to small subsystem (1 nowe pole + 1 nowa metoda + rozszerzenie 1 etapu pipeline). Naprawia konkretny design gap zidentyfikowany przez użytkownika po Plan 20. Nie wprowadza nowych mechanik gry — tylko aktywuje istniejące progi.
 
@@ -105,8 +115,10 @@ Po ~70 turach pasywnego pokoju:
 
 ### 4.1 Stałe Plan 21
 
+Konwencja header'a dopasowana do istniejącego pattern w `DiplomacyManager.gd` (`# --- Stałe X (Plan Y) ---`):
+
 ```gdscript
-# === Plan 21: trust bootstrap ===
+# --- Stałe trust bootstrap (Plan 21) ---
 const AFFINITY_SAME_FAMILY := 35.0
 const AFFINITY_RELATED_FAMILY := 20.0
 const AFFINITY_CROSS_FAMILY := 5.0
@@ -117,6 +129,8 @@ const RELATED_FAMILY_PAIRS := [
 	["iranian", "pagan"],        # Indo-European common roots (Avesta ↔ Rig Veda)
 ]
 ```
+
+**Manichaeizm jako iranian-family (nie hybrid):** Manichaeizm historycznie syncretyzował Christian/Buddhist/Zoroastrian elementy. Rozważano klasyfikację jako "hybrid same-family with all", ale 3-tier prostota wygrywa: manichaeizm dziedziczy iranian-family po heretical descent od zoroastrianism, a doktrynalną syncretyzację osiąga przez wysoki C-axis (synkretyzm 85) i Plan 18 NPC scholar dispatch. Family system jest topological, axis system jest doctrinal — rozdzielone celowo.
 
 **Wartości — uzasadnienie:**
 
@@ -154,8 +168,10 @@ func compute_affinity(rel_a: Religion, rel_b: Religion) -> float:
 **Edge cases:**
 - Null religia → cross (defensive).
 - Brak `religious_family` (legacy save) → cross (defensive default).
-- Self-pair (religia.id == religia.id) — funkcja nie weryfikuje, ale `_process_diplomacy` iteruje `state.relations`, które nigdy nie zawierają self-pairs.
+- Self-pair (religia.id == religia.id) — funkcja nie weryfikuje. `_process_diplomacy` iteruje `state.relations`, które nigdy nie zawierają self-pairs (runtime invariant), ale `compute_affinity(islam, islam)` zwróciłoby `AFFINITY_SAME_FAMILY=35`. Test `test_compute_affinity_self_pair` dokumentuje to zachowanie.
 - Symetryczność: `compute_affinity(a, b) == compute_affinity(b, a)` — sprawdzanie `in pair` jest symmetric.
+
+**Instance vs static:** Method jest instance (`func`, nie `static func`) bo dziedziczy konwencję `DiplomacyManager` (`get_or_create_relation`, `evaluate_coalitions` itd. też są instance). Nie używa pola instancji, ale spójność > marginalna optymalizacja.
 
 ---
 
@@ -184,7 +200,7 @@ func _process_diplomacy(state: Node) -> void:
 **Decyzje:**
 
 - **Drift uruchamiany niezależnie od `_pair_in_active_war`** — wojna nie zatrzymuje drift'u zaufania, tylko tension decay. Wojny wewnątrz tej samej rodziny religijnej (np. krucjata WC vs EC) nadal "leczą się" pasywnie po peace, jeśli trust spadł przez interdict-spam pre-war.
-- **`minf` zapobiega overshoot** — jeśli `trust = 34.7` i `drift = 0.5`, `trust + drift = 35.2` ale `minf(35.0, 35.2) = 35.0`. Asymetryczny cap.
+- **`minf` cap is load-bearing dla final-step** — guard `< affinity` blokuje gdy trust już osiągnął cel, ale przy `affinity - trust < drift_rate` (np. trust=34.7, affinity=35, drift=0.5 → 34.7+0.5=35.2) musimy uciąć do dokładnie 35.0. `minf(affinity, trust+drift)` zapewnia, że trust ląduje **dokładnie** na baseline (nie 35.2). Bez `minf` byłby +1 step overshoot per pair.
 - **`if rel.theological_trust < affinity` guard** — gdy trust >= affinity, brak modyfikacji. Akcje gracza powyżej affinity są trwałe.
 
 ### 5.2 Brak nowego etapu pipeline
@@ -202,6 +218,17 @@ _process_diplomacy(state)       # Plan 21: trust drift dodany tutaj
 _process_resources(state)
 ...
 ```
+
+**Order rationale względem Plan 20:**
+
+Plan 20 `_npc_declare_wars` może wywołać `wm.declare_war` w tej samej turze, co ustawia `military_tension += 20`. Plan 21 drift uruchamia się DOPIERO PO declare. Pytanie: czy drift'ujemy trust dla nowo zadeklarowanej wojny w tej samej turze?
+
+**Tak — i to design intent.** Powody:
+- `theological_trust` to długoterminowa relacja teologiczna, niezależna od chwilowego konfliktu militarnego.
+- Combat outcomes (Plan 19 `_npc_attack_wars`, Plan 20 `wm.declare_war`, `wm.offer_peace`) NIE modyfikują `theological_trust` — tylko `military_tension` i flagi wojny. Brak konfliktu data race.
+- Misjonarze (`_process_missionaries`) resolved przed driftem; jeśli zakończenie misji da trust gain, drift tylko dopełni do baseline (jeśli wciąż poniżej).
+
+Drift jest pasywną siłą tła, nie reaktywną na konkretne wydarzenia tury. Stąd order: wszystkie aktywne zmiany trust (interdykt, sobór, misjonarze) odbywają się w tej samej turze gdzie player/AI je wywołał, a drift dopełnia gdy nic nie działo się aktywnie.
 
 ---
 
@@ -228,9 +255,10 @@ Dodać pole `religious_family` per religia (12 religii):
 
 ### 6.2 `ReligionLoader.gd`
 
-Dodać parse `religious_family` z JSON do `Religion.religious_family`:
+Dodać parse `religious_family` z JSON do `Religion.religious_family`. Konwencja zmiennych: `rd` to dict z JSON, `r` to `Religion` instance (matches existing `_parse_religion`):
+
 ```gdscript
-religion.religious_family = data.get("religious_family", "")
+r.religious_family = rd.get("religious_family", "")
 ```
 
 **Backward compatible:** jeśli pole nie istnieje w JSON, default `""`. `compute_affinity` zwraca wtedy `AFFINITY_CROSS_FAMILY`.
@@ -249,6 +277,7 @@ religion.religious_family = data.get("religious_family", "")
 - `test_compute_affinity_cross_family` — islam + hinduism (abrahamic + dharmic) → 5.
 - `test_compute_affinity_no_family_default_cross` — religia bez `religious_family` → 5.
 - `test_compute_affinity_symmetric` — `compute_affinity(a, b) == compute_affinity(b, a)` dla wszystkich 3 tierów.
+- `test_compute_affinity_self_pair_returns_same_family` — `compute_affinity(islam, islam) == 35` (dokumentuje że self-pair → SAME, ale `state.relations` w produkcji nigdy nie zawiera self-pair, więc to defensive).
 
 ### Engine — TurnManager (~5 testów)
 
@@ -256,7 +285,8 @@ religion.religious_family = data.get("religious_family", "")
 
 `_process_diplomacy` drift:
 - `test_trust_drifts_up_to_baseline_same_family` — start trust=0, po 1 turze → 0.5 (drift), po 70 turach → 35.0 (capped).
-- `test_trust_drift_caps_at_baseline` — start trust=34.7, drift +0.5 → minf(35.0, 35.2) = 35.0.
+- `test_trust_drift_caps_at_baseline_from_above_step` — start trust=34.7, drift +0.5 → minf(35.0, 35.2) = 35.0. **Test waliduje że `minf` cap jest load-bearing** (bez niego trust=35.2).
+- `test_trust_drift_lands_exactly_on_baseline` — start trust=34.5, drift +0.5 → 35.0 exact (no `minf` clamp needed). Boundary test komplementarny.
 - `test_no_drift_when_trust_above_baseline` — start trust=50 (above 35), po process_turn → 50 (no change).
 - `test_no_drift_when_trust_equals_baseline` — start trust=35, po process_turn → 35.
 - `test_drift_continues_during_war` — para w `active_wars`, drift wciąż aplikowany (tylko tension blocked).
@@ -268,7 +298,7 @@ religion.religious_family = data.get("religious_family", "")
 
 ### Łącznie
 
-~12 testów. Po Plan 21 oczekiwane **~805 testów** (793 z Plan 20 + 12 nowych).
+~14 testów (6 compute_affinity + 6 drift + 2 integration). Po Plan 21 oczekiwane **~807 testów** (793 z Plan 20 + 14 nowych).
 
 ---
 
@@ -286,8 +316,8 @@ Plan 21 jest gotowy do merge gdy:
 8. ✅ Fixture: 12 religii ma `religious_family` w `data/religions_historical.json`.
 9. ✅ `ReligionLoader` parse `religious_family` z JSON.
 10. ✅ Pre-existing testy Plan 12-20 pass (brak regresji — drift dodaje wartość, nie zmienia istniejących mechanizmów).
-11. ✅ ~12 nowych testów pass.
-12. ✅ Cała suite (~805) pass.
+11. ✅ ~14 nowych testów pass.
+12. ✅ Cała suite (~807) pass.
 13. ✅ CLAUDE.md wzmiankuje Plan 21.
 14. ✅ Brak zmian w WarManager.gd, RelationState.gd, AIManager.gd, UI, inne fixture.
 
@@ -307,7 +337,13 @@ Plan 21 jest gotowy do merge gdy:
   - Para w teście ma `religious_family` mismatch z assertion.
   - Test wykonuje multi-turn pętle z asercją trust.
 
-  **Mitigation:** Task 0 pre-flight — wide grep `theological_trust` w testach. Najczęstsze mitigation: explicit reset trust po `process_turn` (`rel.theological_trust = expected_value`) lub pinowanie `religious_family = ""` na test religii (→ cross affinity=5, drift słaby).
+  **Mitigation precision:**
+  - **Opcja A — explicit reset:** `rel.theological_trust = expected_value` po każdym `process_turn` — najbezpieczniej dla testów które ustalają specific trust value.
+  - **Opcja B — religious_family = ""**: pinowanie pustego family na obu religiach w teście → cross affinity=5. **UWAGA:** drift wciąż się stosuje, kapuje na 5 po ~10 turach. Jeśli test asercjuje `trust == 0` po multi-turn, ta opcja zawiedzie.
+  - **Opcja C — startowy trust > affinity:** jeśli test może uruchomić z `trust = 50` (lub 100), drift nigdy nie aplikuje (guard `< affinity` falsy) i trust pozostaje stabilny.
+  - **Opcja D — single-turn tests:** jeśli test wywołuje `process_turn` raz, drift dodaje max 0.5 — asercje z tolerancją (`assert_almost_eq(trust, expected, 0.6)`) działają.
+
+  **Default mitigation dla nowych testów Plan 21+:** Opcja C jeśli expected stabilny, Opcja A jeśli expected zmienny per turn.
 
 - **R2: Bootstrap zmienia AI flow.** Plan 18 missionaries dispatch (NPC) wymaga `trust > 30`. Po ~70 turach same-family pairs spełnia ten warunek pasywnie → NPC zaczynają wymieniać misjonarzy spontanicznie. To może zmienić balans Plan 18 testów (jeśli oczekują "brak misji"). **Mitigation:** Plan 18 testy używają `prestige=0` lub `prestige<50` dla isolation — drift nie ma tu wpływu (Plan 18 prestige gate wcześniej).
 
