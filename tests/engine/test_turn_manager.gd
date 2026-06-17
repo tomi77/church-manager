@@ -580,3 +580,139 @@ func test_drift_continues_during_war() -> void:
 	tm.process_turn(gs)
 	# Trust drift uruchamia się mimo wojny
 	assert_almost_eq(rel.theological_trust, 10.5, 0.001, "Drift działa podczas wojny (military_tension blokowany, trust nie)")
+
+# === Plan 22: economic_cooperation drift ===
+
+func test_econ_drifts_up_to_baseline_strong_border() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()  # player = islam
+	var dm := DiplomacyManager.new()
+	# Setup graph: 3+ par sąsiadujących prowincji islam ↔ western_christianity → strong border (30)
+	var graph := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new(); pa.id = "a%d" % i; pa.owner = "islam"; graph.add_province(pa)
+		var pb := Province.new(); pb.id = "b%d" % i; pb.owner = "western_christianity"; graph.add_province(pb)
+		graph.add_edge("a%d" % i, "b%d" % i)
+	gs.province_graph = graph
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.economic_cooperation = 0.0
+	# Disable NPC noise
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	# Po 1 turze: drift +0.5
+	assert_almost_eq(rel.economic_cooperation, 0.5, 0.001)
+
+func test_econ_drift_caps_at_baseline_no_overshoot() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# Setup strong border graph (affinity=30)
+	var graph := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new(); pa.id = "a%d" % i; pa.owner = "islam"; graph.add_province(pa)
+		var pb := Province.new(); pb.id = "b%d" % i; pb.owner = "western_christianity"; graph.add_province(pb)
+		graph.add_edge("a%d" % i, "b%d" % i)
+	gs.province_graph = graph
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.economic_cooperation = 29.7  # affinity=30, drift=0.5 → 30.2 ale minf=30.0
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.economic_cooperation, 30.0, 0.001, "minf cap zapobiega overshoot 30.2")
+
+func test_econ_drift_lands_exactly_on_baseline() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var graph := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new(); pa.id = "a%d" % i; pa.owner = "islam"; graph.add_province(pa)
+		var pb := Province.new(); pb.id = "b%d" % i; pb.owner = "western_christianity"; graph.add_province(pb)
+		graph.add_edge("a%d" % i, "b%d" % i)
+	gs.province_graph = graph
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.economic_cooperation = 29.5  # drift +0.5 → 30.0 exact
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.economic_cooperation, 30.0, 0.001)
+
+func test_no_econ_drift_when_above_baseline() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var graph := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new(); pa.id = "a%d" % i; pa.owner = "islam"; graph.add_province(pa)
+		var pb := Province.new(); pb.id = "b%d" % i; pb.owner = "western_christianity"; graph.add_province(pb)
+		graph.add_edge("a%d" % i, "b%d" % i)
+	gs.province_graph = graph
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.economic_cooperation = 50.0  # above 30
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.economic_cooperation, 50.0, 0.001, "Above baseline → brak drift")
+
+func test_econ_drift_blocked_during_war() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# Setup strong border graph (would drift to 30 w pokoju)
+	var graph := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new(); pa.id = "a%d" % i; pa.owner = "islam"; graph.add_province(pa)
+		var pb := Province.new(); pb.id = "b%d" % i; pb.owner = "western_christianity"; graph.add_province(pb)
+		graph.add_edge("a%d" % i, "b%d" % i)
+	gs.province_graph = graph
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.economic_cooperation = 0.0
+	# Setup wojny — drift powinien być blokowany
+	var war := WarScript.new()
+	war.attacker_id = "islam"
+	war.defender_id = "western_christianity"
+	war.casus_belli = "wojna_sprawiedliwa"
+	war.state = "BATTLING"
+	gs.active_wars.append(war)
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.economic_cooperation, 0.0, 0.001, "War blocks econ drift (differs from trust drift)")
+
+func test_econ_drift_resumes_after_peace() -> void:
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var graph := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new(); pa.id = "a%d" % i; pa.owner = "islam"; graph.add_province(pa)
+		var pb := Province.new(); pb.id = "b%d" % i; pb.owner = "western_christianity"; graph.add_province(pb)
+		graph.add_edge("a%d" % i, "b%d" % i)
+	gs.province_graph = graph
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.economic_cooperation = 0.0
+	# Tura T: wojna → drift blocked
+	var war := WarScript.new()
+	war.attacker_id = "islam"
+	war.defender_id = "western_christianity"
+	war.casus_belli = "wojna_sprawiedliwa"
+	war.state = "BATTLING"
+	gs.active_wars.append(war)
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.economic_cooperation, 0.0, 0.001, "T: war blocks drift")
+	# Tura T+1: pokój (mark war ENDED) → drift resumes
+	war.state = "ENDED"
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	tm.process_turn(gs)
+	assert_almost_eq(rel.economic_cooperation, 0.5, 0.001, "T+1: peace → drift resumes")
