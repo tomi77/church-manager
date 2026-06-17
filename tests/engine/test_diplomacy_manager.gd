@@ -2089,3 +2089,70 @@ func test_count_adjacent_pairs_helper() -> void:
 		var pb := Province.new(); pb.id = "b%d" % i; pb.owner = "western_christianity"; g3.add_province(pb)
 		g3.add_edge("a%d" % i, "b%d" % i)
 	assert_eq(dm._count_adjacent_province_pairs(g3, "islam", "western_christianity"), 3)
+
+# === Plan 22: integration ===
+
+func test_suzerainty_plus_drift_unlocks_partial_economy() -> void:
+	# Strong border → drift do 30 → +20 suzerainty → 50 (< alliance threshold 60, ale meaningful budget)
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# Setup strong border graph
+	var graph := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new(); pa.id = "a%d" % i; pa.owner = "islam"; graph.add_province(pa)
+		var pb := Province.new(); pb.id = "b%d" % i; pb.owner = "western_christianity"; graph.add_province(pb)
+		graph.add_edge("a%d" % i, "b%d" % i)
+	gs.province_graph = graph
+	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
+	rel.economic_cooperation = 0.0
+	# Trust bootstrap (Plan 21) niech już zrobi swoje, by suzerainty (>40) był dostępny.
+	# Skrót testowy: set trust direct, bo trust drift jest osobny system.
+	rel.theological_trust = 50.0
+	# Disable NPC noise
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	# Drift przez 60 turn — econ powinno osiągnąć 30
+	for i in range(60):
+		tm.process_turn(gs)
+	# Anti-flake: trust mógł driftować jeśli ustawiony na 50 i affinity > 50 (nie w abrahamic-abrahamic — affinity=35, so trust stable above).
+	# Econ powinien być capped na 30 (strong border baseline).
+	assert_almost_eq(rel.economic_cooperation, 30.0, 0.001, "Po 60t drift econ at baseline 30")
+	# Now apply suzerainty — wymaga prestige + trust > 40. Re-pin prestige.
+	var western: Religion = gs.get_religion("western_christianity")
+	var islam: Religion = gs.get_religion("islam")
+	western.prestige = 100
+	islam.prestige = 100
+	# Re-pin trust (drift mógł zmienić)
+	rel.theological_trust = 50.0
+	var ok := dm.recognize_suzerainty(gs, "western_christianity", "islam")
+	assert_true(ok, "Suzerainty powinien przejść (trust>40)")
+	# Suzerainty add'uje +20 → 50
+	assert_almost_eq(rel.economic_cooperation, 50.0, 0.001, "Suzerainty bonus addytywny do drift baseline")
+
+func test_econ_drift_with_trust_drift_independent() -> void:
+	# Cross-family (trust affinity=5) ale strong border geographic (econ affinity=30).
+	# Drift'ują oba pola w _process_diplomacy niezależnie.
+	var tm := TurnManager.new()
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# islam (abrahamic) ↔ hinduism (dharmic) — cross-family (trust=5)
+	# Symuluj strong border geographically (3+ par)
+	var graph := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new(); pa.id = "i%d" % i; pa.owner = "islam"; graph.add_province(pa)
+		var pb := Province.new(); pb.id = "h%d" % i; pb.owner = "hinduism"; graph.add_province(pb)
+		graph.add_edge("i%d" % i, "h%d" % i)
+	gs.province_graph = graph
+	var rel := dm.get_or_create_relation(gs, "islam", "hinduism")
+	rel.theological_trust = 0.0
+	rel.economic_cooperation = 0.0
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
+	# Drift przez 60 turn — trust osiągnie 5 (cap), econ osiągnie 30 (cap). NIEZALEŻNIE.
+	for i in range(60):
+		tm.process_turn(gs)
+	assert_almost_eq(rel.theological_trust, 5.0, 0.001, "Trust cross-family cap=5")
+	assert_almost_eq(rel.economic_cooperation, 30.0, 0.001, "Econ strong border cap=30")
