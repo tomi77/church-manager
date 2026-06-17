@@ -1939,3 +1939,153 @@ func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
 	islam.prestige = 100
 	var success := dm.send_missionaries(gs, "western_christianity", "islam")
 	assert_true(success, "Misjonarze unlocked po bootstrap")
+
+# === Plan 22: compute_economic_affinity ===
+
+func test_plan22_constants_exist() -> void:
+	assert_almost_eq(DiplomacyManager.ECON_AFFINITY_STRONG_BORDER, 30.0, 0.001)
+	assert_almost_eq(DiplomacyManager.ECON_AFFINITY_LIMITED_CONTACT, 15.0, 0.001)
+	assert_almost_eq(DiplomacyManager.ECON_AFFINITY_NO_CONTACT, 5.0, 0.001)
+	assert_almost_eq(DiplomacyManager.ECON_AFFINITY_DRIFT_PER_TURN, 0.5, 0.001)
+	assert_eq(DiplomacyManager.ECON_STRONG_BORDER_PAIRS_THRESHOLD, 3)
+
+func test_compute_econ_affinity_strong_border() -> void:
+	# 3+ par sąsiednich prowincji między religiami → 30
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	# Buduj sztuczny graph: 3 prowincje religion A sąsiadujące z 3 prowincjami religion B
+	var graph := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new()
+		pa.id = "a%d" % i
+		pa.owner = "islam"
+		graph.add_province(pa)
+		var pb := Province.new()
+		pb.id = "b%d" % i
+		pb.owner = "western_christianity"
+		graph.add_province(pb)
+		graph.add_edge("a%d" % i, "b%d" % i)
+	var islam: Religion = gs.get_religion("islam")
+	var western: Religion = gs.get_religion("western_christianity")
+	var aff := dm.compute_economic_affinity(islam, western, graph)
+	assert_almost_eq(aff, 30.0, 0.001)
+
+func test_compute_econ_affinity_limited_contact_one_pair() -> void:
+	# 1 para → 15
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var graph := ProvinceGraph.new()
+	var pa := Province.new()
+	pa.id = "a"
+	pa.owner = "islam"
+	graph.add_province(pa)
+	var pb := Province.new()
+	pb.id = "b"
+	pb.owner = "western_christianity"
+	graph.add_province(pb)
+	graph.add_edge("a", "b")
+	var islam: Religion = gs.get_religion("islam")
+	var western: Religion = gs.get_religion("western_christianity")
+	var aff := dm.compute_economic_affinity(islam, western, graph)
+	assert_almost_eq(aff, 15.0, 0.001)
+
+func test_compute_econ_affinity_limited_contact_two_pairs() -> void:
+	# 2 pary (boundary, wciąż < threshold=3) → 15
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var graph := ProvinceGraph.new()
+	for i in range(2):
+		var pa := Province.new()
+		pa.id = "a%d" % i
+		pa.owner = "islam"
+		graph.add_province(pa)
+		var pb := Province.new()
+		pb.id = "b%d" % i
+		pb.owner = "western_christianity"
+		graph.add_province(pb)
+		graph.add_edge("a%d" % i, "b%d" % i)
+	var islam: Religion = gs.get_religion("islam")
+	var western: Religion = gs.get_religion("western_christianity")
+	var aff := dm.compute_economic_affinity(islam, western, graph)
+	assert_almost_eq(aff, 15.0, 0.001)
+
+func test_compute_econ_affinity_no_contact() -> void:
+	# 0 par → 5
+	var dm := DiplomacyManager.new()
+	var gs := _make_state()
+	var graph := ProvinceGraph.new()
+	var pa := Province.new()
+	pa.id = "a"
+	pa.owner = "islam"
+	graph.add_province(pa)
+	var pb := Province.new()
+	pb.id = "b"
+	pb.owner = "western_christianity"
+	graph.add_province(pb)
+	# BRAK add_edge — bez krawędzi
+	var islam: Religion = gs.get_religion("islam")
+	var western: Religion = gs.get_religion("western_christianity")
+	var aff := dm.compute_economic_affinity(islam, western, graph)
+	assert_almost_eq(aff, 5.0, 0.001)
+
+func test_compute_econ_affinity_null_graph() -> void:
+	# graph == null → 5 (defensive)
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var islam: Religion = gs.get_religion("islam")
+	var western: Religion = gs.get_religion("western_christianity")
+	var aff := dm.compute_economic_affinity(islam, western, null)
+	assert_almost_eq(aff, 5.0, 0.001)
+
+func test_compute_econ_affinity_self_pair() -> void:
+	# Spec §4.2 edge case — self-pair → 5 (defensive divergence od Plan 21 trust=35).
+	# Econ = przepływ, nie dziedziczenie — religia "nie handluje sama ze sobą".
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var islam: Religion = gs.get_religion("islam")
+	var aff := dm.compute_economic_affinity(islam, islam, gs.province_graph)
+	assert_almost_eq(aff, 5.0, 0.001)
+
+func test_compute_econ_affinity_symmetric() -> void:
+	# Symetryczność: compute(a, b) == compute(b, a) dla 3 tierów.
+	var gs := _make_state()
+	var dm := DiplomacyManager.new()
+	var islam: Religion = gs.get_religion("islam")
+	var western: Religion = gs.get_religion("western_christianity")
+	var graph_strong := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new()
+		pa.id = "a%d" % i
+		pa.owner = "islam"
+		graph_strong.add_province(pa)
+		var pb := Province.new()
+		pb.id = "b%d" % i
+		pb.owner = "western_christianity"
+		graph_strong.add_province(pb)
+		graph_strong.add_edge("a%d" % i, "b%d" % i)
+	assert_eq(dm.compute_economic_affinity(islam, western, graph_strong),
+		dm.compute_economic_affinity(western, islam, graph_strong))
+	# Empty graph (0 par) — also symmetric
+	var graph_empty := ProvinceGraph.new()
+	assert_eq(dm.compute_economic_affinity(islam, western, graph_empty),
+		dm.compute_economic_affinity(western, islam, graph_empty))
+
+func test_count_adjacent_pairs_helper() -> void:
+	# Helper bezpośredni — counts dla 0/1/2/3 par bez konwersji do tier.
+	# GDScript zezwala na wywołanie metod prefiksowanych `_` z testów.
+	var dm := DiplomacyManager.new()
+	# 0 par
+	var g0 := ProvinceGraph.new()
+	var p_a := Province.new(); p_a.id = "a"; p_a.owner = "islam"; g0.add_province(p_a)
+	var p_b := Province.new(); p_b.id = "b"; p_b.owner = "western_christianity"; g0.add_province(p_b)
+	assert_eq(dm._count_adjacent_province_pairs(g0, "islam", "western_christianity"), 0)
+	# 1 para
+	g0.add_edge("a", "b")
+	assert_eq(dm._count_adjacent_province_pairs(g0, "islam", "western_christianity"), 1)
+	# 3 pary
+	var g3 := ProvinceGraph.new()
+	for i in range(3):
+		var pa := Province.new(); pa.id = "a%d" % i; pa.owner = "islam"; g3.add_province(pa)
+		var pb := Province.new(); pb.id = "b%d" % i; pb.owner = "western_christianity"; g3.add_province(pb)
+		g3.add_edge("a%d" % i, "b%d" % i)
+	assert_eq(dm._count_adjacent_province_pairs(g3, "islam", "western_christianity"), 3)

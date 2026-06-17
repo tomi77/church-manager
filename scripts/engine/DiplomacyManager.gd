@@ -109,6 +109,13 @@ const RELATED_FAMILY_PAIRS := [
 	["iranian", "pagan"],        # Indo-European common roots (Avesta ↔ Rig Veda)
 ]
 
+# --- Stałe economic bootstrap (Plan 22) ---
+const ECON_AFFINITY_STRONG_BORDER := 30.0      # 3+ par sąsiednich prowincji
+const ECON_AFFINITY_LIMITED_CONTACT := 15.0    # 1-2 pary
+const ECON_AFFINITY_NO_CONTACT := 5.0          # 0 par (symboliczny baseline)
+const ECON_AFFINITY_DRIFT_PER_TURN := 0.5
+const ECON_STRONG_BORDER_PAIRS_THRESHOLD := 3  # próg par dla "strong border"
+
 func _pair_key(a: String, b: String) -> Array:
 	var pair: Array = [a, b]
 	pair.sort()
@@ -220,6 +227,30 @@ func compute_affinity(rel_a: Religion, rel_b: Religion) -> float:
 		if (rel_a.religious_family in pair) and (rel_b.religious_family in pair):
 			return AFFINITY_RELATED_FAMILY
 	return AFFINITY_CROSS_FAMILY
+
+func compute_economic_affinity(rel_a: Religion, rel_b: Religion, graph: ProvinceGraph) -> float:
+	# Plan 22 §4.2: returns baseline economic_cooperation for a pair based on
+	# adjacent provinces in the graph.
+	if rel_a == null or rel_b == null or graph == null:
+		return ECON_AFFINITY_NO_CONTACT
+	if rel_a.id == rel_b.id:
+		return ECON_AFFINITY_NO_CONTACT  # self-pair defensive (nie zachodzi w state.relations)
+	var pairs := _count_adjacent_province_pairs(graph, rel_a.id, rel_b.id)
+	if pairs >= ECON_STRONG_BORDER_PAIRS_THRESHOLD:
+		return ECON_AFFINITY_STRONG_BORDER
+	if pairs >= 1:
+		return ECON_AFFINITY_LIMITED_CONTACT
+	return ECON_AFFINITY_NO_CONTACT
+
+
+func _count_adjacent_province_pairs(graph: ProvinceGraph, religion_a_id: String, religion_b_id: String) -> int:
+	var count := 0
+	for p: Province in graph.provinces_with_owner(religion_a_id):
+		for neighbor_id: String in graph.get_neighbors(p.id):
+			var n: Province = graph.get_province(neighbor_id)
+			if n != null and n.owner == religion_b_id:
+				count += 1
+	return count
 
 func _has_active_coalition(state: Node, target_id: String) -> bool:
 	for c: Coalition in state.active_coalitions:
