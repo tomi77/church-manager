@@ -75,7 +75,7 @@ Skutki:
 - Flagę ustawia jedno z dwóch: wygrana wojna albo posiadanie prowincji spoza 7 gajów.
 - Wygrana wojna: jako obrońca — koniec wojny, w której doszło do co najmniej jednej bitwy, bez utraty prowincji i bez wymuszonej porażki; jako atakujący — zdobyta prowincja albo wymuszona porażka przeciwnika w wojnie, w której doszło do co najmniej jednej bitwy.
 - Licznik 20 tur rośnie tylko przy ustawionej fladze.
-- Do końca etapu 3 gracz może zdobyć flagę tylko przez obronę: NPC musi wypowiedzieć mu wojnę, stoczyć co najmniej jedną bitwę i zakończyć wojnę bez zdobytej prowincji i bez wymuszenia porażki Słowian.
+- Przed etapem 3 gracz mógł zdobyć flagę tylko przez obronę: NPC musiał wypowiedzieć mu wojnę, stoczyć co najmniej jedną bitwę i zakończyć wojnę bez zdobytej prowincji i bez wymuszenia porażki Słowian. Od etapu 3 wystarczy zdobyć prowincję (np. Trację).
 
 ## Etap 2b: sobory i edykty
 
@@ -86,20 +86,39 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Każdy z 8 kierunków zmiany ma w każdej z 7 religii co najmniej jedną przeciwną frakcję (lista dodanych preferencji w planie etapu).
 - Poza zakresem: edykty i sobory NPC.
 - Postęp hegemonii prestiżu w nagłówku: dopóki niepokonana religia ma licznik > 0, widać „👑 Hegemonia: <nazwa> N/10” (ostrzegawczo) albo „👑 Twoja hegemonia: N/10”, z regułą w podpowiedzi. Stoi w jednym wierszu z ostrzeżeniem frakcji. Po końcu gry zostaje tylko przy wygranej przez hegemonię; przy innym końcu znika, bo niedokończony licznik wprowadzałby w błąd.
-- **Znany problem, odłożony do etapu 3:** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
-- **Znany problem, do etapu 3:** `declare_war` pozwala prowadzić kilka wojen naraz między tą samą parą, więc zmęczenie wojną się kumuluje i przeciwnika można zmusić do porażki bez walki.
-- **Znany problem, do etapu 3:** gracz nie może jeszcze atakować, a w biernych partiach nikt nie wypowiadał Słowianom wojny, więc ich zwycięstwo jest do etapu 3 praktycznie nieosiągalne.
+- **Znany problem, decyzja użytkownika po pomiarze z etapu 3:** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
 - **Znany problem (nie tylko skrajny przypadek):** wydawanie prestiżu oddaje Chrześcijaństwu Wschodniemu zwycięstwo `prestige_hegemony`. Jako Chrześcijaństwo Zachodnie: 5–8 soborów na jednej osi wraz z koncesjami, które wywołują, kończy się tak w turach 57–68 (6 z 8 kierunków), 20 edyktów — w turze 57, a wszystkie 4 losowo rozgrywane partie Zachodem — w turach 49–57. Nagłówek pokazuje teraz postęp hegemonii (patrz wyżej); próg pozostaje bez zmian — decyzja użytkownika. Persepolis miało błędnie `is_holy_site: false`, przez co Zoroastryzm (druga religia w rankingu) nie zyskiwał prestiżu; po poprawce porażka w symulacjach prawie znika (0–3 na 25 partii zamiast 24–25), ale passy po 1/10 nadal zwykle nie da się przerwać.
 - **Znany problem:** teksty w zakładce Wiara obiecują darmowy sobór (`caesaropapism`) i sobory o połowę tańsze (`popular_council`); te efekty nie istnieją.
 
 ## Etap 3: wojna gracza
 
-- CB `spor_graniczny`: dostępne wobec każdego sąsiada, bez bonusu do siły, koszt prestiżu 2 × `DECLARE_WAR_PRESTIGE`.
+- CB `border_dispute` („Spór graniczny”): dostępne wobec każdego sąsiada, bez bonusu do siły, koszt prestiżu 2 × `DECLARE_WAR_PRESTIGE`. AI sięga po nie dopiero, gdy nie ma innego.
+- Ta sama para religii prowadzi najwyżej jedną wojnę naraz (w dowolnym kierunku); inaczej zmęczenie się kumuluje i przeciwnik pada bez walki.
+- Nie można wypowiedzieć wojny sojusznikowi, patronowi, wasalowi ani partnerowi z tej samej koalicji. Ta sama reguła dla gracza i NPC; gracz widzi powód.
+- NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy nie padnie z wyczerpania do końca mobilizacji. Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji.
 - Atak: jeden na wojnę na turę, tylko na prowincje sąsiadujące z atakującym. Ta sama zasada dla NPC.
-- Pokój wymaga zgody drugiej strony. Warunki: biały pokój albo aneksja okupowanych prowincji. NPC przyjmuje biały pokój przy zmęczeniu >40, a aneksję przy zmęczeniu >60.
-- Propozycję pokoju od NPC gracz przyjmuje albo odrzuca w okienku.
-- Klęska (zmęczenie ≥90): zwycięski atakujący dostaje okupowane prowincje, przegrany wybiera jedną z 3 teologii klęski (gracz w okienku, NPC automatycznie).
+  - Liczą się prowincje posiadane, nie okupowane, więc jedna wojna sięga tylko prowincji przy granicy.
+  - Prowincji już okupowanej nie atakuje się ponownie. NPC bez celu przy granicy nie atakuje.
+- Okupacja nie zmienia właściciela. Kończy się aneksją, białym pokojem albo klęską; prowincja, która zmieniła właściciela w trakcie wojny (schizma, inna wojna), przestaje być okupowana i nie wraca do okupacji bez nowej bitwy.
+- Pokój wymaga zgody drugiej strony, także między NPC. Warunki: biały pokój albo aneksja okupowanych prowincji (żąda jej tylko atakujący). NPC przyjmuje biały pokój przy zmęczeniu >40, a aneksję przy zmęczeniu >60; NPC bez prowincji przyjmuje każdy pokój.
+- Po białym pokoju okupowane prowincje zostają u dotychczasowego właściciela.
+- Propozycję pokoju od NPC gracz przyjmuje albo odrzuca w okienku. Bez odpowiedzi nie można zakończyć tury; wygaśnięcie propozycji na początku rozliczenia następnej tury to tylko zabezpieczenie w silniku. Propozycja znika też z końcem wojny i gdy żadna z żądanych prowincji nie jest już okupowana. NPC ponawia ją najwcześniej po 5 turach.
+- Klęska (zmęczenie ≥90): zwycięski atakujący dostaje okupowane prowincje, przegrany wybiera jedną z 3 teologii klęski (gracz w okienku, NPC automatycznie: opcja z największym poparciem frakcji). Po klęsce atakującego okupacja przepada.
+- Gracz nie może zakończyć tury, dopóki nie wybierze teologii klęski. Zdarzenie nie wygasa.
+- Pokonany gracz tylko obserwuje, więc jego religią w sprawach pokoju i klęski rządzą reguły NPC (sama też proponuje pokój). Przyciski pokoju i Soboru Pokojowego są wtedy nieaktywne, z widocznym powodem.
+- Powody odmowy (wojna, atak, pokój) są widocznym tekstem, nie tylko podpowiedzią. Aneksja zawsze z polityką „nawracaj”.
 - Wymuszony sobór i eksterminacja kleru nie wchodzą do UI.
+
+### Decyzje otwarte (pomiar na prototypie etapu 3, 2026-12-24)
+
+- **Zmęczenie wojną nie spada w pokoju**, choć obiecuje to spec 02 §4. Obniża je tylko Sobór Pokojowy (25 prestiżu), widoczny w UI wyłącznie podczas wojny; NPC go nie zwołuje. Przeciwnik ze zmęczeniem ≥84 pada w czasie mobilizacji, bez bitwy i bez zdobyczy, więc po jednej długiej wojnie bywa nie do podbicia.
+- **Wczesne zwycięstwa agresywnego gracza:** pierwsza aneksja jest możliwa w 22. turze i od razu wygrywa zoroastryzmem (`zoroastrianism_renaissance`: trzecia prowincja), chrześcijaństwem wschodnim i Koptami (`holy_land`: jedno cudze święte miejsce). Słowianie wygrywają w 42. turze.
+- **„Cytadela Pustelnicza”** wygrywa w 22. turze także wtedy, gdy Koptowie prowadzą wojnę albo są atakowani.
+- **Bonus CB działa po obu stronach** (`compute_army_strength`), więc nie zmienia szansy na wygraną; spór graniczny różni się od innych CB tylko kosztem.
+- **Upór się opłaca:** przy równym zmęczeniu klęskę sprawdza się najpierw u atakującego. Gracz, który odrzuca każde żądanie atakującego NPC, doprowadza więc do jego klęski i odzyskuje okupowane prowincje.
+- **Sobór Pokojowy nie ma limitu na turę** (25 prestiżu, −30 zmęczenia), więc bogaty gracz przetrzyma każdego NPC.
+- **Wojna na wyczerpanego obrońcę daje klęski bez bitwy, i to wielokrotnie** (z recenzji planu): NPC może tak pokonywać gracza (3–4 wymuszone klęski w 20 turach), a gracz NPC (10 wypowiedzeń w 10 turach); każda klęska przesuwa doktrynę. Propozycja: ta sama bramka zmęczenia co dla atakującego.
+- **Sojusze są wieczne:** nic nie ustawia `alliance_active = false`, więc po blokadzie wojny z sojusznikiem sojusz za 20 prestiżu wyklucza wojnę na zawsze.
 
 ## Etap 4: uczeni i idee
 
@@ -119,12 +138,11 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`. Plany 3–5 powstają po wdrożeniu poprzednich.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`. Plany 4–5 powstają po wdrożeniu poprzednich.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
-- Etap 3: `WarManager._apply_annexation` nie sprawdza aktualnego właściciela — po schizmie może zabrać prowincję religii potomnej, która nie bierze udziału w wojnie.
-- Etap 3: brak testów flagi `groves_secured` dla aneksji i dla `force_loss` po bitwie; NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę, jeśli w wojnie była bitwa.
+- NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę `groves_secured`, jeśli w wojnie była bitwa (zgodnie z definicją wygranej obrony, także gdy przegrał bitwę, a prowincja wróciła po pokoju).
 - Etap 3/5: prowincja przejęta w schizmie zachowuje presję macierzy; `data/provinces_historical.json` ma presję religii spoza gry (`judaism`, `germanic_paganism`) — nawracanie przez presję musi je ignorować.
 - Etap 3/5: prognoza schizmy w UI (`SchismManager.will_split_next_turn`) zakłada, że przed `_process_schisms` nic nie zmienia prowincji, wpływów ani osi gracza; np. nawracanie przez presję w `_apply_passive_pressure` trzeba uwzględnić w prognozie.
 - Zakładka Wiara pamięta przewinięcie, więc po powrocie przyciski akcji mogą być poza ekranem.
