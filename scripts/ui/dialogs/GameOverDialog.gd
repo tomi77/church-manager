@@ -114,6 +114,10 @@ func _populate_ranking(ranking: Array) -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_ranking_list.add_child(label)
 
+# „Nowa gra” kasuje stan, więc domyślnie zaznaczone jest „Zamknij”.
+func focus_default_button() -> void:
+	_close_btn.grab_focus()
+
 func _on_new_game_pressed() -> void:
 	emit_signal("new_game_pressed")
 

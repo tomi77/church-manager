@@ -95,17 +95,22 @@ func _refresh_war_decision() -> void:
 # Przyciemnienie zatrzymuje tylko mysz, więc wszystko pod okienkiem traci też fokus.
 # W czasie krótkiej blokady klawisze nie trafiają nigdzie, także w nowe okienko.
 func _update_keyboard_lock() -> void:
+	var modal: Control = _active_dialog if _active_dialog != null else _war_dialog
 	for child: Node in get_children():
 		var control := child as Control
 		if control == null or control == _click_blocker:
 			continue
-		var usable: bool = _click_blocker == null and (_war_dialog == null or control == _war_dialog)
+		var usable: bool = _click_blocker == null and (modal == null or control == modal)
 		control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if usable \
 				else Control.FOCUS_BEHAVIOR_DISABLED
-	if _war_dialog == null or _click_blocker != null:
+	if modal == null or _click_blocker != null:
 		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	if focused == null or not _war_dialog.is_ancestor_of(focused):
+	if focused != null and modal.is_ancestor_of(focused):
+		return
+	if _active_dialog != null:
+		_active_dialog.focus_default_button()
+	else:
 		_war_dialog.focus_first_option()
 
 func _show_next_war_decision(player: Religion) -> void:
@@ -160,6 +165,7 @@ func _on_input_guard_timeout() -> void:
 	_update_keyboard_lock()
 
 func _show_outcome_dialog(outcome: GameOutcome) -> void:
+	_close_game_over_dialog()
 	_active_dialog = GameOverDialogScene.instantiate()
 	add_child(_active_dialog)
 	_active_dialog.bind_state(state)
@@ -168,6 +174,7 @@ func _show_outcome_dialog(outcome: GameOutcome) -> void:
 	_active_dialog.closed.connect(_on_dialog_closed)
 
 func _show_player_defeat_dialog(player: Religion) -> void:
+	_close_game_over_dialog()
 	_active_dialog = GameOverDialogScene.instantiate()
 	add_child(_active_dialog)
 	_active_dialog.bind_state(state)
@@ -183,17 +190,21 @@ func _on_new_game_pressed() -> void:
 		state.reset()
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")
 
-func _on_dialog_closed() -> void:
+func _close_game_over_dialog() -> void:
 	if _active_dialog != null:
 		_active_dialog.queue_free()
 		_active_dialog = null
+
+func _on_dialog_closed() -> void:
+	_close_game_over_dialog()
+	_update_keyboard_lock()
 
 # Test helpers — publiczne by testy mogły inspekcjonować stan modalu.
 
 func get_active_game_over_dialog_count() -> int:
 	var count: int = 0
 	for child in get_children():
-		if child is GameOverDialog:
+		if child is GameOverDialog and not child.is_queued_for_deletion():
 			count += 1
 	return count
 
@@ -208,8 +219,8 @@ func _on_tab_changed(tab_id: String) -> void:
 
 func _on_turn_ended() -> void:
 	refresh()
-	# End Turn jest aktywny tylko bez okienka, więc każde tutaj jest nowe.
-	if _war_dialog != null:
+	# Pod otwartym okienkiem nie da się zakończyć tury, więc każde tutaj jest nowe.
+	if _war_dialog != null or _active_dialog != null:
 		_block_input_briefly()
 
 func _on_world_state_changed() -> void:
