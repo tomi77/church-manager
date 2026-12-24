@@ -114,7 +114,7 @@ func test_header_alert_prefers_splitting_faction_over_more_tense():
 	_make_sufis_imminent(state, 90.0)
 	state.get_player_religion().get_faction("ulama").tension = 99.0
 	var h := await _instance_header(state)
-	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Frakcja Sufici: schizma w następnej turze!")
+	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Sufici: schizma w następnej turze!")
 	TurnManager.new().process_turn(state)
 	assert_null(state.get_player_religion().get_faction("sufis"))
 
@@ -124,6 +124,41 @@ func test_header_alert_no_schism_text_when_tension_will_decay():
 	_make_sufis_imminent(state, 85.5)
 	var h := await _instance_header(state)
 	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Frakcja Sufici: napięcie 85")
+
+# Późna gra w Cesarstwie: długa nazwa frakcji nie może wypchnąć przycisku poza 1280 px.
+func _assert_header_fits_viewport(faction_name: String) -> void:
+	var state: Node = GameStateScript.new()
+	state.initialize("eastern_christianity",
+		ReligionLoader.load_from_file("res://data/religions_historical.json"),
+		ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json"))
+	add_child_autofree(state)
+	state.current_turn = 120
+	var player: Religion = state.get_player_religion()
+	player.prestige = 1170
+	var faction: Faction = player.get_faction("cesarze_teologowie")
+	faction.display_name = faction_name
+	faction.influence = 0.4
+	faction.tension = 90.0
+	faction.turns_in_phase3 = 1
+	var h := await _instance_header(state)
+	h.size = Vector2(1280, 32)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var alert: Label = h.get_node("%FactionAlertLabel")
+	var button: Button = h.get_node("%EndTurnButton")
+	assert_lte(h.get_combined_minimum_size().x, 1280.0, "minimum nagłówka")
+	assert_lte(button.position.x + button.size.x, 1280.0, "przycisk w oknie")
+	assert_gt(alert.size.x, 100.0, "ostrzeżenie widoczne")
+	var full := "⚠ %s: schizma w następnej turze!" % faction_name
+	assert_eq(alert.text, full)
+	assert_eq(alert.tooltip_text, full)
+	assert_ne(alert.mouse_filter, Control.MOUSE_FILTER_IGNORE, "tooltip musi działać")
+
+func test_header_fits_viewport_with_late_game_schism_warning():
+	await _assert_header_fits_viewport("Cesarze-Teologowie")
+
+func test_header_fits_viewport_with_very_long_faction_name():
+	await _assert_header_fits_viewport("Cesarze-Teologowie ".repeat(10))
 
 func test_header_alert_picks_most_tense_faction():
 	var state := _make_state()

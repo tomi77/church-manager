@@ -39,8 +39,14 @@ text = "⚔ ?"
 unique_name_in_owner = true
 visible = false
 text = "⚠ Frakcja"
+; Wypełnia wolne miejsce i się przycina, żeby nie wypychać przycisku poza okno.
+size_flags_horizontal = 3
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 1
 
 [node name="Spacer" type="Control" parent="."]
+unique_name_in_owner = true
 size_flags_horizontal = 3
 
 [node name="EndTurnButton" type="Button" parent="."]

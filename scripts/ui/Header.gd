@@ -12,6 +12,7 @@ signal turn_ended
 @onready var _wars: Label = %WarsLabel
 @onready var _faction_alert: Label = %FactionAlertLabel
 @onready var _end_turn_btn: Button = %EndTurnButton
+@onready var _spacer: Control = %Spacer
 
 var state: Node = null
 
@@ -44,13 +45,16 @@ func refresh() -> void:
 	var splitting := SchismManager.new().faction_about_to_split(state, player)
 	var worst := player.most_tense_faction()
 	if splitting != null:
-		_faction_alert.text = "⚠ Frakcja %s: schizma w następnej turze!" % splitting.display_name
+		_faction_alert.text = "⚠ %s: schizma w następnej turze!" % splitting.display_name
 		_faction_alert.visible = true
 	elif worst != null and worst.tension > UIConstants.TENSION_ALERT_THRESHOLD:
 		_faction_alert.text = "⚠ Frakcja %s: napięcie %d" % [worst.display_name, int(worst.tension)]
 		_faction_alert.visible = true
 	else:
 		_faction_alert.visible = false
+	_faction_alert.tooltip_text = _faction_alert.text
+	# Widoczne ostrzeżenie samo wypełnia wolne miejsce zamiast odstępu.
+	_spacer.visible = not _faction_alert.visible
 
 func _compute_income(player: Religion) -> int:
 	var income := DiplomacyManager.PASSIVE_INCOME_PER_TURN
