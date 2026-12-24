@@ -104,3 +104,23 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 ## Plany
 
 Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`. Plany 3–5 powstają po wdrożeniu poprzednich.
+
+## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
+
+- Etap 3: `WarManager._apply_annexation` nie sprawdza aktualnego właściciela — po schizmie może zabrać prowincję religii potomnej, która nie bierze udziału w wojnie.
+- Etap 3: brak testów flagi `groves_secured` dla `force_loss` i aneksji; NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę.
+- Etap 3/5: prowincja przejęta w schizmie zachowuje presję macierzy; `data/provinces_historical.json` ma presję religii spoza gry (`judaism`, `germanic_paganism`) — nawracanie przez presję musi je ignorować.
+
+### Decyzje otwarte
+
+- `Stłum` jest darmowe i obniża wpływ bez przeskalowania, więc trwale blokuje schizmę.
+- NPC z prestiżem prawie nigdy nie dochodzi do schizmy (koncesja daje -20 napięcia przy wzroście najwyżej +4 na turę).
+- Wasale NPC praktycznie przestają się buntować, a bierny gracz-wasal nie ma buntu przed porażką za długie wasalstwo.
+
+### UI (starsze lub poza zakresem)
+
+- Brak komunikatu po schizmie.
+- Zakładka Wiara pokazuje 2 doktryny bez przewijania.
+- Nazwy prowincji wychodzą poza pola.
+- Kolory chrześcijaństwa wschodniego i zachodniego są nierozróżnialne.
+- End Turn pozostaje aktywny po porażce gracza.

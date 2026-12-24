@@ -13,7 +13,7 @@ User-facing text, comments, commit messages, and specs are in **Polish**. Code i
 Test runner (GUT — Godot Unit Testing addon at `addons/gut/`):
 
 ```bash
-# Full suite (currently 429 tests)
+# Full suite (currently 865 tests)
 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
 
 # Single test file (use res:// absolute path — relative names may not be picked up)
@@ -65,3 +65,5 @@ The engine layer is split into **data classes** (resources/data containers — `
 `docs/superpowers/specs/` holds design specs (numbered 01-09: doctrine, war, diplomacy, map, religion profiles, UI, vassalage, diplomacy-war bridge, diplomacy UI). `docs/superpowers/plans/` holds TDD implementation plans (01-09) that decompose specs into bite-sized tasks. Plans drive the **superpowers:writing-plans** and **superpowers:subagent-driven-development** skills — each task in a plan is a discrete TDD cycle (failing test → minimal impl → verify pass → commit), reviewed by spec-compliance + code-quality subagents before being marked complete.
 
 When implementing a new feature, the workflow is: spec → plan → per-task TDD via subagents. Don't shortcut by writing implementation before tests, and don't pollute commits with multiple tasks.
+
+Spec 23: etap jest ukończony dopiero, gdy mechaniki da się użyć z UI w prawdziwej grze. Napięcie frakcji liczone względem `baseline_axes`; w grze 7 religii z prowincjami.
