@@ -48,6 +48,7 @@ Test headless ładuje dane z `data/`, buduje świat tak jak `StartMenu` i dla ka
 ### Reakcje gracza
 
 - W zakładce Frakcje, dla frakcji w fazie ≥1: `Stłum`, `Dialoguj`, `Koncesja`, z efektami z `SchismManager.respond_*`.
+- `Stłum` kosztuje 10 prestiżu (`STLUMIENIE_PRESTIGE_COST`), `Koncesja` 15; bez wystarczającego prestiżu akcja jest odrzucana i nie zużywa reakcji tury.
 - Jedna reakcja na religię na turę.
 - NPC raz na turę stosuje `Koncesja` na frakcji o najwyższym napięciu powyżej 65, jeśli ma prestiż.
 
@@ -115,7 +116,6 @@ Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable
 ### Decyzje otwarte
 
 - Gdy dwie frakcje mogą się odłączyć, ostrzeżenie dostaje tylko pierwsza, a po reakcji przenosi się na drugą, gdy reakcja tury jest już zużyta; jedna zmiana osi może dać kaskadę schizm; brak ostrzeżenia na karcie przed porażką `total_schism`.
-- `Stłum` jest darmowe i obniża wpływ bez przeskalowania, więc trwale blokuje schizmę.
 - NPC z prestiżem prawie nigdy nie dochodzi do schizmy (koncesja daje -20 napięcia przy wzroście najwyżej +4 na turę).
 - Wasale NPC praktycznie przestają się buntować, a bierny gracz-wasal nie ma buntu przed porażką za długie wasalstwo.
 

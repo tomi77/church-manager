@@ -12,6 +12,7 @@ const TENSION_REDUCE_DIALOGUJ := 8.0
 const AXIS_CONCESSION_DIALOGUJ := 3.0
 const TENSION_REDUCE_KONCESJA := 20.0
 const KONCESJA_PRESTIGE_COST := 15
+const STLUMIENIE_PRESTIGE_COST := 10
 
 const SCHISM_AXIS_OFFSET := 15.0
 const SCHISM_INITIAL_PRESTIGE := 50
@@ -79,7 +80,8 @@ func respond(state: Node, religion: Religion, faction: Faction, action: String) 
 		return false
 	match action:
 		"suppress":
-			respond_stlumienie(faction)
+			if not respond_stlumienie(faction, religion):
+				return false
 		"dialog":
 			respond_dialoguj(faction, religion)
 		"concession":
@@ -90,9 +92,13 @@ func respond(state: Node, religion: Religion, faction: Faction, action: String) 
 	religion.last_faction_response_turn = state.current_turn
 	return true
 
-func respond_stlumienie(faction: Faction) -> void:
+func respond_stlumienie(faction: Faction, religion: Religion) -> bool:
+	if religion.prestige < STLUMIENIE_PRESTIGE_COST:
+		return false
+	religion.add_prestige(-STLUMIENIE_PRESTIGE_COST)
 	faction.tension = maxf(0.0, faction.tension - TENSION_REDUCE_STLUM)
 	faction.influence = maxf(0.0, faction.influence - INFLUENCE_REDUCE_STLUM)
+	return true
 
 func respond_dialoguj(faction: Faction, religion: Religion) -> void:
 	faction.tension = maxf(0.0, faction.tension - TENSION_REDUCE_DIALOGUJ)

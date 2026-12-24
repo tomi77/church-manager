@@ -39,12 +39,32 @@ func test_schism_phase_3_when_tension_above_85() -> void:
 
 func test_stlumienie_reduces_tension_and_influence() -> void:
 	var sm := SchismManagerScript.new()
-	var faction := _get_faction(_make_state())
+	var gs := _make_state()
+	var rel: Religion = gs.get_religion("islam")
+	rel.prestige = 50
+	var faction := _get_faction(gs)
 	faction.tension = 60.0
 	faction.influence = 0.5
-	sm.respond_stlumienie(faction)
+	assert_true(sm.respond_stlumienie(faction, rel))
 	assert_almost_eq(faction.tension, 60.0 - SchismManagerScript.TENSION_REDUCE_STLUM, 0.001)
 	assert_almost_eq(faction.influence, 0.5 - SchismManagerScript.INFLUENCE_REDUCE_STLUM, 0.001)
+	assert_eq(rel.prestige, 50 - SchismManagerScript.STLUMIENIE_PRESTIGE_COST)
+
+func test_stlumienie_fails_without_prestige_and_keeps_turn_response() -> void:
+	var sm := SchismManagerScript.new()
+	var gs := _make_state()
+	var rel: Religion = gs.get_religion("islam")
+	rel.prestige = SchismManagerScript.STLUMIENIE_PRESTIGE_COST - 1
+	var faction := rel.factions[0]
+	faction.tension = 60.0
+	faction.influence = 0.5
+	var turn_before: int = rel.last_faction_response_turn
+	assert_false(sm.respond(gs, rel, faction, "suppress"))
+	assert_almost_eq(faction.tension, 60.0, 0.001)
+	assert_almost_eq(faction.influence, 0.5, 0.001)
+	assert_eq(rel.prestige, SchismManagerScript.STLUMIENIE_PRESTIGE_COST - 1)
+	assert_eq(rel.last_faction_response_turn, turn_before)
+	assert_true(sm.respond(gs, rel, faction, "dialog"))
 
 func test_dialog_reduces_tension_less() -> void:
 	var sm := SchismManagerScript.new()
@@ -94,10 +114,11 @@ func test_koncesja_fails_without_prestige() -> void:
 
 func test_stlumienie_clamps_at_zero() -> void:
 	var sm := SchismManagerScript.new()
-	var faction := _get_faction(_make_state())
+	var gs := _make_state()
+	var faction := _get_faction(gs)
 	faction.tension = 0.0
 	faction.influence = 0.0
-	sm.respond_stlumienie(faction)
+	sm.respond_stlumienie(faction, gs.get_religion("islam"))
 	assert_almost_eq(faction.tension, 0.0, 0.001)
 	assert_almost_eq(faction.influence, 0.0, 0.001)
 

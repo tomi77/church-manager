@@ -159,6 +159,27 @@ func test_response_button_applies_and_emits_state_changed():
 	assert_signal_emitted(t, "state_changed")
 	assert_true(_cards(t)[0].get_node("%SuppressButton").disabled, "jedna reakcja na turę")
 
+func test_suppress_button_disabled_below_cost_dialog_enabled():
+	var state := _make_state("islam")
+	add_child_autofree(state)
+	var rel: Religion = state.get_player_religion()
+	rel.prestige = SchismManager.STLUMIENIE_PRESTIGE_COST - 1
+	rel.get_faction("ulama").tension = 60.0
+	var t := await _instance_tab(state)
+	assert_true(_cards(t)[0].get_node("%SuppressButton").disabled)
+	assert_false(_cards(t)[0].get_node("%DialogButton").disabled)
+
+func test_suppress_button_enabled_at_cost_and_tooltip_states_cost():
+	var state := _make_state("islam")
+	add_child_autofree(state)
+	var rel: Religion = state.get_player_religion()
+	rel.prestige = SchismManager.STLUMIENIE_PRESTIGE_COST
+	rel.get_faction("ulama").tension = 60.0
+	var t := await _instance_tab(state)
+	var button: Button = _cards(t)[0].get_node("%SuppressButton")
+	assert_false(button.disabled)
+	assert_string_contains(button.tooltip_text, "koszt %d prestiżu" % SchismManager.STLUMIENIE_PRESTIGE_COST)
+
 func test_response_blocked_for_defeated_player():
 	var state := _make_state("islam")
 	add_child_autofree(state)

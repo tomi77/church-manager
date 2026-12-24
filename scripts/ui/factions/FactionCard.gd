@@ -68,11 +68,12 @@ func _apply_responses() -> void:
 		_responses.visible = false
 		return
 	_responses.visible = SchismManager.new().get_phase(_faction) >= 1
-	_suppress_btn.disabled = not _can_respond
+	_suppress_btn.disabled = not _can_respond or _prestige < SchismManager.STLUMIENIE_PRESTIGE_COST
 	_dialog_btn.disabled = not _can_respond
 	_concession_btn.disabled = not _can_respond or _prestige < SchismManager.KONCESJA_PRESTIGE_COST
-	_suppress_btn.tooltip_text = "Napięcie -%d, wpływ frakcji -%d%%" % [
-		int(SchismManager.TENSION_REDUCE_STLUM), int(SchismManager.INFLUENCE_REDUCE_STLUM * 100.0)]
+	_suppress_btn.tooltip_text = "Napięcie -%d, wpływ frakcji -%d%%, koszt %d prestiżu" % [
+		int(SchismManager.TENSION_REDUCE_STLUM), int(SchismManager.INFLUENCE_REDUCE_STLUM * 100.0),
+		SchismManager.STLUMIENIE_PRESTIGE_COST]
 	_dialog_btn.tooltip_text = "Napięcie -%d, oś przesuwa się ku frakcji" % int(SchismManager.TENSION_REDUCE_DIALOGUJ)
 	_concession_btn.tooltip_text = "Napięcie -%d, koszt %d prestiżu" % [
 		int(SchismManager.TENSION_REDUCE_KONCESJA), SchismManager.KONCESJA_PRESTIGE_COST]
