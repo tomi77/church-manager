@@ -95,7 +95,8 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - CB `border_dispute` („Spór graniczny”): dostępne wobec każdego sąsiada, bez bonusu do siły, koszt prestiżu 2 × `DECLARE_WAR_PRESTIGE`. AI sięga po nie dopiero, gdy nie ma innego.
 - Ta sama para religii prowadzi najwyżej jedną wojnę naraz (w dowolnym kierunku); inaczej zmęczenie się kumuluje i przeciwnik pada bez walki.
 - Nie można wypowiedzieć wojny sojusznikowi, patronowi, wasalowi ani partnerowi z tej samej koalicji. Ta sama reguła dla gracza i NPC; gracz widzi powód.
-- NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy nie padnie z wyczerpania do końca mobilizacji. Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji.
+- Nikt, ani gracz, ani NPC, nie może wypowiedzieć wojny wyczerpanemu obrońcy, czyli takiemu, który padłby do końca mobilizacji (zmęczenie + 3 × (tury mobilizacji + 1) ≥ 90, dziś zmęczenie ≥81). Gracz widzi powód.
+- NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy sam nie jest tak wyczerpany. Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji.
 - Atak: jeden na wojnę na turę, tylko na prowincje sąsiadujące z atakującym. Ta sama zasada dla NPC.
   - Liczą się prowincje posiadane, nie okupowane, więc jedna wojna sięga tylko prowincji przy granicy.
   - Prowincji już okupowanej nie atakuje się ponownie. NPC bez celu przy granicy nie atakuje.
@@ -111,7 +112,7 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 
 ### Decyzje otwarte (pomiar na prototypie etapu 3, 2026-12-24)
 
-- **Zmęczenie wojną nie spada w pokoju**, choć obiecuje to spec 02 §4. Obniża je tylko Sobór Pokojowy (25 prestiżu), widoczny w UI wyłącznie podczas wojny; NPC go nie zwołuje. Przeciwnik ze zmęczeniem ≥84 pada w czasie mobilizacji, bez bitwy i bez zdobyczy, więc po jednej długiej wojnie bywa nie do podbicia.
+- **Zmęczenie wojną nie spada w pokoju**, choć obiecuje to spec 02 §4. Obniża je tylko Sobór Pokojowy (25 prestiżu), widoczny w UI wyłącznie podczas wojny; NPC go nie zwołuje. Skutek blokady wojny na wyczerpanego obrońcę: religia ze zmęczeniem ≥81 jest nietykalna, dopóki go nie obniży, czyli NPC praktycznie na stałe, a gracz tak długo, jak nie zwoła Soboru Pokojowego.
 - **Wczesne zwycięstwa agresywnego gracza:** pierwsza aneksja jest możliwa w 22. turze i od razu wygrywa zoroastryzmem (`zoroastrianism_renaissance`: trzecia prowincja), chrześcijaństwem wschodnim i Koptami (`holy_land`: jedno cudze święte miejsce). Słowianie wygrywają w 42. turze.
 - **„Cytadela Pustelnicza”** wygrywa w 22. turze także wtedy, gdy Koptowie prowadzą wojnę albo są atakowani.
 - **Bonus CB działa po obu stronach** (`compute_army_strength`), więc nie zmienia szansy na wygraną; spór graniczny różni się od innych CB tylko kosztem.

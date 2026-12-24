@@ -16,7 +16,7 @@
 - Wcięcia tabulatorami. Sygnały przez `emit_signal("name", ...)`. Węzły przez `%Name`.
 - Po dodaniu każdego nowego pliku `.gd` (także testu), przed commitem, uruchom `godot --headless --path . --import`; pliki `.uid` commituj.
 - Nowy plik testów, który się nie parsuje, GUT po cichu pomija i kończy z „All tests passed!”. W kroku FAIL oczekiwany jest wtedy `SCRIPT ERROR: Parse Error` w logu i niezmieniona liczba skryptów.
-- Oczekiwane po zadaniu (skrypty / testy): Task 1: 64 / 921, Task 2: 65 / 927, Task 3: 66 / 935, Task 4: 67 / 947, Task 5: 68 / 951, Task 6: 70 / 962, Task 7: 70 / 967, Task 8: 71 / 974, Task 9: 72 / 975; Taski 10–11 bez zmian. Mniej oznacza pominięty plik.
+- Oczekiwane po zadaniu (skrypty / testy): Task 1: 64 / 921, Task 2: 65 / 927, Task 3: 66 / 935, Task 4: 67 / 947, Task 5: 68 / 952, Task 6: 70 / 964, Task 7: 70 / 969, Task 8: 71 / 976, Task 9: 72 / 977; Taski 10–11 bez zmian. Mniej oznacza pominięty plik.
 - Bloki `diff` są względem stanu po poprzednim zadaniu: `-` usuń, `+` dodaj, reszta to kontekst. Bloki innych typów to cała treść pliku.
 - `cmux-assets/` jest nieśledzone: nigdy `git add -A`. Nie commituj cudzych zmian z drzewa roboczego.
 - Komenda testów (poniżej `TEST`), około 15 s:
@@ -669,7 +669,7 @@ func test_npc_attack_uses_the_injected_rng() -> void:
  	assert_eq(war.state, "BATTLING")
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: nowy plik się nie parsuje: nadal 64 / 919.
+- [ ] **Step 2:** `TEST` — FAIL: `test_war_attack.gd` i `test_ai_manager.gd` się nie parsują, więc GUT pomija oba: 63 / 880, 2 testy FAIL w `test_war_manager.gd`.
 - [ ] **Step 3: implementacja**
 
 `scripts/engine/AIManager.gd`:
@@ -1057,7 +1057,7 @@ func test_slavic_defender_losing_a_province_in_collapse_does_not_secure() -> voi
 	assert_false(gs.get_religion("slavic_paganism").groves_secured)
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: 66 / 932, z czego 5 testów FAIL (brak `conclude_peace`, klęska niczego nie oddaje).
+- [ ] **Step 2:** `TEST` — FAIL: `test_war_manager.gd` się nie parsuje (brak `conclude_peace`): 65 / 867, 9 testów FAIL w `test_war_outcome.gd` i `test_victory_manager_flags.gd`.
 - [ ] **Step 3: implementacja**
 
 `scripts/engine/DefeatEvent.gd`:
@@ -1378,7 +1378,7 @@ func test_defeated_player_is_ruled_like_an_npc() -> void:
  # === Plan 20: _npc_declare_wars integration ===
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: nowy plik się nie parsuje: nadal 66 / 932 (plus FAIL w zmienionych testach istniejących, jeśli wprowadzisz je w tym kroku).
+- [ ] **Step 2:** `TEST` — FAIL: `test_peace_offers.gd` i `test_game_state.gd` się nie parsują: 65 / 905, 1 test FAIL w `test_turn_manager.gd`.
 - [ ] **Step 3: implementacja**
 
 `scripts/engine/AIManager.gd`:
@@ -1578,13 +1578,14 @@ extends Resource
 - [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 67 / 947. Godot musi znać nową klasę `PeaceOffer`: przed testem uruchom `godot --headless --path . --import`.
 - [ ] **Step 5:** `git add scripts/engine/AIManager.gd scripts/engine/GameState.gd scripts/engine/PeaceOffer.gd* scripts/engine/TurnManager.gd scripts/engine/War.gd scripts/engine/WarManager.gd tests/engine/test_game_state.gd tests/engine/test_peace_offers.gd* tests/engine/test_turn_manager.gd`, commit `feat: pokój wymaga zgody drugiej strony (spec 23)`.
 
-### Task 5: teologia klęski NPC
+### Task 5: teologia klęski NPC i wyczerpane strony
 
-Dotąd `resolve_defeat` nie miał żadnego wywołania, więc klęska nie miała skutku teologicznego. NPC (oraz religia pokonanego gracza) wybiera opcję z największym poparciem frakcji. Zdarzenie gracza czeka w `pending_defeat_events`, aż wybierze je w okienku (Task 8); silnik tury nie blokuje. NPC nie wypowiada wojny, w której padłby z wyczerpania do końca mobilizacji.
+Dotąd `resolve_defeat` nie miał żadnego wywołania, więc klęska nie miała skutku teologicznego. NPC (oraz religia pokonanego gracza) wybiera opcję z największym poparciem frakcji. Zdarzenie gracza czeka w `pending_defeat_events`, aż wybierze je w okienku (Task 8); silnik tury nie blokuje. Nikt (gracz ani NPC) nie wypowiada wojny obrońcy, który padłby z wyczerpania do końca mobilizacji: powód `defender_exhausted` ze wspólnej bramki `declare_block_reason`, tekst w UI dochodzi w Tasku 6. NPC nie zaczyna też wojny, gdy sam jest tak wyczerpany.
 
 **Files:**
 - Modify: `scripts/engine/AIManager.gd`
 - Modify: `scripts/engine/TurnManager.gd`
+- Modify: `scripts/engine/WarManager.gd`
 - Test: `tests/engine/test_defeat_theology.gd` (nowy)
 
 - [ ] **Step 1: testy**
@@ -1623,6 +1624,24 @@ func test_npc_does_not_declare_a_war_it_would_lose_by_exhaustion() -> void:
 	assert_false(AIManager.new().should_declare_war(slavs, east, gs))
 	slavs.war_weariness = limit - 1.0
 	assert_true(AIManager.new().should_declare_war(slavs, east, gs))
+
+func test_nobody_declares_war_on_an_exhausted_defender() -> void:
+	var gs := _state("slavic_paganism")
+	var wm := WarManager.new()
+	var slavs: Religion = gs.get_religion("slavic_paganism")
+	var east: Religion = gs.get_religion("eastern_christianity")
+	DiplomacyManager.new().get_or_create_relation(gs, slavs.id, east.id).military_tension = 80.0
+	var limit := WarManager.WEARINESS_FORCED_PEACE \
+			- WarManager.WEARINESS_PER_TURN * (WarManager.MOBILIZATION_TURNS + 1)
+	var prestige := slavs.prestige
+	east.war_weariness = limit
+	assert_eq(wm.declare_block_reason(slavs.id, east.id, "border_dispute", gs), "defender_exhausted")
+	assert_null(wm.declare_war(slavs.id, east.id, "border_dispute", gs))
+	assert_eq(slavs.prestige, prestige)
+	assert_false(AIManager.new().should_declare_war(slavs, east, gs))
+	east.war_weariness = limit - 1.0
+	assert_true(AIManager.new().should_declare_war(slavs, east, gs))
+	assert_not_null(wm.declare_war(slavs.id, east.id, "border_dispute", gs))
 
 func test_option_with_most_faction_support_wins() -> void:
 	var gs := _state("islam")
@@ -1663,7 +1682,7 @@ func test_player_defeat_waits_for_the_choice_across_turns() -> void:
 	assert_eq(gs.get_player_religion().get_axis("B"), float(axes["B"]) - 6.0)
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: nowy plik się nie parsuje: nadal 67 / 943.
+- [ ] **Step 2:** `TEST` — FAIL: 68 / 952, 4 z 5 nowych testów FAIL (`test_player_defeat_waits_for_the_choice_across_turns` przechodzi od razu, bo opisuje istniejące zachowanie).
 - [ ] **Step 3: implementacja**
 
 `scripts/engine/AIManager.gd`:
@@ -1703,15 +1722,14 @@ func test_player_defeat_waits_for_the_choice_across_turns() -> void:
 +	return best
  
  func should_dispatch_scholar(religion: Religion) -> bool:
-@@ -83,4 +96,8 @@ func should_declare_war(attacker: Religion, defender: Religion, state: Node) ->
- 	if attacker.defeated_at_turn != -1 or defender.defeated_at_turn != -1:
+@@ -84,4 +97,7 @@ func should_declare_war(attacker: Religion, defender: Religion, state: Node) ->
  		return false
-+	# Atakujący padłby z wyczerpania do końca mobilizacji, zanim stoczy bitwę (spec 23).
-+	if attacker.war_weariness + WarManager.WEARINESS_PER_TURN * (WarManager.MOBILIZATION_TURNS + 1) \
-+			>= WarManager.WEARINESS_FORCED_PEACE:
-+		return false
  	var wm := WarManager.new()
++	# Wyczerpany NPC sam nie zaczyna wojny; wyczerpanego obrońcę odrzuca wspólna bramka (spec 23).
++	if wm.is_exhausted(attacker):
++		return false
  	# Bez wspólnej granicy nie ma czego atakować (spec 23).
+ 	if not wm.shares_border(attacker.id, defender.id, state):
 ```
 
 `scripts/engine/TurnManager.gd`:
@@ -1738,14 +1756,38 @@ func test_player_defeat_waits_for_the_choice_across_turns() -> void:
  	var dm := DiplomacyManager.new()
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 68 / 951. 
-- [ ] **Step 5:** `git add scripts/engine/AIManager.gd scripts/engine/TurnManager.gd tests/engine/test_defeat_theology.gd*`, commit `feat: NPC wybiera teologię klęski (spec 23)`.
+`scripts/engine/WarManager.gd`:
+
+```diff
+@@ -141,6 +141,10 @@ func treaty_block_reason(attacker: Religion, defender: Religion, state: Node) ->
+ 	return ""
+ 
++# Czy religia padłaby z wyczerpania do końca mobilizacji nowej wojny, zanim dojdzie do bitwy.
++func is_exhausted(religion: Religion) -> bool:
++	return religion.war_weariness + WEARINESS_PER_TURN * (MOBILIZATION_TURNS + 1) >= WEARINESS_FORCED_PEACE
++
+ # "" = można wypowiedzieć; inaczej "invalid" | "game_over" | "at_war" | powód z treaty_block_reason
+-# | "no_casus_belli" | "prestige".
++# | "defender_exhausted" | "no_casus_belli" | "prestige".
+ func declare_block_reason(attacker_id: String, defender_id: String, cb: String, state: Node) -> String:
+ 	var attacker: Religion = state.get_religion(attacker_id)
+@@ -155,4 +159,6 @@ func declare_block_reason(attacker_id: String, defender_id: String, cb: String,
+ 	if treaty != "":
+ 		return treaty
++	if is_exhausted(defender):
++		return "defender_exhausted"
+ 	if not available_casus_belli(attacker, defender, state).has(cb):
+ 		return "no_casus_belli"
+```
+
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 68 / 952. 
+- [ ] **Step 5:** `git add scripts/engine/AIManager.gd scripts/engine/TurnManager.gd scripts/engine/WarManager.gd tests/engine/test_defeat_theology.gd*`, commit `feat: NPC wybiera teologię klęski (spec 23)`.
 
 ## Chunk 2: UI
 
 ### Task 6: mapa: wybór CB, atak i widoczny powód odmowy
 
-Okno wyboru CB otwiera się zawsze, także przy jednym CB, bo koszty się różnią. Powód odmowy, także traktat, jest tekstem w `WarReasonLabel`. Każde odświeżenie zamyka listę CB, a wynik ataku znika razem z wojną.
+Okno wyboru CB otwiera się zawsze, także przy jednym CB, bo koszty się różnią. Powód odmowy, także traktat i wyczerpany obrońca, jest tekstem w `WarReasonLabel`. Każde odświeżenie zamyka listę CB, a wynik ataku znika razem z wojną.
 
 **Files:**
 - Modify: `scenes/ui/map/ProvinceActions.tscn`
@@ -1893,6 +1935,14 @@ func test_treaty_refusal_is_visible_text() -> void:
 	actions.refresh()
 	assert_string_contains(actions.get_node("%WarReasonLabel").text, "wasal")
 
+func test_exhausted_defender_refusal_is_visible_text() -> void:
+	var state := _state()
+	state.get_religion("eastern_christianity").war_weariness = WarManager.WEARINESS_FORCED_PEACE - 1.0
+	var actions := await _select(await _shell(state), "tracja")
+	assert_true(actions.get_node("%WarButton").disabled)
+	assert_true(actions.get_node("%WarReasonLabel").visible)
+	assert_string_contains(actions.get_node("%WarReasonLabel").text, "wyczerpany")
+
 func test_attack_result_disappears_with_the_war() -> void:
 	var state := _state()
 	var wm := WarManager.new()
@@ -1931,7 +1981,7 @@ func test_defender_sees_who_attacks() -> void:
 	assert_string_contains(actions.get_node("%WarReasonLabel").text, "Bronisz się")
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: oba nowe pliki odpadają albo ich testy FAIL (brak `casus_belli_label`, `%AttackButton`).
+- [ ] **Step 2:** `TEST` — FAIL: `test_casus_belli_labels.gd` się nie parsuje (brak `CASUS_BELLI_LABELS`): 69 / 963, wszystkie 11 testów z `test_province_war_actions.gd` FAIL.
 - [ ] **Step 3: implementacja**
 
 `scenes/ui/map/ProvinceActions.tscn` (cała nowa treść):
@@ -2066,6 +2116,7 @@ signal missionaries_sent(target_id: String)
 const DECLARE_BLOCK_TEXTS: Dictionary = {
 	"game_over": "Gra jest rozstrzygnięta.",
 	"prestige": "Za mało prestiżu, by wypowiedzieć wojnę.",
+	"defender_exhausted": "Przeciwnik jest wyczerpany wojną: poddałby się przed pierwszą bitwą, bez zdobyczy dla Ciebie.",
 	"alliance": "Łączy Was sojusz: nie możesz wypowiedzieć wojny sojusznikowi.",
 	"vassal": "Łączy Was zależność wasalna: wojna między patronem a wasalem jest niemożliwa.",
 	"coalition": "Jesteście w tej samej koalicji: nie możesz wypowiedzieć wojny partnerowi.",
@@ -2281,7 +2332,7 @@ func _on_diplomacy_pressed() -> void:
  	emit_signal("missionaries_sent", target_id)
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 70 / 962. 
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 70 / 964. 
 - [ ] **Step 5:** `git add scenes/ui/map/ProvinceActions.tscn scripts/ui/UIConstants.gd scripts/ui/map/CBPicker.gd scripts/ui/map/MapTab.gd scripts/ui/map/ProvinceActions.gd scripts/ui/map/ProvinceDetailPanel.gd tests/ui/test_casus_belli_labels.gd* tests/ui/test_province_war_actions.gd*`, commit `feat: atak z mapy i wybór casus belli z kosztem (spec 23)`.
 
 ### Task 7: zakładka Świat: propozycja pokoju
@@ -2383,7 +2434,7 @@ Układ wiersza: opis i powód (0), sobór pokojowy (1), „Biały pokój” (2),
 +	assert_string_contains(_details(s), "Twoja religia została pokonana")
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: 4 nowe testy FAIL.
+- [ ] **Step 2:** `TEST` — FAIL: 70 / 969, 5 nowych testów FAIL.
 - [ ] **Step 3: implementacja**
 
 `scripts/ui/UIConstants.gd`:
@@ -2536,7 +2587,7 @@ func _on_peace_council_pressed(_war: War) -> void:
 	refresh()
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 70 / 967. 
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 70 / 969. 
 - [ ] **Step 5:** `git add scripts/ui/UIConstants.gd scripts/ui/world/ConflictSection.gd tests/ui/test_conflict_section.gd`, commit `feat: propozycja pokoju w zakładce Świat (spec 23)`.
 
 ### Task 8: okienko propozycji pokoju i klęski
@@ -2689,7 +2740,7 @@ func test_end_turn_and_war_controls_fit_1280x720() -> void:
 			assert_true(Rect2(0, 0, 1280, 720).encloses(row.get_child(i).get_global_rect()), row.get_child(i).text)
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: nowy plik się nie parsuje albo jego testy FAIL (brak `WarDecisionDialog`).
+- [ ] **Step 2:** `TEST` — FAIL: 71 / 976, 6 z 7 nowych testów FAIL (brak `_war_dialog`; test rozmiaru 1280x720 przechodzi od razu).
 - [ ] **Step 3: implementacja**
 
 `scenes/ui/dialogs/WarDecisionDialog.tscn` (nowy plik):
@@ -2857,7 +2908,7 @@ func _add_option(text: String, action: Callable) -> void:
 	_options.add_child(btn)
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 71 / 974. Godot musi znać nową klasę `WarDecisionDialog`: przed testem uruchom `godot --headless --path . --import`.
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 71 / 976. Godot musi znać nową klasę `WarDecisionDialog`: przed testem uruchom `godot --headless --path . --import`.
 - [ ] **Step 5:** `git add scenes/ui/dialogs/WarDecisionDialog.tscn scripts/ui/MainShell.gd scripts/ui/dialogs/WarDecisionDialog.gd* tests/ui/test_war_decision_dialog.gd*`, commit `feat: okienko pokoju i teologii klęski (spec 23)`.
 
 ## Chunk 3: osiągalność, pomiar, prawdziwe okno
@@ -2927,7 +2978,7 @@ func test_every_religion_can_conquer_a_province() -> void:
 ```
 
 - [ ] **Step 2: sprawdź, że test wykrywa regresję.** W `WarManager.attack_block_reason` wstaw tymczasowo `return "not_adjacent"` jako pierwszą linię, uruchom `TEST` (nowy test FAIL dla 7 religii, obok testów ataku), cofnij i potwierdź pustym `git diff scripts/`.
-- [ ] **Step 3:** `godot --headless --path . --import`, potem `TEST` — PASS, 72 / 975.
+- [ ] **Step 3:** `godot --headless --path . --import`, potem `TEST` — PASS, 72 / 977.
 - [ ] **Step 4:** `git add tests/engine/test_war_reachability.gd*`, commit `test: każda religia może zdobyć prowincję (spec 23)`.
 
 ### Task 10: pomiar agresywnego gracza (bez strojenia)
@@ -3309,8 +3360,8 @@ func _invaded() -> void:
 
   Walka jest losowa bez ziarna, więc tury mogą się różnić. Oczekiwane: `KONIEC … nietrafione=0`, kod wyjścia 0, brak `SCRIPT ERROR` i `WATCHDOG`. Skrypt zwraca 0 także wtedy, gdy scenariusz nie dojdzie do końca, więc sprawdź obecność ostatniego zrzutu: `conquest-7-annexed`, `defeat-8-after-defeat`, `invaded-3-after`. Gdy go brak, uruchom ponownie i opisz przyczynę.
 - [ ] **Step 3: obejrzyj każdy zrzut** w `cmux-assets/spec-23-stage-3/`: rozmiar okna 1280x720 (linia `okno=`), „Zakończ turę” na ekranie, powody odmowy widoczne jako tekst, okna CB i okienka mieszczą się i nic nie jest ucięte. Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit.
-- [ ] **Step 4: `CLAUDE.md`.** Zmień `currently 914 tests` na `currently 975 tests`, a na końcu akapitu „Spec 23” dopisz:
+- [ ] **Step 4: `CLAUDE.md`.** Zmień `currently 914 tests` na `currently 977 tests`, a na końcu akapitu „Spec 23” dopisz:
 
-  > Wojna gracza (etap 3): bramki `WarManager.declare_block_reason` / `attack_block_reason` / `peace_block_reason` są wspólne dla UI, gracza i NPC; jedna wojna na parę religii; pokój wymaga zgody (`propose_peace`), propozycje NPC do gracza czekają w `GameState.pending_peace_offers` na odpowiedź w okienku. Sojusz, wasalstwo i wspólna koalicja wykluczają wojnę.
+  > Wojna gracza (etap 3): bramki `WarManager.declare_block_reason` / `attack_block_reason` / `peace_block_reason` są wspólne dla UI, gracza i NPC; jedna wojna na parę religii; pokój wymaga zgody (`propose_peace`), propozycje NPC do gracza czekają w `GameState.pending_peace_offers` na odpowiedź w okienku. Sojusz, wasalstwo, wspólna koalicja i wyczerpany obrońca wykluczają wypowiedzenie wojny.
 
-- [ ] **Step 5:** `TEST` — PASS, 72 / 975. `git add CLAUDE.md`, commit `docs: wojna gracza w CLAUDE.md (spec 23)`.
+- [ ] **Step 5:** `TEST` — PASS, 72 / 977. `git add CLAUDE.md`, commit `docs: wojna gracza w CLAUDE.md (spec 23)`.
