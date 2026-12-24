@@ -185,42 +185,30 @@ func test_should_attack_in_war_returns_false_when_attacker_defeated() -> void:
 	var ai := AIManagerScript.new()
 	assert_false(ai.should_attack_in_war(rel, war), "Defeated attacker → false")
 
-# === Plan 19: choose_attack_target ===
+# === Plan 19: choose_attack_target (od spec 23 ta sama bramka co gracz) ===
 
-func test_choose_attack_target_picks_border_adjacent_when_available() -> void:
-	# Slavic atakuje Eastern. Tracja jest jedyną Eastern border-adjacent do panonia (Slavic).
+func test_choose_attack_target_picks_only_bordering_province() -> void:
+	# Tracja jest jedyną prowincją Eastern sąsiadującą ze Słowianami (panonia).
 	var gs := _make_state()
-	var attacker: Religion = gs.get_religion("slavic_paganism")
 	var ai := AIManagerScript.new(_seeded_rng(42))
-	var target := ai.choose_attack_target(gs, attacker, "eastern_christianity")
-	assert_eq(target, "tracja", "Tracja border-adjacent do panonia (Slavic)")
+	assert_eq(ai.choose_attack_target(_make_war("slavic_paganism", "eastern_christianity"), gs), "tracja")
 
-func test_choose_attack_target_falls_back_to_random_when_no_border() -> void:
-	# Slavic atakuje Islam (mezopotamia — non-adjacent do Slavic).
+func test_choose_attack_target_empty_when_no_border() -> void:
 	var gs := _make_state()
-	var attacker: Religion = gs.get_religion("slavic_paganism")
 	var ai := AIManagerScript.new(_seeded_rng(42))
-	var target := ai.choose_attack_target(gs, attacker, "islam")
-	assert_eq(target, "mezopotamia", "Fallback: jedyna Islam province")
+	assert_eq(ai.choose_attack_target(_make_war("slavic_paganism", "islam"), gs), "")
 
-func test_choose_attack_target_returns_empty_when_defender_has_no_provinces() -> void:
+func test_choose_attack_target_empty_when_defender_has_no_provinces() -> void:
 	var gs := _make_state()
-	var attacker: Religion = gs.get_religion("slavic_paganism")
-	# Wyzeruj Islam — ma tylko mezopotamia.
 	gs.province_graph.get_province("mezopotamia").owner = ""
 	var ai := AIManagerScript.new(_seeded_rng(42))
-	var target := ai.choose_attack_target(gs, attacker, "islam")
-	assert_eq(target, "", "Defender 0 provinces → empty target")
+	assert_eq(ai.choose_attack_target(_make_war("zoroastrianism", "islam"), gs), "")
 
-func test_choose_attack_target_skips_non_defender_provinces() -> void:
-	# Target MUSI być defender province (eastern_christianity).
+func test_choose_attack_target_skips_occupied_province() -> void:
 	var gs := _make_state()
-	var attacker: Religion = gs.get_religion("slavic_paganism")
-	var ai := AIManagerScript.new(_seeded_rng(42))
-	var target := ai.choose_attack_target(gs, attacker, "eastern_christianity")
-	var target_prov: Province = gs.province_graph.get_province(target)
-	assert_not_null(target_prov)
-	assert_eq(target_prov.owner, "eastern_christianity", "Target = defender province")
+	var war := _make_war("slavic_paganism", "eastern_christianity")
+	war.contested_provinces = ["tracja"]
+	assert_eq(AIManagerScript.new(_seeded_rng(42)).choose_attack_target(war, gs), "")
 
 # === Plan 20: stałe + should_declare_war ===
 

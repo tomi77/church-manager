@@ -319,20 +319,61 @@ func resolve_defeat(event: DefeatEvent, option_index: int, state: Node) -> void:
 	religion.shift_axis(option.get("axis", ""), option.get("delta", 0.0))
 	state.pending_defeat_events.erase(event)
 
-func attack_province(war: War, province_id: String, state: Node) -> Dictionary:
-	if war.state != "BATTLING":
-		return {"victory": false, "atk_str": 0.0, "def_str": 0.0, "p_win": 0.0, "error": "not_battling"}
+# Prowincje zdobyte w tej wojnie i nadal należące do obrońcy. Okupacja nie zmienia właściciela;
+# prowincja przejęta w schizmie albo innej wojnie przestaje być okupowana (spec 23).
+func occupied_provinces(war: War, state: Node) -> Array[String]:
+	var result: Array[String] = []
+	for province_id: String in war.contested_provinces:
+		var province: Province = state.province_graph.get_province(province_id)
+		if province != null and province.owner == war.defender_id:
+			result.append(province_id)
+	return result
+
+# "" = można atakować; inaczej "game_over" | "war_ended" | "mobilizing" | "occupying" | "used"
+# | "invalid_target" | "occupied" | "not_adjacent". Wspólna bramka gracza, AI i UI.
+func attack_block_reason(war: War, province_id: String, state: Node) -> String:
 	var attacker: Religion = state.get_religion(war.attacker_id)
-	var defender: Religion = state.get_religion(war.defender_id)
+	if state.is_game_over() or (attacker != null and attacker.defeated_at_turn != -1):
+		return "game_over"
+	match war.state:
+		"ENDED": return "war_ended"
+		"MOBILIZING": return "mobilizing"
+		"OCCUPYING": return "occupying"
+	if war.last_attack_turn == state.current_turn:
+		return "used"
 	var target: Province = state.province_graph.get_province(province_id)
-	if attacker == null or defender == null or target == null:
-		return {"victory": false, "atk_str": 0.0, "def_str": 0.0, "p_win": 0.0, "error": "invalid_target"}
-	var atk_str := compute_army_strength(attacker, target, war, state)
-	var def_str := compute_army_strength(defender, target, war, state)
+	if attacker == null or target == null or target.owner != war.defender_id \
+			or state.get_religion(war.defender_id) == null:
+		return "invalid_target"
+	if occupied_provinces(war, state).has(province_id):
+		return "occupied"
+	if not borders_province(war.attacker_id, province_id, state):
+		return "not_adjacent"
+	return ""
+
+func attackable_provinces(war: War, state: Node) -> Array[String]:
+	var result: Array[String] = []
+	for province: Province in state.province_graph.provinces_with_owner(war.defender_id):
+		if attack_block_reason(war, province.id, state) == "":
+			result.append(province.id)
+	return result
+
+func win_chance(war: War, province_id: String, state: Node) -> float:
+	var target: Province = state.province_graph.get_province(province_id)
+	var atk_str := compute_army_strength(state.get_religion(war.attacker_id), target, war, state)
+	var def_str := compute_army_strength(state.get_religion(war.defender_id), target, war, state)
 	var total := atk_str + def_str
-	var p_win := 0.5 if total <= 0.0 else atk_str / total
-	var roll := randf()
+	return 0.5 if total <= 0.0 else atk_str / total
+
+# rng == null: globalny randf(); testy i AI podają własny, seedowany.
+func attack_province(war: War, province_id: String, state: Node, rng: RandomNumberGenerator = null) -> Dictionary:
+	var reason := attack_block_reason(war, province_id, state)
+	if reason != "":
+		return {"victory": false, "p_win": 0.0, "error": reason}
+	var p_win := win_chance(war, province_id, state)
+	var roll := randf() if rng == null else rng.randf()
 	var victory := roll < p_win
+	war.last_attack_turn = state.current_turn
 	if victory:
 		war.battles_won += 1
 		if not war.contested_provinces.has(province_id):
@@ -341,7 +382,7 @@ func attack_province(war: War, province_id: String, state: Node) -> Dictionary:
 		war.turns_in_state = 0
 	else:
 		war.battles_lost += 1
-	return {"victory": victory, "atk_str": atk_str, "def_str": def_str, "p_win": p_win}
+	return {"victory": victory, "p_win": p_win, "error": ""}
 
 func _has_holy_war_ally(religion: Religion, state: Node) -> bool:
 	# Plan 07: sprawdza czy religia ma aktywny sojusz z inną religią prowadzącą krucjatę/dżihad jako atakujący.

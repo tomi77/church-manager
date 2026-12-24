@@ -9,4 +9,5 @@ extends Resource
 @export var contested_provinces: Array[String] = []
 @export var battles_won: int = 0
 @export var battles_lost: int = 0
+@export var last_attack_turn: int = 0		# max jeden atak na wojnę w turze (spec 23)
 @export var outcome: String = ""			# "" | WIN | LOSS | DRAW (po ENDED)

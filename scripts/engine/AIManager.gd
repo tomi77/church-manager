@@ -67,21 +67,12 @@ func should_attack_in_war(attacker: Religion, war: War) -> bool:
 		return false
 	return true
 
-func choose_attack_target(state: Node, attacker: Religion, defender_id: String) -> String:
-	# Plan 19 §5.1: border-adjacent preferred, fallback random defender province.
-	var defender_provs: Array[Province] = state.province_graph.provinces_with_owner(defender_id)
-	if defender_provs.is_empty():
+func choose_attack_target(war: War, state: Node) -> String:
+	# Spec 23: NPC ma te same reguły ataku co gracz — brak celu przy granicy = brak ataku.
+	var targets := WarManager.new().attackable_provinces(war, state)
+	if targets.is_empty():
 		return ""
-	var border_candidates: Array[String] = []
-	for d_prov: Province in defender_provs:
-		for neighbor_id: String in d_prov.neighbors:
-			var neighbor: Province = state.province_graph.get_province(neighbor_id)
-			if neighbor != null and neighbor.owner == attacker.id:
-				border_candidates.append(d_prov.id)
-				break  # 1 entry per defender province
-	if not border_candidates.is_empty():
-		return border_candidates[rng.randi() % border_candidates.size()]
-	return defender_provs[rng.randi() % defender_provs.size()].id
+	return targets[rng.randi() % targets.size()]
 
 func should_declare_war(attacker: Religion, defender: Religion, state: Node) -> bool:
 	# Plan 20 §4.2: pełne guards przed declaration.

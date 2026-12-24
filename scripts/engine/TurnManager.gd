@@ -129,9 +129,9 @@ func _npc_attack_wars(state: Node) -> void:
 			continue
 		if not ai.should_attack_in_war(attacker, war):
 			continue
-		var target_id: String = ai.choose_attack_target(state, attacker, war.defender_id)
+		var target_id: String = ai.choose_attack_target(war, state)
 		if target_id != "":
-			wm.attack_province(war, target_id, state)
+			wm.attack_province(war, target_id, state, ai.rng)
 
 func _npc_offer_peace(state: Node) -> void:
 	# Plan 20 §5.1: NPC contextually ends wars.
