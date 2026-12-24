@@ -118,7 +118,7 @@ func test_shell_refreshes_header_after_suppress():
 	await get_tree().process_frame	# stare karty znikają (queue_free)
 	var card: FactionCard = shell.get_node("%FactionsTab").get_node("%CardsContainer").get_child(0)
 	card.get_node("%SuppressButton").emit_signal("pressed")
-	assert_eq(religion.prestige, 100 - SchismManager.STLUMIENIE_PRESTIGE_COST)
+	assert_eq(religion.prestige, 100 - SchismManager.SUPPRESS_PRESTIGE_COST)
 	assert_ne(prestige_label.text, before)
 
 # Bootstrap z autoload GameState: StartMenu woła GameState.initialize(...) + change_scene_to_file(MainShell.tscn).
