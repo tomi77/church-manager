@@ -202,6 +202,93 @@ func test_double_click_does_not_hit_the_map_underneath() -> void:
 	await _click_at(shell.get_viewport(), position)
 	assert_signal_emitted(map_view, "province_selected")
 
+func _key(viewport: Viewport, keycode: Key, shift: bool = false) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = keycode
+		event.physical_keycode = keycode
+		event.shift_pressed = shift
+		event.pressed = down
+		viewport.push_input(event, true)
+	await get_tree().process_frame
+
+func _focusable_behind(shell: MainShell) -> Array[String]:
+	var result: Array[String] = []
+	for node: Node in shell.find_children("*", "Control", true, false):
+		var control := node as Control
+		if shell._war_dialog != null and shell._war_dialog.is_ancestor_of(control):
+			continue
+		if control.is_visible_in_tree() and control.get_focus_mode_with_override() != Control.FOCUS_NONE:
+			result.append(str(shell.get_path_to(control)))
+	return result
+
+# Tab, Shift+Tab i strzałki nie mogą wyprowadzić fokusa poza okienko.
+func test_keyboard_stays_inside_the_open_dialog() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	var shell := await _viewport_shell(state)
+	var viewport := shell.get_viewport()
+	for tab: String in ["map", "faith", "world", "factions"]:
+		shell.set_current_tab(tab)
+		await _settle()
+		assert_eq(_focusable_behind(shell), [] as Array[String], tab)
+		var outside: Array[String] = []
+		for keycode: Key in [KEY_TAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+			for shift: bool in [false, true]:
+				for i in 5:
+					await _key(viewport, keycode, shift)
+					var owner := viewport.gui_get_focus_owner()
+					if owner == null or not shell._war_dialog.is_ancestor_of(owner):
+						outside.append("%s %s" % [OS.get_keycode_string(keycode), owner])
+		assert_eq(outside, [] as Array[String], tab)
+	assert_eq(state.current_turn, 1)
+
+func test_dialog_is_answered_with_the_keyboard() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	var shell := await _viewport_shell(state)
+	var viewport := shell.get_viewport()
+	assert_eq(viewport.gui_get_focus_owner(), _option(shell, 0))
+	var before: float = state.get_player_religion().get_axis("A")
+	await _key(viewport, KEY_DOWN)
+	await _key(viewport, KEY_ENTER)
+	assert_eq(state.get_player_religion().get_axis("A"), before - 8.0)
+	assert_null(shell._war_dialog)
+
+func test_keys_do_nothing_right_after_a_decision() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	_defeat(state)
+	var shell := await _viewport_shell(state)
+	var viewport := shell.get_viewport()
+	await _key(viewport, KEY_ENTER)
+	assert_eq(state.pending_defeat_events.size(), 1)
+	for keycode: Key in [KEY_ENTER, KEY_SPACE, KEY_TAB, KEY_ENTER, KEY_DOWN, KEY_SPACE]:
+		await _key(viewport, keycode)
+	assert_eq(state.pending_defeat_events.size(), 1, "następne okienko nie przyjmuje klawiszy od razu")
+	assert_null(viewport.gui_get_focus_owner())
+	await get_tree().create_timer(0.5).timeout
+	assert_eq(viewport.gui_get_focus_owner(), _option(shell, 0))
+	await _key(viewport, KEY_ENTER)
+	assert_eq(state.pending_defeat_events.size(), 0)
+
+func test_focus_returns_after_the_last_decision() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	var shell := await _viewport_shell(state)
+	var viewport := shell.get_viewport()
+	await _key(viewport, KEY_ENTER)
+	assert_eq(_focusable_behind(shell), [] as Array[String], "blokada po decyzji")
+	for keycode: Key in [KEY_TAB, KEY_ENTER, KEY_SPACE]:
+		await _key(viewport, keycode)
+	assert_null(viewport.gui_get_focus_owner())
+	assert_eq(state.current_turn, 1)
+	await get_tree().create_timer(0.5).timeout
+	var end_turn: Button = shell.get_node("%Header").get_node("%EndTurnButton")
+	end_turn.grab_focus()
+	await _key(viewport, KEY_ENTER)
+	assert_eq(state.current_turn, 2)
+
 func _assert_dialog_on_screen(shell: MainShell) -> void:
 	await _settle()
 	var screen := Rect2(0, 0, 1280, 720)

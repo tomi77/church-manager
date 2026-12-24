@@ -22,6 +22,7 @@ var _shown_outcome_modal: bool = false
 var _shown_defeat_modal: bool = false
 var _active_dialog: GameOverDialog = null
 var _war_dialog: WarDecisionDialog = null
+var _click_blocker: Control = null
 
 func _ready() -> void:
 	_tab_bar.tab_changed.connect(_on_tab_changed)
@@ -89,6 +90,23 @@ func _refresh_war_decision() -> void:
 	elif _war_dialog == null:
 		_show_next_war_decision(player)
 	_header.set_end_turn_enabled(state.game_outcome == null and _war_dialog == null)
+	_update_keyboard_lock()
+
+# Przyciemnienie zatrzymuje tylko mysz, więc wszystko pod okienkiem traci też fokus.
+# Tuż po decyzji klawisze nie trafiają nigdzie, także w następne okienko.
+func _update_keyboard_lock() -> void:
+	for child: Node in get_children():
+		var control := child as Control
+		if control == null or control == _click_blocker:
+			continue
+		var usable: bool = _click_blocker == null and (_war_dialog == null or control == _war_dialog)
+		control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if usable \
+				else Control.FOCUS_BEHAVIOR_DISABLED
+	if _war_dialog == null or _click_blocker != null:
+		return
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused == null or not _war_dialog.is_ancestor_of(focused):
+		_war_dialog.focus_first_option()
 
 func _show_next_war_decision(player: Religion) -> void:
 	for event: DefeatEvent in state.pending_defeat_events:
@@ -116,18 +134,30 @@ func _on_war_decision_resolved() -> void:
 	_close_war_dialog()
 	refresh()
 	# Po refresh(), żeby blokada leżała nad nowo otwartym okienkiem.
-	_block_clicks_after_decision()
+	_block_input_after_decision()
 
-func _block_clicks_after_decision() -> void:
+func _block_input_after_decision() -> void:
+	_remove_click_blocker()
 	var blocker := Control.new()
 	blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var timer := Timer.new()
 	timer.one_shot = true
 	timer.wait_time = DECISION_CLOSE_GUARD_SEC
 	timer.autostart = true
-	timer.timeout.connect(blocker.queue_free)
+	timer.timeout.connect(_on_input_guard_timeout)
 	blocker.add_child(timer)
 	add_child(blocker)
+	_click_blocker = blocker
+	_update_keyboard_lock()
+
+func _remove_click_blocker() -> void:
+	if _click_blocker != null:
+		_click_blocker.queue_free()
+		_click_blocker = null
+
+func _on_input_guard_timeout() -> void:
+	_remove_click_blocker()
+	_update_keyboard_lock()
 
 func _show_outcome_dialog(outcome: GameOutcome) -> void:
 	_active_dialog = GameOverDialogScene.instantiate()

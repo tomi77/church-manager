@@ -51,6 +51,9 @@ func show_defeat(event: DefeatEvent) -> void:
 		_add_option("%s (%s +%d)" % [option["label"], pole, int(absf(delta))],
 			func() -> void: WarManager.new().resolve_defeat(event, i, _state))
 
+func focus_first_option() -> void:
+	(_options.get_child(0) as Button).grab_focus()
+
 func _add_option(text: String, action: Callable) -> void:
 	var btn := Button.new()
 	btn.text = text
