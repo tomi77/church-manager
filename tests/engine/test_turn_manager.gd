@@ -433,6 +433,7 @@ func test_npc_offers_peace_when_attacker_has_contested() -> void:
 	war.state = "BATTLING"
 	war.contested_provinces = ["tracja"]
 	gs.active_wars.append(war)
+	gs.get_religion("eastern_christianity").war_weariness = 65.0	# obrońca musi się zgodzić (>60)
 	# Disable scholar noise (Plan 18).
 	for r: Religion in gs.all_religions():
 		if r.id != gs.player_religion_id and r.id != "slavic_paganism":
@@ -464,7 +465,10 @@ func test_npc_offers_peace_when_defender_weariness_high() -> void:
 		if r.id != gs.player_religion_id and r.id != "slavic_paganism":
 			r.prestige = 0
 	tm.process_turn(gs)
-	assert_eq(war.state, "ENDED", "NPC defender peace when weariness > 60")
+	# Spec 23: atakującym jest gracz, więc propozycja czeka na jego decyzję.
+	assert_eq(war.state, "BATTLING")
+	assert_eq(gs.pending_peace_offers.size(), 1)
+	assert_eq(gs.pending_peace_offers[0].from_id, "slavic_paganism")
 
 # === Plan 20: _npc_declare_wars integration ===
 

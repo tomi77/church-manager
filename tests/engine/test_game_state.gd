@@ -114,6 +114,12 @@ func test_reset_clears_pending_defeat_events():
 	gs.reset()
 	assert_eq(gs.pending_defeat_events.size(), 0)
 
+func test_reset_clears_pending_peace_offers():
+	var gs := _fresh_state()
+	gs.pending_peace_offers.append(PeaceOffer.new())
+	gs.reset()
+	assert_eq(gs.pending_peace_offers.size(), 0)
+
 func test_reset_clears_relations():
 	var gs := _fresh_state()
 	gs.relations.append(RelationState.new())

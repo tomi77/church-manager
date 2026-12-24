@@ -124,7 +124,7 @@ func should_offer_peace(war: War, npc_id: String, state: Node) -> bool:
 	if npc == null:
 		return false
 	if war.attacker_id == npc_id:
-		if war.contested_provinces.size() > 0:
+		if WarManager.new().occupied_provinces(war, state).size() > 0:
 			return true
 		if npc.war_weariness > AI_PEACE_ATTACKER_WEARINESS_GIVE_UP:
 			return true
@@ -135,6 +135,7 @@ func should_offer_peace(war: War, npc_id: String, state: Node) -> bool:
 
 func compose_peace_terms(war: War, npc_id: String, state: Node) -> Dictionary:
 	# Plan 20 §4.5: terms depend on role + contested status.
-	if war.attacker_id == npc_id and war.contested_provinces.size() > 0:
-		return {"annexation": {"provinces": war.contested_provinces.duplicate(), "policy": "nawracaj"}}
+	var wm := WarManager.new()
+	if war.attacker_id == npc_id and wm.occupied_provinces(war, state).size() > 0:
+		return wm.annexation_terms(war, state)
 	return {}

@@ -25,6 +25,9 @@ const CB_BONUS: Dictionary = {
 }
 
 # --- Stałe pokoju ---
+const ACCEPT_WHITE_PEACE_WEARINESS := 40.0	# NPC przyjmuje biały pokój powyżej
+const ACCEPT_ANNEXATION_WEARINESS := 60.0	# NPC oddaje okupowane prowincje powyżej
+const PEACE_OFFER_COOLDOWN_TURNS := 5		# odstęp między propozycjami NPC dla gracza
 const ASYMILACJA_AXIS_C_DELTA := 5.0   # Zasymiluj → atakujący przesuwa C w stronę synkretyzmu
 
 # --- Modyfikatory osi (sumowane) ---
@@ -229,6 +232,70 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 		strength *= (1.0 + terrain_bonus)
 	return strength
 
+func annexation_terms(war: War, state: Node) -> Dictionary:
+	return {"annexation": {"provinces": occupied_provinces(war, state), "policy": "nawracaj"}}
+
+# Pokonany gracz tylko obserwuje, więc jego religią rządzą reguły NPC.
+func player_decides(religion_id: String, state: Node) -> bool:
+	return religion_id == state.player_religion_id and state.get_religion(religion_id).defeated_at_turn == -1
+
+# "" = można zaproponować (NPC się zgodzi albo gracz dostanie propozycję); inaczej "game_over"
+# | "war_ended" | "invalid" | "not_attacker" | "no_occupation" | "cooldown" | "refused".
+func peace_block_reason(war: War, proposer_id: String, terms: Dictionary, state: Node) -> String:
+	if state.is_game_over():
+		return "game_over"
+	if war.state == "ENDED":
+		return "war_ended"
+	if proposer_id != war.attacker_id and proposer_id != war.defender_id:
+		return "invalid"
+	if terms.has("annexation"):
+		if proposer_id != war.attacker_id:
+			return "not_attacker"
+		if demanded_provinces(war, terms, state).is_empty():
+			return "no_occupation"
+	var other_id := war.defender_id if proposer_id == war.attacker_id else war.attacker_id
+	if player_decides(other_id, state):
+		return "cooldown" if state.current_turn < war.next_peace_offer_turn else ""
+	return "" if _npc_accepts_peace(other_id, terms, state) else "refused"
+
+# Zgoda NPC kończy wojnę od razu; propozycja dla gracza czeka w pending_peace_offers.
+func propose_peace(war: War, proposer_id: String, terms: Dictionary, state: Node) -> bool:
+	if peace_block_reason(war, proposer_id, terms, state) != "":
+		return false
+	var other_id := war.defender_id if proposer_id == war.attacker_id else war.attacker_id
+	if not player_decides(other_id, state):
+		return conclude_peace(war, terms, state)
+	var offer := PeaceOffer.new()
+	offer.war = war
+	offer.from_id = proposer_id
+	offer.terms = terms
+	war.next_peace_offer_turn = state.current_turn + PEACE_OFFER_COOLDOWN_TURNS
+	state.pending_peace_offers.append(offer)
+	return true
+
+# Propozycja traci ważność, gdy wojna się skończyła albo żadna z żądanych prowincji nie jest już okupowana.
+func is_offer_valid(offer: PeaceOffer, state: Node) -> bool:
+	return offer.war.state != "ENDED" \
+			and (not offer.terms.has("annexation") or not demanded_provinces(offer.war, offer.terms, state).is_empty())
+
+func answer_peace_offer(offer: PeaceOffer, accept: bool, state: Node) -> bool:
+	state.pending_peace_offers.erase(offer)
+	if not accept or not is_offer_valid(offer, state):
+		return false
+	return conclude_peace(offer.war, offer.terms, state)
+
+# Żądane prowincje, które nadal są okupowane.
+func demanded_provinces(war: War, terms: Dictionary, state: Node) -> Array[String]:
+	var demanded: Array = terms.get("annexation", {}).get("provinces", [])
+	return occupied_provinces(war, state).filter(func(id: String) -> bool: return demanded.has(id))
+
+func _npc_accepts_peace(npc_id: String, terms: Dictionary, state: Node) -> bool:
+	var npc: Religion = state.get_religion(npc_id)
+	# Strona bez prowincji nie ma o co walczyć (np. wojna z religią podbitą przez kogoś innego).
+	if npc == null or state.province_graph.provinces_with_owner(npc_id).is_empty():
+		return true
+	return npc.war_weariness > (ACCEPT_ANNEXATION_WEARINESS if terms.has("annexation") else ACCEPT_WHITE_PEACE_WEARINESS)
+
 # Kończy wojnę na podanych warunkach, bez pytania drugiej strony (zgodę sprawdza propose_peace).
 func conclude_peace(war: War, terms: Dictionary, state: Node) -> bool:
 	if war.state == "ENDED":
@@ -257,6 +324,9 @@ func _end_war(war: War, outcome: String, state: Node) -> void:
 	war.state = "ENDED"
 	war.outcome = outcome
 	state.active_wars.erase(war)
+	for offer: PeaceOffer in state.pending_peace_offers.duplicate():
+		if offer.war == war:
+			state.pending_peace_offers.erase(offer)
 
 func _apply_annexation(war: War, province_ids: Array, policy: String, state: Node) -> int:
 	var attacker: Religion = state.get_religion(war.attacker_id)

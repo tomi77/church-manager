@@ -9,6 +9,7 @@ var pending_ideas: Array[Idea] = []
 var scholar_missions: Array = []  # Untyped: Array[Dictionary] not supported as typed array in GDScript 2.0
 var active_wars: Array[War] = []
 var pending_defeat_events: Array[DefeatEvent] = []
+var pending_peace_offers: Array[PeaceOffer] = []	# od NPC do gracza; ważne do najbliższego End Turn
 var relations: Array[RelationState] = []
 var active_coalitions: Array[Coalition] = []
 var missionary_missions: Array[MissionaryMission] = []
@@ -71,6 +72,7 @@ func reset() -> void:
 	scholar_missions.clear()
 	active_wars.clear()
 	pending_defeat_events.clear()
+	pending_peace_offers.clear()
 	relations.clear()
 	active_coalitions.clear()
 	missionary_missions.clear()

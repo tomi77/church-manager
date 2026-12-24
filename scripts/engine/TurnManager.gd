@@ -25,6 +25,7 @@ func process_turn(state: Node) -> void:
 	# Spec 12 §5: pokonane religie (defeated_at_turn != -1) wciąż przechodzą cały pipeline
 	# — zostają w świecie (mogą mieć prestiż, frakcje, zasoby). VictoryManager.update_counters
 	# pomija je w drugim-najwyższym prestiżu i nie próbuje już ustawiać warunków wygranej.
+	state.pending_peace_offers.clear()	# zignorowana propozycja = odrzucona (spec 23)
 	_apply_passive_pressure(state.province_graph)
 	_apply_holy_site_prestige(state)
 	_update_faction_tensions(state)
@@ -134,28 +135,16 @@ func _npc_attack_wars(state: Node) -> void:
 			wm.attack_province(war, target_id, state, ai.rng)
 
 func _npc_offer_peace(state: Node) -> void:
-	# Plan 20 §5.1: NPC contextually ends wars.
-	# Iteration: attacker first, then defender (deterministic).
-	# active_wars.duplicate() — offer_peace może mutować state.active_wars (erase),
-	# więc iterowanie raw array byłoby niebezpieczne.
+	# Plan 20 §5.1 + spec 23: propozycja wymaga zgody drugiej strony. Najpierw atakujący, potem obrońca.
+	# active_wars.duplicate() — zawarty pokój usuwa wojnę z tablicy.
 	var ai := _get_ai()
 	var wm := WarManager.new()
 	for war: War in state.active_wars.duplicate():
-		if war.state == "ENDED":
-			continue
-		# Attacker NPC
-		if war.attacker_id != state.player_religion_id:
-			if ai.should_offer_peace(war, war.attacker_id, state):
-				var terms := ai.compose_peace_terms(war, war.attacker_id, state)
-				wm.conclude_peace(war, terms, state)
+		for side_id: String in [war.attacker_id, war.defender_id]:
+			if wm.player_decides(side_id, state) or not ai.should_offer_peace(war, side_id, state):
 				continue
-		if war.state == "ENDED":
-			continue
-		# Defender NPC
-		if war.defender_id != state.player_religion_id:
-			if ai.should_offer_peace(war, war.defender_id, state):
-				var terms := ai.compose_peace_terms(war, war.defender_id, state)
-				wm.conclude_peace(war, terms, state)
+			if wm.propose_peace(war, side_id, ai.compose_peace_terms(war, side_id, state), state):
+				break
 
 func _npc_declare_wars(state: Node) -> void:
 	# Plan 20 §5.2: NPC declarations per turn.
