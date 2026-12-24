@@ -81,7 +81,7 @@ func _refresh_hegemony(player: Religion) -> void:
 	else:
 		_hegemony.text = "👑 Hegemonia: %s %d/%d" % [leader.display_name, turns, required]
 		_hegemony.theme_type_variation = &"Warning"
-	_hegemony.tooltip_text = "%s\nZwycięstwo: prestiż co najmniej %s× większy niż druga najwyższa religia przez %d tur z rzędu. Przerwanie tej przewagi zeruje licznik." % [
+	_hegemony.tooltip_text = "%s\nZwycięstwo: prestiż co najmniej %s× wyższy niż u drugiej religii w rankingu, przez %d tur z rzędu.\nPrzerwanie tej przewagi zeruje licznik." % [
 		_hegemony.text, String.num(VictoryManager.PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0"), required]
 
 func _compute_income(player: Religion) -> int:

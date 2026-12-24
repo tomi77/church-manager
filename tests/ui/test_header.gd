@@ -206,7 +206,7 @@ func test_header_hegemony_tooltip_explains_rule():
 	var state := _make_state()
 	_set_streak(state, "islam", 3)
 	var label := await _hegemony_label_for(state)
-	assert_eq(label.tooltip_text, "%s\nZwycięstwo: prestiż co najmniej %s× większy niż druga najwyższa religia przez %d tur z rzędu. Przerwanie tej przewagi zeruje licznik." % [
+	assert_eq(label.tooltip_text, "%s\nZwycięstwo: prestiż co najmniej %s× wyższy niż u drugiej religii w rankingu, przez %d tur z rzędu.\nPrzerwanie tej przewagi zeruje licznik." % [
 		label.text, String.num(VictoryManager.PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0"), VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED])
 	assert_string_contains(label.tooltip_text, "2×")
 
