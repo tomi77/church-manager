@@ -14,6 +14,14 @@ static func load_from_file(path: String) -> Array[Religion]:
 		return []
 	return _parse_religions(json.get_data())
 
+# Spec 23: w grze są tylko religie, które mają na starcie ziemię.
+static func with_provinces(religions: Array[Religion], graph: ProvinceGraph) -> Array[Religion]:
+	var result: Array[Religion] = []
+	for r: Religion in religions:
+		if not graph.provinces_with_owner(r.id).is_empty():
+			result.append(r)
+	return result
+
 static func _parse_religions(data: Dictionary) -> Array[Religion]:
 	var result: Array[Religion] = []
 	for rd: Dictionary in data.get("religions", []):

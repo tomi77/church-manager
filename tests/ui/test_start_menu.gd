@@ -8,10 +8,18 @@ func _instance_menu() -> StartMenu:
 	await get_tree().process_frame
 	return m
 
-func test_grid_populated_with_12_religions():
+func test_grid_populated_with_7_playable_religions():
 	var m := await _instance_menu()
 	var grid: GridContainer = m.get_node("%ReligionGrid")
-	assert_eq(grid.get_child_count(), 12)
+	assert_eq(grid.get_child_count(), 7)
+
+func test_with_provinces_drops_landless_religions():
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	var all := ReligionLoader.load_from_file("res://data/religions_historical.json")
+	var ids: Array = ReligionLoader.with_provinces(all, graph).map(func(r): return r.id)
+	assert_eq(ids.size(), 7)
+	assert_false(ids.has("buddhism"))
+	assert_true(ids.has("slavic_paganism"))
 
 func test_start_button_disabled_initially():
 	var m := await _instance_menu()

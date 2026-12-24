@@ -11,10 +11,15 @@ var _religions: Array[Religion] = []
 @onready var _start_btn: Button = %StartButton
 
 func _ready() -> void:
-	_religions = ReligionLoader.load_from_file("res://data/religions_historical.json")
+	_religions = _load_playable()
 	_populate_grid()
 	_start_btn.disabled = true
 	_start_btn.pressed.connect(_on_start_pressed)
+
+func _load_playable() -> Array[Religion]:
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	return ReligionLoader.with_provinces(
+		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph)
 
 func _populate_grid() -> void:
 	for r: Religion in _religions:
@@ -35,9 +40,8 @@ func _on_card_pressed(religion_id: String) -> void:
 func _on_start_pressed() -> void:
 	if _selected_id == "":
 		return
-	var religions := ReligionLoader.load_from_file("res://data/religions_historical.json")
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
-	GameState.initialize(_selected_id, religions, graph)
+	GameState.initialize(_selected_id, _load_playable(), graph)
 	get_tree().change_scene_to_file("res://scenes/ui/MainShell.tscn")
 
 func _find_religion(id: String) -> Religion:
