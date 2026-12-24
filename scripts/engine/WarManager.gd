@@ -141,7 +141,7 @@ func treaty_block_reason(attacker: Religion, defender: Religion, state: Node) ->
 			return "coalition"
 	return ""
 
-# Czy religia padłaby z wyczerpania do końca mobilizacji nowej wojny, zanim dojdzie do bitwy.
+# Czy religia padłaby z wyczerpania najpóźniej w turze po mobilizacji nowej wojny (co najwyżej jedna tura walk).
 func is_exhausted(religion: Religion) -> bool:
 	return religion.war_weariness + WEARINESS_PER_TURN * (MOBILIZATION_TURNS + 1) >= WEARINESS_FORCED_PEACE
 

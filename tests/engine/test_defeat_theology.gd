@@ -83,11 +83,17 @@ func test_npc_resolves_its_defeat_in_the_same_turn() -> void:
 	var gs := _state("islam")
 	_collapsing_attacker(gs, "slavic_paganism", "eastern_christianity")
 	var axes: Dictionary = gs.get_religion("slavic_paganism").axes.duplicate()
-	TurnManager.new()._process_active_wars(gs)
-	assert_eq(gs.pending_defeat_events.size(), 1)
-	TurnManager.new()._npc_resolve_defeats(gs)
+	var turns := TurnManager.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	turns.set_ai_override(AIManager.new(rng))
+	turns.process_turn(gs)
+	assert_eq(gs.active_wars.filter(func(war: War) -> bool: return war.attacker_id == "slavic_paganism").size(), 0)
 	assert_eq(gs.pending_defeat_events.size(), 0)
 	assert_ne(gs.get_religion("slavic_paganism").axes, axes)
+	assert_eq(gs.get_religion("slavic_paganism").war_weariness,
+			WarManager.WEARINESS_FORCED_PEACE + WarManager.WEARINESS_PER_TURN,
+			"w turze klęski nie ma jeszcze odpoczynku")
 
 func test_player_defeat_waits_for_the_choice_across_turns() -> void:
 	var gs := _state("islam")
