@@ -28,6 +28,7 @@ extends Resource
 @export var absorbed_idea_sources: Array[String] = []	 # unikalna lista from_religion_id zaabsorbowanych idei
 @export var baseline_axes: Dictionary = {}			 # osie z chwili narodzin; {} = brak przesunięcia
 @export var last_faction_response_turn: int = 0		 # religia: max jedna reakcja na frakcje w turze
+@export var last_doctrine_action_turn: int = 0		 # max jeden edykt albo sobór w turze
 @export var groves_secured: bool = false			 # Słowianie: gaje obronione (spec 23)
 
 func get_axis(axis: String) -> float:
@@ -58,14 +59,16 @@ func most_tense_faction() -> Faction:
 			worst = f
 	return worst
 
-func opposed_shift(faction: Faction) -> float:
+# at_axes pozwala policzyć przesunięcie dla hipotetycznych osi (prognoza w UI).
+func opposed_shift(faction: Faction, at_axes: Dictionary = {}) -> float:
+	var current: Dictionary = axes if at_axes.is_empty() else at_axes
 	var total := 0.0
 	for pref: Dictionary in faction.axis_preferences:
 		var axis: String = pref.get("axis", "")
 		if not baseline_axes.has(axis):
 			continue
 		var direction: int = pref.get("direction", 0)
-		total += maxf(0.0, (float(baseline_axes[axis]) - get_axis(axis)) * direction)
+		total += maxf(0.0, (float(baseline_axes[axis]) - float(current.get(axis, 50.0))) * direction)
 	return total
 
 func add_prestige(delta: int) -> void:

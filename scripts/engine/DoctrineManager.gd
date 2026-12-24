@@ -10,6 +10,9 @@ const SCHOLAR_MISSION_TURNS := 3
 const IDEA_MIN_AXIS_DIFF := 10.0
 const IDEA_DELTA_FACTOR := 0.3
 const IDEA_MAX_DELTA := 8.0
+const COUNCIL_MAX_DELTA := 10.0
+const ACTION_EDICT := "edict"
+const ACTION_COUNCIL := "council"
 
 # Każda reguła: {"min": X} = oś >= X, {"max": X} = oś <= X. Klucze są wzajemnie wykluczające się.
 const AXIS_THRESHOLDS: Dictionary = {
@@ -45,7 +48,7 @@ func call_sobor(religion: Religion, axis: String, delta: float) -> bool:
 	if religion.prestige < SOBOR_PRESTIGE_COST:
 		return false
 	religion.add_prestige(-SOBOR_PRESTIGE_COST)
-	religion.shift_axis(axis, delta)
+	religion.shift_axis(axis, clampf(delta, -COUNCIL_MAX_DELTA, COUNCIL_MAX_DELTA))
 	for faction: Faction in religion.factions:
 		faction.add_tension(FACTION_TENSION_FROM_SOBOR)
 	return true
@@ -57,6 +60,49 @@ func issue_edict(religion: Religion, axis: String, delta: float) -> bool:
 	var clamped_delta := clampf(delta, -EDICT_MAX_DELTA, EDICT_MAX_DELTA)
 	religion.shift_axis(axis, clamped_delta)
 	return true
+
+func action_cost(kind: String) -> int:
+	return SOBOR_PRESTIGE_COST if kind == ACTION_COUNCIL else EDICT_PRESTIGE_COST
+
+func action_delta(kind: String) -> float:
+	return COUNCIL_MAX_DELTA if kind == ACTION_COUNCIL else EDICT_MAX_DELTA
+
+# "" = dostępne; inaczej "invalid" | "game_over" | "used" | "axis_limit" | "prestige".
+func block_reason(state: Node, religion: Religion, kind: String, axis: String, direction: int) -> String:
+	if not [ACTION_EDICT, ACTION_COUNCIL].has(kind) or not religion.axes.has(axis) or absi(direction) != 1:
+		return "invalid"
+	if state.is_game_over() or religion.defeated_at_turn != -1:
+		return "game_over"
+	if religion.last_doctrine_action_turn == state.current_turn:
+		return "used"
+	var value := religion.get_axis(axis)
+	if (direction > 0 and value >= 100.0) or (direction < 0 and value <= 0.0):
+		return "axis_limit"
+	if religion.prestige < action_cost(kind):
+		return "prestige"
+	return ""
+
+func perform(state: Node, religion: Religion, kind: String, axis: String, direction: int) -> bool:
+	if block_reason(state, religion, kind, axis, direction) != "":
+		return false
+	var delta := action_delta(kind) * direction
+	var done := call_sobor(religion, axis, delta) if kind == ACTION_COUNCIL \
+			else issue_edict(religion, axis, delta)
+	if done:
+		religion.last_doctrine_action_turn = state.current_turn
+	return done
+
+# Skutek dla frakcji bez zmiany stanu: napięcie zaraz po akcji i zmiana na turę.
+func preview(religion: Religion, kind: String, axis: String, direction: int) -> Array[Dictionary]:
+	var shifted := religion.axes.duplicate()
+	shifted[axis] = clampf(religion.get_axis(axis) + action_delta(kind) * direction, 0.0, 100.0)
+	var jolt := FACTION_TENSION_FROM_SOBOR if kind == ACTION_COUNCIL else 0.0
+	var result: Array[Dictionary] = []
+	for faction: Faction in religion.factions:
+		var after := clampf(faction.tension + jolt, 0.0, 100.0)
+		var next := TurnManager.tension_step(after, religion.opposed_shift(faction, shifted))
+		result.append({"faction": faction, "tension_after": after, "per_turn": next - after})
+	return result
 
 func dispatch_scholar(state: Node, from_religion_id: String, to_religion_id: String) -> void:
 	state.scholar_missions.append({

@@ -78,10 +78,12 @@ func _update_faction_tensions(state: Node) -> void:
 
 # Napięcie po kroku tury, bez zmiany stanu (używa go też prognoza schizmy).
 static func next_tension(religion: Religion, faction: Faction) -> float:
-	var shift := religion.opposed_shift(faction)
+	return tension_step(faction.tension, religion.opposed_shift(faction))
+
+static func tension_step(tension: float, shift: float) -> float:
 	if shift > 0.0:
-		return clampf(faction.tension + minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT), 0.0, 100.0)
-	return move_toward(faction.tension, TENSION_REST, TENSION_DECAY)
+		return clampf(tension + minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT), 0.0, 100.0)
+	return move_toward(tension, TENSION_REST, TENSION_DECAY)
 
 # NPC łagodzi koncesją najbardziej napiętą frakcję powyżej progu (przed schizmami).
 func _npc_respond_factions(state: Node) -> void:
