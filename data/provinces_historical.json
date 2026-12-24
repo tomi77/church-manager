@@ -38,7 +38,7 @@
     {"id": "persepolis", "display_name": "Persepolis", "owner": "zoroastrianism",
      "pressure": {"zoroastrianism": 80.0}, "population": 300,
      "resources": {"food": 1, "gold": 3}, "terrain": "plains",
-     "neighbors": ["persja"], "is_holy_site": false,
+     "neighbors": ["persja"], "is_holy_site": true,
      "position": {"x": 700, "y": 340}},
     {"id": "mezopotamia", "display_name": "Mezopotamia", "owner": "islam",
      "pressure": {"islam": 55.0, "zoroastrianism": 20.0}, "population": 400,
