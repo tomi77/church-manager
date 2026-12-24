@@ -229,7 +229,8 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 		strength *= (1.0 + terrain_bonus)
 	return strength
 
-func offer_peace(war: War, terms: Dictionary, state: Node) -> bool:
+# Kończy wojnę na podanych warunkach, bez pytania drugiej strony (zgodę sprawdza propose_peace).
+func conclude_peace(war: War, terms: Dictionary, state: Node) -> bool:
 	if war.state == "ENDED":
 		return false
 	var annexed := 0
@@ -247,21 +248,24 @@ func offer_peace(war: War, terms: Dictionary, state: Node) -> bool:
 		var ce: Dictionary = terms["clergy_extermination"]
 		var faction_id: String = ce.get("faction_id", "")
 		_apply_clergy_extermination(war, faction_id, state)
-	war.state = "ENDED"
-	war.outcome = "WIN" if war.contested_provinces.size() > 0 else "DRAW"
-	state.active_wars.erase(war)
+	_end_war(war, "WIN" if annexed > 0 else "DRAW", state)
 	VictoryManager.new().record_war_result(war, "", annexed, state)
 	return true
+
+# Okupacja nie zmieniała właściciela, więc bez aneksji prowincje po prostu zostają u obrońcy.
+func _end_war(war: War, outcome: String, state: Node) -> void:
+	war.state = "ENDED"
+	war.outcome = outcome
+	state.active_wars.erase(war)
 
 func _apply_annexation(war: War, province_ids: Array, policy: String, state: Node) -> int:
 	var attacker: Religion = state.get_religion(war.attacker_id)
 	var taken := 0
+	var occupied := occupied_provinces(war, state)
 	for province_id in province_ids:
-		if not war.contested_provinces.has(province_id):
-			continue  # tylko prowincje faktycznie okupowane
+		if not occupied.has(province_id):
+			continue  # tylko okupowane i nadal należące do obrońcy
 		var province: Province = state.province_graph.get_province(province_id)
-		if province == null:
-			continue
 		province.owner = war.attacker_id
 		taken += 1
 		match policy:
@@ -297,17 +301,21 @@ func _apply_clergy_extermination(war: War, faction_id: String, state: Node) -> v
 func force_loss(war: War, loser_id: String, state: Node) -> void:
 	if war.state == "ENDED":
 		return
-	war.state = "ENDED"
-	war.outcome = "LOSS"
-	state.active_wars.erase(war)
+	# Spec 23: po klęsce obrońcy atakujący bierze okupację; po klęsce atakującego okupacja przepada.
+	var lost: Array[String] = []
+	if loser_id == war.defender_id:
+		lost = occupied_provinces(war, state)
+	var annexed := _apply_annexation(war, lost, "nawracaj", state)
+	_end_war(war, "LOSS", state)
 	var winner_id: String = war.defender_id if loser_id == war.attacker_id else war.attacker_id
 	var ev := DefeatEvent.new()
 	ev.religion_id = loser_id
 	ev.opponent_id = winner_id
 	ev.cb = war.casus_belli
+	ev.lost_provinces = lost
 	ev.options = DEFEAT_OPTIONS.duplicate(true)
 	state.pending_defeat_events.append(ev)
-	VictoryManager.new().record_war_result(war, loser_id, 0, state)
+	VictoryManager.new().record_war_result(war, loser_id, annexed, state)
 
 func resolve_defeat(event: DefeatEvent, option_index: int, state: Node) -> void:
 	if option_index < 0 or option_index >= event.options.size():

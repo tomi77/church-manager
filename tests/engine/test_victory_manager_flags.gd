@@ -616,7 +616,7 @@ func test_slavic_successful_defense_secures_groves() -> void:
 	war.defender_id = "slavic_paganism"
 	war.battles_lost = 1
 	gs.active_wars.append(war)
-	WarManager.new().offer_peace(war, {}, gs)
+	WarManager.new().conclude_peace(war, {}, gs)
 	assert_true(gs.get_religion("slavic_paganism").groves_secured)
 
 func test_slavic_peace_without_battle_does_not_secure() -> void:
@@ -625,7 +625,7 @@ func test_slavic_peace_without_battle_does_not_secure() -> void:
 	war.attacker_id = "eastern_christianity"
 	war.defender_id = "slavic_paganism"
 	gs.active_wars.append(war)
-	WarManager.new().offer_peace(war, {}, gs)
+	WarManager.new().conclude_peace(war, {}, gs)
 	assert_false(gs.get_religion("slavic_paganism").groves_secured)
 
 func test_slavic_white_peace_as_attacker_does_not_secure() -> void:
@@ -634,7 +634,7 @@ func test_slavic_white_peace_as_attacker_does_not_secure() -> void:
 	war.attacker_id = "slavic_paganism"
 	war.defender_id = "eastern_christianity"
 	gs.active_wars.append(war)
-	WarManager.new().offer_peace(war, {}, gs)
+	WarManager.new().conclude_peace(war, {}, gs)
 	assert_false(gs.get_religion("slavic_paganism").groves_secured)
 
 func test_slavic_attacker_force_loss_of_opponent_without_battle_does_not_secure() -> void:

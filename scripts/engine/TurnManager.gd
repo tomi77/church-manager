@@ -147,7 +147,7 @@ func _npc_offer_peace(state: Node) -> void:
 		if war.attacker_id != state.player_religion_id:
 			if ai.should_offer_peace(war, war.attacker_id, state):
 				var terms := ai.compose_peace_terms(war, war.attacker_id, state)
-				wm.offer_peace(war, terms, state)
+				wm.conclude_peace(war, terms, state)
 				continue
 		if war.state == "ENDED":
 			continue
@@ -155,7 +155,7 @@ func _npc_offer_peace(state: Node) -> void:
 		if war.defender_id != state.player_religion_id:
 			if ai.should_offer_peace(war, war.defender_id, state):
 				var terms := ai.compose_peace_terms(war, war.defender_id, state)
-				wm.offer_peace(war, terms, state)
+				wm.conclude_peace(war, terms, state)
 
 func _npc_declare_wars(state: Node) -> void:
 	# Plan 20 §5.2: NPC declarations per turn.
@@ -216,6 +216,8 @@ func _process_active_wars(state: Node) -> void:
 	# Najpierw przejścia stanów i naliczanie weariness
 	var still_active: Array[War] = []
 	for war: War in state.active_wars:
+		# Prowincja utracona w trakcie wojny nie wraca do okupacji bez nowej bitwy (spec 23).
+		war.contested_provinces = wm.occupied_provinces(war, state)
 		war.turns_in_state += 1
 		if war.state == "MOBILIZING" and war.turns_in_state >= WarManager.MOBILIZATION_TURNS:
 			war.state = "BATTLING"

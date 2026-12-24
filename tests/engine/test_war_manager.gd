@@ -437,7 +437,7 @@ func test_offer_peace_annexation_wypedz_zeros_population_and_changes_owner() -> 
 	var pop_before := anatolia.population
 	assert_gt(pop_before, 0)
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", ["anatolia"])
-	var ok := wm.offer_peace(war, {
+	var ok := wm.conclude_peace(war, {
 		"annexation": {"provinces": ["anatolia"], "policy": "wypedz"}
 	}, gs)
 	assert_true(ok)
@@ -452,7 +452,7 @@ func test_offer_peace_annexation_nawracaj_keeps_population_and_changes_owner() -
 	var anatolia: Province = gs.province_graph.get_province("anatolia")
 	var pop_before := anatolia.population
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", ["anatolia"])
-	var ok := wm.offer_peace(war, {
+	var ok := wm.conclude_peace(war, {
 		"annexation": {"provinces": ["anatolia"], "policy": "nawracaj"}
 	}, gs)
 	assert_true(ok)
@@ -468,7 +468,7 @@ func test_offer_peace_annexation_zasymiluj_shifts_attacker_axis_C() -> void:
 	var anatolia: Province = gs.province_graph.get_province("anatolia")
 	var pop_before := anatolia.population
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", ["anatolia"])
-	var ok := wm.offer_peace(war, {
+	var ok := wm.conclude_peace(war, {
 		"annexation": {"provinces": ["anatolia"], "policy": "zasymiluj"}
 	}, gs)
 	assert_true(ok)
@@ -484,7 +484,7 @@ func test_offer_peace_annexation_only_contested_provinces() -> void:
 	var owner_lewant_before := lewant.owner
 	# war.contested = ["anatolia"]; terms próbuje aneksować ["anatolia", "lewant"]
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", ["anatolia"])
-	var ok := wm.offer_peace(war, {
+	var ok := wm.conclude_peace(war, {
 		"annexation": {"provinces": ["anatolia", "lewant"], "policy": "wypedz"}
 	}, gs)
 	assert_true(ok)
@@ -495,7 +495,7 @@ func test_offer_peace_empty_terms_ends_war_as_draw() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", [])
-	var ok := wm.offer_peace(war, {}, gs)
+	var ok := wm.conclude_peace(war, {}, gs)
 	assert_true(ok)
 	assert_eq(war.state, "ENDED")
 	assert_eq(war.outcome, "DRAW")
@@ -505,7 +505,7 @@ func test_offer_peace_removes_war_from_active_wars() -> void:
 	var gs := _make_state()
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", ["anatolia"])
 	assert_eq(gs.active_wars.size(), 1)
-	wm.offer_peace(war, {"annexation": {"provinces": ["anatolia"], "policy": "nawracaj"}}, gs)
+	wm.conclude_peace(war, {"annexation": {"provinces": ["anatolia"], "policy": "nawracaj"}}, gs)
 	assert_eq(gs.active_wars.size(), 0, "wojna ENDED powinna być usunięta z active_wars")
 
 func test_offer_peace_forced_council_shifts_defender_axis() -> void:
@@ -514,7 +514,7 @@ func test_offer_peace_forced_council_shifts_defender_axis() -> void:
 	var def: Religion = gs.get_religion("eastern_christianity")
 	_pin_axes(def, 50.0, 50.0, 50.0, 50.0)
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", ["anatolia"])
-	var ok := wm.offer_peace(war, {
+	var ok := wm.conclude_peace(war, {
 		"annexation": {"provinces": ["anatolia"], "policy": "nawracaj"},
 		"forced_council": {"axis": "A", "delta": 8.0}
 	}, gs)
@@ -527,7 +527,7 @@ func test_offer_peace_forced_council_negative_delta() -> void:
 	var def: Religion = gs.get_religion("eastern_christianity")
 	_pin_axes(def, 50.0, 50.0, 50.0, 50.0)
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", [])
-	wm.offer_peace(war, {
+	wm.conclude_peace(war, {
 		"forced_council": {"axis": "B", "delta": -10.0}
 	}, gs)
 	assert_almost_eq(def.get_axis("B"), 40.0, 0.001)
@@ -538,7 +538,7 @@ func test_offer_peace_forced_council_without_annexation_still_works() -> void:
 	var def: Religion = gs.get_religion("eastern_christianity")
 	_pin_axes(def, 60.0, 60.0, 60.0, 60.0)
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", [])
-	wm.offer_peace(war, {
+	wm.conclude_peace(war, {
 		"forced_council": {"axis": "D", "delta": 5.0}
 	}, gs)
 	assert_almost_eq(def.get_axis("D"), 65.0, 0.001)
@@ -551,7 +551,7 @@ func test_offer_peace_clergy_extermination_removes_faction() -> void:
 	# eastern_christianity ma 3 frakcje: patriarchowie, hezychazm, cesarze_teologowie
 	assert_eq(def.factions.size(), 3)
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", [])
-	wm.offer_peace(war, {
+	wm.conclude_peace(war, {
 		"clergy_extermination": {"faction_id": "hezychazm"}
 	}, gs)
 	assert_eq(def.factions.size(), 2)
@@ -568,7 +568,7 @@ func test_offer_peace_clergy_extermination_redistributes_influence() -> void:
 	var ces_before := ces.influence
 	var hez_influence := def.get_faction("hezychazm").influence
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", [])
-	wm.offer_peace(war, {
+	wm.conclude_peace(war, {
 		"clergy_extermination": {"faction_id": "hezychazm"}
 	}, gs)
 	# 0.30 podzielone przez 2 pozostałe frakcje = 0.15 każda
@@ -581,7 +581,7 @@ func test_offer_peace_clergy_extermination_invalid_faction_noop() -> void:
 	var def: Religion = gs.get_religion("eastern_christianity")
 	var size_before := def.factions.size()
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", [])
-	wm.offer_peace(war, {
+	wm.conclude_peace(war, {
 		"clergy_extermination": {"faction_id": "nieistnieje"}
 	}, gs)
 	assert_eq(def.factions.size(), size_before, "nieistniejąca frakcja → no-op")
@@ -595,7 +595,7 @@ func test_offer_peace_clergy_extermination_last_faction_just_removes() -> void:
 		def.factions.pop_back()
 	var only_id: String = def.factions[0].id
 	var war := _make_battling_war(gs, "islam", "eastern_christianity", [])
-	wm.offer_peace(war, {
+	wm.conclude_peace(war, {
 		"clergy_extermination": {"faction_id": only_id}
 	}, gs)
 	assert_eq(def.factions.size(), 0, "ostatnia frakcja usunięta — brak komu rozdzielić wpływ")
