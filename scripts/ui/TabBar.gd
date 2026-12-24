@@ -68,6 +68,8 @@ func _should_alert(tab_id: String) -> bool:
 			return true
 	elif tab_id == "factions":
 		var worst: Faction = player.most_tense_faction()
+		if SchismManager.new().faction_about_to_split(state, player) != null:
+			return true
 		if worst != null and worst.tension > UIConstants.TENSION_ALERT_THRESHOLD:
 			return true
 	return false

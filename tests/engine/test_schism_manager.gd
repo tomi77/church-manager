@@ -318,51 +318,87 @@ func test_npc_uses_concession_above_65_and_player_is_skipped() -> void:
 	assert_almost_eq(mine.factions[0].tension, 70.0, 0.001)
 
 # eastern_christianity ma 8 prowincji i 3 frakcje; frakcja 0 po turze ostrzeżenia.
+# Gracz = ta religia, więc koncesja NPC nie zmienia napięcia w trakcie tury.
 func _make_imminent(gs: Node) -> Faction:
+	gs.player_religion_id = "eastern_christianity"
 	var faction: Faction = gs.get_religion("eastern_christianity").factions[0]
 	faction.tension = 90.0
 	faction.turns_in_phase3 = 1
 	return faction
 
-func _imminent_then_splits(gs: Node, faction: Faction) -> Array:
-	var sm := SchismManagerScript.new()
+# Osie odsunięte od preferencji frakcji: napięcie rośnie o TENSION_MAX_GROWTH na turę.
+func _oppose(gs: Node, faction: Faction) -> void:
 	var rel: Religion = gs.get_religion("eastern_christianity")
-	var imminent: bool = sm.is_schism_imminent(gs, rel, faction)
-	var count: int = gs.all_religions().size()
-	sm.process_schisms(gs)
-	return [imminent, gs.all_religions().size() > count]
+	for pref: Dictionary in faction.axis_preferences:
+		rel.baseline_axes[pref["axis"]] = rel.get_axis(pref["axis"]) + 40.0 * pref["direction"]
 
-func test_schism_imminent_matches_process_schisms() -> void:
-	var gs := _make_state()
-	assert_eq(_imminent_then_splits(gs, _make_imminent(gs)), [true, true])
+# [prognoza, czy process_turn faktycznie oderwał frakcję]
+func _forecast_then_turn(gs: Node, faction: Faction) -> Array:
+	var rel: Religion = gs.get_religion("eastern_christianity")
+	var forecast: bool = SchismManagerScript.new().will_split_next_turn(gs, rel, faction)
+	TurnManager.new().process_turn(gs)
+	return [forecast, rel.get_faction(faction.id) == null]
 
-func test_schism_not_imminent_on_first_phase3_turn() -> void:
-	var gs := _make_state()
-	var faction := _make_imminent(gs)
-	faction.turns_in_phase3 = 0
-	assert_eq(_imminent_then_splits(gs, faction), [false, false])
-
-func test_schism_not_imminent_below_phase3() -> void:
+func test_next_tension_predicts_turn_without_mutating() -> void:
 	var gs := _make_state()
 	var faction := _make_imminent(gs)
+	_oppose(gs, faction)
+	var rel: Religion = gs.get_religion("eastern_christianity")
+	assert_almost_eq(TurnManager.next_tension(rel, faction), 94.0, 0.001)
+	assert_almost_eq(faction.tension, 90.0, 0.001)
+
+func test_forecast_matches_turn() -> void:
+	var gs := _make_state()
+	assert_eq(_forecast_then_turn(gs, _make_imminent(gs)), [true, true])
+
+func test_forecast_counts_growth_below_phase3() -> void:
+	var gs := _make_state()
+	var faction := _make_imminent(gs)
+	_oppose(gs, faction)
 	faction.tension = 84.0
-	assert_eq(_imminent_then_splits(gs, faction), [false, false])
+	assert_eq(_forecast_then_turn(gs, faction), [true, true])
 
-func test_schism_not_imminent_with_low_influence() -> void:
+func test_forecast_counts_decay_out_of_phase3() -> void:
+	var gs := _make_state()
+	var faction := _make_imminent(gs)
+	faction.tension = 85.5
+	assert_eq(_forecast_then_turn(gs, faction), [false, false])
+
+func test_no_forecast_before_warning_turn() -> void:
+	var gs := _make_state()
+	var faction := _make_imminent(gs)
+	_oppose(gs, faction)
+	faction.tension = 83.0
+	faction.turns_in_phase3 = 0
+	assert_eq(_forecast_then_turn(gs, faction), [false, false])
+	assert_eq(faction.turns_in_phase3, 1)
+
+func test_no_forecast_with_low_influence() -> void:
 	var gs := _make_state()
 	var faction := _make_imminent(gs)
 	faction.influence = 0.29
-	assert_eq(_imminent_then_splits(gs, faction), [false, false])
+	assert_eq(_forecast_then_turn(gs, faction), [false, false])
 
-func test_schism_not_imminent_with_single_faction() -> void:
+func test_no_forecast_with_single_faction() -> void:
 	var gs := _make_state()
 	var faction := _make_imminent(gs)
-	var rel: Religion = gs.get_religion("eastern_christianity")
-	rel.factions.assign([faction])
-	assert_eq(_imminent_then_splits(gs, faction), [false, false])
+	gs.get_religion("eastern_christianity").factions.assign([faction])
+	assert_eq(_forecast_then_turn(gs, faction), [false, false])
 
-func test_schism_not_imminent_for_defeated_religion() -> void:
+func test_no_forecast_for_defeated_religion() -> void:
 	var gs := _make_state()
 	var faction := _make_imminent(gs)
 	gs.get_religion("eastern_christianity").defeated_at_turn = 1
-	assert_eq(_imminent_then_splits(gs, faction), [false, false])
+	assert_eq(_forecast_then_turn(gs, faction), [false, false])
+
+func test_forecast_only_first_eligible_faction() -> void:
+	var gs := _make_state()
+	var first := _make_imminent(gs)
+	var rel: Religion = gs.get_religion("eastern_christianity")
+	var second: Faction = rel.factions[1]
+	second.influence = 0.35
+	second.tension = 95.0
+	second.turns_in_phase3 = 1
+	assert_false(SchismManagerScript.new().will_split_next_turn(gs, rel, second))
+	assert_eq(_forecast_then_turn(gs, first), [true, true])
+	assert_not_null(rel.get_faction(second.id))

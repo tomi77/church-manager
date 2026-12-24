@@ -74,11 +74,14 @@ func _apply_holy_site_prestige(state: Node) -> void:
 func _update_faction_tensions(state: Node) -> void:
 	for religion: Religion in state.all_religions():
 		for faction: Faction in religion.factions:
-			var shift := religion.opposed_shift(faction)
-			if shift > 0.0:
-				faction.add_tension(minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT))
-			else:
-				faction.tension = move_toward(faction.tension, TENSION_REST, TENSION_DECAY)
+			faction.tension = next_tension(religion, faction)
+
+# Napięcie po kroku tury, bez zmiany stanu (używa go też prognoza schizmy).
+static func next_tension(religion: Religion, faction: Faction) -> float:
+	var shift := religion.opposed_shift(faction)
+	if shift > 0.0:
+		return clampf(faction.tension + minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT), 0.0, 100.0)
+	return move_toward(faction.tension, TENSION_REST, TENSION_DECAY)
 
 # NPC łagodzi koncesją najbardziej napiętą frakcję powyżej progu (przed schizmami).
 func _npc_respond_factions(state: Node) -> void:

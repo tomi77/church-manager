@@ -244,6 +244,49 @@ func test_schism_warning_hidden_after_game_over():
 	var t := await _instance_tab(state)
 	assert_false(_warning(t, "Sufici").visible)
 
+# Osie odsunięte od preferencji frakcji: napięcie rośnie w kolejnej turze.
+func _oppose_sufis(state: Node) -> void:
+	var rel: Religion = state.get_player_religion()
+	for pref: Dictionary in rel.get_faction("sufis").axis_preferences:
+		rel.baseline_axes[pref["axis"]] = rel.get_axis(pref["axis"]) + 40.0 * pref["direction"]
+
+func test_schism_warning_stays_when_growth_brings_tension_back():
+	var state := _make_imminent_state()
+	add_child_autofree(state)
+	_oppose_sufis(state)
+	var sufis: Faction = state.get_player_religion().get_faction("sufis")
+	sufis.tension = 92.0
+	var t := await _instance_tab(state)
+	_card(t, "Sufici").get_node("%DialogButton").emit_signal("pressed")
+	await get_tree().process_frame
+	assert_almost_eq(sufis.tension, 84.0, 0.001)
+	assert_true(_warning(t, "Sufici").visible)
+	TurnManager.new().process_turn(state)
+	assert_null(state.get_player_religion().get_faction("sufis"))
+
+func test_schism_warning_hidden_when_tension_will_decay():
+	var state := _make_imminent_state()
+	add_child_autofree(state)
+	var sufis: Faction = state.get_player_religion().get_faction("sufis")
+	sufis.tension = 85.5
+	var t := await _instance_tab(state)
+	assert_false(_warning(t, "Sufici").visible)
+	TurnManager.new().process_turn(state)
+	assert_not_null(state.get_player_religion().get_faction("sufis"))
+
+func test_schism_warning_only_on_faction_that_splits():
+	var state := _make_imminent_state()
+	add_child_autofree(state)
+	var ulama: Faction = state.get_player_religion().get_faction("ulama")
+	ulama.tension = 90.0
+	ulama.turns_in_phase3 = 1
+	var t := await _instance_tab(state)
+	assert_true(_warning(t, "Ulema").visible)
+	assert_false(_warning(t, "Sufici").visible)
+	TurnManager.new().process_turn(state)
+	assert_null(state.get_player_religion().get_faction("ulama"))
+	assert_not_null(state.get_player_religion().get_faction("sufis"))
+
 func test_schism_warning_disappears_after_tension_lowered():
 	var state := _make_imminent_state()
 	add_child_autofree(state)

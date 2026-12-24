@@ -41,8 +41,12 @@ func refresh() -> void:
 	_wars.text = "⚔ " + _wars_label(active_wars)
 	_wars.modulate = UIConstants.COLOR_WARS_ACTIVE if active_wars > 0 else UIConstants.COLOR_WARS_IDLE
 
+	var splitting := SchismManager.new().faction_about_to_split(state, player)
 	var worst := player.most_tense_faction()
-	if worst != null and worst.tension > UIConstants.TENSION_ALERT_THRESHOLD:
+	if splitting != null:
+		_faction_alert.text = "⚠ Frakcja %s: schizma w następnej turze!" % splitting.display_name
+		_faction_alert.visible = true
+	elif worst != null and worst.tension > UIConstants.TENSION_ALERT_THRESHOLD:
 		_faction_alert.text = "⚠ Frakcja %s: napięcie %d" % [worst.display_name, int(worst.tension)]
 		_faction_alert.visible = true
 	else:

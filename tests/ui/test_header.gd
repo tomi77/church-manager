@@ -98,6 +98,33 @@ func test_header_alerts_non_dominant_faction_with_display_name():
 	assert_true(alert.visible)
 	assert_eq(alert.text, "⚠ Frakcja Sufici: napięcie 90")
 
+# sufis po turze ostrzegawczej, islam ma dwie prowincje: rozłam możliwy.
+func _make_sufis_imminent(state: Node, tension: float) -> void:
+	var sufis: Faction = state.get_player_religion().get_faction("sufis")
+	sufis.tension = tension
+	sufis.turns_in_phase3 = 1
+	var i := 0
+	for prov: Province in state.province_graph.all_provinces():
+		prov.owner = "islam" if i < 2 else "zoroastrianism"
+		i += 1
+
+func test_header_alert_prefers_splitting_faction_over_more_tense():
+	var state := _make_state()
+	add_child_autofree(state)
+	_make_sufis_imminent(state, 90.0)
+	state.get_player_religion().get_faction("ulama").tension = 99.0
+	var h := await _instance_header(state)
+	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Frakcja Sufici: schizma w następnej turze!")
+	TurnManager.new().process_turn(state)
+	assert_null(state.get_player_religion().get_faction("sufis"))
+
+func test_header_alert_no_schism_text_when_tension_will_decay():
+	var state := _make_state()
+	add_child_autofree(state)
+	_make_sufis_imminent(state, 85.5)
+	var h := await _instance_header(state)
+	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Frakcja Sufici: napięcie 85")
+
 func test_header_alert_picks_most_tense_faction():
 	var state := _make_state()
 	add_child_autofree(state)

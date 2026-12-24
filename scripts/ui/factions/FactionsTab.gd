@@ -38,8 +38,7 @@ func refresh() -> void:
 		_cards_container.add_child(card)
 		card.bind_faction(f, f == dominant)
 		card.set_response_state(_can_player_respond(religion, f), religion.prestige)
-		card.set_schism_warning(not state.is_game_over() \
-				and SchismManager.new().is_schism_imminent(state, religion, f))
+		card.set_schism_warning(SchismManager.new().will_split_next_turn(state, religion, f))
 		card.response_chosen.connect(_on_response_chosen)
 
 # Po zakończeniu gry lub przegranej gracz nie reaguje już na frakcje.

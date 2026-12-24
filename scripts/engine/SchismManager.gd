@@ -27,10 +27,24 @@ func get_phase(faction: Faction) -> int:
 		return 1
 	return 0
 
-# Czy frakcja oderwie się przy najbliższym rozliczeniu schizm (stan licznika sprzed tury).
-func is_schism_imminent(state: Node, religion: Religion, faction: Faction) -> bool:
+# Prognoza dla UI: frakcja, która oderwie się po najbliższym End Turn (lub null).
+# Uwzględnia krok napięcia z tury; NPC-koncesja nie dotyczy gracza.
+func faction_about_to_split(state: Node, religion: Religion) -> Faction:
+	if state.is_game_over():
+		return null
+	# Najwyżej jeden rozłam na turę: pierwsza uprawniona w kolejności tablicy.
+	for faction: Faction in religion.factions:
+		if _can_split(state, religion, faction, TurnManager.next_tension(religion, faction)):
+			return faction
+	return null
+
+func will_split_next_turn(state: Node, religion: Religion, faction: Faction) -> bool:
+	return faction_about_to_split(state, religion) == faction
+
+# tension = napięcie w chwili rozliczenia; licznik w stanie sprzed tego rozliczenia.
+func _can_split(state: Node, religion: Religion, faction: Faction, tension: float) -> bool:
 	return religion.defeated_at_turn == -1 \
-			and get_phase(faction) >= 3 \
+			and tension >= PHASE3_THRESHOLD \
 			and faction.turns_in_phase3 >= SCHISM_TURNS_IN_PHASE3 - 1 \
 			and faction.influence >= SCHISM_MIN_INFLUENCE \
 			and religion.factions.size() >= 2 \
@@ -47,9 +61,9 @@ func process_schisms(state: Node) -> void:
 				faction.turns_in_phase3 = 0
 				continue
 			# Przed zwiększeniem licznika: warunek opisuje stan sprzed tej tury.
-			var imminent := is_schism_imminent(state, religion, faction)
+			var eligible := _can_split(state, religion, faction, faction.tension)
 			faction.turns_in_phase3 += 1
-			if split or not imminent:
+			if split or not eligible:
 				continue
 			# Najwyżej jedna schizma na religię na turę: skalowanie wpływów
 			# mogłoby inaczej wypchnąć kolejną frakcję ponad próg.
