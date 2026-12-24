@@ -1,12 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/faith/FaithTab.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/AxisRadar.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/TraitCard.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/DoctrineList.tscn" id="4"]
-
-[sub_resource type="StyleBoxEmpty" id="ScrollGutter"]
-content_margin_right = 16.0
+[ext_resource type="PackedScene" path="res://scenes/ui/faith/DoctrineActions.tscn" id="5"]
 
 [node name="FaithTab" type="Control"]
 script = ExtResource("1")
@@ -30,19 +28,27 @@ unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
-theme_override_styles/panel = SubResource("ScrollGutter")
 
-[node name="Manuscript" type="VBoxContainer" parent="VBox/Scroll"]
+[node name="Gutter" type="MarginContainer" parent="VBox/Scroll"]
 size_flags_horizontal = 3
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 0
 
-[node name="DoctrineHeading" type="Label" parent="VBox/Scroll/Manuscript"]
+[node name="Manuscript" type="VBoxContainer" parent="VBox/Scroll/Gutter"]
+
+[node name="DoctrineHeading" type="Label" parent="VBox/Scroll/Gutter/Manuscript"]
 text = "Tradycja i doktryny"
 theme_type_variation = &"Heading"
 
-[node name="TraitCard" parent="VBox/Scroll/Manuscript" instance=ExtResource("3")]
+[node name="DoctrineActions" parent="VBox/Scroll/Gutter/Manuscript" instance=ExtResource("5")]
+unique_name_in_owner = true
+
+[node name="TraitCard" parent="VBox/Scroll/Gutter/Manuscript" instance=ExtResource("3")]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
-[node name="DoctrineList" parent="VBox/Scroll/Manuscript" instance=ExtResource("4")]
+[node name="DoctrineList" parent="VBox/Scroll/Gutter/Manuscript" instance=ExtResource("4")]
 unique_name_in_owner = true
 size_flags_horizontal = 3

@@ -23,6 +23,7 @@ func _ready() -> void:
 	_map_tab.navigate_to_diplomacy.connect(_on_navigate_to_diplomacy)
 	_map_tab.state_changed.connect(_on_world_state_changed)
 	_header.turn_ended.connect(_on_turn_ended)
+	_faith_tab.state_changed.connect(_on_world_state_changed)
 	_factions_tab.state_changed.connect(_on_world_state_changed)
 	if _world_tab.has_signal("state_changed"):
 		_world_tab.state_changed.connect(_on_world_state_changed)
