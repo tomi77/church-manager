@@ -15,6 +15,7 @@ const KONCESJA_PRESTIGE_COST := 15
 
 const SCHISM_AXIS_OFFSET := 15.0
 const SCHISM_INITIAL_PRESTIGE := 50
+const SCHISM_TURNS_IN_PHASE3 := 2
 
 func get_phase(faction: Faction) -> int:
 	if faction.tension >= PHASE3_THRESHOLD:
@@ -24,6 +25,26 @@ func get_phase(faction: Faction) -> int:
 	if faction.tension >= PHASE1_THRESHOLD:
 		return 1
 	return 0
+
+# Pierwsza tura w fazie 3 to ostrzeżenie, kolejna — rozłam.
+func process_schisms(state: Node) -> void:
+	for religion: Religion in state.all_religions():
+		if religion.defeated_at_turn != -1:
+			continue
+		for faction: Faction in religion.factions.duplicate():
+			if get_phase(faction) < 3:
+				faction.turns_in_phase3 = 0
+				continue
+			faction.turns_in_phase3 += 1
+			if faction.turns_in_phase3 < SCHISM_TURNS_IN_PHASE3:
+				continue
+			if religion.factions.size() < 2 \
+					or state.province_graph.provinces_with_owner(religion.id).size() < 2:
+				continue
+			# Najwyżej jedna schizma na religię na turę: skalowanie wpływów
+			# mogłoby inaczej wypchnąć kolejną frakcję ponad próg.
+			if trigger_schism(faction, religion, state) != null:
+				break
 
 func respond_stlumienie(faction: Faction) -> void:
 	faction.tension = maxf(0.0, faction.tension - TENSION_REDUCE_STLUM)
@@ -67,4 +88,31 @@ func trigger_schism(faction: Faction, religion: Religion, state: Node) -> Religi
 	faction.tension = 0.0  # Nowa religia startuje ze zresetowaną tensją frakcji
 	religion.factions.erase(faction)
 	state.add_religion(new_rel)
+	new_rel.icon = religion.icon
+	new_rel.religious_family = religion.religious_family
+	new_rel.baseline_axes = new_rel.axes.duplicate()
+	faction.turns_in_phase3 = 0
+	# Prowincje dzielone według wpływu frakcji sprzed przeskalowania.
+	_transfer_provinces(religion, new_rel, faction.influence, state)
+	faction.influence = 1.0
+	var total := 0.0
+	for f: Faction in religion.factions:
+		total += f.influence
+	if total > 0.0:
+		for f: Faction in religion.factions:
+			f.influence /= total
 	return new_rel
+
+# Święte miejsca przechodzą na końcu; rodzicowi zostaje co najmniej jedna prowincja.
+func _transfer_provinces(parent: Religion, child: Religion, influence: float, state: Node) -> void:
+	var owned: Array = state.province_graph.provinces_with_owner(parent.id)
+	if owned.size() < 2:
+		return
+	owned.sort_custom(func(a: Province, b: Province) -> bool:
+		if a.is_holy_site != b.is_holy_site:
+			return b.is_holy_site
+		return a.id < b.id)
+	var count: int = maxi(1, int(floor(owned.size() * influence)))
+	for i in mini(count, owned.size() - 1):
+		owned[i].owner = child.id
+	child.ever_owned_province = true

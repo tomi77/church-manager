@@ -6,6 +6,7 @@ extends Resource
 @export var axis_preferences: Array = []
 @export var influence: float = 0.0
 @export var tension: float = 0.0
+@export var turns_in_phase3: int = 0
 
 func add_tension(delta: float) -> void:
 	tension = clampf(tension + delta, 0.0, 100.0)

@@ -207,3 +207,71 @@ func test_trigger_schism_sets_birth_turn_to_current_turn() -> void:
 	var new_rel := sm.trigger_schism(faction, rel, gs)
 	assert_not_null(new_rel, "schism powinien się powieść (influence >= SCHISM_MIN_INFLUENCE)")
 	assert_eq(new_rel.birth_turn, 42, "nowa religia powinna mieć birth_turn == state.current_turn")
+
+func test_schism_waits_one_turn_then_splits_provinces() -> void:
+	var gs := _make_state()
+	var rel: Religion = gs.get_religion("eastern_christianity")  # 8 prowincji
+	var faction: Faction = rel.factions[0]  # wpływ 0.45
+	faction.tension = 90.0
+	var sm := SchismManagerScript.new()
+	var count: int = gs.all_religions().size()
+	sm.process_schisms(gs)
+	assert_eq(gs.all_religions().size(), count, "pierwsza tura to ostrzeżenie")
+	sm.process_schisms(gs)
+	var new_id: String = rel.id + "_" + faction.id + "_schizma"
+	var child: Religion = gs.get_religion(new_id)
+	assert_not_null(child)
+	assert_eq(gs.province_graph.provinces_with_owner(new_id).size(), 3)
+	assert_eq(gs.province_graph.provinces_with_owner(rel.id).size(), 5)
+	assert_eq(child.religious_family, rel.religious_family)
+	assert_eq(child.baseline_axes, child.axes)
+	var total := 0.0
+	for f: Faction in rel.factions:
+		total += f.influence
+	assert_almost_eq(total, 1.0, 0.001)
+
+func test_at_most_one_schism_per_religion_per_turn() -> void:
+	var gs := _make_state()
+	var rel: Religion = gs.get_religion("eastern_christianity")
+	for f: Faction in rel.factions:
+		f.tension = 95.0
+	var sm := SchismManagerScript.new()
+	sm.process_schisms(gs)
+	sm.process_schisms(gs)
+	assert_eq(rel.factions.size(), 2)
+
+func test_schism_counter_resets_when_tension_drops() -> void:
+	var gs := _make_state()
+	var faction: Faction = gs.get_religion("eastern_christianity").factions[0]
+	var sm := SchismManagerScript.new()
+	faction.tension = 90.0
+	sm.process_schisms(gs)
+	faction.tension = 70.0
+	sm.process_schisms(gs)
+	assert_eq(faction.turns_in_phase3, 0)
+
+func test_one_province_religion_cannot_split() -> void:
+	var gs := _make_state()
+	var rel: Religion = gs.get_religion("islam")  # 1 prowincja
+	rel.factions[0].tension = 90.0
+	var sm := SchismManagerScript.new()
+	sm.process_schisms(gs)
+	sm.process_schisms(gs)
+	assert_eq(rel.factions.size(), 3)
+
+func test_turn_pipeline_runs_after_schism_and_child_shares_parent_color() -> void:
+	var gs := _make_state()
+	var rel: Religion = gs.get_religion("eastern_christianity")
+	var faction: Faction = rel.factions[0]
+	faction.tension = 100.0
+	var tm := TurnManager.new()
+	tm.process_turn(gs)
+	tm.process_turn(gs)
+	var new_id: String = rel.id + "_" + faction.id + "_schizma"
+	assert_not_null(gs.get_religion(new_id), "schizma przez pipeline tury")
+	for i in 5:
+		tm.process_turn(gs)
+	assert_true(gs.victory_progress.has(new_id))
+	assert_true(gs.defeat_progress.has(new_id))
+	assert_eq(UIConstants.religion_color(new_id), UIConstants.religion_color(rel.id))
+	assert_eq(UIConstants.religion_accent_color(new_id), UIConstants.religion_accent_color(rel.id))

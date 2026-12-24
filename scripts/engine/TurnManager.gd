@@ -28,6 +28,7 @@ func process_turn(state: Node) -> void:
 	_apply_passive_pressure(state.province_graph)
 	_apply_holy_site_prestige(state)
 	_update_faction_tensions(state)
+	_process_schisms(state)
 	_npc_dispatch_scholars(state)
 	_process_scholar_missions(state)
 	_apply_believer_exodus(state)
@@ -77,6 +78,9 @@ func _update_faction_tensions(state: Node) -> void:
 				faction.add_tension(minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT))
 			else:
 				faction.tension = move_toward(faction.tension, TENSION_REST, TENSION_DECAY)
+
+func _process_schisms(state: Node) -> void:
+	SchismManager.new().process_schisms(state)
 
 func _npc_dispatch_scholars(state: Node) -> void:
 	# Plan 18 §6.1: per-turn NPC scholar dispatch.

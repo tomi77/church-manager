@@ -42,7 +42,13 @@ const MAP_EDGE_WIDTH: float = 2.0
 const MAP_EDGE_COLOR: Color = Color(0.5, 0.5, 0.5, 0.6)
 
 static func religion_color(religion_id: String) -> Color:
-	return RELIGION_COLORS.get(religion_id, RELIGION_COLOR_DEFAULT)
+	if RELIGION_COLORS.has(religion_id):
+		return RELIGION_COLORS[religion_id]
+	# Schizma ("<rodzic>_<frakcja>_schizma") dziedziczy kolor rodzica.
+	for key: String in RELIGION_COLORS:
+		if religion_id.begins_with(key + "_"):
+			return RELIGION_COLORS[key]
+	return RELIGION_COLOR_DEFAULT
 
 # Kolory akcentu religii (per spec 06 sekcja 3 — outline radaru, obrysy, akcenty)
 const RELIGION_ACCENT_COLORS: Dictionary = {
@@ -62,7 +68,12 @@ const RELIGION_ACCENT_COLORS: Dictionary = {
 const RELIGION_ACCENT_COLOR_DEFAULT: Color = Color(0.7, 0.7, 0.7)
 
 static func religion_accent_color(religion_id: String) -> Color:
-	return RELIGION_ACCENT_COLORS.get(religion_id, RELIGION_ACCENT_COLOR_DEFAULT)
+	if RELIGION_ACCENT_COLORS.has(religion_id):
+		return RELIGION_ACCENT_COLORS[religion_id]
+	for key: String in RELIGION_ACCENT_COLORS:
+		if religion_id.begins_with(key + "_"):
+			return RELIGION_ACCENT_COLORS[key]
+	return RELIGION_ACCENT_COLOR_DEFAULT
 
 # Trait info — 12 wpisów, wiernie zsumaryzowane z 05-religion-profiles-design.md
 const TRAIT_INFO: Dictionary = {
