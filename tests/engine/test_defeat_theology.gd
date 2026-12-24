@@ -1,0 +1,102 @@
+extends GutTest
+
+const GameStateScript := preload("res://scripts/engine/GameState.gd")
+
+func _state(player_id: String) -> Node:
+	var gs: Node = GameStateScript.new()
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	gs.initialize(player_id, ReligionLoader.with_provinces(
+		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+	autofree(gs)
+	return gs
+
+# Atakujący dochodzi do progu klęski w najbliższej turze.
+func _collapsing_attacker(gs: Node, attacker_id: String, defender_id: String) -> void:
+	var war := War.new()
+	war.attacker_id = attacker_id
+	war.defender_id = defender_id
+	gs.active_wars.append(war)
+	gs.get_religion(attacker_id).war_weariness = WarManager.WEARINESS_FORCED_PEACE
+
+func test_npc_does_not_declare_a_war_it_would_lose_by_exhaustion() -> void:
+	var gs := _state("islam")
+	var slavs: Religion = gs.get_religion("slavic_paganism")
+	var east: Religion = gs.get_religion("eastern_christianity")
+	DiplomacyManager.new().get_or_create_relation(gs, slavs.id, east.id).military_tension = 80.0
+	var limit := WarManager.WEARINESS_FORCED_PEACE \
+			- WarManager.WEARINESS_PER_TURN * (WarManager.MOBILIZATION_TURNS + 1)
+	slavs.war_weariness = limit
+	assert_false(AIManager.new().should_declare_war(slavs, east, gs))
+	slavs.war_weariness = limit - 1.0
+	assert_true(AIManager.new().should_declare_war(slavs, east, gs))
+
+func test_nobody_declares_war_on_an_exhausted_defender() -> void:
+	var gs := _state("slavic_paganism")
+	var wm := WarManager.new()
+	var slavs: Religion = gs.get_religion("slavic_paganism")
+	var east: Religion = gs.get_religion("eastern_christianity")
+	DiplomacyManager.new().get_or_create_relation(gs, slavs.id, east.id).military_tension = 80.0
+	var limit := WarManager.WEARINESS_FORCED_PEACE \
+			- WarManager.WEARINESS_PER_TURN * (WarManager.MOBILIZATION_TURNS + 1)
+	var prestige := slavs.prestige
+	east.war_weariness = limit
+	assert_eq(wm.declare_block_reason(slavs.id, east.id, "border_dispute", gs), "defender_exhausted")
+	assert_null(wm.declare_war(slavs.id, east.id, "border_dispute", gs))
+	assert_eq(slavs.prestige, prestige)
+	assert_false(AIManager.new().should_declare_war(slavs, east, gs))
+	east.war_weariness = limit - 1.0
+	assert_true(AIManager.new().should_declare_war(slavs, east, gs))
+	assert_not_null(wm.declare_war(slavs.id, east.id, "border_dispute", gs))
+
+func test_weariness_decays_only_without_any_war() -> void:
+	var gs := _state("islam")
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "eastern_christianity"
+	gs.active_wars.append(war)
+	for religion: Religion in gs.all_religions():
+		religion.war_weariness = 10.0
+	gs.get_religion("coptic_christianity").war_weariness = WarManager.PEACE_WEARINESS_DECAY_PER_TURN / 2.0
+	TurnManager.new().process_turn(gs)
+	assert_eq(gs.get_player_religion().war_weariness, 10.0 - WarManager.PEACE_WEARINESS_DECAY_PER_TURN)
+	assert_eq(gs.get_religion("coptic_christianity").war_weariness, 0.0, "nie spada poniżej zera")
+	for id: String in ["slavic_paganism", "eastern_christianity"]:
+		assert_eq(gs.get_religion(id).war_weariness, 10.0 + WarManager.WEARINESS_PER_TURN, id)
+
+func test_option_with_most_faction_support_wins() -> void:
+	var gs := _state("islam")
+	var event := DefeatEvent.new()
+	event.options = WarManager.DEFEAT_OPTIONS.duplicate(true)
+	var religion: Religion = gs.get_religion("western_christianity")
+	religion.factions.clear()
+	var faction := Faction.new()
+	faction.influence = 1.0
+	faction.axis_preferences = [{"axis": "B", "direction": -1}]
+	religion.factions.append(faction)
+	assert_eq(AIManager.new().choose_defeat_option(religion, event), 2)
+	faction.axis_preferences = [{"axis": "A", "direction": -1}]
+	assert_eq(AIManager.new().choose_defeat_option(religion, event), 1)
+	faction.axis_preferences = []
+	assert_eq(AIManager.new().choose_defeat_option(religion, event), 0, "remis: pierwsza")
+
+func test_npc_resolves_its_defeat_in_the_same_turn() -> void:
+	var gs := _state("islam")
+	_collapsing_attacker(gs, "slavic_paganism", "eastern_christianity")
+	var axes: Dictionary = gs.get_religion("slavic_paganism").axes.duplicate()
+	TurnManager.new()._process_active_wars(gs)
+	assert_eq(gs.pending_defeat_events.size(), 1)
+	TurnManager.new()._npc_resolve_defeats(gs)
+	assert_eq(gs.pending_defeat_events.size(), 0)
+	assert_ne(gs.get_religion("slavic_paganism").axes, axes)
+
+func test_player_defeat_waits_for_the_choice_across_turns() -> void:
+	var gs := _state("islam")
+	_collapsing_attacker(gs, "islam", "eastern_christianity")
+	var axes: Dictionary = gs.get_player_religion().axes.duplicate()
+	TurnManager.new().process_turn(gs)
+	TurnManager.new().process_turn(gs)
+	assert_eq(gs.pending_defeat_events.size(), 1)
+	assert_eq(gs.get_player_religion().axes, axes)
+	WarManager.new().resolve_defeat(gs.pending_defeat_events[0], 2, gs)
+	assert_eq(gs.pending_defeat_events.size(), 0)
+	assert_eq(gs.get_player_religion().get_axis("B"), float(axes["B"]) - 6.0)

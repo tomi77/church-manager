@@ -25,17 +25,30 @@ func _init(injected_rng: RandomNumberGenerator = null) -> void:
 
 func decide_accept_idea(religion: Religion, idea: Idea) -> bool:
 	# Plan 18 §4.1: faction-weighted sum > 0 → accept.
-	# sign_match = pref.direction × sign(idea.delta).
-	# net_support = Σ faction.influence × sign_match.
+	return _net_support(religion, idea.axis, idea.delta) > 0.0
+
+# Σ faction.influence × (pref.direction × sign(delta)) po frakcjach z preferencją na tej osi.
+func _net_support(religion: Religion, axis: String, delta: float) -> float:
 	var net_support: float = 0.0
-	var shift_direction: int = 1 if idea.delta > 0.0 else -1
+	var shift_direction: int = 1 if delta > 0.0 else -1
 	for faction: Faction in religion.factions:
 		for pref: Dictionary in faction.axis_preferences:
-			if pref.get("axis", "") == idea.axis:
+			if pref.get("axis", "") == axis:
 				var pref_dir: int = pref.get("direction", 0)
 				net_support += faction.influence * pref_dir * shift_direction
 				break
-	return net_support > 0.0
+	return net_support
+
+# Spec 23: teologia klęski z największym poparciem frakcji; przy remisie pierwsza.
+func choose_defeat_option(religion: Religion, event: DefeatEvent) -> int:
+	var best := 0
+	var best_support := -INF
+	for i in event.options.size():
+		var support := _net_support(religion, event.options[i]["axis"], event.options[i]["delta"])
+		if support > best_support:
+			best = i
+			best_support = support
+	return best
 
 func should_dispatch_scholar(religion: Religion) -> bool:
 	# Plan 18 §5.1: defeated/prestige/RNG gates.
@@ -83,6 +96,9 @@ func should_declare_war(attacker: Religion, defender: Religion, state: Node) -> 
 	if attacker.defeated_at_turn != -1 or defender.defeated_at_turn != -1:
 		return false
 	var wm := WarManager.new()
+	# Wyczerpany NPC sam nie zaczyna wojny; wyczerpanego obrońcę odrzuca wspólna bramka (spec 23).
+	if wm.is_exhausted(attacker):
+		return false
 	# Bez wspólnej granicy nie ma czego atakować (spec 23).
 	if not wm.shares_border(attacker.id, defender.id, state):
 		return false

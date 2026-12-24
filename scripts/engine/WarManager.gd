@@ -6,6 +6,7 @@ const MOBILIZATION_TURNS := 2
 const OCCUPATION_TURNS := 2
 const WEARINESS_PER_TURN := 3.0
 const WEARINESS_FORCED_PEACE := 90.0
+const PEACE_WEARINESS_DECAY_PER_TURN := 1.0	# religia bez żadnej wojny (spec 02 §4)
 const DECLARE_WAR_PRESTIGE := 10
 const BORDER_DISPUTE_CB := "border_dispute"
 const BORDER_DISPUTE_COST_MULTIPLIER := 2
@@ -140,8 +141,12 @@ func treaty_block_reason(attacker: Religion, defender: Religion, state: Node) ->
 			return "coalition"
 	return ""
 
+# Czy religia padłaby z wyczerpania do końca mobilizacji nowej wojny, zanim dojdzie do bitwy.
+func is_exhausted(religion: Religion) -> bool:
+	return religion.war_weariness + WEARINESS_PER_TURN * (MOBILIZATION_TURNS + 1) >= WEARINESS_FORCED_PEACE
+
 # "" = można wypowiedzieć; inaczej "invalid" | "game_over" | "at_war" | powód z treaty_block_reason
-# | "no_casus_belli" | "prestige".
+# | "defender_exhausted" | "no_casus_belli" | "prestige".
 func declare_block_reason(attacker_id: String, defender_id: String, cb: String, state: Node) -> String:
 	var attacker: Religion = state.get_religion(attacker_id)
 	var defender: Religion = state.get_religion(defender_id)
@@ -154,6 +159,8 @@ func declare_block_reason(attacker_id: String, defender_id: String, cb: String, 
 	var treaty := treaty_block_reason(attacker, defender, state)
 	if treaty != "":
 		return treaty
+	if is_exhausted(defender):
+		return "defender_exhausted"
 	if not available_casus_belli(attacker, defender, state).has(cb):
 		return "no_casus_belli"
 	if attacker.prestige < declare_cost(cb):

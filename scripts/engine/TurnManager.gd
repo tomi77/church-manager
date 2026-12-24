@@ -34,7 +34,9 @@ func process_turn(state: Node) -> void:
 	_npc_dispatch_scholars(state)
 	_process_scholar_missions(state)
 	_apply_believer_exodus(state)
+	_decay_war_weariness(state)
 	_process_active_wars(state)
+	_npc_resolve_defeats(state)
 	_npc_attack_wars(state)
 	_npc_offer_peace(state)
 	_npc_declare_wars(state)
@@ -200,6 +202,14 @@ func _apply_believer_exodus(state: Node) -> void:
 		for province: Province in state.province_graph.provinces_with_owner(religion.id):
 			province.population = maxi(0, province.population - BELIEVER_EXODUS_PER_TURN)
 
+# Przed naliczeniem zmęczenia: wojna kończąca się w tej turze jeszcze nie daje odpoczynku.
+func _decay_war_weariness(state: Node) -> void:
+	for religion: Religion in state.all_religions():
+		var at_war: bool = state.active_wars.any(func(war: War) -> bool:
+			return war.attacker_id == religion.id or war.defender_id == religion.id)
+		if not at_war:
+			religion.war_weariness = maxf(0.0, religion.war_weariness - WarManager.PEACE_WEARINESS_DECAY_PER_TURN)
+
 func _process_active_wars(state: Node) -> void:
 	var wm := WarManager.new()
 	# Najpierw przejścia stanów i naliczanie weariness
@@ -237,6 +247,14 @@ func _process_active_wars(state: Node) -> void:
 			to_force.append({"war": war, "loser_id": war.defender_id})
 	for entry: Dictionary in to_force:
 		wm.force_loss(entry["war"], entry["loser_id"], state)
+
+# Zdarzenie gracza czeka na jego wybór (UI nie pozwala zakończyć tury); NPC wybiera od razu.
+func _npc_resolve_defeats(state: Node) -> void:
+	var ai := _get_ai()
+	var wm := WarManager.new()
+	for event: DefeatEvent in state.pending_defeat_events.duplicate():
+		if not wm.player_decides(event.religion_id, state):
+			wm.resolve_defeat(event, ai.choose_defeat_option(state.get_religion(event.religion_id), event), state)
 
 func _process_diplomacy(state: Node) -> void:
 	var dm := DiplomacyManager.new()
