@@ -176,7 +176,7 @@ func test_double_click_does_not_answer_the_next_decision() -> void:
 	await _click_at(shell.get_viewport(), position)
 	assert_eq(state.pending_defeat_events.size(), 1)
 	assert_eq(state.get_player_religion().get_axis("A"), before - 8.0)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
 	await _click_at(shell.get_viewport(), position)
 	assert_eq(state.pending_defeat_events.size(), 0, "blokada mija")
 
@@ -198,7 +198,7 @@ func test_double_click_does_not_hit_the_map_underneath() -> void:
 	assert_null(shell._war_dialog)
 	await _click_at(shell.get_viewport(), position)
 	assert_signal_not_emitted(map_view, "province_selected")
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
 	await _click_at(shell.get_viewport(), position)
 	assert_signal_emitted(map_view, "province_selected")
 
@@ -267,12 +267,12 @@ func test_keys_do_nothing_right_after_a_decision() -> void:
 		await _key(viewport, keycode)
 	assert_eq(state.pending_defeat_events.size(), 1, "następne okienko nie przyjmuje klawiszy od razu")
 	assert_null(viewport.gui_get_focus_owner())
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
 	assert_eq(viewport.gui_get_focus_owner(), _option(shell, 0))
 	await _key(viewport, KEY_ENTER)
 	assert_eq(state.pending_defeat_events.size(), 0)
 
-func test_focus_returns_after_the_last_decision() -> void:
+func test_end_turn_takes_keys_again_after_the_last_decision() -> void:
 	var state := _state("eastern_christianity")
 	_defeat(state)
 	var shell := await _viewport_shell(state)
@@ -283,11 +283,53 @@ func test_focus_returns_after_the_last_decision() -> void:
 		await _key(viewport, keycode)
 	assert_null(viewport.gui_get_focus_owner())
 	assert_eq(state.current_turn, 1)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
 	var end_turn: Button = shell.get_node("%Header").get_node("%EndTurnButton")
 	end_turn.grab_focus()
 	await _key(viewport, KEY_ENTER)
 	assert_eq(state.current_turn, 2)
+
+func test_second_enter_after_end_turn_does_not_accept_the_offer() -> void:
+	var state := _state("eastern_christianity")
+	# Okupacja Tracji sprawia, że Słowianie w swojej turze żądają jej za pokój.
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "eastern_christianity"
+	war.state = "BATTLING"
+	war.battles_won = 1
+	war.contested_provinces = ["tracja"]
+	state.active_wars.append(war)
+	var shell := await _viewport_shell(state)
+	var viewport := shell.get_viewport()
+	var end_turn: Button = shell.get_node("%Header").get_node("%EndTurnButton")
+	end_turn.grab_focus()
+	await _key(viewport, KEY_ENTER)
+	assert_eq(state.current_turn, 2)
+	assert_not_null(shell._war_dialog, "tura kończy się propozycją")
+	await _key(viewport, KEY_ENTER)
+	await _key(viewport, KEY_SPACE)
+	assert_eq(state.pending_peace_offers.size(), 1)
+	assert_eq(state.province_graph.get_province("tracja").owner, "eastern_christianity")
+	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
+	assert_eq(viewport.gui_get_focus_owner(), _option(shell, 0))
+
+# Po przyjęciu pierwszej propozycji druga żąda już cudzej prowincji.
+func test_offer_with_nothing_left_to_demand_opens_no_dialog() -> void:
+	var state := _state("eastern_christianity")
+	var wm := WarManager.new()
+	for attacker_id: String in ["slavic_paganism", "arabian_paganism"]:
+		var war := War.new()
+		war.attacker_id = attacker_id
+		war.defender_id = "eastern_christianity"
+		war.state = "BATTLING"
+		war.contested_provinces = ["tracja"]
+		state.active_wars.append(war)
+		assert_true(wm.propose_peace(war, attacker_id, wm.annexation_terms(war, state), state))
+	var shell := await _shell(state)
+	_option(shell, 0).emit_signal("pressed")
+	assert_eq(state.province_graph.get_province("tracja").owner, "slavic_paganism")
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
 
 func _assert_dialog_on_screen(shell: MainShell) -> void:
 	await _settle()

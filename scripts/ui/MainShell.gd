@@ -3,8 +3,8 @@ extends Control
 
 const GameOverDialogScene := preload("res://scenes/ui/dialogs/GameOverDialog.tscn")
 const WarDecisionDialogScene := preload("res://scenes/ui/dialogs/WarDecisionDialog.tscn")
-# Po decyzji pod kursorem ląduje następne okienko albo przycisk zakładki, więc
-# drugie kliknięcie dwukliku nie może w nie trafić.
+# Po decyzji pod kursorem ląduje następne okienko albo przycisk zakładki, a po turze
+# okienko dostaje fokus, więc drugie kliknięcie ani drugi Enter nie mogą w nie trafić.
 const DECISION_CLOSE_GUARD_SEC: float = 0.4
 
 @onready var _header: Header = %Header
@@ -93,7 +93,7 @@ func _refresh_war_decision() -> void:
 	_update_keyboard_lock()
 
 # Przyciemnienie zatrzymuje tylko mysz, więc wszystko pod okienkiem traci też fokus.
-# Tuż po decyzji klawisze nie trafiają nigdzie, także w następne okienko.
+# W czasie krótkiej blokady klawisze nie trafiają nigdzie, także w nowe okienko.
 func _update_keyboard_lock() -> void:
 	for child: Node in get_children():
 		var control := child as Control
@@ -134,9 +134,9 @@ func _on_war_decision_resolved() -> void:
 	_close_war_dialog()
 	refresh()
 	# Po refresh(), żeby blokada leżała nad nowo otwartym okienkiem.
-	_block_input_after_decision()
+	_block_input_briefly()
 
-func _block_input_after_decision() -> void:
+func _block_input_briefly() -> void:
 	_remove_click_blocker()
 	var blocker := Control.new()
 	blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -208,6 +208,9 @@ func _on_tab_changed(tab_id: String) -> void:
 
 func _on_turn_ended() -> void:
 	refresh()
+	# End Turn jest aktywny tylko bez okienka, więc każde tutaj jest nowe.
+	if _war_dialog != null:
+		_block_input_briefly()
 
 func _on_world_state_changed() -> void:
 	refresh()
