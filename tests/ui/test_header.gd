@@ -168,3 +168,128 @@ func test_header_alert_picks_most_tense_faction():
 	player.get_faction("sufis").tension = 95.0
 	var h := await _instance_header(state)
 	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Frakcja Sufici: napięcie 95")
+
+# --- Postęp hegemonii prestiżu (spec 23) ---
+
+func _set_streak(state: Node, religion_id: String, turns: int) -> void:
+	state.victory_progress[religion_id] = {"prestige_hegemony_turns": turns}
+
+func _hegemony_label_for(state: Node) -> Label:
+	add_child_autofree(state)
+	var h := await _instance_header(state)
+	return h.get_node("%HegemonyLabel")
+
+func test_header_hegemony_hidden_without_streak():
+	var state := _make_state()
+	_set_streak(state, "eastern_christianity", 0)
+	var label := await _hegemony_label_for(state)
+	assert_false(label.visible)
+
+func test_header_hegemony_shows_rival_as_warning():
+	var state := _make_state()
+	_set_streak(state, "eastern_christianity", 7)
+	var label := await _hegemony_label_for(state)
+	var rival: Religion = state.get_religion("eastern_christianity")
+	assert_true(label.visible)
+	assert_eq(label.text, "👑 Hegemonia: %s 7/%d" % [rival.display_name, VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED])
+	assert_eq(label.theme_type_variation, &"Warning")
+	assert_ne(label.mouse_filter, Control.MOUSE_FILTER_IGNORE, "tooltip musi działać")
+
+func test_header_hegemony_shows_own_without_warning():
+	var state := _make_state()
+	_set_streak(state, "islam", 3)
+	var label := await _hegemony_label_for(state)
+	assert_eq(label.text, "👑 Twoja hegemonia: 3/%d" % VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED)
+	assert_eq(label.theme_type_variation, &"")
+
+func test_header_hegemony_tooltip_explains_rule():
+	var state := _make_state()
+	_set_streak(state, "islam", 3)
+	var label := await _hegemony_label_for(state)
+	assert_eq(label.tooltip_text, "%s\nZwycięstwo: prestiż co najmniej %s× większy niż druga najwyższa religia przez %d tur z rzędu. Przerwanie tej przewagi zeruje licznik." % [
+		label.text, String.num(VictoryManager.PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0"), VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED])
+	assert_string_contains(label.tooltip_text, "2×")
+
+func test_header_hegemony_follows_leader_change_and_disappears():
+	var state := _make_state()
+	add_child_autofree(state)
+	_set_streak(state, "eastern_christianity", 5)
+	var h := await _instance_header(state)
+	var label: Label = h.get_node("%HegemonyLabel")
+	_set_streak(state, "eastern_christianity", 0)
+	_set_streak(state, "islam", 1)
+	h.refresh()
+	assert_eq(label.theme_type_variation, &"")
+	assert_string_starts_with(label.text, "👑 Twoja")
+	_set_streak(state, "islam", 0)
+	h.refresh()
+	assert_false(label.visible)
+
+func test_header_hegemony_ignores_defeated_religion():
+	var state := _make_state()
+	_set_streak(state, "eastern_christianity", 6)
+	state.get_religion("eastern_christianity").defeated_at_turn = 4
+	var label := await _hegemony_label_for(state)
+	assert_false(label.visible)
+
+func _end_game(state: Node, winner_id: String, reason: String) -> void:
+	var outcome := GameOutcome.new()
+	outcome.winner_id = winner_id
+	outcome.reason = reason
+	state.game_outcome = outcome
+
+func test_header_hegemony_keeps_final_count_after_hegemony_win():
+	var state := _make_state()
+	_set_streak(state, "eastern_christianity", 10)
+	_end_game(state, "eastern_christianity", "prestige_hegemony")
+	var label := await _hegemony_label_for(state)
+	assert_true(label.visible)
+	assert_string_ends_with(label.text, "10/10")
+
+func test_header_hegemony_hidden_after_other_game_end():
+	var state := _make_state()
+	_set_streak(state, "eastern_christianity", 4)
+	_end_game(state, "islam", "islam_caliphate")
+	var label := await _hegemony_label_for(state)
+	assert_false(label.visible)
+
+# Prawdziwy MainShell (marginesy 24 px) w 1280x720: oba ostrzeżenia naraz.
+func _assert_both_alerts_fit(faction_name: String, rival_name: String) -> Header:
+	var state := _make_state()
+	add_child_autofree(state)
+	state.current_turn = 120
+	state.get_player_religion().prestige = 1170
+	var faction: Faction = state.get_player_religion().get_faction("sufis")
+	faction.display_name = faction_name
+	faction.tension = 90.0
+	faction.turns_in_phase3 = 1
+	state.get_religion("eastern_christianity").display_name = rival_name
+	_set_streak(state, "eastern_christianity", 9)
+	var shell: MainShell = load("res://scenes/ui/MainShell.tscn").instantiate()
+	add_child_autofree(shell)
+	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	shell.size = Vector2(1280, 720)
+	shell.bind_state(state)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var h: Header = shell.get_node("%Header")
+	var alert: Label = h.get_node("%FactionAlertLabel")
+	var hegemony: Label = h.get_node("%HegemonyLabel")
+	var button: Button = h.get_node("%EndTurnButton")
+	assert_true(alert.visible)
+	assert_true(hegemony.visible)
+	assert_false(h.get_node("%Spacer").visible)
+	assert_lte(button.get_global_rect().end.x, shell.global_position.x + 1280.0, "przycisk w oknie")
+	assert_gt(alert.size.x, 300.0, "ostrzeżenie frakcji czytelne")
+	assert_gt(hegemony.size.x, 300.0, "hegemonia czytelna")
+	assert_lte(alert.get_global_rect().end.x, hegemony.global_position.x, "bez nakładania")
+	return h
+
+func test_header_fits_both_alerts_with_long_religion_names():
+	var h := await _assert_both_alerts_fit("Cesarze-Teologowie", "Chrześcijaństwo Wschodnie (Cesarze-Teologowie)")
+	var label: Label = h.get_node("%HegemonyLabel")
+	var width := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+	assert_lte(width, label.size.x, "licznik N/10 nie jest przycięty")
+
+func test_header_fits_both_alerts_with_absurdly_long_names():
+	await _assert_both_alerts_fit("Cesarze-Teologowie ".repeat(10), "Chrześcijaństwo Wschodnie ".repeat(10))

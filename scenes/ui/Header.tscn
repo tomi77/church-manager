@@ -39,7 +39,9 @@ text = "🌾 ?"
 unique_name_in_owner = true
 text = "⚔ ?"
 
-[node name="FactionAlertLabel" type="Label" parent="Info"]
+[node name="Alerts" type="HBoxContainer" parent="Info"]
+
+[node name="FactionAlertLabel" type="Label" parent="Info/Alerts"]
 unique_name_in_owner = true
 visible = false
 text = "⚠ Frakcja"
@@ -50,7 +52,17 @@ clip_text = true
 text_overrun_behavior = 3
 mouse_filter = 1
 
-[node name="Spacer" type="Control" parent="Info"]
+; Obok ostrzeżenia frakcji, w tym samym wierszu; te same ustawienia przycinania.
+[node name="HegemonyLabel" type="Label" parent="Info/Alerts"]
+unique_name_in_owner = true
+visible = false
+text = "👑 Hegemonia"
+size_flags_horizontal = 3
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 1
+
+[node name="Spacer" type="Control" parent="Info/Alerts"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 

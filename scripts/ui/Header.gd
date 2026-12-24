@@ -11,6 +11,7 @@ signal turn_ended
 @onready var _food: Label = %FoodLabel
 @onready var _wars: Label = %WarsLabel
 @onready var _faction_alert: Label = %FactionAlertLabel
+@onready var _hegemony: Label = %HegemonyLabel
 @onready var _end_turn_btn: Button = %EndTurnButton
 @onready var _spacer: Control = %Spacer
 
@@ -53,8 +54,35 @@ func refresh() -> void:
 	else:
 		_faction_alert.visible = false
 	_faction_alert.tooltip_text = _faction_alert.text
+	_refresh_hegemony(player)
 	# Widoczne ostrzeżenie samo wypełnia wolne miejsce zamiast odstępu.
-	_spacer.visible = not _faction_alert.visible
+	_spacer.visible = not (_faction_alert.visible or _hegemony.visible)
+
+# Spec 23: postęp zwycięstwa przez hegemonię prestiżu, zanim gra się skończy.
+func _refresh_hegemony(player: Religion) -> void:
+	var leader: Religion = null
+	var turns := 0
+	for r: Religion in state.all_religions():
+		if r.defeated_at_turn != -1:
+			continue
+		var streak: int = state.victory_progress.get(r.id, {}).get("prestige_hegemony_turns", 0)
+		if streak > turns:
+			leader = r
+			turns = streak
+	# Po końcu gry z innego powodu niedokończony licznik wprowadzałby w błąd.
+	var outcome: GameOutcome = state.game_outcome
+	_hegemony.visible = leader != null and (outcome == null or outcome.reason == "prestige_hegemony")
+	if not _hegemony.visible:
+		return
+	var required := VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED
+	if leader == player:
+		_hegemony.text = "👑 Twoja hegemonia: %d/%d" % [turns, required]
+		_hegemony.theme_type_variation = &""
+	else:
+		_hegemony.text = "👑 Hegemonia: %s %d/%d" % [leader.display_name, turns, required]
+		_hegemony.theme_type_variation = &"Warning"
+	_hegemony.tooltip_text = "%s\nZwycięstwo: prestiż co najmniej %s× większy niż druga najwyższa religia przez %d tur z rzędu. Przerwanie tej przewagi zeruje licznik." % [
+		_hegemony.text, String.num(VictoryManager.PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0"), required]
 
 func _compute_income(player: Religion) -> int:
 	var income := DiplomacyManager.PASSIVE_INCOME_PER_TURN
