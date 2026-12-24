@@ -77,6 +77,16 @@ Skutki:
 - Licznik 20 tur rośnie tylko przy ustawionej fladze.
 - Do końca etapu 3 flaga jest w praktyce osiągalna tylko przez obronę przed NPC.
 
+## Etap 2b: sobory i edykty
+
+Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie ma czym przesunąć własnych osi, więc frakcje i schizmy są martwe.
+
+- Zakładka Wiara: edykt (15 prestiżu, jedna oś o ±5) i sobór (30 prestiżu, jedna oś o ±10, napięcie wszystkich frakcji +8).
+- Jedna z tych dwóch akcji na turę. Przed kliknięciem widać skutek dla frakcji.
+- Każdy z 8 kierunków zmiany ma w każdej z 7 religii co najmniej jedną przeciwną frakcję (lista dodanych preferencji w planie etapu).
+- Poza zakresem: edykty i sobory NPC.
+- **Znany problem, odłożony do etapu 3:** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
+
 ## Etap 3: wojna gracza
 
 - CB `spor_graniczny`: dostępne wobec każdego sąsiada, bez bonusu do siły, koszt prestiżu 2 × `DECLARE_WAR_PRESTIGE`.
@@ -88,7 +98,7 @@ Skutki:
 
 ## Etap 4: uczeni i idee
 
-- Zakładka Wiara: wysłanie uczonych, skrzynka idei z przyjęciem i odrzuceniem, sobory i edykty.
+- Zakładka Wiara: wysłanie uczonych, skrzynka idei z przyjęciem i odrzuceniem.
 - `Idea` ma osobno `recipient_id` i `from_religion_id` (źródło). Dla uczonych źródłem jest religia odwiedzana; dla misjonarzy nadawca. Delta przesuwa odbiorcę w stronę źródła.
 
 ## Etap 5: żywy świat
@@ -104,7 +114,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`. Plany 3–5 powstają po wdrożeniu poprzednich.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`. Plany 3–5 powstają po wdrożeniu poprzednich.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
@@ -123,7 +133,5 @@ Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable
 ### UI (starsze lub poza zakresem)
 
 - Brak komunikatu po schizmie.
-- Zakładka Wiara pokazuje 2 doktryny bez przewijania.
-- Nazwy prowincji wychodzą poza pola.
-- Kolory chrześcijaństwa wschodniego i zachodniego są nierozróżnialne.
+- `MapView._spawn_node` ma ręczne przesunięcia czterech prowincji; docelowo w danych.
 - End Turn pozostaje aktywny po porażce gracza.
