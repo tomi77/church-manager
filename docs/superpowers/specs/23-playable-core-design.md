@@ -110,9 +110,11 @@ Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable
 - Etap 3: `WarManager._apply_annexation` nie sprawdza aktualnego właściciela — po schizmie może zabrać prowincję religii potomnej, która nie bierze udziału w wojnie.
 - Etap 3: brak testów flagi `groves_secured` dla `force_loss` i aneksji; NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę.
 - Etap 3/5: prowincja przejęta w schizmie zachowuje presję macierzy; `data/provinces_historical.json` ma presję religii spoza gry (`judaism`, `germanic_paganism`) — nawracanie przez presję musi je ignorować.
+- Etap 3/5: prognoza schizmy w UI (`SchismManager.will_split_next_turn`) zakłada, że przed `_process_schisms` nic nie zmienia prowincji, wpływów ani osi gracza; np. nawracanie przez presję w `_apply_passive_pressure` trzeba uwzględnić w prognozie.
 
 ### Decyzje otwarte
 
+- Gdy dwie frakcje mogą się odłączyć, ostrzeżenie dostaje tylko pierwsza, a po reakcji przenosi się na drugą, gdy reakcja tury jest już zużyta; jedna zmiana osi może dać kaskadę schizm; brak ostrzeżenia na karcie przed porażką `total_schism`.
 - `Stłum` jest darmowe i obniża wpływ bez przeskalowania, więc trwale blokuje schizmę.
 - NPC z prestiżem prawie nigdy nie dochodzi do schizmy (koncesja daje -20 napięcia przy wzroście najwyżej +4 na turę).
 - Wasale NPC praktycznie przestają się buntować, a bierny gracz-wasal nie ma buntu przed porażką za długie wasalstwo.
