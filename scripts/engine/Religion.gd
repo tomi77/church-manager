@@ -26,6 +26,9 @@ extends Resource
 @export var ever_owned_province: bool = false			 # trwała flaga: religia kontrolowała ≥1 prowincję w jakimś momencie
 @export var ragnarok_triggered: bool = false			 # trwała flaga: religia utraciła >50% snapshot (germanic_paganism)
 @export var absorbed_idea_sources: Array[String] = []	 # unikalna lista from_religion_id zaabsorbowanych idei
+@export var baseline_axes: Dictionary = {}			 # osie z chwili narodzin; {} = brak przesunięcia
+@export var last_faction_response_turn: int = 0		 # max jedna reakcja na frakcję na turę
+@export var groves_secured: bool = false			 # Słowianie: gaje obronione (spec 23)
 
 func get_axis(axis: String) -> float:
 	return axes.get(axis, 50.0)
@@ -47,6 +50,16 @@ func dominant_faction() -> Faction:
 		if best == null or f.influence > best.influence:
 			best = f
 	return best
+
+func opposed_shift(faction: Faction) -> float:
+	var total := 0.0
+	for pref: Dictionary in faction.axis_preferences:
+		var axis: String = pref.get("axis", "")
+		if not baseline_axes.has(axis):
+			continue
+		var direction: int = pref.get("direction", 0)
+		total += maxf(0.0, (float(baseline_axes[axis]) - get_axis(axis)) * direction)
+	return total
 
 func add_prestige(delta: int) -> void:
 	prestige = maxi(0, prestige + delta)

@@ -2,8 +2,10 @@ class_name TurnManager
 extends RefCounted
 
 const HOLY_SITE_PRESTIGE_PER_TURN := 3
-const FACTION_TENSION_PER_DIVERGED_AXIS := 2.0
-const AXIS_DIVERGENCE_THRESHOLD := 20.0
+const TENSION_PER_OPPOSED_POINT := 0.2
+const TENSION_MAX_GROWTH := 4.0
+const TENSION_REST := 20.0
+const TENSION_DECAY := 1.0
 const BELIEVER_EXODUS_PER_TURN := 5
 
 # Plan 18: AI override dla test isolation.
@@ -70,21 +72,11 @@ func _apply_holy_site_prestige(state: Node) -> void:
 func _update_faction_tensions(state: Node) -> void:
 	for religion: Religion in state.all_religions():
 		for faction: Faction in religion.factions:
-			var tension_delta := _compute_faction_tension_delta(religion, faction)
-			faction.add_tension(tension_delta)
-
-func _compute_faction_tension_delta(religion: Religion, faction: Faction) -> float:
-	var delta := 0.0
-	for pref: Dictionary in faction.axis_preferences:
-		var axis: String = pref.get("axis", "")
-		var direction: int = pref.get("direction", 0)
-		var axis_val := religion.get_axis(axis)
-		var preferred_high := direction > 0
-		var diverged := (preferred_high and axis_val < 100.0 - AXIS_DIVERGENCE_THRESHOLD) or \
-						(not preferred_high and axis_val > AXIS_DIVERGENCE_THRESHOLD)
-		if diverged:
-			delta += FACTION_TENSION_PER_DIVERGED_AXIS
-	return delta
+			var shift := religion.opposed_shift(faction)
+			if shift > 0.0:
+				faction.add_tension(minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT))
+			else:
+				faction.tension = move_toward(faction.tension, TENSION_REST, TENSION_DECAY)
 
 func _npc_dispatch_scholars(state: Node) -> void:
 	# Plan 18 §6.1: per-turn NPC scholar dispatch.

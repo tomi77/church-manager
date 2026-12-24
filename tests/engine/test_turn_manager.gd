@@ -716,3 +716,28 @@ func test_econ_drift_resumes_after_peace() -> void:
 			r.prestige = 0
 	tm.process_turn(gs)
 	assert_almost_eq(rel.economic_cooperation, 0.5, 0.001, "T+1: peace → drift resumes")
+
+func test_faction_tension_stable_without_axis_shift() -> void:
+	var gs := _make_state()
+	var sufis: Faction = gs.get_religion("islam").get_faction("sufis")
+	var tm := TurnManager.new()
+	tm._update_faction_tensions(gs)
+	assert_almost_eq(sufis.tension, 20.0, 0.001)
+
+func test_faction_tension_grows_with_shift_against_preference() -> void:
+	var gs := _make_state()
+	var islam: Religion = gs.get_religion("islam")
+	var sufis: Faction = islam.get_faction("sufis")  # A -1, D +1
+	islam.shift_axis("A", 10.0)
+	TurnManager.new()._update_faction_tensions(gs)
+	assert_almost_eq(sufis.tension, 22.0, 0.001)
+	islam.shift_axis("A", 20.0)
+	TurnManager.new()._update_faction_tensions(gs)
+	assert_almost_eq(sufis.tension, 26.0, 0.001, "limit +4 na turę")
+
+func test_faction_tension_returns_to_20() -> void:
+	var gs := _make_state()
+	var sufis: Faction = gs.get_religion("islam").get_faction("sufis")
+	sufis.tension = 50.0
+	TurnManager.new()._update_faction_tensions(gs)
+	assert_almost_eq(sufis.tension, 49.0, 0.001)

@@ -1553,8 +1553,10 @@ func test_integration_vassalage_lifecycle() -> void:
 	for i in range(4):
 		assert_true(dm.vassal_council(gs, "western_christianity", "judaism", "D", 4.0), "sobór wasalny iteracja %d" % i)
 		# 6 tur, żeby cooldown wygasł przed następnym wywołaniem
+		var after_council := dom.tension
 		for _t in range(DiplomacyManager.VASSAL_COUNCIL_COOLDOWN_TURNS + 1):
 			tm.process_turn(gs)
+		dom.tension = after_council  # test cyklu wasalstwa, nie dryfu do 20
 	# Tension dominującej frakcji: 0 + 4*15 = 60 (poniżej progu 80)
 	assert_almost_eq(dom.tension, tension_before + 4.0 * DiplomacyManager.VASSAL_COUNCIL_CLIENT_TENSION_BUMP, 0.001, "tension dominującej frakcji = 60 po 4 soborach")
 	assert_eq(client.suzerain_id, "western_christianity", "klient nadal wasalem po 4 soborach")

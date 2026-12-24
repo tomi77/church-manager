@@ -31,6 +31,7 @@ func initialize(player_id: String, religions: Array[Religion], graph: ProvinceGr
 		for province in graph.provinces_with_owner(r.id):
 			owned.append(province.id)
 		r.starting_provinces_snapshot = owned
+		r.baseline_axes = r.axes.duplicate()
 		if not owned.is_empty():
 			r.ever_owned_province = true
 
