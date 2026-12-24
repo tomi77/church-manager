@@ -14,7 +14,9 @@
 
 - Identyfikatory w kodzie po angielsku (bez polskich słów, także w transliteracji). Teksty UI i komentarze po polsku.
 - Wcięcia tabulatorami. Sygnały przez `emit_signal("name", ...)`. Węzły przez `%Name`.
-- Po dodaniu `class_name` uruchom `godot --headless --path . --import`, a pliki `.uid` commituj.
+- Po dodaniu każdego nowego pliku `.gd` (także testu), przed commitem, uruchom `godot --headless --path . --import`; pliki `.uid` commituj.
+- Krok „FAIL” z nowym plikiem testów wygląda jak sukces: plik się nie parsuje, GUT go pomija i kończy z „All tests passed!”. Oczekiwany jest `SCRIPT ERROR: Parse Error` w logu i niezmieniona liczba skryptów.
+- Oczekiwane po zadaniu (skrypty / testy): Task 1: 59 / 882, Task 2: 60 / 889, Task 3: 61 / 894, Task 4: 62 / 896. Mniej oznacza pominięty plik.
 - `cmux-assets/` jest nieśledzone: nigdy `git add -A`.
 - Komenda testów (poniżej `TEST`):
   `godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit`
@@ -236,7 +238,7 @@ w `call_sobor` zamień `religion.shift_axis(axis, delta)` na
 
 ```gdscript
 func action_cost(kind: String) -> int:
-	return COUNCIL_PRESTIGE_COST if kind == ACTION_COUNCIL else EDICT_PRESTIGE_COST
+	return SOBOR_PRESTIGE_COST if kind == ACTION_COUNCIL else EDICT_PRESTIGE_COST
 
 func action_delta(kind: String) -> float:
 	return COUNCIL_MAX_DELTA if kind == ACTION_COUNCIL else EDICT_MAX_DELTA
@@ -311,9 +313,12 @@ func _state() -> Node:
 	return gs
 
 func _tab(state: Node) -> FaithTab:
+	# FaithTab ma pełne kotwice, więc rozmiar nadaje rodzic.
+	var host := Control.new()
+	host.size = Vector2(1240, 580)
+	add_child_autofree(host)
 	var t: FaithTab = FaithTabScene.instantiate()
-	add_child_autofree(t)
-	t.size = Vector2(1240, 580)
+	host.add_child(t)
 	await get_tree().process_frame
 	t.bind_state(state)
 	await get_tree().process_frame
@@ -551,7 +556,10 @@ horizontal_scroll_mode = 0
 
 [node name="Gutter" type="MarginContainer" parent="VBox/Scroll"]
 size_flags_horizontal = 3
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
 theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 0
 
 [node name="Manuscript" type="VBoxContainer" parent="VBox/Scroll/Gutter"]
 
