@@ -114,14 +114,14 @@ func check(state: Node) -> void:
 		_set_outcome(state, winner_id, "turn_limit")
 
 # Spec 23: wygrana wojna. loser_id == "" przy pokoju bez wymuszonej porażki.
-# Obrona liczy się tylko wtedy, gdy w wojnie doszło do co najmniej jednej bitwy.
+# Bez bitwy nie liczy się ani obrona, ani wymuszona porażka obrońcy.
 func record_war_result(war: War, loser_id: String, annexed: int, state: Node) -> void:
 	var defender: Religion = state.get_religion(war.defender_id)
 	var fought := war.battles_won + war.battles_lost > 0
 	if defender != null and fought and loser_id != war.defender_id and annexed == 0:
 		defender.groves_secured = true
 	var attacker: Religion = state.get_religion(war.attacker_id)
-	if attacker != null and loser_id != war.attacker_id and (annexed > 0 or loser_id == war.defender_id):
+	if attacker != null and loser_id != war.attacker_id and (annexed > 0 or (fought and loser_id == war.defender_id)):
 		attacker.groves_secured = true
 
 func _is_in_schism_grace(religion: Religion, state: Node) -> bool:

@@ -73,9 +73,9 @@ Skutki:
 
 - Do dotychczasowych warunków dochodzi trwała flaga „gaje obronione”.
 - Flagę ustawia jedno z dwóch: wygrana wojna albo posiadanie prowincji spoza 7 gajów.
-- Wygrana wojna: jako obrońca — koniec wojny, w której doszło do co najmniej jednej bitwy, bez utraty prowincji i bez wymuszonej porażki; jako atakujący — zdobyta prowincja albo wymuszona porażka przeciwnika.
+- Wygrana wojna: jako obrońca — koniec wojny, w której doszło do co najmniej jednej bitwy, bez utraty prowincji i bez wymuszonej porażki; jako atakujący — zdobyta prowincja albo wymuszona porażka przeciwnika w wojnie, w której doszło do co najmniej jednej bitwy.
 - Licznik 20 tur rośnie tylko przy ustawionej fladze.
-- Do końca etapu 3 flaga jest w praktyce osiągalna tylko przez obronę przed NPC.
+- Do końca etapu 3 gracz może zdobyć flagę tylko przez obronę: NPC musi wypowiedzieć mu wojnę, stoczyć co najmniej jedną bitwę i zakończyć wojnę bez zdobytej prowincji i bez wymuszenia porażki Słowian.
 
 ## Etap 2b: sobory i edykty
 
@@ -86,6 +86,8 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Każdy z 8 kierunków zmiany ma w każdej z 7 religii co najmniej jedną przeciwną frakcję (lista dodanych preferencji w planie etapu).
 - Poza zakresem: edykty i sobory NPC.
 - **Znany problem, odłożony do etapu 3:** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
+- **Znany problem, do etapu 3:** `declare_war` pozwala prowadzić kilka wojen naraz między tą samą parą, więc zmęczenie wojną się kumuluje i przeciwnika można zmusić do porażki bez walki.
+- **Znany problem, do etapu 3:** gracz nie może jeszcze atakować, a w biernych partiach nikt nie wypowiadał Słowianom wojny, więc ich zwycięstwo jest do etapu 3 praktycznie nieosiągalne.
 - **Znany problem:** wydawanie prestiżu na sobory/edykty (szczególnie jako Chrześcijaństwo Zachodnie) oddaje Chrześcijaństwu Wschodniemu zwycięstwo `prestige_hegemony` około 55. tury (np. 10 soborów, potem bierna gra); UI nie pokazuje postępu hegemonii. Do decyzji użytkownika.
 - **Znany problem:** teksty w zakładce Wiara obiecują darmowy sobór (`caesaropapism`) i sobory o połowę tańsze (`popular_council`); te efekty nie istnieją.
 
@@ -121,7 +123,7 @@ Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
 - Etap 3: `WarManager._apply_annexation` nie sprawdza aktualnego właściciela — po schizmie może zabrać prowincję religii potomnej, która nie bierze udziału w wojnie.
-- Etap 3: brak testów flagi `groves_secured` dla `force_loss` i aneksji; NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę.
+- Etap 3: brak testów flagi `groves_secured` dla aneksji i dla `force_loss` po bitwie; NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę, jeśli w wojnie była bitwa.
 - Etap 3/5: prowincja przejęta w schizmie zachowuje presję macierzy; `data/provinces_historical.json` ma presję religii spoza gry (`judaism`, `germanic_paganism`) — nawracanie przez presję musi je ignorować.
 - Etap 3/5: prognoza schizmy w UI (`SchismManager.will_split_next_turn`) zakłada, że przed `_process_schisms` nic nie zmienia prowincji, wpływów ani osi gracza; np. nawracanie przez presję w `_apply_passive_pressure` trzeba uwzględnić w prognozie.
 
