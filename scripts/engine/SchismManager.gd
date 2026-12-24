@@ -31,20 +31,20 @@ func process_schisms(state: Node) -> void:
 	for religion: Religion in state.all_religions():
 		if religion.defeated_at_turn != -1:
 			continue
+		var split := false
 		for faction: Faction in religion.factions.duplicate():
 			if get_phase(faction) < 3:
 				faction.turns_in_phase3 = 0
 				continue
 			faction.turns_in_phase3 += 1
-			if faction.turns_in_phase3 < SCHISM_TURNS_IN_PHASE3:
+			if split or faction.turns_in_phase3 < SCHISM_TURNS_IN_PHASE3:
 				continue
 			if religion.factions.size() < 2 \
 					or state.province_graph.provinces_with_owner(religion.id).size() < 2:
 				continue
 			# Najwyżej jedna schizma na religię na turę: skalowanie wpływów
 			# mogłoby inaczej wypchnąć kolejną frakcję ponad próg.
-			if trigger_schism(faction, religion, state) != null:
-				break
+			split = trigger_schism(faction, religion, state) != null
 
 func respond_stlumienie(faction: Faction) -> void:
 	faction.tension = maxf(0.0, faction.tension - TENSION_REDUCE_STLUM)
