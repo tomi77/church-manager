@@ -232,13 +232,8 @@ func _click_at(viewport: Viewport, position: Vector2) -> void:
 		viewport.push_input(event, true)
 	await _settle()
 
-func test_double_click_on_peace_does_not_end_the_next_war():
-	var state := _make_state()
-	add_child_autofree(state)
-	_war(state)
-	_war(state, "islam", "eastern_christianity")
-	state.get_religion("zoroastrianism").war_weariness = 41.0
-	state.get_religion("eastern_christianity").war_weariness = 41.0
+# Powłoka w oknie 1280x720, otwarta na zakładce Świat.
+func _world_shell(state: Node) -> MainShell:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(1280, 720)
 	viewport.disable_3d = true
@@ -249,6 +244,120 @@ func test_double_click_on_peace_does_not_end_the_next_war():
 	shell.bind_state(state)
 	shell.set_current_tab("world")
 	await _settle()
+	return shell
+
+func test_double_click_on_the_council_costs_one_council():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 100
+	_war(state)
+	var shell := await _world_shell(state)
+	var viewport := shell.get_viewport()
+	var s: ConflictSection = shell.find_child("ConflictSection", true, false)
+	var council: Button = _row(s).get_child(1)
+	var position := council.get_global_transform() * (council.size * 0.5)
+	await _click_at(viewport, position)
+	assert_eq(state.get_player_religion().prestige, 75)
+	assert_true(_row(s).get_child(1).get_global_rect().has_point(position),
+		"test ma sens tylko, gdy pod kursorem jest nadal Sobór")
+	await _click_at(viewport, position)
+	assert_eq(state.get_player_religion().prestige, 75)
+
+func test_title_tells_who_attacks():
+	for attacking: bool in [true, false]:
+		var state := _make_state()
+		add_child_autofree(state)
+		if attacking:
+			_war(state)
+		else:
+			_war(state, "zoroastrianism", "islam")
+		var s := await _instance(state)
+		var title: String = _row(s).get_child(0).get_child(0).text
+		assert_string_contains(title, "atakujesz" if attacking else "bronisz się")
+
+func test_weariness_is_shown_for_the_right_side():
+	var state := _make_state()
+	add_child_autofree(state)
+	_war(state)
+	state.get_player_religion().war_weariness = 12.0
+	state.get_religion("zoroastrianism").war_weariness = 34.0
+	var s := await _instance(state)
+	assert_string_contains(_details(s), "zmęczenie: Ty 12, oni 34")
+
+func test_annexation_refusal_names_its_own_threshold():
+	var state := _make_state()
+	add_child_autofree(state)
+	var war := _war(state)
+	war.contested_provinces = ["persja"]
+	var s := await _instance(state)
+	assert_string_contains(_details(s), "Pokój z aneksją: odmówią, dopóki ich zmęczenie nie przekroczy 60.")
+
+func test_council_label_shows_its_cost():
+	var state := _make_state()
+	add_child_autofree(state)
+	_war(state)
+	var s := await _instance(state)
+	assert_eq(_row(s).get_child(1).text, "Sobór Pokojowy (%d⚑)" % DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST)
+
+# === Wiele wojen: lista się przewija, relacje zostają na ekranie ===
+
+func _many_wars_state(count: int) -> Node:
+	var state := _make_state()
+	add_child_autofree(state)
+	var others: Array = state.all_religions().filter(
+		func(r: Religion) -> bool: return r.id != state.player_religion_id)
+	for i in count:
+		_war(state, "islam", others[i].id)
+	return state
+
+func _scroll(s: ConflictSection) -> ScrollContainer:
+	return s.get_node("%ListVBox").get_parent() as ScrollContainer
+
+func test_six_wars_leave_room_for_relations():
+	var shell := await _world_shell(_many_wars_state(6))
+	var detail: Control = shell.find_child("MasterDetail", true, false)
+	var rect := detail.get_global_rect()
+	assert_true(Rect2(0, 0, 1280, 720).encloses(rect), str(rect))
+	assert_gte(rect.size.y, 200.0)
+	var scroll := _scroll(shell.find_child("ConflictSection", true, false))
+	assert_not_null(scroll)
+	if scroll == null:
+		return
+	assert_eq(scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
+	assert_gt(scroll.get_v_scroll_bar().max_value, scroll.size.y, "jest co przewijać")
+
+func test_one_war_takes_only_its_own_height():
+	var shell := await _world_shell(_many_wars_state(1))
+	var s: ConflictSection = shell.find_child("ConflictSection", true, false)
+	var scroll := _scroll(s)
+	assert_not_null(scroll)
+	if scroll == null:
+		return
+	assert_eq(scroll.size.y, _row(s).size.y)
+
+func test_refresh_keeps_the_scroll_position():
+	var shell := await _world_shell(_many_wars_state(6))
+	var s: ConflictSection = shell.find_child("ConflictSection", true, false)
+	var scroll := _scroll(s)
+	assert_not_null(scroll)
+	if scroll == null:
+		return
+	scroll.scroll_vertical = 150
+	await _settle()
+	assert_eq(scroll.scroll_vertical, 150)
+	shell.refresh()
+	await _settle()
+	assert_eq(scroll.scroll_vertical, 150)
+
+func test_double_click_on_peace_does_not_end_the_next_war():
+	var state := _make_state()
+	add_child_autofree(state)
+	_war(state)
+	_war(state, "islam", "eastern_christianity")
+	state.get_religion("zoroastrianism").war_weariness = 41.0
+	state.get_religion("eastern_christianity").war_weariness = 41.0
+	var shell := await _world_shell(state)
+	var viewport := shell.get_viewport()
 	var s: ConflictSection = shell.find_child("ConflictSection", true, false)
 	var first: Button = _row(s).get_child(2)
 	var position := first.get_global_transform() * (first.size * 0.5)

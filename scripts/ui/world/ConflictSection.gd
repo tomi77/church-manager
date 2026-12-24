@@ -11,12 +11,22 @@ const WAR_STATE_TEXTS: Dictionary = {
 # Po udanej akcji wiersze przebudowują się i przesuwają pod kursorem, więc drugie
 # kliknięcie dwukliku nie może zakończyć kolejnej wojny ani zwołać drugiego soboru.
 const ACTION_GUARD_MSEC: int = 400
+# Trzy wiersze z przyciskami; dalsze wojny się przewija, żeby relacje zostały na ekranie 720p.
+const LIST_MAX_HEIGHT: float = 330.0
 
 var state: Node = null
 var _guard_until_msec: int = 0
 
 @onready var _header_label: Label = %HeaderLabel
+@onready var _list_scroll: ScrollContainer = %ListScroll
 @onready var _list_vbox: VBoxContainer = %ListVBox
+
+func _ready() -> void:
+	_list_vbox.minimum_size_changed.connect(_fit_list_height)
+
+# ScrollContainer sam nie rośnie z treścią, więc wysokość ustawiamy do limitu.
+func _fit_list_height() -> void:
+	_list_scroll.custom_minimum_size.y = minf(_list_vbox.get_combined_minimum_size().y, LIST_MAX_HEIGHT)
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -79,8 +89,8 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 	info.add_child(title)
 
 	var closed := _closed_text()
-	var council := _add_button(row, "Sobór Pokojowy (25⚑)", _on_peace_council_pressed.bind(war))
 	var council_cost := DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST
+	var council := _add_button(row, "Sobór Pokojowy (%d⚑)" % council_cost, _on_peace_council_pressed.bind(war))
 	council.disabled = closed != "" or player.prestige < council_cost
 
 	var lines: Array[String] = ["Bitwy wygrane przez atakującego: %d z %d · zmęczenie: Ty %d, oni %d" % [

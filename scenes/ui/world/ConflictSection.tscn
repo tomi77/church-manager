@@ -11,5 +11,10 @@ modulate = Color(1, 0.95, 0.95, 1)
 unique_name_in_owner = true
 text = "⚔ Aktywne konflikty"
 
-[node name="ListVBox" type="VBoxContainer" parent="."]
+[node name="ListScroll" type="ScrollContainer" parent="."]
 unique_name_in_owner = true
+horizontal_scroll_mode = 0
+
+[node name="ListVBox" type="VBoxContainer" parent="ListScroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
