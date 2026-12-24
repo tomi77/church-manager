@@ -46,6 +46,7 @@ func _refresh() -> void:
 	_refresh_selection()
 
 func _refresh_selection() -> void:
+	theme_type_variation = &"ListSelected" if is_selected else &"ListItem"
 	modulate = UIConstants.COLOR_LIST_ITEM_SELECTED if is_selected else UIConstants.COLOR_LIST_ITEM_DEFAULT
 
 func _on_pressed() -> void:

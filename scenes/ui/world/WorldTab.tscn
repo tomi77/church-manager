@@ -20,8 +20,19 @@ unique_name_in_owner = true
 [node name="MasterDetail" type="HSplitContainer" parent="VBox"]
 size_flags_vertical = 3
 
-[node name="RelationList" parent="VBox/MasterDetail" instance=ExtResource("3")]
+[node name="ListPanel" type="PanelContainer" parent="VBox/MasterDetail"]
+custom_minimum_size = Vector2(420, 0)
+
+[node name="RelationList" parent="VBox/MasterDetail/ListPanel" instance=ExtResource("3")]
 unique_name_in_owner = true
 
-[node name="ActionPanel" parent="VBox/MasterDetail" instance=ExtResource("4")]
+[node name="ActionScroll" type="ScrollContainer" parent="VBox/MasterDetail"]
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+
+[node name="ActionFrame" type="PanelContainer" parent="VBox/MasterDetail/ActionScroll"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ActionPanel" parent="VBox/MasterDetail/ActionScroll/ActionFrame" instance=ExtResource("4")]
 unique_name_in_owner = true

@@ -9,36 +9,38 @@ size_flags_horizontal = 3
 [node name="VBox" type="VBoxContainer" parent="."]
 
 [node name="NameLabel" type="Label" parent="VBox"]
+autowrap_mode = 3
 unique_name_in_owner = true
 text = "(brak)"
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"Heading"
 
 [node name="PhaseLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 text = ""
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"Caption"
 
 [node name="SchismWarningLabel" type="Label" parent="VBox"]
+autowrap_mode = 3
 unique_name_in_owner = true
 visible = false
 text = "Schizma w następnej turze!"
-theme_override_colors/font_color = Color(1, 0.3, 0.3, 1)
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"Warning"
 
 [node name="Separator1" type="HSeparator" parent="VBox"]
 
 [node name="InfluenceValue" type="Label" parent="VBox"]
 unique_name_in_owner = true
 text = "0%"
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"Metric"
 
 [node name="InfluenceLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 text = "wpływ"
-theme_override_font_sizes/font_size = 10
+theme_type_variation = &"Caption"
 
 [node name="TensionBar" type="ProgressBar" parent="VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
 max_value = 100.0
 value = 0.0
 show_percentage = false
@@ -46,19 +48,20 @@ show_percentage = false
 [node name="TensionValue" type="Label" parent="VBox"]
 unique_name_in_owner = true
 text = "napięcie 0"
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"Caption"
 
 [node name="Separator2" type="HSeparator" parent="VBox"]
 
 [node name="PreferencesLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 text = "preferencje"
-theme_override_font_sizes/font_size = 10
+theme_type_variation = &"Caption"
 
 [node name="PreferencesList" type="Label" parent="VBox"]
+autowrap_mode = 3
 unique_name_in_owner = true
 text = ""
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"Caption"
 
 [node name="Responses" type="VBoxContainer" parent="VBox"]
 unique_name_in_owner = true

@@ -26,7 +26,11 @@ func _ready() -> void:
 	for tab_id: String in TABS:
 		var btn: Button = _buttons[tab_id]
 		btn.text = LABELS[tab_id]
+		btn.toggle_mode = true
+		btn.custom_minimum_size = Vector2(132, 42)
 		btn.pressed.connect(_on_tab_pressed.bind(tab_id))
+		_dots[tab_id].color = UIConstants.COLOR_DANGER
+		_dots[tab_id].size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_refresh_active()
 
 func bind_state(s: Node) -> void:
@@ -47,6 +51,7 @@ func refresh() -> void:
 func _refresh_active() -> void:
 	for tab_id: String in TABS:
 		var btn: Button = _buttons[tab_id]
+		btn.set_pressed_no_signal(tab_id == current_tab)
 		btn.modulate = UIConstants.COLOR_TAB_ACTIVE if tab_id == current_tab else UIConstants.COLOR_TAB_INACTIVE
 
 func _refresh_dots() -> void:

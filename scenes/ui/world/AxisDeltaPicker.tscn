@@ -4,7 +4,6 @@
 
 [node name="AxisDeltaPicker" type="HBoxContainer"]
 script = ExtResource("1")
-theme_override_constants/separation = 4
 
 [node name="AxisLabel" type="Label" parent="."]
 text = "Oś:"

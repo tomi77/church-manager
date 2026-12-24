@@ -7,7 +7,7 @@ const COLOR_WARS_ACTIVE: Color = Color(1.0, 0.4, 0.4)
 const COLOR_WARS_IDLE: Color = Color(0.7, 0.7, 0.7)
 
 const COLOR_TAB_ACTIVE: Color = Color(1.0, 1.0, 1.0)
-const COLOR_TAB_INACTIVE: Color = Color(0.6, 0.6, 0.6)
+const COLOR_TAB_INACTIVE: Color = Color(0.88, 0.88, 0.88)
 
 const COLOR_LIST_ITEM_SELECTED: Color = Color(1.1, 1.1, 1.1)
 const COLOR_LIST_ITEM_DEFAULT: Color = Color(1.0, 1.0, 1.0)
@@ -17,29 +17,29 @@ const COLOR_PICKER_UNSELECTED: Color = Color(0.7, 0.7, 0.7)
 
 # Paleta religii (per spec 06 sekcja 3 — kolor wielokąta na mapie)
 const RELIGION_COLORS: Dictionary = {
-	"islam": Color("0d3a1a"),
-	"western_christianity": Color("0a0a2a"),
-	"eastern_christianity": Color("0a0a22"),
-	"judaism": Color("1a1600"),
-	"zoroastrianism": Color("1a0d00"),
-	"coptic_christianity": Color("0d1a10"),
-	"manichaeism": Color("180818"),
-	"arabian_paganism": Color("1a1000"),
-	"hinduism": Color("1a0808"),
-	"buddhism": Color("001518"),
-	"germanic_paganism": Color("0d1408"),
-	"slavic_paganism": Color("0a1210"),
+	"islam": Color("285544"),
+	"western_christianity": Color("305778"),
+	"eastern_christianity": Color("683e65"),
+	"judaism": Color("756025"),
+	"zoroastrianism": Color("884b2d"),
+	"coptic_christianity": Color("4c6056"),
+	"manichaeism": Color("694d77"),
+	"arabian_paganism": Color("80633b"),
+	"hinduism": Color("843e38"),
+	"buddhism": Color("30666a"),
+	"germanic_paganism": Color("5b6536"),
+	"slavic_paganism": Color("3b6140"),
 }
 const RELIGION_COLOR_DEFAULT: Color = Color(0.3, 0.3, 0.3)
 
 # Mapa: rozmiary i kolory węzłów
-const MAP_NODE_SIZE: Vector2 = Vector2(60, 40)
+const MAP_NODE_SIZE: Vector2 = Vector2(112, 44)
 const MAP_NODE_OUTLINE_SELECTED: Color = Color(1.0, 1.0, 1.0)
-const MAP_NODE_OUTLINE_DEFAULT: Color = Color(0.4, 0.4, 0.4)
+const MAP_NODE_OUTLINE_DEFAULT: Color = Color("c3a576")
 const MAP_NODE_OUTLINE_WIDTH_SELECTED: float = 3.0
 const MAP_NODE_OUTLINE_WIDTH_DEFAULT: float = 1.0
 const MAP_EDGE_WIDTH: float = 2.0
-const MAP_EDGE_COLOR: Color = Color(0.5, 0.5, 0.5, 0.6)
+const MAP_EDGE_COLOR: Color = Color("8c7957")
 
 static func religion_color(religion_id: String) -> Color:
 	if RELIGION_COLORS.has(religion_id):
@@ -53,8 +53,8 @@ static func religion_color(religion_id: String) -> Color:
 # Kolory akcentu religii (per spec 06 sekcja 3 — outline radaru, obrysy, akcenty)
 const RELIGION_ACCENT_COLORS: Dictionary = {
 	"islam": Color("5aaa5a"),
-	"western_christianity": Color("7a7aff"),
-	"eastern_christianity": Color("6a6aee"),
+	"western_christianity": Color("83b8e3"),
+	"eastern_christianity": Color("d59ac7"),
 	"judaism": Color("bbaa00"),
 	"zoroastrianism": Color("cc7a1a"),
 	"coptic_christianity": Color("4aaa6a"),
@@ -196,3 +196,22 @@ const AXIS_POLE_NAMES: Dictionary = {
 	"C": {1: "Synkretyzm",    -1: "Ekskluzywizm"},
 	"D": {1: "Transcendencja", -1: "Doczesność"},
 }
+
+# Wspólne tokeny oprawy i geometrii interfejsu.
+const COLOR_INK: Color = Color("171d1b")
+const COLOR_PARCHMENT: Color = Color("cbbb97")
+const COLOR_ORNAMENT: Color = Color("887653")
+const COLOR_GOLD: Color = Color("d5b875")
+const COLOR_MUTED: Color = Color("b9ae98")
+const COLOR_DANGER: Color = Color("ff9a79")
+const COLOR_RADAR_GRID: Color = Color("534b3d")
+const COLOR_RADAR_AXIS: Color = Color("887653")
+const COLOR_MODAL_DIM: Color = Color(0.03, 0.04, 0.03, 0.8)
+const MAP_CANVAS_SIZE: Vector2 = Vector2(1160, 590)
+const CARD_SIZE: Vector2 = Vector2(240, 150)
+const THEME: Theme = preload("res://assets/ui/manuscript_theme.tres")
+
+static func tension_style(phase: int) -> StyleBoxFlat:
+	var style: StyleBoxFlat = THEME.get_stylebox("fill", "ProgressBar").duplicate()
+	style.bg_color = FACTION_PHASE_COLORS.get(phase, COLOR_MUTED)
+	return style

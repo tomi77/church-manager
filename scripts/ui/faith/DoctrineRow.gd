@@ -3,8 +3,8 @@ extends HBoxContainer
 
 const ICON_AVAILABLE: String = "◐"
 const ICON_LOCKED: String = "○"
-const COLOR_AVAILABLE: Color = Color("dda820")
-const COLOR_LOCKED: Color = Color(0.4, 0.4, 0.4)
+const COLOR_AVAILABLE: Color = UIConstants.COLOR_GOLD
+const COLOR_LOCKED: Color = UIConstants.COLOR_MUTED
 
 var _action_id: String = ""
 var _current_axis_value: float = 0.0

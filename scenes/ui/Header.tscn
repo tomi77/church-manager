@@ -4,51 +4,59 @@
 
 [node name="Header" type="HBoxContainer"]
 script = ExtResource("1")
-theme_override_constants/separation = 12
 custom_minimum_size = Vector2(0, 32)
 
-[node name="IconLabel" type="Label" parent="."]
+[node name="Info" type="VBoxContainer" parent="."]
+size_flags_horizontal = 3
+
+[node name="Stats" type="HBoxContainer" parent="Info"]
+
+[node name="IconLabel" type="Label" parent="Info/Stats"]
 unique_name_in_owner = true
 text = "?"
 
-[node name="NameLabel" type="Label" parent="."]
+[node name="NameLabel" type="Label" parent="Info/Stats"]
 unique_name_in_owner = true
 text = "Religia"
 
-[node name="TurnLabel" type="Label" parent="."]
+[node name="TurnLabel" type="Label" parent="Info/Stats"]
 unique_name_in_owner = true
 text = "Tura ?"
 
-[node name="PrestigeLabel" type="Label" parent="."]
+[node name="PrestigeLabel" type="Label" parent="Info/Stats"]
 unique_name_in_owner = true
 text = "⚑ ?"
 
-[node name="ResourcesLabel" type="Label" parent="."]
+[node name="ResourcesLabel" type="Label" parent="Info/Stats"]
 unique_name_in_owner = true
 text = "📦 ?"
 
-[node name="FoodLabel" type="Label" parent="."]
+[node name="FoodLabel" type="Label" parent="Info/Stats"]
 unique_name_in_owner = true
 text = "🌾 ?"
 
-[node name="WarsLabel" type="Label" parent="."]
+[node name="WarsLabel" type="Label" parent="Info/Stats"]
 unique_name_in_owner = true
 text = "⚔ ?"
 
-[node name="FactionAlertLabel" type="Label" parent="."]
+[node name="FactionAlertLabel" type="Label" parent="Info"]
 unique_name_in_owner = true
 visible = false
 text = "⚠ Frakcja"
+theme_type_variation = &"Warning"
 ; Wypełnia wolne miejsce i się przycina, żeby nie wypychać przycisku poza okno.
 size_flags_horizontal = 3
 clip_text = true
 text_overrun_behavior = 3
 mouse_filter = 1
 
-[node name="Spacer" type="Control" parent="."]
+[node name="Spacer" type="Control" parent="Info"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
 [node name="EndTurnButton" type="Button" parent="."]
 unique_name_in_owner = true
 text = "Zakończ turę →"
+theme_type_variation = &"PrimaryButton"
+size_flags_vertical = 4
+custom_minimum_size = Vector2(170, 44)

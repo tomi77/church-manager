@@ -4,9 +4,10 @@
 
 [node name="ActionPanel" type="VBoxContainer"]
 script = ExtResource("1")
-theme_override_constants/separation = 8
 
 [node name="TargetNameLabel" type="Label" parent="."]
+theme_type_variation = &"Heading"
+autowrap_mode = 3
 unique_name_in_owner = true
 text = "?"
 
@@ -14,8 +15,7 @@ text = "?"
 unique_name_in_owner = true
 text = "?"
 
-[node name="IndicatorsHBox" type="HBoxContainer" parent="."]
-theme_override_constants/separation = 24
+[node name="IndicatorsHBox" type="VBoxContainer" parent="."]
 
 [node name="LeftCol" type="VBoxContainer" parent="IndicatorsHBox"]
 size_flags_horizontal = 3
@@ -53,11 +53,10 @@ size_flags_horizontal = 3
 
 [node name="ActionsLabel" type="Label" parent="IndicatorsHBox/RightCol"]
 text = "Dostępne akcje"
+theme_type_variation = &"Heading"
 
 [node name="ActionsGrid" type="GridContainer" parent="IndicatorsHBox/RightCol"]
 columns = 2
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
 
 [node name="AllianceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true

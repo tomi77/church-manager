@@ -4,7 +4,6 @@
 
 [node name="TabBar" type="HBoxContainer"]
 script = ExtResource("1")
-theme_override_constants/separation = 0
 custom_minimum_size = Vector2(0, 36)
 
 [node name="MapaContainer" type="HBoxContainer" parent="."]
@@ -17,7 +16,6 @@ text = "🗺 Mapa"
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(6, 6)
-color = Color(1, 0.4, 0.4, 1)
 
 [node name="WiaraContainer" type="HBoxContainer" parent="."]
 
@@ -29,7 +27,6 @@ text = "🕌 Wiara"
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(6, 6)
-color = Color(1, 0.4, 0.4, 1)
 
 [node name="SwiatContainer" type="HBoxContainer" parent="."]
 
@@ -41,7 +38,6 @@ text = "🌍 Świat"
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(6, 6)
-color = Color(1, 0.4, 0.4, 1)
 
 [node name="FrakcjeContainer" type="HBoxContainer" parent="."]
 
@@ -53,4 +49,3 @@ text = "👥 Frakcje"
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(6, 6)
-color = Color(1, 0.4, 0.4, 1)

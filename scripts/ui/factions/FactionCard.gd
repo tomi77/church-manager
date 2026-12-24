@@ -82,10 +82,7 @@ func _apply_phase() -> void:
 	var sm := SchismManager.new()
 	var phase: int = sm.get_phase(_faction)
 	_phase_label.text = UIConstants.FACTION_PHASE_LABELS.get(phase, "")
-	var fill_color: Color = UIConstants.FACTION_PHASE_COLORS.get(phase, Color(0.5, 0.5, 0.5))
-	var fill_sb := StyleBoxFlat.new()
-	fill_sb.bg_color = fill_color
-	_tension_bar.add_theme_stylebox_override("fill", fill_sb)
+	_tension_bar.add_theme_stylebox_override("fill", UIConstants.tension_style(phase))
 
 func _apply_preferences() -> void:
 	# Strzalka ↑ zawsze w gore — pokazujemy biegun ktory frakcja PROMUJE
@@ -103,18 +100,4 @@ func _apply_preferences() -> void:
 	_preferences_list.text = " · ".join(parts)
 
 func _apply_style() -> void:
-	var sb := StyleBoxFlat.new()
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 12
-	sb.content_margin_bottom = 12
-	if _is_dominant:
-		sb.bg_color = Color(0.12, 0.18, 0.12)
-		sb.border_color = Color("3aa83a")
-		sb.border_width_left = 2
-		sb.border_width_right = 2
-		sb.border_width_top = 2
-		sb.border_width_bottom = 2
-	else:
-		sb.bg_color = Color(0.1, 0.1, 0.1)
-	add_theme_stylebox_override("panel", sb)
+	theme_type_variation = &"SelectedPanel" if _is_dominant else &"PanelContainer"

@@ -4,6 +4,7 @@
 
 [node name="DoctrineRow" type="HBoxContainer"]
 script = ExtResource("1")
+custom_minimum_size = Vector2(0, 44)
 
 [node name="StateIcon" type="Label" parent="."]
 unique_name_in_owner = true
@@ -19,5 +20,4 @@ size_flags_horizontal = 3
 [node name="ConditionLabel" type="Label" parent="."]
 unique_name_in_owner = true
 text = ""
-modulate = Color(0.7, 0.7, 0.7, 1)
-theme_override_font_sizes/font_size = 10
+theme_type_variation = &"Caption"

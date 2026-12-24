@@ -50,6 +50,7 @@ var _pending_defeat_id: String = ""
 var _pending_defeat_reason: String = ""
 
 func _ready() -> void:
+	%BackgroundDim.color = UIConstants.COLOR_MODAL_DIM
 	_new_game_btn.pressed.connect(_on_new_game_pressed)
 	_close_btn.pressed.connect(_on_close_pressed)
 	# Apply pending bind
@@ -110,6 +111,7 @@ func _populate_ranking(ranking: Array) -> void:
 		var rid: String = entry["religion_id"]
 		var name_str: String = _religion_display_name(rid)
 		label.text = "%d. %s — prestiż %d (%d prow.)" % [i + 1, name_str, entry["prestige"], entry["provinces"]]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_ranking_list.add_child(label)
 
 func _on_new_game_pressed() -> void:

@@ -8,7 +8,7 @@
       "axes": {"A": 70.0, "B": 65.0, "C": 30.0, "D": 75.0},
       "prestige_start": 300,
       "holy_sites": ["mekka", "jerozolima"],
-      "color": "#0d3a1a",
+      "color": "#285544",
       "accent_color": "#5aaa5a",
       "trait_id": "umma",
       "factions": [
@@ -28,8 +28,8 @@
       "axes": {"A": 65.0, "B": 80.0, "C": 35.0, "D": 55.0},
       "prestige_start": 500,
       "holy_sites": ["rzym", "jerozolima"],
-      "color": "#0a0a2a",
-      "accent_color": "#7a7aff",
+      "color": "#305778",
+      "accent_color": "#83b8e3",
       "trait_id": "apostolic_succession",
       "factions": [
         {"id": "papiestwo", "display_name": "Papiestwo", "influence_start": 0.40, "tension_start": 20.0,
@@ -48,8 +48,8 @@
       "axes": {"A": 60.0, "B": 75.0, "C": 40.0, "D": 60.0},
       "prestige_start": 450,
       "holy_sites": ["konstantynopol", "jerozolima"],
-      "color": "#0a0a22",
-      "accent_color": "#6a6aee",
+      "color": "#683e65",
+      "accent_color": "#d59ac7",
       "trait_id": "caesaropapism",
       "factions": [
         {"id": "patriarchowie", "display_name": "Patriarchowie", "influence_start": 0.45, "tension_start": 20.0,
@@ -68,7 +68,7 @@
       "axes": {"A": 75.0, "B": 45.0, "C": 20.0, "D": 65.0},
       "prestige_start": 250,
       "holy_sites": ["jerozolima"],
-      "color": "#1a1600",
+      "color": "#756025",
       "accent_color": "#bbaa00",
       "trait_id": "diaspora",
       "factions": [
@@ -88,7 +88,7 @@
       "axes": {"A": 60.0, "B": 70.0, "C": 30.0, "D": 70.0},
       "prestige_start": 350,
       "holy_sites": ["persepolis"],
-      "color": "#1a0d00",
+      "color": "#884b2d",
       "accent_color": "#cc7a1a",
       "trait_id": "sassanian_resurrection",
       "factions": [
@@ -108,7 +108,7 @@
       "axes": {"A": 55.0, "B": 50.0, "C": 35.0, "D": 70.0},
       "prestige_start": 200,
       "holy_sites": ["aleksandria"],
-      "color": "#0d1a10",
+      "color": "#4c6056",
       "accent_color": "#4aaa6a",
       "trait_id": "desert_memory",
       "factions": [
@@ -128,7 +128,7 @@
       "axes": {"A": 40.0, "B": 35.0, "C": 85.0, "D": 80.0},
       "prestige_start": 100,
       "holy_sites": [],
-      "color": "#180818",
+      "color": "#694d77",
       "accent_color": "#cc55cc",
       "trait_id": "radical_syncretism",
       "factions": [
@@ -148,7 +148,7 @@
       "axes": {"A": 25.0, "B": 30.0, "C": 55.0, "D": 45.0},
       "prestige_start": 150,
       "holy_sites": ["mekka"],
-      "color": "#1a1000",
+      "color": "#80633b",
       "accent_color": "#dd9922",
       "trait_id": "tribal_pluralism",
       "factions": [
@@ -168,7 +168,7 @@
       "axes": {"A": 50.0, "B": 70.0, "C": 45.0, "D": 65.0},
       "prestige_start": 400,
       "holy_sites": ["varanasi"],
-      "color": "#1a0808",
+      "color": "#843e38",
       "accent_color": "#ee5533",
       "trait_id": "dharma_and_varna",
       "factions": [
@@ -188,7 +188,7 @@
       "axes": {"A": 35.0, "B": 40.0, "C": 70.0, "D": 85.0},
       "prestige_start": 350,
       "holy_sites": ["bodh_gaja"],
-      "color": "#001518",
+      "color": "#30666a",
       "accent_color": "#33bbcc",
       "trait_id": "middle_way",
       "factions": [
@@ -208,7 +208,7 @@
       "axes": {"A": 20.0, "B": 35.0, "C": 60.0, "D": 50.0},
       "prestige_start": 150,
       "holy_sites": ["uppsala"],
-      "color": "#0d1408",
+      "color": "#5b6536",
       "accent_color": "#88cc44",
       "trait_id": "ragnarok",
       "factions": [
@@ -228,7 +228,7 @@
       "axes": {"A": 20.0, "B": 25.0, "C": 65.0, "D": 55.0},
       "prestige_start": 120,
       "holy_sites": ["arkona"],
-      "color": "#0a1210",
+      "color": "#3b6140",
       "accent_color": "#55bb88",
       "trait_id": "blood_and_soil",
       "factions": [

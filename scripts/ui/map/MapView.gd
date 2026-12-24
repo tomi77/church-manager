@@ -9,11 +9,15 @@ var state: Node = null
 var _nodes: Dictionary = {}		  # id -> ProvinceNode
 var _edges: Dictionary = {}		  # "a|b" -> Line2D (a<b lexicographically)
 var _selected_id: String = ""
+var _content_bounds := Rect2()
+const MAP_PADDING := 16.0
 
+@onready var _map_content: Control = %MapContent
 @onready var _edges_layer: Control = %EdgesLayer
 @onready var _nodes_layer: Control = %NodesLayer
 
 func _ready() -> void:
+	resized.connect(_fit_map)
 	if state != null:
 		refresh()
 
@@ -34,6 +38,25 @@ func refresh() -> void:
 	for p: Province in graph.all_provinces():
 		for n_id: String in graph.get_neighbors(p.id):
 			_ensure_edge(p.id, n_id)
+	_update_content_bounds()
+	_fit_map()
+
+func _update_content_bounds() -> void:
+	_content_bounds = Rect2()
+	var first := true
+	for pn: ProvinceNode in _nodes.values():
+		var bounds := Rect2(pn.position, pn.size)
+		_content_bounds = bounds if first else _content_bounds.merge(bounds)
+		first = false
+	if not first:
+		_content_bounds = _content_bounds.grow(MAP_PADDING)
+
+func _fit_map() -> void:
+	if _content_bounds.size.x <= 0.0 or _content_bounds.size.y <= 0.0:
+		return
+	var fit_scale := minf(size.x / _content_bounds.size.x, size.y / _content_bounds.size.y)
+	_map_content.scale = Vector2.ONE * fit_scale
+	_map_content.position = (size - _content_bounds.size * fit_scale) * 0.5 - _content_bounds.position * fit_scale
 
 func set_selected_id(id: String) -> void:
 	if _selected_id != "" and _nodes.has(_selected_id):
@@ -55,6 +78,17 @@ func _spawn_node(p: Province) -> void:
 	var pn: ProvinceNode = ProvinceNodeScene.instantiate()
 	_nodes_layer.add_child(pn)
 	pn.set_province(p)
+	# Projekcja dotyczy tylko widoku; dane prowincji pozostają niezmienione.
+	pn.position = Vector2(p.position.x * 1.45 + 20, (p.position.y + 40) * 0.86 + 24)
+	if p.id == "tracja":
+		pn.position += Vector2(35, 0)
+	elif p.id == "konstantynopol":
+		pn.position += Vector2(0, 22)
+	elif p.id == "jerozolima":
+		pn.position += Vector2(0, 6)
+	elif p.id == "arabia_polnocna":
+		pn.position += Vector2(30, 0)
+	pn.set_selected(p.id == _selected_id)
 	pn.pressed.connect(_on_node_pressed)
 	_nodes[p.id] = pn
 

@@ -13,6 +13,13 @@ var _alert_tween: Tween = null
 @onready var _click_area: Button = %ClickArea
 
 func _ready() -> void:
+	var extent := UIConstants.MAP_NODE_SIZE
+	custom_minimum_size = extent
+	_polygon.polygon = PackedVector2Array([Vector2.ZERO, Vector2(extent.x, 0), extent, Vector2(0, extent.y)])
+	_outline.points = PackedVector2Array([Vector2.ZERO, Vector2(extent.x, 0), extent, Vector2(0, extent.y), Vector2.ZERO])
+	_name_label.size = extent - Vector2(8, 4)
+	_name_label.position = Vector2(4, 2)
+	_click_area.size = extent
 	_click_area.pressed.connect(_on_click_pressed)
 	if province != null:
 		_refresh()
@@ -32,6 +39,7 @@ func _refresh() -> void:
 		return
 	position = province.position
 	_name_label.text = province.display_name
+	_click_area.tooltip_text = province.display_name
 	_polygon.color = UIConstants.religion_color(province.owner)
 	_refresh_outline()
 	_apply_pressure_visual()

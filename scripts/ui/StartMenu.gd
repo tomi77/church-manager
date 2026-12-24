@@ -25,12 +25,18 @@ func _populate_grid() -> void:
 	for r: Religion in _religions:
 		var btn := Button.new()
 		btn.text = "%s\n%s" % [r.icon, r.display_name]
-		btn.custom_minimum_size = Vector2(180, 100)
+		btn.custom_minimum_size = UIConstants.CARD_SIZE
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.toggle_mode = true
+		btn.set_meta("religion_id", r.id)
+		btn.add_theme_color_override("font_color", UIConstants.religion_accent_color(r.id).lightened(0.25))
 		btn.pressed.connect(_on_card_pressed.bind(r.id))
 		_grid.add_child(btn)
 
 func _on_card_pressed(religion_id: String) -> void:
 	_selected_id = religion_id
+	for button: Button in _grid.get_children():
+		button.set_pressed_no_signal(button.get_meta("religion_id") == religion_id)
 	var r := _find_religion(religion_id)
 	if r != null:
 		_info_label.text = "Wybrana: %s" % r.display_name

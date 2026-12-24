@@ -39,7 +39,6 @@ func _player_wars(player_id: String) -> Array[War]:
 
 func _build_row(war: War, player_id: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
 
 	var other_id: String = war.defender_id if war.attacker_id == player_id else war.attacker_id
 	var other: Religion = state.get_religion(other_id)
@@ -53,6 +52,9 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 		war.casus_belli,
 	]
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.tooltip_text = label.text
 	row.add_child(label)
 
 	var btn := Button.new()

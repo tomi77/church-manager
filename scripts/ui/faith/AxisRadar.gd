@@ -20,6 +20,9 @@ func bind_state(s: Node) -> void:
 	refresh()
 
 func _ready() -> void:
+	for child in %RadarArea.get_children():
+		if child is Line2D and child != _value_outline:
+			child.default_color = UIConstants.COLOR_RADAR_GRID if child.name.begins_with("Grid") else UIConstants.COLOR_RADAR_AXIS
 	if state != null:
 		refresh()
 
