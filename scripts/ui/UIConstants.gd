@@ -211,6 +211,12 @@ const CASUS_BELLI_LABELS: Dictionary = {
 static func casus_belli_label(cb: String) -> String:
 	return CASUS_BELLI_LABELS.get(cb, cb)
 
+static func province_names(province_ids: Array, state: Node) -> String:
+	var names: Array[String] = []
+	for id: String in province_ids:
+		names.append(state.province_graph.get_province(id).display_name)
+	return ", ".join(names)
+
 # Wspólne tokeny oprawy i geometrii interfejsu.
 const COLOR_INK: Color = Color("171d1b")
 const COLOR_PARCHMENT: Color = Color("cbbb97")

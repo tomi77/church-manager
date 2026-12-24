@@ -3,7 +3,17 @@ extends VBoxContainer
 
 signal state_changed
 
+const WAR_STATE_TEXTS: Dictionary = {
+	"MOBILIZING": "mobilizacja",
+	"BATTLING": "walki",
+	"OCCUPYING": "utrwalanie okupacji",
+}
+# Po udanej akcji wiersze przebudowują się i przesuwają pod kursorem, więc drugie
+# kliknięcie dwukliku nie może zakończyć kolejnej wojny ani zwołać drugiego soboru.
+const ACTION_GUARD_MSEC: int = 400
+
 var state: Node = null
+var _guard_until_msec: int = 0
 
 @onready var _header_label: Label = %HeaderLabel
 @onready var _list_vbox: VBoxContainer = %ListVBox
@@ -37,38 +47,104 @@ func _player_wars(player_id: String) -> Array[War]:
 			wars.append(war)
 	return wars
 
+# Powód, dla którego gracz nie może już użyć żadnego przycisku; "" = może.
+func _closed_text() -> String:
+	if state.get_player_religion().defeated_at_turn != -1:
+		return "Twoja religia została pokonana: o wojnie i pokoju nie decydujesz już Ty."
+	if state.is_game_over():
+		return "Gra jest rozstrzygnięta."
+	return ""
+
 func _build_row(war: War, player_id: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-
-	var other_id: String = war.defender_id if war.attacker_id == player_id else war.attacker_id
+	var is_attacker := war.attacker_id == player_id
+	var other_id: String = war.defender_id if is_attacker else war.attacker_id
 	var other: Religion = state.get_religion(other_id)
-	var attacker_text: String = "atak gracza" if war.attacker_id == player_id else "atak NPC"
-
-	var label := Label.new()
-	label.text = "🔥 %s · tura %d · %s · CB: %s" % [
-		other.display_name if other != null else other_id,
-		war.turns_in_state,
-		attacker_text,
-		war.casus_belli,
-	]
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.clip_text = true
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.tooltip_text = label.text
-	row.add_child(label)
-
-	var btn := Button.new()
-	btn.text = "Sobór Pokojowy (25⚑)"
 	var player: Religion = state.get_player_religion()
-	btn.disabled = player == null or player.prestige < DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST
-	btn.pressed.connect(_on_peace_council_pressed.bind(war))
-	row.add_child(btn)
+	var wm := WarManager.new()
 
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	var title := Label.new()
+	title.text = "🔥 %s · %s · %s · %s" % [
+		other.display_name,
+		"atakujesz" if is_attacker else "bronisz się",
+		UIConstants.casus_belli_label(war.casus_belli),
+		WAR_STATE_TEXTS.get(war.state, war.state),
+	]
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.tooltip_text = title.text
+	info.add_child(title)
+
+	var closed := _closed_text()
+	var council := _add_button(row, "Sobór Pokojowy (25⚑)", _on_peace_council_pressed.bind(war))
+	var council_cost := DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST
+	council.disabled = closed != "" or player.prestige < council_cost
+
+	var lines: Array[String] = ["Bitwy wygrane przez atakującego: %d z %d · zmęczenie: Ty %d, oni %d" % [
+		war.battles_won, war.battles_won + war.battles_lost, int(player.war_weariness), int(other.war_weariness)]]
+	var occupied := wm.occupied_provinces(war, state)
+	if not occupied.is_empty():
+		lines.append("Okupowane: " + UIConstants.province_names(occupied, state))
+	if closed != "":
+		lines.append(closed)
+	elif council.disabled:
+		lines.append("Sobór Pokojowy: potrzeba %d prestiżu, masz %d." % [council_cost, player.prestige])
+	_add_peace_button(row, wm, war, "Biały pokój", {}, lines, closed != "")
+	if is_attacker:
+		_add_peace_button(row, wm, war, "Pokój z aneksją", wm.annexation_terms(war, state), lines, closed != "")
+
+	var details := Label.new()
+	details.name = "Details"
+	details.text = "\n".join(lines)
+	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	details.theme_type_variation = &"Caption"
+	info.add_child(details)
 	return row
 
-func _on_peace_council_pressed(_war: War) -> void:
-	var dm := DiplomacyManager.new()
-	var ok := dm.peace_council(state, state.player_religion_id)
+func _add_button(row: HBoxContainer, text: String, action: Callable) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.pressed.connect(action)
+	row.add_child(btn)
+	return btn
+
+# Powód odmowy trafia do widocznych szczegółów wojny, nie tylko do podpowiedzi.
+func _add_peace_button(row: HBoxContainer, wm: WarManager, war: War, text: String, terms: Dictionary, lines: Array[String], closed: bool) -> void:
+	var btn := _add_button(row, text, _on_peace_pressed.bind(war, terms))
+	var reason := wm.peace_block_reason(war, state.player_religion_id, terms, state)
+	btn.disabled = closed or reason != ""
+	if btn.disabled and not closed:	# po klęsce lub końcu gry jeden wspólny powód zamiast osobnych
+		lines.append("%s: %s" % [text, _peace_block_text(reason, terms)])
+
+func _peace_block_text(reason: String, terms: Dictionary) -> String:
+	match reason:
+		"refused":
+			return "odmówią, dopóki ich zmęczenie nie przekroczy %d." % int(
+				WarManager.ACCEPT_ANNEXATION_WEARINESS if terms.has("annexation") else WarManager.ACCEPT_WHITE_PEACE_WEARINESS)
+		"no_occupation":
+			return "najpierw zdobądź prowincję (mapa → Atakuj)."
+	return "niedostępne."
+
+# Silnik nie sprawdza klęski proponującego pokój, a przy soborze także końca gry.
+func _is_blocked() -> bool:
+	return Time.get_ticks_msec() < _guard_until_msec or _closed_text() != ""
+
+func _finish_action(ok: bool) -> void:
 	if ok:
+		_guard_until_msec = Time.get_ticks_msec() + ACTION_GUARD_MSEC
 		emit_signal("state_changed")
 	refresh()
+
+func _on_peace_pressed(war: War, terms: Dictionary) -> void:
+	if _is_blocked():
+		return
+	_finish_action(WarManager.new().propose_peace(war, state.player_religion_id, terms, state))
+
+func _on_peace_council_pressed(_war: War) -> void:
+	if _is_blocked():
+		return
+	_finish_action(DiplomacyManager.new().peace_council(state, state.player_religion_id))

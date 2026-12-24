@@ -3,6 +3,7 @@ extends GutTest
 const ConflictSectionScene := preload("res://scenes/ui/world/ConflictSection.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const WarScript := preload("res://scripts/engine/War.gd")
+const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -106,3 +107,159 @@ func test_peace_council_emits_state_changed():
 	var btn: Button = row.get_child(1)
 	btn.emit_signal("pressed")
 	assert_signal_emitted(s, "state_changed")
+
+# === Spec 23 etap 3: pokój ===
+
+func _war(state: Node, attacker_id: String = "islam", defender_id: String = "zoroastrianism") -> War:
+	var war: War = WarScript.new()
+	war.attacker_id = attacker_id
+	war.defender_id = defender_id
+	war.casus_belli = "border_dispute"
+	war.state = "BATTLING"
+	state.active_wars.append(war)
+	return war
+
+func _row(s: ConflictSection) -> HBoxContainer:
+	return s.get_node("%ListVBox").get_child(0)
+
+func _details(s: ConflictSection) -> String:
+	return _row(s).get_child(0).get_node("Details").text
+
+func test_peace_refusals_are_visible_text():
+	var state := _make_state()
+	add_child_autofree(state)
+	_war(state)
+	var s := await _instance(state)
+	assert_eq(_row(s).get_child_count(), 4)
+	assert_eq(_row(s).get_child(2).text, "Biały pokój")
+	assert_true(_row(s).get_child(2).disabled)
+	assert_true(_row(s).get_child(3).disabled)
+	assert_string_contains(_details(s), "Biały pokój: odmówią, dopóki ich zmęczenie nie przekroczy 40.")
+	assert_string_contains(_details(s), "Pokój z aneksją: najpierw zdobądź prowincję")
+	assert_string_contains(_row(s).get_child(0).get_child(0).text, "Spór graniczny")
+
+func test_annexation_button_takes_the_occupied_province():
+	var state := _make_state()
+	add_child_autofree(state)
+	var war := _war(state)
+	war.contested_provinces = ["persja"]
+	state.get_religion("zoroastrianism").war_weariness = 61.0
+	var s := await _instance(state)
+	assert_string_contains(_details(s), "Okupowane: Persja")
+	watch_signals(s)
+	_row(s).get_child(3).emit_signal("pressed")
+	assert_eq(state.province_graph.get_province("persja").owner, "islam")
+	assert_signal_emitted(s, "state_changed")
+	assert_false(s.visible)
+
+func test_white_peace_button_ends_the_war_without_annexation():
+	var state := _make_state()
+	add_child_autofree(state)
+	var war := _war(state)
+	war.contested_provinces = ["persja"]
+	state.get_religion("zoroastrianism").war_weariness = 41.0
+	var s := await _instance(state)
+	assert_true(_row(s).get_child(3).disabled)
+	_row(s).get_child(2).emit_signal("pressed")
+	assert_eq(state.active_wars.size(), 0)
+	assert_eq(state.province_graph.get_province("persja").owner, "zoroastrianism")
+
+func test_defender_has_no_annexation_button():
+	var state := _make_state()
+	add_child_autofree(state)
+	_war(state, "zoroastrianism", "islam")
+	var s := await _instance(state)
+	assert_eq(_row(s).get_child_count(), 3)
+
+# Wojna, w której każdy z trzech przycisków pokoju jest aktywny.
+func _open_war_state() -> Node:
+	var state := _make_state()
+	add_child_autofree(state)
+	var war := _war(state)
+	war.contested_provinces = ["persja"]
+	state.get_religion("zoroastrianism").war_weariness = 61.0
+	state.get_player_religion().prestige = 100
+	return state
+
+func _assert_nobody_can_act(state: Node, s: ConflictSection) -> void:
+	for i in [1, 2, 3]:
+		assert_true(_row(s).get_child(i).disabled, "zablokowany: %d" % i)
+		_row(s).get_child(i).emit_signal("pressed")
+	assert_eq(state.active_wars.size(), 1)
+	assert_eq(state.get_player_religion().prestige, 100)
+
+func test_defeated_player_cannot_decide_about_war():
+	var state := _open_war_state()
+	var s := await _instance(state)
+	for i in [1, 2, 3]:
+		assert_false(_row(s).get_child(i).disabled, "przed klęską: %d" % i)
+	state.get_player_religion().defeated_at_turn = 1
+	s.refresh()
+	await get_tree().process_frame
+	assert_string_contains(_details(s), "Twoja religia została pokonana")
+	_assert_nobody_can_act(state, s)
+
+func test_nobody_decides_about_war_after_the_game_is_over():
+	var state := _open_war_state()
+	state.game_outcome = GameOutcome.new()
+	var s := await _instance(state)
+	assert_string_contains(_details(s), "Gra jest rozstrzygnięta.")
+	_assert_nobody_can_act(state, s)
+
+func test_unaffordable_council_reason_is_visible_text():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 10
+	_war(state)
+	var s := await _instance(state)
+	assert_string_contains(_details(s), "Sobór Pokojowy: potrzeba 25 prestiżu, masz 10.")
+
+# === Dwuklik: prawdziwe kliknięcia przez GUI ===
+
+func _settle() -> void:
+	for i in range(4):
+		await get_tree().process_frame
+
+func _click_at(viewport: Viewport, position: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	viewport.push_input(motion, true)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = position
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		viewport.push_input(event, true)
+	await _settle()
+
+func test_double_click_on_peace_does_not_end_the_next_war():
+	var state := _make_state()
+	add_child_autofree(state)
+	_war(state)
+	_war(state, "islam", "eastern_christianity")
+	state.get_religion("zoroastrianism").war_weariness = 41.0
+	state.get_religion("eastern_christianity").war_weariness = 41.0
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.disable_3d = true
+	add_child_autofree(viewport)
+	var shell: MainShell = MainShellScene.instantiate()
+	shell.state = state
+	viewport.add_child(shell)
+	shell.bind_state(state)
+	shell.set_current_tab("world")
+	await _settle()
+	var s: ConflictSection = shell.find_child("ConflictSection", true, false)
+	var first: Button = _row(s).get_child(2)
+	var position := first.get_global_transform() * (first.size * 0.5)
+	await _click_at(viewport, position)
+	assert_eq(state.active_wars.size(), 1)
+	var next: Button = _row(s).get_child(2)
+	assert_true(next.get_global_rect().has_point(position),
+		"test ma sens tylko, gdy pod kursorem jest przycisk drugiej wojny")
+	assert_false(next.disabled)
+	await _click_at(viewport, position)
+	assert_eq(state.active_wars.size(), 1)
+	await get_tree().create_timer(0.5).timeout
+	await _click_at(viewport, position)
+	assert_eq(state.active_wars.size(), 0, "blokada po akcji mija")
