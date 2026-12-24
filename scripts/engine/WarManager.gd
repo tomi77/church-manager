@@ -279,8 +279,10 @@ func is_offer_valid(offer: PeaceOffer, state: Node) -> bool:
 			and (not offer.terms.has("annexation") or not demanded_provinces(offer.war, offer.terms, state).is_empty())
 
 func answer_peace_offer(offer: PeaceOffer, accept: bool, state: Node) -> bool:
+	if not state.pending_peace_offers.has(offer):
+		return false
 	state.pending_peace_offers.erase(offer)
-	if not accept or not is_offer_valid(offer, state):
+	if not accept or state.is_game_over() or not is_offer_valid(offer, state):
 		return false
 	return conclude_peace(offer.war, offer.terms, state)
 

@@ -115,6 +115,46 @@ func test_ignored_offer_expires_with_the_turn() -> void:
 	assert_eq(war.state, "BATTLING")
 	assert_eq(gs.province_graph.get_province("tracja").owner, "eastern_christianity")
 
+func test_rejected_offer_cannot_be_accepted_later() -> void:
+	var gs := _state("eastern_christianity")
+	var war := _war(gs)
+	_turn(gs)
+	var offer: PeaceOffer = gs.pending_peace_offers[0]
+	WarManager.new().answer_peace_offer(offer, false, gs)
+	assert_false(WarManager.new().answer_peace_offer(offer, true, gs))
+	assert_eq(war.state, "BATTLING")
+	assert_eq(gs.province_graph.get_province("tracja").owner, "eastern_christianity")
+
+func test_expired_offer_cannot_be_accepted() -> void:
+	var gs := _state("eastern_christianity")
+	var war := _war(gs)
+	_turn(gs)
+	var offer: PeaceOffer = gs.pending_peace_offers[0]
+	_turn(gs)
+	assert_false(WarManager.new().answer_peace_offer(offer, true, gs))
+	assert_eq(war.state, "BATTLING")
+	assert_eq(gs.province_graph.get_province("tracja").owner, "eastern_christianity")
+
+func test_offer_cannot_be_accepted_after_game_over() -> void:
+	var gs := _state("eastern_christianity")
+	var war := _war(gs)
+	_turn(gs)
+	var offer: PeaceOffer = gs.pending_peace_offers[0]
+	gs.game_outcome = GameOutcome.new()
+	assert_false(WarManager.new().answer_peace_offer(offer, true, gs))
+	assert_eq(war.state, "BATTLING")
+	assert_eq(gs.province_graph.get_province("tracja").owner, "eastern_christianity")
+
+func test_no_peace_proposals_after_war_end_or_game_over() -> void:
+	var gs := _state("slavic_paganism")
+	var wm := WarManager.new()
+	var war := _war(gs)
+	war.state = "ENDED"
+	assert_eq(wm.peace_block_reason(war, "slavic_paganism", {}, gs), "war_ended")
+	war.state = "BATTLING"
+	gs.game_outcome = GameOutcome.new()
+	assert_eq(wm.peace_block_reason(war, "slavic_paganism", {}, gs), "game_over")
+
 func test_offer_disappears_when_the_war_ends() -> void:
 	var gs := _state("eastern_christianity")
 	var war := _war(gs)
