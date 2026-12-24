@@ -191,3 +191,89 @@ func test_picker_execute_invokes_ecu_council():
 	p._picker.get_node("%DeltaPlus5Button").emit_signal("pressed")
 	p._picker.get_node("%ExecuteButton").emit_signal("pressed")
 	assert_eq(player.prestige, 70)	# 100 - 30 (cost nominalny przy B≤60)
+
+const ACTION_BUTTONS: Array[String] = [
+	"AllianceButton", "InterdictButton", "MissionariesButton", "EcuCouncilButton",
+	"VassalPatronButton", "VassalClientButton", "VassalCouncilButton", "RewanzButton",
+]
+
+# Warunki, przy których bez klęski i końca gry akcje byłyby dostępne.
+func _ready_to_act_state() -> Node:
+	var state := _make_state()
+	add_child_autofree(state)
+	var player: Religion = state.get_player_religion()
+	player.prestige = 1000
+	player.axes["C"] = 60.0
+	player.interdict_grievance_from_id = "western_christianity"
+	player.interdict_grievance_until = state.current_turn + 5
+	DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity").theological_trust = 70.0
+	return state
+
+func _close(state: Node, reason: String) -> void:
+	if reason == "defeated":
+		state.get_player_religion().defeated_at_turn = state.current_turn
+	else:
+		state.game_outcome = GameOutcome.new()
+
+func _assert_nothing_changed(state: Node, label: String) -> void:
+	assert_eq(state.get_player_religion().prestige, 1000, label)
+	assert_eq(state.get_player_religion().suzerain_id, "", label)
+	assert_eq(state.get_religion("western_christianity").suzerain_id, "", label)
+	assert_eq(state.get_religion("western_christianity").interdict_grievance_from_id, "", label)
+	assert_false(DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity").alliance_active, label)
+	assert_eq(state.missionary_missions.size(), 0, label)
+	assert_eq(state.active_wars.size(), 0, label)
+
+func test_closed_game_disables_every_action_with_a_reason():
+	for reason: String in ["defeated", "game_over"]:
+		var state := _ready_to_act_state()
+		var p := await _instance(state, "western_christianity")
+		assert_false(p.get_node("%AllianceButton").disabled, reason)
+		assert_false(p.get_node("%ClosedLabel").visible, reason)
+		_close(state, reason)
+		p.refresh()
+		var text: String = ProvinceActions.DEFEATED_TEXT if reason == "defeated" else ProvinceActions.GAME_OVER_TEXT
+		assert_true(p.get_node("%ClosedLabel").visible, reason)
+		assert_eq(p.get_node("%ClosedLabel").text, text, reason)
+		for button_name: String in ACTION_BUTTONS:
+			var button: Button = p.get_node("%" + button_name)
+			assert_true(button.disabled, "%s %s" % [reason, button_name])
+			assert_eq(button.tooltip_text, text, "%s %s" % [reason, button_name])
+			button.emit_signal("pressed")
+		assert_false(p.get_node("%ConfirmDialog").visible, reason)
+		assert_false(p.get_node("%PickerContainer").visible, reason)
+		_assert_nothing_changed(state, reason)
+
+func test_closing_the_game_closes_open_picker_and_confirmation():
+	for reason: String in ["defeated", "game_over"]:
+		for button_name: String in ["EcuCouncilButton", "InterdictButton"]:
+			var label := "%s %s" % [reason, button_name]
+			var state := _ready_to_act_state()
+			var p := await _instance(state, "western_christianity")
+			p.get_node("%" + button_name).emit_signal("pressed")
+			assert_true(p.get_node("%PickerContainer").visible or p.get_node("%ConfirmDialog").visible, label)
+			_close(state, reason)
+			p.refresh()
+			assert_false(p.get_node("%PickerContainer").visible, label)
+			assert_false(p.get_node("%ConfirmDialog").visible, label)
+
+# Stan mógł się zamknąć bez refresh(), więc bronią się też same handlery.
+func test_picker_and_confirmation_do_nothing_after_the_game_closes():
+	for reason: String in ["defeated", "game_over"]:
+		for action: String in ["sobor_ekum", "interdykt", "rewanz"]:
+			var label := "%s %s" % [reason, action]
+			var state := _ready_to_act_state()
+			var p := await _instance(state, "western_christianity")
+			if action == "sobor_ekum":
+				p._show_picker(action)
+			else:
+				p._request_confirm(action)
+			_close(state, reason)
+			watch_signals(p)
+			if action == "sobor_ekum":
+				p._picker.emit_signal("executed", "C", 5.0)
+			else:
+				p.get_node("%ConfirmDialog").emit_signal("confirmed")
+			assert_signal_not_emitted(p, "state_changed", label)
+			_assert_nothing_changed(state, label)
+			p.get_node("%ConfirmDialog").hide()

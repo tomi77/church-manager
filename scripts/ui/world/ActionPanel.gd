@@ -26,6 +26,7 @@ var _pending_action: String = ""
 @onready var _vassal_client_btn: Button = %VassalClientButton
 @onready var _vassal_council_btn: Button = %VassalCouncilButton
 @onready var _rewanz_btn: Button = %RewanzButton
+@onready var _closed_label: Label = %ClosedLabel
 @onready var _picker_container: VBoxContainer = %PickerContainer
 @onready var _picker_label: Label = %PickerLabel
 @onready var _confirm_dialog: ConfirmationDialog = %ConfirmDialog
@@ -61,6 +62,12 @@ func refresh() -> void:
 	if state == null:
 		_hide_all()
 		return
+	var closed := _closed_text()
+	_closed_label.text = closed
+	_closed_label.visible = closed != ""
+	# Otwarte okienka znikają razem z prawem do działania.
+	if closed != "":
+		_cancel_pending()
 	var target: Religion = state.get_religion(target_id)
 	var player: Religion = state.get_player_religion()
 	if target == null or player == null:
@@ -77,6 +84,30 @@ func refresh() -> void:
 	_refresh_grievance(player, target)
 	_refresh_coalition(player)
 	_refresh_buttons(player, target, rel)
+	if closed != "":
+		_disable_buttons(closed)
+
+# "" = gracz może działać; inaczej powód blokady wszystkich akcji.
+func _closed_text() -> String:
+	var player: Religion = state.get_player_religion()
+	if player != null and player.defeated_at_turn != -1:
+		return ProvinceActions.DEFEATED_TEXT
+	return ProvinceActions.GAME_OVER_TEXT if state.is_game_over() else ""
+
+# Silnik nie sprawdza klęski ani końca gry, więc pilnuje tego każdy handler.
+func _is_closed() -> bool:
+	return state == null or _closed_text() != ""
+
+func _cancel_pending() -> void:
+	_pending_action = ""
+	_picker_container.visible = false
+	_confirm_dialog.hide()
+
+func _disable_buttons(reason: String) -> void:
+	for button: Button in [_alliance_btn, _interdict_btn, _missionaries_btn, _ecu_council_btn,
+			_vassal_patron_btn, _vassal_client_btn, _vassal_council_btn, _rewanz_btn]:
+		button.disabled = true
+		button.tooltip_text = reason
 
 func _build_subtitle(target: Religion, player: Religion) -> String:
 	var parts: Array[String] = []
@@ -137,6 +168,8 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_vassal_council_btn.disabled = not _vassal_council_available(player, rel)
 	_vassal_council_btn.tooltip_text = _vassal_council_tooltip(player, rel)
 	_rewanz_btn.visible = _rewanz_available(player, target)
+	_rewanz_btn.disabled = false
+	_rewanz_btn.tooltip_text = ""
 
 # === Warunki dostępności (per spec 09 sek.7) ===
 # UWAGA: progi używają >= (allow at boundary) żeby match z engine (declare_alliance
@@ -270,36 +303,48 @@ func _rewanz_available(player: Religion, target: Religion) -> bool:
 
 # === Akcje ===
 func _invoke_alliance() -> void:
+	if _is_closed():
+		return
 	var dm := DiplomacyManager.new()
 	var _ok := dm.declare_alliance(state, state.player_religion_id, target_id)
 	emit_signal("state_changed")
 	refresh()
 
 func _invoke_missionaries() -> void:
+	if _is_closed():
+		return
 	var dm := DiplomacyManager.new()
 	var _ok := dm.send_missionaries(state, state.player_religion_id, target_id)
 	emit_signal("state_changed")
 	refresh()
 
 func _invoke_vassal_patron() -> void:
+	if _is_closed():
+		return
 	var dm := DiplomacyManager.new()
 	var _ok := dm.recognize_suzerainty(state, target_id, state.player_religion_id)
 	emit_signal("state_changed")
 	refresh()
 
 func _invoke_vassal_client() -> void:
+	if _is_closed():
+		return
 	var dm := DiplomacyManager.new()
 	var _ok := dm.recognize_suzerainty(state, state.player_religion_id, target_id)
 	emit_signal("state_changed")
 	refresh()
 
 func _show_picker(kind: String) -> void:
+	if _is_closed():
+		return
 	_pending_action = kind
 	_picker.reset()
 	_picker_label.text = "Sobór ekumeniczny — wybór ustępstwa:" if kind == "sobor_ekum" else "Sobór wasalski — wybór ustępstwa:"
 	_picker_container.visible = true
 
 func _on_picker_executed(axis: String, delta: float) -> void:
+	if _is_closed():
+		return
 	var dm := DiplomacyManager.new()
 	if _pending_action == "sobor_ekum":
 		var _ok := dm.ecumenical_council(state, state.player_religion_id, target_id, axis, delta)
@@ -311,6 +356,8 @@ func _on_picker_executed(axis: String, delta: float) -> void:
 	refresh()
 
 func _request_confirm(kind: String) -> void:
+	if _is_closed():
+		return
 	_pending_action = kind
 	var target: Religion = state.get_religion(target_id)
 	var name: String = target.display_name if target != null else target_id
@@ -323,6 +370,8 @@ func _request_confirm(kind: String) -> void:
 	_confirm_dialog.popup_centered()
 
 func _on_confirmed() -> void:
+	if _is_closed():
+		return
 	var action: String = _pending_action
 	_pending_action = ""  # clear pierwszy, żeby przypadkowy double-fire był no-op
 	if action == "interdykt":
