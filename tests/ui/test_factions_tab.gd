@@ -139,3 +139,47 @@ func test_tab_handles_null_player_religion():
 	t.bind_state(gs)
 	# Brak crasha, brak kart
 	assert_eq(_cards(t).size(), 0)
+
+func test_response_buttons_hidden_below_phase1():
+	var state := _make_state("islam")
+	add_child_autofree(state)
+	var t := await _instance_tab(state)
+	assert_false(_cards(t)[0].get_node("%Responses").visible)
+
+func test_response_button_applies_and_emits_state_changed():
+	var state := _make_state("islam")
+	add_child_autofree(state)
+	var ulama: Faction = state.get_player_religion().get_faction("ulama")
+	ulama.tension = 60.0
+	var t := await _instance_tab(state)
+	watch_signals(t)
+	_cards(t)[0].get_node("%SuppressButton").emit_signal("pressed")
+	await get_tree().process_frame
+	assert_almost_eq(ulama.tension, 45.0, 0.001)
+	assert_signal_emitted(t, "state_changed")
+	assert_true(_cards(t)[0].get_node("%SuppressButton").disabled, "jedna reakcja na turę")
+
+func test_response_blocked_for_defeated_player():
+	var state := _make_state("islam")
+	add_child_autofree(state)
+	var rel: Religion = state.get_player_religion()
+	var ulama: Faction = rel.get_faction("ulama")
+	ulama.tension = 60.0
+	rel.defeated_at_turn = 1
+	var t := await _instance_tab(state)
+	var button: Button = _cards(t)[0].get_node("%SuppressButton")
+	assert_true(button.disabled)
+	button.emit_signal("pressed")
+	assert_almost_eq(ulama.tension, 60.0, 0.001)
+
+func test_response_blocked_after_game_over():
+	var state := _make_state("islam")
+	add_child_autofree(state)
+	var ulama: Faction = state.get_player_religion().get_faction("ulama")
+	ulama.tension = 60.0
+	state.game_outcome = GameOutcome.new()
+	var t := await _instance_tab(state)
+	var button: Button = _cards(t)[0].get_node("%SuppressButton")
+	assert_true(button.disabled)
+	button.emit_signal("pressed")
+	assert_almost_eq(ulama.tension, 60.0, 0.001)

@@ -90,6 +90,22 @@ func test_shell_end_turn_refreshes():
 	assert_eq(state.current_turn, initial_turn + 1)
 	assert_eq(shell.get_node("%Header").get_node("%TurnLabel").text, "Tura %d" % state.current_turn)
 
+func test_shell_refreshes_header_after_faction_response():
+	var state := _make_state()
+	add_child_autofree(state)
+	var religion: Religion = state.get_player_religion()
+	religion.prestige = 100
+	religion.get_faction("ulama").tension = 60.0
+	var shell := await _instance_shell(state)
+	var prestige_label: Label = shell.get_node("%Header").get_node("%PrestigeLabel")
+	var before: String = prestige_label.text
+	await get_tree().process_frame	# stare karty znikają (queue_free)
+	# Ulema ma najwyższy wpływ, więc jest pierwszą kartą.
+	var card: FactionCard = shell.get_node("%FactionsTab").get_node("%CardsContainer").get_child(0)
+	card.get_node("%ConcessionButton").emit_signal("pressed")
+	assert_eq(religion.prestige, 85)
+	assert_ne(prestige_label.text, before)
+
 # Bootstrap z autoload GameState: StartMenu woła GameState.initialize(...) + change_scene_to_file(MainShell.tscn).
 # MainShell._ready() musi sam podpiąć autoload do dzieci — w przeciwnym razie Header/Mapa/Wiara/Świat
 # pokazują domyślne placeholdery ("?", A:0, Tura 0).

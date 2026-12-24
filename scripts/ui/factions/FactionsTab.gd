@@ -1,6 +1,8 @@
 class_name FactionsTab
 extends Control
 
+signal state_changed
+
 const FactionCardScene := preload("res://scenes/ui/factions/FactionCard.tscn")
 
 @onready var _cards_container: HBoxContainer = %CardsContainer
@@ -35,6 +37,23 @@ func refresh() -> void:
 		var card: FactionCard = FactionCardScene.instantiate()
 		_cards_container.add_child(card)
 		card.bind_faction(f, f == dominant)
+		card.set_response_state(_can_player_respond(religion, f), religion.prestige)
+		card.response_chosen.connect(_on_response_chosen)
+
+# Po zakończeniu gry lub przegranej gracz nie reaguje już na frakcje.
+func _can_player_respond(religion: Religion, faction: Faction) -> bool:
+	if state.is_game_over() or religion.defeated_at_turn != -1:
+		return false
+	return SchismManager.new().can_respond(state, religion, faction)
+
+func _on_response_chosen(faction_id: String, action: String) -> void:
+	var religion: Religion = state.get_player_religion()
+	var faction: Faction = religion.get_faction(faction_id)
+	if faction == null or not _can_player_respond(religion, faction):
+		return
+	if SchismManager.new().respond(state, religion, faction, action):
+		refresh()
+		emit_signal("state_changed")
 
 func _sort_factions_stable(factions: Array) -> Array:
 	# Stable sort: influence DESC, tie-break = original index ASC (zachowuje JSON order).

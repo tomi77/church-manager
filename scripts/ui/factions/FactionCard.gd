@@ -1,15 +1,23 @@
 class_name FactionCard
 extends PanelContainer
 
+signal response_chosen(faction_id: String, action: String)
+
 @onready var _name_label: Label = %NameLabel
 @onready var _phase_label: Label = %PhaseLabel
 @onready var _influence_value: Label = %InfluenceValue
 @onready var _tension_bar: ProgressBar = %TensionBar
 @onready var _tension_value: Label = %TensionValue
 @onready var _preferences_list: Label = %PreferencesList
+@onready var _responses: VBoxContainer = %Responses
+@onready var _suppress_btn: Button = %SuppressButton
+@onready var _dialog_btn: Button = %DialogButton
+@onready var _concession_btn: Button = %ConcessionButton
 
 var _faction: Faction = null
 var _is_dominant: bool = false
+var _can_respond: bool = false
+var _prestige: int = 0
 
 func bind_faction(faction: Faction, is_dominant: bool) -> void:
 	_faction = faction
@@ -17,12 +25,26 @@ func bind_faction(faction: Faction, is_dominant: bool) -> void:
 	if is_inside_tree():
 		refresh()
 
+func set_response_state(can_respond: bool, prestige: int) -> void:
+	_can_respond = can_respond
+	_prestige = prestige
+	if is_inside_tree():
+		refresh()
+
 func _ready() -> void:
+	_suppress_btn.pressed.connect(_emit_response.bind("suppress"))
+	_dialog_btn.pressed.connect(_emit_response.bind("dialog"))
+	_concession_btn.pressed.connect(_emit_response.bind("concession"))
 	if _faction != null:
 		refresh()
 
+func _emit_response(action: String) -> void:
+	if _faction != null:
+		emit_signal("response_chosen", _faction.id, action)
+
 func refresh() -> void:
 	if _faction == null:
+		_apply_responses()
 		return
 	_name_label.text = _faction.display_name
 	_influence_value.text = "%d%%" % clampi(int(round(_faction.influence * 100.0)), 0, 100)
@@ -31,6 +53,21 @@ func refresh() -> void:
 	_apply_phase()
 	_apply_preferences()
 	_apply_style()
+	_apply_responses()
+
+func _apply_responses() -> void:
+	if _faction == null:
+		_responses.visible = false
+		return
+	_responses.visible = SchismManager.new().get_phase(_faction) >= 1
+	_suppress_btn.disabled = not _can_respond
+	_dialog_btn.disabled = not _can_respond
+	_concession_btn.disabled = not _can_respond or _prestige < SchismManager.KONCESJA_PRESTIGE_COST
+	_suppress_btn.tooltip_text = "Napięcie -%d, wpływ frakcji -%d%%" % [
+		int(SchismManager.TENSION_REDUCE_STLUM), int(SchismManager.INFLUENCE_REDUCE_STLUM * 100.0)]
+	_dialog_btn.tooltip_text = "Napięcie -%d, oś przesuwa się ku frakcji" % int(SchismManager.TENSION_REDUCE_DIALOGUJ)
+	_concession_btn.tooltip_text = "Napięcie -%d, koszt %d prestiżu" % [
+		int(SchismManager.TENSION_REDUCE_KONCESJA), SchismManager.KONCESJA_PRESTIGE_COST]
 
 func _apply_phase() -> void:
 	var sm := SchismManager.new()

@@ -52,3 +52,19 @@ theme_override_font_sizes/font_size = 10
 unique_name_in_owner = true
 text = ""
 theme_override_font_sizes/font_size = 12
+
+[node name="Responses" type="VBoxContainer" parent="VBox"]
+unique_name_in_owner = true
+visible = false
+
+[node name="SuppressButton" type="Button" parent="VBox/Responses"]
+unique_name_in_owner = true
+text = "Stłum"
+
+[node name="DialogButton" type="Button" parent="VBox/Responses"]
+unique_name_in_owner = true
+text = "Dialoguj"
+
+[node name="ConcessionButton" type="Button" parent="VBox/Responses"]
+unique_name_in_owner = true
+text = "Koncesja"
