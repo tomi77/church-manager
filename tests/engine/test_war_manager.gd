@@ -317,7 +317,7 @@ func test_attack_province_fails_when_not_in_battling_state() -> void:
 	var war := wm.declare_war("islam", "eastern_christianity", "dzihad", gs)
 	# war.state == "MOBILIZING"
 	var result := wm.attack_province(war, "lewant", gs)
-	assert_eq(result.get("victory", true), false,"atak w MOBILIZING powinien zwracać victory=false")
+	assert_eq(result.get("victory", true), false, "atak w MOBILIZING powinien zwracać victory=false")
 	assert_eq(war.battles_won, 0)
 	assert_eq(war.battles_lost, 0)
 
