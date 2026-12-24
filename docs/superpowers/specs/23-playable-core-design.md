@@ -59,6 +59,8 @@ Następuje, gdy jednocześnie:
 - wpływ frakcji ≥0,30,
 - religia ma co najmniej 2 frakcje i co najmniej 2 prowincje.
 
+Na religię przypada najwyżej jedna schizma na turę.
+
 Skutki:
 
 - Nowa religia przejmuje `max(1, floor(n × wpływ))` z `n` prowincji macierzystej, najpierw nieświęte, w kolejności id.
