@@ -24,6 +24,7 @@ func open(cbs: Array[String], defender_id: String, prestige: int) -> void:
 		btn.disabled = cost > prestige
 		if btn.disabled:
 			btn.text += " — za mało prestiżu"
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART	# długa odmowa nie poszerza panelu
 		btn.pressed.connect(_on_cb_pressed.bind(cb))
 		_list.add_child(btn)
 	visible = true

@@ -37,6 +37,146 @@ func _picker_buttons(actions: ProvinceActions) -> Array:
 	return actions.get_node("%CBPicker").get_node("%CBList").get_children().filter(
 		func(b: Node) -> bool: return not b.is_queued_for_deletion())
 
+func _settle() -> void:
+	for i in range(4):
+		await get_tree().process_frame
+
+# Powłoka w osobnym viewporcie, żeby prawdziwe kliknięcia przechodziły przez GUI.
+func _viewport_shell(state: Node, height: int = 720) -> MainShell:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, height)
+	viewport.disable_3d = true
+	add_child_autofree(viewport)
+	var shell: MainShell = MainShellScene.instantiate()
+	shell.state = state
+	viewport.add_child(shell)
+	shell.bind_state(state)
+	shell.set_current_tab("map")
+	await _settle()
+	return shell
+
+func _click_at(viewport: Viewport, position: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	viewport.push_input(motion, true)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = position
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		viewport.push_input(event, true)
+	await _settle()
+
+func _center(control: Control) -> Vector2:
+	return control.get_global_transform() * (control.size * 0.5)
+
+# W niskim oknie panel jest przewinięty, więc po zamknięciu listy pod kursorem
+# ląduje przycisk misjonarza albo dyplomacji.
+const SCROLLED_HEIGHT := 540
+func _double_click_in_picker(actions: ProvinceActions, target: Button) -> void:
+	# Dolna część przycisku: gracz nie celuje w środek.
+	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.8))
+	await _click_at(actions.get_viewport(), position)
+	assert_false(actions.get_node("%CBPicker").visible, "pierwsze kliknięcie zamyka listę")
+	var mission: Button = actions.get_node("%MissionButton")
+	var diplomacy: Button = actions.get_node("%DiplomacyButton")
+	assert_true(mission.get_global_rect().has_point(position) or diplomacy.get_global_rect().has_point(position),
+		"test ma sens tylko, gdy pod kursorem jest przycisk akcji")
+	assert_false(mission.disabled)
+	watch_signals(actions)
+	await _click_at(actions.get_viewport(), position)
+	assert_signal_not_emitted(actions, "missionaries_sent")
+	assert_signal_not_emitted(actions, "navigate_to_diplomacy")
+
+func test_double_click_on_a_casus_belli_does_not_hit_the_button_underneath() -> void:
+	var state := _state()
+	_open_mission(state)
+	var actions := await _select(await _viewport_shell(state, SCROLLED_HEIGHT), "tracja")
+	await _click_at(actions.get_viewport(), _center(actions.get_node("%WarButton")))
+	await _double_click_in_picker(actions, _picker_buttons(actions)[0])
+	assert_eq(state.active_wars.size(), 1)
+	assert_eq(state.missionary_missions.size(), 0)
+
+func test_double_click_on_cancel_does_not_hit_the_button_underneath() -> void:
+	var state := _state()
+	_open_mission(state)
+	var actions := await _select(await _viewport_shell(state, SCROLLED_HEIGHT), "tracja")
+	await _click_at(actions.get_viewport(), _center(actions.get_node("%WarButton")))
+	await _double_click_in_picker(actions, actions.get_node("%CBPicker").get_node("%CancelButton"))
+	assert_eq(state.missionary_missions.size(), 0)
+	await get_tree().create_timer(0.5).timeout
+	await _press(actions, "MissionButton")
+	assert_eq(state.missionary_missions.size(), 2, "blokada po zamknięciu listy mija")
+
+func _two_casus_belli_state() -> Node:
+	var state := _state("zoroastrianism")
+	state.get_player_religion().axes["A"] = 70.0
+	state.get_player_religion().prestige = 15
+	return state
+
+func test_unaffordable_casus_belli_does_not_widen_the_panel() -> void:
+	var shell := await _viewport_shell(_two_casus_belli_state())
+	var actions := await _select(shell, "mezopotamia")
+	await _settle()
+	var panel: Control = shell.get_node("%MapTab").get_node("%DetailPanel")
+	var width := panel.size.x
+	await _press(actions, "WarButton")
+	await _settle()
+	assert_true(_picker_buttons(actions)[1].disabled)
+	assert_eq(panel.size.x, width)
+
+func test_opening_the_picker_scrolls_it_into_view() -> void:
+	var shell := await _viewport_shell(_two_casus_belli_state())
+	var actions := await _select(shell, "mezopotamia")
+	await _settle()
+	var scroll: ScrollContainer = shell.get_node("%MapTab").get_node("%DetailPanel").get_node("Scroll")
+	await _press(actions, "WarButton")
+	await _settle()
+	var picker: Control = actions.get_node("%CBPicker")
+	assert_gt(scroll.scroll_vertical, 0, "przypadek wymaga przewinięcia")
+	assert_lte(picker.get_global_rect().end.y, scroll.get_global_rect().end.y + 1.0)
+	assert_gte(picker.get_global_rect().position.y, scroll.get_global_rect().position.y - 1.0)
+
+# Wygrany atak na Trację w tej turze.
+func _attacked_tracja() -> Array:
+	var state := _state()
+	var war := WarManager.new().declare_war("slavic_paganism", "eastern_christianity", "border_dispute", state)
+	war.state = "BATTLING"
+	state.get_player_religion().prestige = 100000000
+	var shell := await _shell(state)
+	var actions := await _select(shell, "tracja")
+	await _press(actions, "AttackButton")
+	assert_string_contains(actions.get_node("%WarReasonLabel").text, "Zwycięstwo!")
+	return [state, shell, actions]
+
+func test_attack_result_disappears_in_the_next_turn() -> void:
+	var context := await _attacked_tracja()
+	var actions: ProvinceActions = context[2]
+	context[0].current_turn += 1
+	actions.refresh()
+	assert_false(actions.get_node("%WarReasonLabel").text.contains("Zwycięstwo!"))
+
+func test_attack_result_is_forgotten_after_selecting_another_province() -> void:
+	var context := await _attacked_tracja()
+	var shell: MainShell = context[1]
+	await _select(shell, "konstantynopol")
+	var actions := await _select(shell, "tracja")
+	assert_false(actions.get_node("%WarReasonLabel").text.contains("Zwycięstwo!"))
+
+func test_nobody_acts_on_the_map_after_the_game_is_over() -> void:
+	var state := _state()
+	_open_mission(state)
+	var shell := await _shell(state)
+	state.game_outcome = GameOutcome.new()
+	assert_true(state.is_game_over())
+	var actions := await _select(shell, "tracja")
+	assert_true(actions.get_node("%WarButton").disabled)
+	assert_eq(actions.get_node("%WarReasonLabel").text, "Gra jest rozstrzygnięta.")
+	assert_true(actions.get_node("%MissionButton").disabled)
+	assert_eq(actions.get_node("%MissionReasonLabel").text, "Gra jest rozstrzygnięta.")
+	await _press(actions, "MissionButton")
+	assert_eq(state.missionary_missions.size(), 0)
+
 func test_picker_shows_name_and_cost_and_declares() -> void:
 	var state := _state()
 	var actions := await _select(await _shell(state), "tracja")

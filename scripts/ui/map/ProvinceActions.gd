@@ -6,6 +6,9 @@ signal war_declared(defender_id: String, cb: String)
 signal province_attacked(province_id: String)
 signal missionaries_sent(target_id: String)
 
+# Po zamknięciu listy CB przyciski pod nią przeskakują pod kursor, więc drugie
+# kliknięcie dwukliku nie może w nie trafić.
+const PICKER_CLOSE_GUARD_MSEC: int = 400
 const DEFEATED_TEXT: String = "Twoja religia przegrała: nie możesz już działać."
 const GAME_OVER_TEXT: String = "Gra jest rozstrzygnięta."
 const DECLARE_BLOCK_TEXTS: Dictionary = {
@@ -26,6 +29,7 @@ var state: Node = null
 var province_id: String = ""
 var _attack_result: String = ""
 var _attack_result_war: War = null
+var _guard_until_msec: int = 0
 
 @onready var _war_btn: Button = %WarButton
 @onready var _attack_btn: Button = %AttackButton
@@ -191,10 +195,18 @@ func _on_attack_pressed() -> void:
 		emit_signal("province_attacked", province_id)
 	refresh()
 
+func _guard_after_picker() -> void:
+	_guard_until_msec = Time.get_ticks_msec() + PICKER_CLOSE_GUARD_MSEC
+
+func _is_guarded() -> bool:
+	return Time.get_ticks_msec() < _guard_until_msec
+
 func _on_cb_chosen(cb: String, defender_id: String) -> void:
+	_guard_after_picker()
 	_execute_war(defender_id, cb)
 
 func _on_cb_cancelled() -> void:
+	_guard_after_picker()
 	if state != null and province_id != "":
 		refresh()
 
@@ -206,6 +218,8 @@ func _execute_war(defender_id: String, cb: String) -> void:
 		refresh()
 
 func _on_mission_pressed() -> void:
+	if _is_guarded():
+		return
 	var prov: Province = state.province_graph.get_province(province_id)
 	# Silnik nie sprawdza klęski ani końca gry przy misjonarzach.
 	if _closed_text(state.get_player_religion()) != "":
@@ -216,6 +230,8 @@ func _on_mission_pressed() -> void:
 		refresh()
 
 func _on_diplomacy_pressed() -> void:
+	if _is_guarded():
+		return
 	var prov: Province = state.province_graph.get_province(province_id)
 	if prov != null:
 		emit_signal("navigate_to_diplomacy", prov.owner)
