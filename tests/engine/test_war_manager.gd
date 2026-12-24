@@ -157,10 +157,11 @@ func test_cb_stlumienie_herezji_NOT_when_defender_is_not_child() -> void:
 	assert_false(cbs.has("stlumienie_herezji"))
 
 func test_cb_empty_when_all_axes_neutral() -> void:
+	# Para bez wspólnej granicy: sąsiad ma zawsze border_dispute (spec 23).
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
 	var att: Religion = gs.get_religion("islam")
-	var def: Religion = gs.get_religion("eastern_christianity")
+	var def: Religion = gs.get_religion("western_christianity")
 	_pin_axes(att, 50.0, 50.0, 50.0, 50.0)
 	_pin_axes(def, 50.0, 50.0, 50.0, 50.0)
 	var cbs := wm.available_casus_belli(att, def, gs)
@@ -810,7 +811,8 @@ func test_declare_war_rewanz_jednorazowy_second_attempt_fails() -> void:
 	# więc kolejny Rewanż wpada na guard CB, NIE na guard prestiżu/wojny.
 	assert_eq(att.interdict_grievance_from_id, "", "grievance from_id zerowane po 1. wojnie")
 	assert_eq(att.interdict_grievance_until, 0, "grievance until zerowane po 1. wojnie")
-	# Druga próba — fail (grievance puste, więc Rewanż nie dostępny)
+	# Druga próba po zakończeniu wojny — fail (grievance puste, więc Rewanż nie dostępny)
+	gs.active_wars.clear()
 	var war2 := wm.declare_war("islam", "western_christianity", "rewanz", gs)
 	assert_null(war2, "kolejna wojna Rewanż blokowana — grievance jednorazowe")
 

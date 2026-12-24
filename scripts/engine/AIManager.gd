@@ -91,35 +91,16 @@ func should_declare_war(attacker: Religion, defender: Religion, state: Node) -> 
 		return false
 	if attacker.defeated_at_turn != -1 or defender.defeated_at_turn != -1:
 		return false
-	if attacker.prestige < WarManager.DECLARE_WAR_PRESTIGE:
+	var wm := WarManager.new()
+	# Bez wspólnej granicy nie ma czego atakować (spec 23).
+	if not wm.shares_border(attacker.id, defender.id, state):
 		return false
-	# Already at war?
-	for war: War in state.active_wars:
-		if war.state == "ENDED":
-			continue
-		if (war.attacker_id == attacker.id and war.defender_id == defender.id) \
-				or (war.attacker_id == defender.id and war.defender_id == attacker.id):
-			return false
-	# Alliance check.
-	var dm := DiplomacyManager.new()
-	var rel := dm.get_or_create_relation(state, attacker.id, defender.id)
-	if rel.alliance_active:
-		return false
-	# Suzerain/vassal chain.
-	if attacker.suzerain_id == defender.id or defender.suzerain_id == attacker.id:
-		return false
-	# Same coalition.
-	for coalition: Coalition in state.active_coalitions:
-		if attacker.id in coalition.members and defender.id in coalition.members:
-			return false
+	var rel := DiplomacyManager.new().get_or_create_relation(state, attacker.id, defender.id)
 	# Tension threshold (próg ostry >=).
 	if rel.military_tension < AI_WAR_TENSION_THRESHOLD:
 		return false
-	# CB available.
-	var wm := WarManager.new()
-	if wm.available_casus_belli(attacker, defender, state).is_empty():
-		return false
-	return true
+	# Traktaty, CB, prestiż na jego koszt i brak trwającej wojny tej pary — wspólna bramka z UI.
+	return not wm.declarable_casus_belli(attacker, defender, state).is_empty()
 
 func choose_war_target(state: Node, attacker: Religion) -> Dictionary:
 	# Plan 20 §4.3: RNG gate first (anti-spam), then highest-tension eligible target.
@@ -139,7 +120,7 @@ func choose_war_target(state: Node, attacker: Religion) -> Dictionary:
 		return {}
 	var defender_rel: Religion = state.get_religion(best_target_id)
 	var wm := WarManager.new()
-	var cbs := wm.available_casus_belli(attacker, defender_rel, state)
+	var cbs := wm.declarable_casus_belli(attacker, defender_rel, state)
 	if cbs.is_empty():
 		return {}
 	return {"defender_id": best_target_id, "cb": cbs[0]}

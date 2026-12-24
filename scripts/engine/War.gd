@@ -3,7 +3,7 @@ extends Resource
 
 @export var attacker_id: String = ""
 @export var defender_id: String = ""
-@export var casus_belli: String = ""		# krucjata | dzihad | wojna_sprawiedliwa | nawrocenie_mieczem | stlumienie_herezji
+@export var casus_belli: String = ""		# krucjata | dzihad | wojna_sprawiedliwa | nawrocenie_mieczem | stlumienie_herezji | rewanz | border_dispute
 @export var state: String = "MOBILIZING"	# MOBILIZING | BATTLING | OCCUPYING | ENDED
 @export var turns_in_state: int = 0
 @export var contested_provinces: Array[String] = []

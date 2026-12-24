@@ -338,33 +338,32 @@ func test_choose_war_target_returns_empty_when_rng_above_threshold() -> void:
 	assert_eq(target.size(), 0, "RNG >= 0.2 → choose_war_target returns {}")
 
 func test_choose_war_target_picks_highest_tension() -> void:
-	# Setup: Islam with 2 eligible targets — Eastern (tension 80) and Western (tension 90).
+	# Setup: Islam with 2 eligible targets — Eastern (tension 80) and Zoroastrianism (tension 90); oba graniczą.
 	# Seeded RNG seed=13 → first randf()=0.0621 (< 0.2) — gate passes.
 	var gs := _make_state()
 	var attacker: Religion = gs.get_religion("islam")
 	attacker.prestige = 50
 	var dm := DiplomacyManager.new()
 	dm.get_or_create_relation(gs, "islam", "eastern_christianity").military_tension = 80.0
-	dm.get_or_create_relation(gs, "islam", "western_christianity").military_tension = 90.0
+	dm.get_or_create_relation(gs, "islam", "zoroastrianism").military_tension = 90.0
 	var low_rng := RandomNumberGenerator.new()
 	low_rng.seed = 13
 	var ai := AIManagerScript.new(low_rng)
 	var target := ai.choose_war_target(gs, attacker)
 	assert_false(target.is_empty(), "RNG seed=13 (randf=0.062) → gate passes, target chosen")
-	assert_eq(target["defender_id"], "western_christianity", "Higher tension wins (90 vs 80)")
+	assert_eq(target["defender_id"], "zoroastrianism", "Higher tension wins (90 vs 80)")
 	# CB for Islam is nawrocenie_mieczem (A=70>=65, C=30<=40). Other 3 CBs fail.
 	assert_eq(target["cb"], "nawrocenie_mieczem", "Only available CB for Islam axes is nawrocenie_mieczem")
 
-func test_should_declare_war_false_when_no_cb_available() -> void:
-	# Slavic ma profile A=20, B=25 — żaden z 4 standardowych CBs nie pasuje. Defender bez heresy + bez rewanz → no CB.
+func test_should_declare_war_false_without_shared_border() -> void:
+	# Spec 23: sąsiad ma zawsze CB, więc zamiast braku CB sprawdzamy brak granicy mimo dostępnego CB.
 	var gs := _make_state()
-	var attacker: Religion = gs.get_religion("slavic_paganism")
+	var attacker: Religion = gs.get_religion("islam")
 	attacker.prestige = 50
-	var defender: Religion = gs.get_religion("eastern_christianity")
-	var dm := DiplomacyManager.new()
-	dm.get_or_create_relation(gs, "slavic_paganism", "eastern_christianity").military_tension = 80.0
-	var ai := AIManagerScript.new()
-	assert_false(ai.should_declare_war(attacker, defender, gs))
+	var defender: Religion = gs.get_religion("western_christianity")
+	DiplomacyManager.new().get_or_create_relation(gs, "islam", "western_christianity").military_tension = 80.0
+	assert_false(WarManager.new().declarable_casus_belli(attacker, defender, gs).is_empty())
+	assert_false(AIManagerScript.new().should_declare_war(attacker, defender, gs))
 
 # === Plan 20: should_offer_peace ===
 

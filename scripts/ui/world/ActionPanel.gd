@@ -266,7 +266,7 @@ func _vassal_council_tooltip(player: Religion, rel: RelationState) -> String:
 
 func _rewanz_available(player: Religion, target: Religion) -> bool:
 	var wm := WarManager.new()
-	return "rewanz" in wm.available_casus_belli(player, target, state)
+	return "rewanz" in wm.declarable_casus_belli(player, target, state)
 
 # === Akcje ===
 func _invoke_alliance() -> void:
@@ -318,6 +318,8 @@ func _request_confirm(kind: String) -> void:
 		_confirm_dialog.dialog_text = "Rzucić Interdykt na %s? Kosztuje 15 prestiżu i podnosi napięcie." % name
 	elif kind == "rewanz":
 		_confirm_dialog.dialog_text = "Wypowiedzieć wojnę %s z CB Rewanż? Akcja jednorazowa." % name
+		if not WarManager.new().shares_border(state.player_religion_id, target_id, state):
+			_confirm_dialog.dialog_text += "\nUwaga: nie macie wspólnej granicy, więc nie zaatakujesz żadnej prowincji."
 	_confirm_dialog.popup_centered()
 
 func _on_confirmed() -> void:

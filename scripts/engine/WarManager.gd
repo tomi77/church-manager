@@ -7,6 +7,8 @@ const OCCUPATION_TURNS := 2
 const WEARINESS_PER_TURN := 3.0
 const WEARINESS_FORCED_PEACE := 90.0
 const DECLARE_WAR_PRESTIGE := 10
+const BORDER_DISPUTE_CB := "border_dispute"
+const BORDER_DISPUTE_COST_MULTIPLIER := 2
 
 # --- Stałe siły militarnej ---
 const BASE_POPULATION_FACTOR := 0.1
@@ -19,6 +21,7 @@ const CB_BONUS: Dictionary = {
 	"nawrocenie_mieczem": 0.10,
 	"stlumienie_herezji": 0.15,
 	"rewanz": 0.15,
+	"border_dispute": 0.0,
 }
 
 # --- Stałe pokoju ---
@@ -93,6 +96,72 @@ func available_casus_belli(attacker: Religion, defender: Religion, state: Node) 
 	   and attacker.interdict_grievance_until > state.current_turn \
 	   and attacker.get_axis("C") < DiplomacyManager.GRIEVANCE_EKSKLUZYWIZM_THRESHOLD:
 		result.append("rewanz")
+	# Zawsze ostatni: AI bierze pierwszy dostępny, a ten jest najdroższy i bez bonusu (spec 23).
+	if state != null and attacker.id != defender.id and shares_border(attacker.id, defender.id, state):
+		result.append(BORDER_DISPUTE_CB)
+	return result
+
+func shares_border(religion_id: String, other_id: String, state: Node) -> bool:
+	for province: Province in state.province_graph.provinces_with_owner(other_id):
+		if borders_province(religion_id, province.id, state):
+			return true
+	return false
+
+# Graf jest symetryczny; surowe Province.neighbors z JSON nie zawsze.
+func borders_province(religion_id: String, province_id: String, state: Node) -> bool:
+	for neighbor_id: String in state.province_graph.get_neighbors(province_id):
+		if state.province_graph.get_province(neighbor_id).owner == religion_id:
+			return true
+	return false
+
+func find_war(religion_id: String, other_id: String, state: Node) -> War:
+	for war: War in state.active_wars:
+		if war.state == "ENDED":
+			continue
+		if (war.attacker_id == religion_id and war.defender_id == other_id) \
+				or (war.attacker_id == other_id and war.defender_id == religion_id):
+			return war
+	return null
+
+func declare_cost(cb: String) -> int:
+	return DECLARE_WAR_PRESTIGE * BORDER_DISPUTE_COST_MULTIPLIER if cb == BORDER_DISPUTE_CB else DECLARE_WAR_PRESTIGE
+
+# Traktat wykluczający wojnę: "" | "alliance" | "vassal" | "coalition" (wspólne dla gracza i NPC).
+func treaty_block_reason(attacker: Religion, defender: Religion, state: Node) -> String:
+	if DiplomacyManager.new().get_or_create_relation(state, attacker.id, defender.id).alliance_active:
+		return "alliance"
+	if attacker.suzerain_id == defender.id or defender.suzerain_id == attacker.id:
+		return "vassal"
+	for coalition: Coalition in state.active_coalitions:
+		if attacker.id in coalition.members and defender.id in coalition.members:
+			return "coalition"
+	return ""
+
+# "" = można wypowiedzieć; inaczej "invalid" | "game_over" | "at_war" | powód z treaty_block_reason
+# | "no_casus_belli" | "prestige".
+func declare_block_reason(attacker_id: String, defender_id: String, cb: String, state: Node) -> String:
+	var attacker: Religion = state.get_religion(attacker_id)
+	var defender: Religion = state.get_religion(defender_id)
+	if attacker == null or defender == null or attacker_id == defender_id:
+		return "invalid"
+	if state.is_game_over() or attacker.defeated_at_turn != -1:
+		return "game_over"
+	if find_war(attacker_id, defender_id, state) != null:
+		return "at_war"
+	var treaty := treaty_block_reason(attacker, defender, state)
+	if treaty != "":
+		return treaty
+	if not available_casus_belli(attacker, defender, state).has(cb):
+		return "no_casus_belli"
+	if attacker.prestige < declare_cost(cb):
+		return "prestige"
+	return ""
+
+func declarable_casus_belli(attacker: Religion, defender: Religion, state: Node) -> Array[String]:
+	var result: Array[String] = []
+	for cb: String in available_casus_belli(attacker, defender, state):
+		if declare_block_reason(attacker.id, defender.id, cb, state) == "":
+			result.append(cb)
 	return result
 
 func _religion_matches_axis_rules(religion: Religion, rules: Array) -> bool:
@@ -107,14 +176,9 @@ func _religion_matches_axis_rules(religion: Religion, rules: Array) -> bool:
 
 func declare_war(attacker_id: String, defender_id: String, cb: String, state: Node) -> War:
 	var attacker: Religion = state.get_religion(attacker_id)
-	var defender: Religion = state.get_religion(defender_id)
-	if attacker == null or defender == null:
+	if declare_block_reason(attacker_id, defender_id, cb, state) != "":
 		return null
-	if not available_casus_belli(attacker, defender, state).has(cb):
-		return null
-	if attacker.prestige < DECLARE_WAR_PRESTIGE:
-		return null
-	attacker.add_prestige(-DECLARE_WAR_PRESTIGE)
+	attacker.add_prestige(-declare_cost(cb))
 	var war := War.new()
 	war.attacker_id = attacker_id
 	war.defender_id = defender_id

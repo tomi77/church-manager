@@ -141,6 +141,21 @@ func test_rewanz_visible_when_grievance_active():
 	var p := await _instance(state, "western_christianity")
 	assert_true(p.get_node("%RewanzButton").visible)
 
+func test_rewanz_confirmation_warns_only_without_a_shared_border():
+	for target_id: String in ["western_christianity", "eastern_christianity"]:
+		var state := _make_state()
+		add_child_autofree(state)
+		var player: Religion = state.get_player_religion()
+		player.interdict_grievance_from_id = target_id
+		player.interdict_grievance_until = state.current_turn + 5
+		player.axes["C"] = 20.0
+		var p := await _instance(state, target_id)
+		p.get_node("%RewanzButton").emit_signal("pressed")
+		var text: String = p.get_node("%ConfirmDialog").dialog_text
+		assert_string_contains(text, "Rewanż")
+		assert_eq(text.contains("nie macie wspólnej granicy"), target_id == "western_christianity", target_id)
+		p.get_node("%ConfirmDialog").hide()
+
 func test_grievance_box_visible_when_active():
 	var state := _make_state()
 	add_child_autofree(state)
