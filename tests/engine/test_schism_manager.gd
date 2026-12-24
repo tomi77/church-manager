@@ -264,6 +264,7 @@ func test_turn_pipeline_runs_after_schism_and_child_shares_parent_color() -> voi
 	var rel: Religion = gs.get_religion("eastern_christianity")
 	var faction: Faction = rel.factions[0]
 	faction.tension = 100.0
+	gs.player_religion_id = rel.id	# gracz nie reaguje automatycznie, więc koncesja NPC nie blokuje schizmy
 	var tm := TurnManager.new()
 	tm.process_turn(gs)
 	tm.process_turn(gs)
@@ -289,3 +290,29 @@ func test_schism_does_not_leave_stale_counter_on_skipped_faction() -> void:
 	sm.process_schisms(gs)
 	assert_null(rel.get_faction(first.id))
 	assert_eq(second.turns_in_phase3, 0)
+
+func test_respond_once_per_turn() -> void:
+	var gs := _make_state()
+	var rel: Religion = gs.get_religion("islam")
+	var faction: Faction = rel.factions[0]
+	faction.tension = 60.0
+	var sm := SchismManagerScript.new()
+	assert_true(sm.respond(gs, rel, faction, "suppress"))
+	assert_false(sm.respond(gs, rel, faction, "suppress"))
+	gs.current_turn += 1
+	assert_true(sm.respond(gs, rel, faction, "dialog"))
+
+func test_respond_requires_phase1() -> void:
+	var gs := _make_state()
+	var rel: Religion = gs.get_religion("islam")
+	assert_false(SchismManagerScript.new().respond(gs, rel, rel.factions[0], "concession"))
+
+func test_npc_uses_concession_above_65_and_player_is_skipped() -> void:
+	var gs := _make_state()  # gracz = islam
+	var npc: Religion = gs.get_religion("eastern_christianity")
+	var mine: Religion = gs.get_religion("islam")
+	npc.factions[0].tension = 70.0
+	mine.factions[0].tension = 70.0
+	TurnManager.new()._npc_respond_factions(gs)
+	assert_almost_eq(npc.factions[0].tension, 50.0, 0.001)
+	assert_almost_eq(mine.factions[0].tension, 70.0, 0.001)

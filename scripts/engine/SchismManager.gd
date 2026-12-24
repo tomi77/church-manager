@@ -16,6 +16,7 @@ const KONCESJA_PRESTIGE_COST := 15
 const SCHISM_AXIS_OFFSET := 15.0
 const SCHISM_INITIAL_PRESTIGE := 50
 const SCHISM_TURNS_IN_PHASE3 := 2
+const NPC_RESPONSE_TENSION := 65.0
 
 func get_phase(faction: Faction) -> int:
 	if faction.tension >= PHASE3_THRESHOLD:
@@ -45,6 +46,27 @@ func process_schisms(state: Node) -> void:
 			# Najwyżej jedna schizma na religię na turę: skalowanie wpływów
 			# mogłoby inaczej wypchnąć kolejną frakcję ponad próg.
 			split = trigger_schism(faction, religion, state) != null
+
+# Jedna reakcja na religię na turę, i tylko na frakcję co najmniej w fazie 1.
+func can_respond(state: Node, religion: Religion, faction: Faction) -> bool:
+	return get_phase(faction) >= 1 and religion.last_faction_response_turn != state.current_turn
+
+# action: "suppress" | "dialog" | "concession"
+func respond(state: Node, religion: Religion, faction: Faction, action: String) -> bool:
+	if not can_respond(state, religion, faction):
+		return false
+	match action:
+		"suppress":
+			respond_stlumienie(faction)
+		"dialog":
+			respond_dialoguj(faction, religion)
+		"concession":
+			if not respond_koncesja(faction, religion):
+				return false
+		_:
+			return false
+	religion.last_faction_response_turn = state.current_turn
+	return true
 
 func respond_stlumienie(faction: Faction) -> void:
 	faction.tension = maxf(0.0, faction.tension - TENSION_REDUCE_STLUM)

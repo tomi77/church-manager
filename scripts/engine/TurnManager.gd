@@ -28,6 +28,7 @@ func process_turn(state: Node) -> void:
 	_apply_passive_pressure(state.province_graph)
 	_apply_holy_site_prestige(state)
 	_update_faction_tensions(state)
+	_npc_respond_factions(state)
 	_process_schisms(state)
 	_npc_dispatch_scholars(state)
 	_process_scholar_missions(state)
@@ -78,6 +79,20 @@ func _update_faction_tensions(state: Node) -> void:
 				faction.add_tension(minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT))
 			else:
 				faction.tension = move_toward(faction.tension, TENSION_REST, TENSION_DECAY)
+
+# NPC łagodzi koncesją najbardziej napiętą frakcję powyżej progu (przed schizmami).
+func _npc_respond_factions(state: Node) -> void:
+	var sm := SchismManager.new()
+	for religion: Religion in state.all_religions():
+		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1:
+			continue
+		var worst: Faction = null
+		for faction: Faction in religion.factions:
+			if faction.tension > SchismManager.NPC_RESPONSE_TENSION \
+					and (worst == null or faction.tension > worst.tension):
+				worst = faction
+		if worst != null:
+			sm.respond(state, religion, worst, "concession")
 
 func _process_schisms(state: Node) -> void:
 	SchismManager.new().process_schisms(state)
