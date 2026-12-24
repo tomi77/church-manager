@@ -1,0 +1,104 @@
+# Grywalny rdzeń (spec 23)
+
+## Kontekst
+
+Pomiar na prawdziwym silniku (2026-12-24, Godot 4.8, bierne klikanie „End Turn”, 7 religii z prowincjami) dał ten sam wynik w każdym przebiegu:
+
+- tura 19: islam, chrześcijaństwo wschodnie i zoroastryzm przegrywają przez `total_schism`,
+- tura 21: wygrywa `slavic_paganism` (`slavic_sacred_groves`), niezależnie od religii gracza.
+
+Przyczyny i braki:
+
+- Frakcja jest „rozbieżna”, dopóki oś nie dojdzie do ≥80 albo ≤20. Napięcie rośnie więc prawie zawsze i nic go nie obniża.
+- Słowianie spełniają swój warunek zwycięstwa od startu.
+- `SchismManager.trigger_schism` i `respond_*` nie mają wywołań w grze.
+- Gracz może wypowiedzieć wojnę, ale nie może atakować ani zawrzeć pokoju.
+- Gracz nie może wysłać uczonych ani przyjąć idei.
+- Na starcie tylko islam i chrześcijaństwo zachodnie mają dostępne casus belli.
+
+## Cel
+
+Dla każdej z 7 religii da się rozegrać partię z UI: gracz podejmuje decyzje, może wygrać i przegrać, a bierna gra nie kończy się sama.
+
+**Definicja ukończenia etapu:** mechaniki da się użyć z UI w prawdziwej grze. Zielone testy managera nie wystarczą.
+
+## Zakres
+
+- Religie w grze: te, które mają na starcie co najmniej jedną prowincję (islam, chrześcijaństwo zachodnie i wschodnie, zoroastryzm, koptyjski, arabskie, słowiańskie).
+- Pozostałe 5 nie trafia do wyboru ani do świata gry. Dane i kod ich warunków zwycięstwa zostają w repo.
+- Poza zakresem: nowe warunki zwycięstwa, nowe prowincje, nowe zachowania AI poza wymienionymi tutaj.
+
+## Etap 1: test całej partii
+
+Test headless ładuje dane z `data/`, buduje świat tak jak `StartMenu` i dla każdej z 7 religii rozgrywa 100 tur.
+
+- **Bierny świat** (AI bez wysyłania uczonych): brak `game_outcome`, brak przegranych, brak schizm.
+- **Świat z AI** (seedowane RNG): brak `game_outcome` i brak przegranych. Schizmy NPC są dozwolone.
+
+## Etap 2: frakcje, schizmy, Słowianie
+
+### Napięcie frakcji
+
+- `Religion.baseline_axes` zapamiętuje osie z chwili startu gry albo narodzin schizmy. Pusty słownik oznacza brak przesunięcia.
+- Dla frakcji `d = Σ max(0, (baseline − obecna) × kierunek)` po jej preferencjach.
+- `d > 0`: napięcie rośnie o `min(4, 0,2 × d)` na turę.
+- `d = 0`: napięcie przesuwa się o 1 na turę w stronę 20.
+- Dotychczasowe jednorazowe źródła napięcia (sobór, misjonarze, sobór wasalny) zostają.
+
+### Reakcje gracza
+
+- W zakładce Frakcje, dla frakcji w fazie ≥1: `Stłum`, `Dialoguj`, `Koncesja`, z efektami z `SchismManager.respond_*`.
+- Jedna reakcja na religię na turę.
+- NPC raz na turę stosuje `Koncesja` na frakcji o najwyższym napięciu powyżej 65, jeśli ma prestiż.
+
+### Schizma
+
+Następuje, gdy jednocześnie:
+
+- napięcie frakcji ≥85 po 2 kolejnych aktualizacjach tury (gracz ma jedną turę na reakcję),
+- wpływ frakcji ≥0,30,
+- religia ma co najmniej 2 frakcje i co najmniej 2 prowincje.
+
+Skutki:
+
+- Nowa religia przejmuje `max(1, floor(n × wpływ))` z `n` prowincji macierzystej, najpierw nieświęte, w kolejności id.
+- Wpływ odłączonej frakcji nie zostaje w macierzystej; pozostałe frakcje są skalowane do sumy 1.
+- Nowa religia dziedziczy `religious_family`, ikonę i kolory, ma własne `baseline_axes` i prowadzi ją AI.
+- Religia z jedną prowincją nie może się rozpaść. Nadal może przegrać przez `total_schism`.
+
+### Słowianie
+
+- Do dotychczasowych warunków dochodzi trwała flaga „gaje obronione”.
+- Flagę ustawia jedno z dwóch: wygrana wojna albo posiadanie prowincji spoza 7 gajów.
+- Wygrana wojna: jako obrońca — koniec wojny bez utraty prowincji i bez wymuszonej porażki; jako atakujący — zdobyta prowincja albo wymuszona porażka przeciwnika.
+- Licznik 20 tur rośnie tylko przy ustawionej fladze.
+- Do końca etapu 3 flaga jest w praktyce osiągalna tylko przez obronę przed NPC.
+
+## Etap 3: wojna gracza
+
+- CB `spor_graniczny`: dostępne wobec każdego sąsiada, bez bonusu do siły, koszt prestiżu 2 × `DECLARE_WAR_PRESTIGE`.
+- Atak: jeden na wojnę na turę, tylko na prowincje sąsiadujące z atakującym. Ta sama zasada dla NPC.
+- Pokój wymaga zgody drugiej strony. Warunki: biały pokój albo aneksja okupowanych prowincji. NPC przyjmuje biały pokój przy zmęczeniu >40, a aneksję przy zmęczeniu >60.
+- Propozycję pokoju od NPC gracz przyjmuje albo odrzuca w okienku.
+- Klęska (zmęczenie ≥90): zwycięski atakujący dostaje okupowane prowincje, przegrany wybiera jedną z 3 teologii klęski (gracz w okienku, NPC automatycznie).
+- Wymuszony sobór i eksterminacja kleru nie wchodzą do UI.
+
+## Etap 4: uczeni i idee
+
+- Zakładka Wiara: wysłanie uczonych, skrzynka idei z przyjęciem i odrzuceniem, sobory i edykty.
+- `Idea` ma osobno `recipient_id` i `from_religion_id` (źródło). Dla uczonych źródłem jest religia odwiedzana; dla misjonarzy nadawca. Delta przesuwa odbiorcę w stronę źródła.
+
+## Etap 5: żywy świat
+
+- Relacje startowe ze spec 05 §4 wczytywane z danych.
+- Prowincję może nawrócić tylko presja od misjonarzy. Presja bierna zatrzymuje się na 50.
+- Po turze pojawia się podsumowanie zdarzeń.
+- Test z etapu 1 zmienia asercję na: żadna bierna partia nie kończy się przed turą 40.
+
+## Testy
+
+TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utrzymuje zielony pełny zestaw.
+
+## Plany
+
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`. Plany 3–5 powstają po wdrożeniu poprzednich.
