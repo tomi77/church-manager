@@ -41,7 +41,10 @@ func test_ignored_faction_eventually_splits() -> void:
 	for player_id: String in PLAYABLE:
 		var setup := _council_against_dominant(player_id)
 		var gs: Node = setup[0]
+		# Religia z jedną prowincją (islam) nie może się rozpaść (spec 23).
 		if gs.province_graph.provinces_with_owner(player_id).size() < 2:
 			continue
 		_turns(gs, 45)
-		assert_gt(gs.all_religions().size(), PLAYABLE.size(), player_id + ": brak schizmy")
+		var player_split: bool = gs.all_religions().any(
+			func(r: Religion) -> bool: return r.parent_religion_id == player_id)
+		assert_true(player_split, player_id + ": brak schizmy")

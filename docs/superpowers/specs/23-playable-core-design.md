@@ -73,7 +73,7 @@ Skutki:
 
 - Do dotychczasowych warunków dochodzi trwała flaga „gaje obronione”.
 - Flagę ustawia jedno z dwóch: wygrana wojna albo posiadanie prowincji spoza 7 gajów.
-- Wygrana wojna: jako obrońca — koniec wojny bez utraty prowincji i bez wymuszonej porażki; jako atakujący — zdobyta prowincja albo wymuszona porażka przeciwnika.
+- Wygrana wojna: jako obrońca — koniec wojny, w której doszło do co najmniej jednej bitwy, bez utraty prowincji i bez wymuszonej porażki; jako atakujący — zdobyta prowincja albo wymuszona porażka przeciwnika.
 - Licznik 20 tur rośnie tylko przy ustawionej fladze.
 - Do końca etapu 3 flaga jest w praktyce osiągalna tylko przez obronę przed NPC.
 
@@ -86,6 +86,8 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Każdy z 8 kierunków zmiany ma w każdej z 7 religii co najmniej jedną przeciwną frakcję (lista dodanych preferencji w planie etapu).
 - Poza zakresem: edykty i sobory NPC.
 - **Znany problem, odłożony do etapu 3:** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
+- **Znany problem:** wydawanie prestiżu na sobory/edykty (szczególnie jako Chrześcijaństwo Zachodnie) oddaje Chrześcijaństwu Wschodniemu zwycięstwo `prestige_hegemony` około 55. tury (np. 10 soborów, potem bierna gra); UI nie pokazuje postępu hegemonii. Do decyzji użytkownika.
+- **Znany problem:** teksty w zakładce Wiara obiecują darmowy sobór (`caesaropapism`) i sobory o połowę tańsze (`popular_council`); te efekty nie istnieją.
 
 ## Etap 3: wojna gracza
 
