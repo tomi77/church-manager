@@ -41,9 +41,9 @@ func refresh() -> void:
 	_wars.text = "⚔ " + _wars_label(active_wars)
 	_wars.modulate = UIConstants.COLOR_WARS_ACTIVE if active_wars > 0 else UIConstants.COLOR_WARS_IDLE
 
-	var dom := player.dominant_faction()
-	if dom != null and dom.tension > UIConstants.TENSION_ALERT_THRESHOLD:
-		_faction_alert.text = "⚠ Frakcja %s: napięcie %d" % [dom.id, int(dom.tension)]
+	var worst := player.most_tense_faction()
+	if worst != null and worst.tension > UIConstants.TENSION_ALERT_THRESHOLD:
+		_faction_alert.text = "⚠ Frakcja %s: napięcie %d" % [worst.display_name, int(worst.tension)]
 		_faction_alert.visible = true
 	else:
 		_faction_alert.visible = false

@@ -88,3 +88,21 @@ func test_header_end_turn_advances_turn():
 	var h := await _instance_header(state)
 	h.get_node("%EndTurnButton").emit_signal("pressed")
 	assert_eq(state.current_turn, initial_turn + 1)
+
+func test_header_alerts_non_dominant_faction_with_display_name():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().get_faction("sufis").tension = 90.0
+	var h := await _instance_header(state)
+	var alert: Label = h.get_node("%FactionAlertLabel")
+	assert_true(alert.visible)
+	assert_eq(alert.text, "⚠ Frakcja Sufici: napięcie 90")
+
+func test_header_alert_picks_most_tense_faction():
+	var state := _make_state()
+	add_child_autofree(state)
+	var player: Religion = state.get_player_religion()
+	player.get_faction("ulama").tension = 85.0
+	player.get_faction("sufis").tension = 95.0
+	var h := await _instance_header(state)
+	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Frakcja Sufici: napięcie 95")

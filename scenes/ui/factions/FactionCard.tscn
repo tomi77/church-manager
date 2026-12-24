@@ -18,6 +18,13 @@ unique_name_in_owner = true
 text = ""
 theme_override_font_sizes/font_size = 12
 
+[node name="SchismWarningLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+visible = false
+text = "Schizma w następnej turze!"
+theme_override_colors/font_color = Color(1, 0.3, 0.3, 1)
+theme_override_font_sizes/font_size = 14
+
 [node name="Separator1" type="HSeparator" parent="VBox"]
 
 [node name="InfluenceValue" type="Label" parent="VBox"]

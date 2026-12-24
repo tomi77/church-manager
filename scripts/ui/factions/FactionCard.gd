@@ -5,6 +5,7 @@ signal response_chosen(faction_id: String, action: String)
 
 @onready var _name_label: Label = %NameLabel
 @onready var _phase_label: Label = %PhaseLabel
+@onready var _schism_warning: Label = %SchismWarningLabel
 @onready var _influence_value: Label = %InfluenceValue
 @onready var _tension_bar: ProgressBar = %TensionBar
 @onready var _tension_value: Label = %TensionValue
@@ -18,6 +19,7 @@ var _faction: Faction = null
 var _is_dominant: bool = false
 var _can_respond: bool = false
 var _prestige: int = 0
+var _schism_imminent: bool = false
 
 func bind_faction(faction: Faction, is_dominant: bool) -> void:
 	_faction = faction
@@ -28,6 +30,11 @@ func bind_faction(faction: Faction, is_dominant: bool) -> void:
 func set_response_state(can_respond: bool, prestige: int) -> void:
 	_can_respond = can_respond
 	_prestige = prestige
+	if is_inside_tree():
+		refresh()
+
+func set_schism_warning(imminent: bool) -> void:
+	_schism_imminent = imminent
 	if is_inside_tree():
 		refresh()
 
@@ -51,6 +58,7 @@ func refresh() -> void:
 	_tension_bar.value = _faction.tension
 	_tension_value.text = "napięcie %d" % int(round(_faction.tension))
 	_apply_phase()
+	_schism_warning.visible = _schism_imminent
 	_apply_preferences()
 	_apply_style()
 	_apply_responses()

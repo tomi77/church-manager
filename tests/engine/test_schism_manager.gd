@@ -316,3 +316,53 @@ func test_npc_uses_concession_above_65_and_player_is_skipped() -> void:
 	TurnManager.new()._npc_respond_factions(gs)
 	assert_almost_eq(npc.factions[0].tension, 50.0, 0.001)
 	assert_almost_eq(mine.factions[0].tension, 70.0, 0.001)
+
+# eastern_christianity ma 8 prowincji i 3 frakcje; frakcja 0 po turze ostrzeżenia.
+func _make_imminent(gs: Node) -> Faction:
+	var faction: Faction = gs.get_religion("eastern_christianity").factions[0]
+	faction.tension = 90.0
+	faction.turns_in_phase3 = 1
+	return faction
+
+func _imminent_then_splits(gs: Node, faction: Faction) -> Array:
+	var sm := SchismManagerScript.new()
+	var rel: Religion = gs.get_religion("eastern_christianity")
+	var imminent: bool = sm.is_schism_imminent(gs, rel, faction)
+	var count: int = gs.all_religions().size()
+	sm.process_schisms(gs)
+	return [imminent, gs.all_religions().size() > count]
+
+func test_schism_imminent_matches_process_schisms() -> void:
+	var gs := _make_state()
+	assert_eq(_imminent_then_splits(gs, _make_imminent(gs)), [true, true])
+
+func test_schism_not_imminent_on_first_phase3_turn() -> void:
+	var gs := _make_state()
+	var faction := _make_imminent(gs)
+	faction.turns_in_phase3 = 0
+	assert_eq(_imminent_then_splits(gs, faction), [false, false])
+
+func test_schism_not_imminent_below_phase3() -> void:
+	var gs := _make_state()
+	var faction := _make_imminent(gs)
+	faction.tension = 84.0
+	assert_eq(_imminent_then_splits(gs, faction), [false, false])
+
+func test_schism_not_imminent_with_low_influence() -> void:
+	var gs := _make_state()
+	var faction := _make_imminent(gs)
+	faction.influence = 0.29
+	assert_eq(_imminent_then_splits(gs, faction), [false, false])
+
+func test_schism_not_imminent_with_single_faction() -> void:
+	var gs := _make_state()
+	var faction := _make_imminent(gs)
+	var rel: Religion = gs.get_religion("eastern_christianity")
+	rel.factions.assign([faction])
+	assert_eq(_imminent_then_splits(gs, faction), [false, false])
+
+func test_schism_not_imminent_for_defeated_religion() -> void:
+	var gs := _make_state()
+	var faction := _make_imminent(gs)
+	gs.get_religion("eastern_christianity").defeated_at_turn = 1
+	assert_eq(_imminent_then_splits(gs, faction), [false, false])

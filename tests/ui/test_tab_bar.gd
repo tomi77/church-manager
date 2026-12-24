@@ -77,3 +77,10 @@ func test_no_alert_dots_when_calm_state():
 	assert_false(tb.get_node("%FactionsDot").visible)
 	assert_false(tb.get_node("%MapDot").visible)
 	assert_false(tb.get_node("%FaithDot").visible)
+
+func test_frakcje_alert_dot_for_non_dominant_faction():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().get_faction("sufis").tension = 90.0
+	var tb := await _instance_tab_bar(state)
+	assert_true(tb.get_node("%FactionsDot").visible)

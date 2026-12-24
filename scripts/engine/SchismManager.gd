@@ -27,6 +27,15 @@ func get_phase(faction: Faction) -> int:
 		return 1
 	return 0
 
+# Czy frakcja oderwie się przy najbliższym rozliczeniu schizm (stan licznika sprzed tury).
+func is_schism_imminent(state: Node, religion: Religion, faction: Faction) -> bool:
+	return religion.defeated_at_turn == -1 \
+			and get_phase(faction) >= 3 \
+			and faction.turns_in_phase3 >= SCHISM_TURNS_IN_PHASE3 - 1 \
+			and faction.influence >= SCHISM_MIN_INFLUENCE \
+			and religion.factions.size() >= 2 \
+			and state.province_graph.provinces_with_owner(religion.id).size() >= 2
+
 # Pierwsza tura w fazie 3 to ostrzeżenie, kolejna — rozłam.
 func process_schisms(state: Node) -> void:
 	for religion: Religion in state.all_religions():
@@ -37,11 +46,10 @@ func process_schisms(state: Node) -> void:
 			if get_phase(faction) < 3:
 				faction.turns_in_phase3 = 0
 				continue
+			# Przed zwiększeniem licznika: warunek opisuje stan sprzed tej tury.
+			var imminent := is_schism_imminent(state, religion, faction)
 			faction.turns_in_phase3 += 1
-			if split or faction.turns_in_phase3 < SCHISM_TURNS_IN_PHASE3:
-				continue
-			if religion.factions.size() < 2 \
-					or state.province_graph.provinces_with_owner(religion.id).size() < 2:
+			if split or not imminent:
 				continue
 			# Najwyżej jedna schizma na religię na turę: skalowanie wpływów
 			# mogłoby inaczej wypchnąć kolejną frakcję ponad próg.

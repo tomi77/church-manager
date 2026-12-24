@@ -183,3 +183,71 @@ func test_response_blocked_after_game_over():
 	assert_true(button.disabled)
 	button.emit_signal("pressed")
 	assert_almost_eq(ulama.tension, 60.0, 0.001)
+
+# sufis (niedominująca) po turze ostrzegawczej; dwie prowincje, więc rozłam możliwy.
+func _make_imminent_state() -> Node:
+	var state := _make_state("islam")
+	var sufis: Faction = state.get_player_religion().get_faction("sufis")
+	sufis.tension = 90.0
+	sufis.turns_in_phase3 = 1
+	_set_province_count(state, 2)
+	return state
+
+func _set_province_count(state: Node, count: int) -> void:
+	var i := 0
+	for prov: Province in state.province_graph.all_provinces():
+		prov.owner = "islam" if i < count else "zoroastrianism"
+		i += 1
+
+func _card(t: FactionsTab, faction_name: String) -> FactionCard:
+	for card: FactionCard in _cards(t):
+		if not card.is_queued_for_deletion() and card.get_node("%NameLabel").text == faction_name:
+			return card
+	return null
+
+func _warning(t: FactionsTab, faction_name: String) -> Label:
+	return _card(t, faction_name).get_node("%SchismWarningLabel")
+
+func test_schism_warning_shown_only_on_imminent_faction():
+	var state := _make_imminent_state()
+	add_child_autofree(state)
+	var t := await _instance_tab(state)
+	assert_true(_warning(t, "Sufici").visible)
+	assert_eq(_warning(t, "Sufici").text, "Schizma w następnej turze!")
+	assert_false(_warning(t, "Ulema").visible)
+
+func test_schism_warning_hidden_before_first_phase3_turn_ends():
+	var state := _make_imminent_state()
+	add_child_autofree(state)
+	state.get_player_religion().get_faction("sufis").turns_in_phase3 = 0
+	var t := await _instance_tab(state)
+	assert_false(_warning(t, "Sufici").visible)
+
+func test_schism_warning_hidden_when_influence_too_low():
+	var state := _make_imminent_state()
+	add_child_autofree(state)
+	state.get_player_religion().get_faction("sufis").influence = 0.29
+	var t := await _instance_tab(state)
+	assert_false(_warning(t, "Sufici").visible)
+
+func test_schism_warning_hidden_with_single_province():
+	var state := _make_imminent_state()
+	add_child_autofree(state)
+	_set_province_count(state, 1)
+	var t := await _instance_tab(state)
+	assert_false(_warning(t, "Sufici").visible)
+
+func test_schism_warning_hidden_after_game_over():
+	var state := _make_imminent_state()
+	add_child_autofree(state)
+	state.game_outcome = GameOutcome.new()
+	var t := await _instance_tab(state)
+	assert_false(_warning(t, "Sufici").visible)
+
+func test_schism_warning_disappears_after_tension_lowered():
+	var state := _make_imminent_state()
+	add_child_autofree(state)
+	var t := await _instance_tab(state)
+	_card(t, "Sufici").get_node("%SuppressButton").emit_signal("pressed")
+	await get_tree().process_frame
+	assert_false(_warning(t, "Sufici").visible)

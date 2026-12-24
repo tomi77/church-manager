@@ -67,8 +67,8 @@ func _should_alert(tab_id: String) -> bool:
 		if player.interdict_grievance_until > state.current_turn and player.interdict_grievance_from_id != "":
 			return true
 	elif tab_id == "factions":
-		var dom: Faction = player.dominant_faction()
-		if dom != null and dom.tension > UIConstants.TENSION_ALERT_THRESHOLD:
+		var worst: Faction = player.most_tense_faction()
+		if worst != null and worst.tension > UIConstants.TENSION_ALERT_THRESHOLD:
 			return true
 	return false
 

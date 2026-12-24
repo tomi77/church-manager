@@ -51,6 +51,13 @@ func dominant_faction() -> Faction:
 			best = f
 	return best
 
+func most_tense_faction() -> Faction:
+	var worst: Faction = null
+	for f: Faction in factions:
+		if worst == null or f.tension > worst.tension:
+			worst = f
+	return worst
+
 func opposed_shift(faction: Faction) -> float:
 	var total := 0.0
 	for pref: Dictionary in faction.axis_preferences:
