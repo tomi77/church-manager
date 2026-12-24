@@ -96,6 +96,7 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Ta sama para religii prowadzi najwyżej jedną wojnę naraz (w dowolnym kierunku); inaczej zmęczenie się kumuluje i przeciwnik pada bez walki.
 - Nie można wypowiedzieć wojny sojusznikowi, patronowi, wasalowi ani partnerowi z tej samej koalicji. Ta sama reguła dla gracza i NPC; gracz widzi powód.
 - Nikt, ani gracz, ani NPC, nie może wypowiedzieć wojny wyczerpanemu obrońcy, czyli takiemu, który padłby do końca mobilizacji (zmęczenie + 3 × (tury mobilizacji + 1) ≥ 90, dziś zmęczenie ≥81). Gracz widzi powód.
+- Religia, która nie prowadzi żadnej wojny, traci 1 zmęczenia na turę, najniżej do 0 (spec 02 §4). Po klęsce przy 90 można ją więc znów zaatakować po 10 turach pokoju. Szybciej obniża zmęczenie tylko Sobór Pokojowy; w UI jest dostępny wyłącznie podczas wojny, a NPC go nie zwołuje.
 - NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy sam nie jest tak wyczerpany. Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji.
 - Atak: jeden na wojnę na turę, tylko na prowincje sąsiadujące z atakującym. Ta sama zasada dla NPC.
   - Liczą się prowincje posiadane, nie okupowane, więc jedna wojna sięga tylko prowincji przy granicy.
@@ -112,13 +113,11 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 
 ### Decyzje otwarte (pomiar na prototypie etapu 3, 2026-12-24)
 
-- **Zmęczenie wojną nie spada w pokoju**, choć obiecuje to spec 02 §4. Obniża je tylko Sobór Pokojowy (25 prestiżu), widoczny w UI wyłącznie podczas wojny; NPC go nie zwołuje. Skutek blokady wojny na wyczerpanego obrońcę: religia ze zmęczeniem ≥81 jest nietykalna, dopóki go nie obniży, czyli NPC praktycznie na stałe, a gracz tak długo, jak nie zwoła Soboru Pokojowego.
 - **Wczesne zwycięstwa agresywnego gracza:** pierwsza aneksja jest możliwa w 22. turze i od razu wygrywa zoroastryzmem (`zoroastrianism_renaissance`: trzecia prowincja), chrześcijaństwem wschodnim i Koptami (`holy_land`: jedno cudze święte miejsce). Słowianie wygrywają w 42. turze.
 - **„Cytadela Pustelnicza”** wygrywa w 22. turze także wtedy, gdy Koptowie prowadzą wojnę albo są atakowani.
 - **Bonus CB działa po obu stronach** (`compute_army_strength`), więc nie zmienia szansy na wygraną; spór graniczny różni się od innych CB tylko kosztem.
 - **Upór się opłaca:** przy równym zmęczeniu klęskę sprawdza się najpierw u atakującego. Gracz, który odrzuca każde żądanie atakującego NPC, doprowadza więc do jego klęski i odzyskuje okupowane prowincje.
 - **Sobór Pokojowy nie ma limitu na turę** (25 prestiżu, −30 zmęczenia), więc bogaty gracz przetrzyma każdego NPC.
-- **Wojna na wyczerpanego obrońcę daje klęski bez bitwy, i to wielokrotnie** (z recenzji planu): NPC może tak pokonywać gracza (3–4 wymuszone klęski w 20 turach), a gracz NPC (10 wypowiedzeń w 10 turach); każda klęska przesuwa doktrynę. Propozycja: ta sama bramka zmęczenia co dla atakującego.
 - **Sojusze są wieczne:** nic nie ustawia `alliance_active = false`, więc po blokadzie wojny z sojusznikiem sojusz za 20 prestiżu wyklucza wojnę na zawsze.
 
 ## Etap 4: uczeni i idee

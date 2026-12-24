@@ -16,7 +16,7 @@
 - Wcięcia tabulatorami. Sygnały przez `emit_signal("name", ...)`. Węzły przez `%Name`.
 - Po dodaniu każdego nowego pliku `.gd` (także testu), przed commitem, uruchom `godot --headless --path . --import`; pliki `.uid` commituj.
 - Nowy plik testów, który się nie parsuje, GUT po cichu pomija i kończy z „All tests passed!”. W kroku FAIL oczekiwany jest wtedy `SCRIPT ERROR: Parse Error` w logu i niezmieniona liczba skryptów.
-- Oczekiwane po zadaniu (skrypty / testy): Task 1: 64 / 921, Task 2: 65 / 927, Task 3: 66 / 935, Task 4: 67 / 947, Task 5: 68 / 952, Task 6: 70 / 964, Task 7: 70 / 969, Task 8: 71 / 976, Task 9: 72 / 977; Taski 10–11 bez zmian. Mniej oznacza pominięty plik.
+- Oczekiwane po zadaniu (skrypty / testy): Task 1: 64 / 921, Task 2: 65 / 927, Task 3: 66 / 935, Task 4: 67 / 947, Task 5: 68 / 953, Task 6: 70 / 965, Task 7: 70 / 970, Task 8: 71 / 977, Task 9: 72 / 978; Taski 10–11 bez zmian. Mniej oznacza pominięty plik.
 - Bloki `diff` są względem stanu po poprzednim zadaniu: `-` usuń, `+` dodaj, reszta to kontekst. Bloki innych typów to cała treść pliku.
 - `cmux-assets/` jest nieśledzone: nigdy `git add -A`. Nie commituj cudzych zmian z drzewa roboczego.
 - Komenda testów (poniżej `TEST`), około 15 s:
@@ -25,7 +25,7 @@
 - `tests/engine/test_full_game.gd` ma przechodzić **bez zmian** po każdym zadaniu. Jeśli padnie, zatrzymaj się i zgłoś.
 - Każdy commit kończ pustą linią i `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`.
 - Stan wyjściowy: 63 / 914, wszystkie PASS.
-- Poza zakresem: wymuszony sobór i eksterminacja kleru w UI, agresywniejsze AI, relacje startowe, uwagi UI z etapu 2b, warunek „wojna lub prowincja” dla Koptów, spadek zmęczenia w pokoju, kolejność klęski przy równym zmęczeniu, limit Soboru Pokojowego (decyzje otwarte w specu).
+- Poza zakresem: wymuszony sobór i eksterminacja kleru w UI, agresywniejsze AI, relacje startowe, uwagi UI z etapu 2b, warunek „wojna lub prowincja” dla Koptów, kolejność klęski przy równym zmęczeniu, limit Soboru Pokojowego (decyzje otwarte w specu).
 
 ---
 
@@ -1578,9 +1578,9 @@ extends Resource
 - [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 67 / 947. Godot musi znać nową klasę `PeaceOffer`: przed testem uruchom `godot --headless --path . --import`.
 - [ ] **Step 5:** `git add scripts/engine/AIManager.gd scripts/engine/GameState.gd scripts/engine/PeaceOffer.gd* scripts/engine/TurnManager.gd scripts/engine/War.gd scripts/engine/WarManager.gd tests/engine/test_game_state.gd tests/engine/test_peace_offers.gd* tests/engine/test_turn_manager.gd`, commit `feat: pokój wymaga zgody drugiej strony (spec 23)`.
 
-### Task 5: teologia klęski NPC i wyczerpane strony
+### Task 5: teologia klęski NPC, wyczerpane strony i spadek zmęczenia
 
-Dotąd `resolve_defeat` nie miał żadnego wywołania, więc klęska nie miała skutku teologicznego. NPC (oraz religia pokonanego gracza) wybiera opcję z największym poparciem frakcji. Zdarzenie gracza czeka w `pending_defeat_events`, aż wybierze je w okienku (Task 8); silnik tury nie blokuje. Nikt (gracz ani NPC) nie wypowiada wojny obrońcy, który padłby z wyczerpania do końca mobilizacji: powód `defender_exhausted` ze wspólnej bramki `declare_block_reason`, tekst w UI dochodzi w Tasku 6. NPC nie zaczyna też wojny, gdy sam jest tak wyczerpany.
+Dotąd `resolve_defeat` nie miał żadnego wywołania, więc klęska nie miała skutku teologicznego. NPC (oraz religia pokonanego gracza) wybiera opcję z największym poparciem frakcji. Zdarzenie gracza czeka w `pending_defeat_events`, aż wybierze je w okienku (Task 8); silnik tury nie blokuje. Nikt (gracz ani NPC) nie wypowiada wojny obrońcy, który padłby z wyczerpania do końca mobilizacji: powód `defender_exhausted` ze wspólnej bramki `declare_block_reason`, tekst w UI dochodzi w Tasku 6. NPC nie zaczyna też wojny, gdy sam jest tak wyczerpany. Religia bez żadnej wojny traci 1 zmęczenia na turę (`PEACE_WEARINESS_DECAY_PER_TURN`, spec 02 §4), więc wyczerpanie nie chroni na stałe; tura, w której wojna się kończy, jeszcze nie daje odpoczynku.
 
 **Files:**
 - Modify: `scripts/engine/AIManager.gd`
@@ -1643,6 +1643,21 @@ func test_nobody_declares_war_on_an_exhausted_defender() -> void:
 	assert_true(AIManager.new().should_declare_war(slavs, east, gs))
 	assert_not_null(wm.declare_war(slavs.id, east.id, "border_dispute", gs))
 
+func test_weariness_decays_only_without_any_war() -> void:
+	var gs := _state("islam")
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "eastern_christianity"
+	gs.active_wars.append(war)
+	for religion: Religion in gs.all_religions():
+		religion.war_weariness = 10.0
+	gs.get_religion("coptic_christianity").war_weariness = WarManager.PEACE_WEARINESS_DECAY_PER_TURN / 2.0
+	TurnManager.new().process_turn(gs)
+	assert_eq(gs.get_player_religion().war_weariness, 10.0 - WarManager.PEACE_WEARINESS_DECAY_PER_TURN)
+	assert_eq(gs.get_religion("coptic_christianity").war_weariness, 0.0, "nie spada poniżej zera")
+	for id: String in ["slavic_paganism", "eastern_christianity"]:
+		assert_eq(gs.get_religion(id).war_weariness, 10.0 + WarManager.WEARINESS_PER_TURN, id)
+
 func test_option_with_most_faction_support_wins() -> void:
 	var gs := _state("islam")
 	var event := DefeatEvent.new()
@@ -1682,7 +1697,7 @@ func test_player_defeat_waits_for_the_choice_across_turns() -> void:
 	assert_eq(gs.get_player_religion().get_axis("B"), float(axes["B"]) - 6.0)
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: 68 / 952, 4 z 5 nowych testów FAIL (`test_player_defeat_waits_for_the_choice_across_turns` przechodzi od razu, bo opisuje istniejące zachowanie).
+- [ ] **Step 2:** `TEST` — FAIL: nowy plik się nie parsuje (brak `PEACE_WEARINESS_DECAY_PER_TURN`; `SCRIPT ERROR` w logu), więc GUT go pomija: nadal 67 / 947, bez FAIL.
 - [ ] **Step 3: implementacja**
 
 `scripts/engine/AIManager.gd`:
@@ -1735,13 +1750,28 @@ func test_player_defeat_waits_for_the_choice_across_turns() -> void:
 `scripts/engine/TurnManager.gd`:
 
 ```diff
-@@ -36,4 +36,5 @@ func process_turn(state: Node) -> void:
+@@ -35,5 +35,7 @@ func process_turn(state: Node) -> void:
+ 	_process_scholar_missions(state)
  	_apply_believer_exodus(state)
++	_decay_war_weariness(state)
  	_process_active_wars(state)
 +	_npc_resolve_defeats(state)
  	_npc_attack_wars(state)
  	_npc_offer_peace(state)
-@@ -239,4 +240,12 @@ func _process_active_wars(state: Node) -> void:
+@@ -201,4 +203,12 @@ func _apply_believer_exodus(state: Node) -> void:
+ 			province.population = maxi(0, province.population - BELIEVER_EXODUS_PER_TURN)
+ 
++# Przed naliczeniem zmęczenia: wojna kończąca się w tej turze jeszcze nie daje odpoczynku.
++func _decay_war_weariness(state: Node) -> void:
++	for religion: Religion in state.all_religions():
++		var at_war: bool = state.active_wars.any(func(war: War) -> bool:
++			return war.attacker_id == religion.id or war.defender_id == religion.id)
++		if not at_war:
++			religion.war_weariness = maxf(0.0, religion.war_weariness - WarManager.PEACE_WEARINESS_DECAY_PER_TURN)
++
+ func _process_active_wars(state: Node) -> void:
+ 	var wm := WarManager.new()
+@@ -239,4 +249,12 @@ func _process_active_wars(state: Node) -> void:
  		wm.force_loss(entry["war"], entry["loser_id"], state)
  
 +# Zdarzenie gracza czeka na jego wybór (UI nie pozwala zakończyć tury); NPC wybiera od razu.
@@ -1759,7 +1789,13 @@ func test_player_defeat_waits_for_the_choice_across_turns() -> void:
 `scripts/engine/WarManager.gd`:
 
 ```diff
-@@ -141,6 +141,10 @@ func treaty_block_reason(attacker: Religion, defender: Religion, state: Node) ->
+@@ -7,4 +7,5 @@ const OCCUPATION_TURNS := 2
+ const WEARINESS_PER_TURN := 3.0
+ const WEARINESS_FORCED_PEACE := 90.0
++const PEACE_WEARINESS_DECAY_PER_TURN := 1.0	# religia bez żadnej wojny (spec 02 §4)
+ const DECLARE_WAR_PRESTIGE := 10
+ const BORDER_DISPUTE_CB := "border_dispute"
+@@ -141,6 +142,10 @@ func treaty_block_reason(attacker: Religion, defender: Religion, state: Node) ->
  	return ""
  
 +# Czy religia padłaby z wyczerpania do końca mobilizacji nowej wojny, zanim dojdzie do bitwy.
@@ -1771,7 +1807,7 @@ func test_player_defeat_waits_for_the_choice_across_turns() -> void:
 +# | "defender_exhausted" | "no_casus_belli" | "prestige".
  func declare_block_reason(attacker_id: String, defender_id: String, cb: String, state: Node) -> String:
  	var attacker: Religion = state.get_religion(attacker_id)
-@@ -155,4 +159,6 @@ func declare_block_reason(attacker_id: String, defender_id: String, cb: String,
+@@ -155,4 +160,6 @@ func declare_block_reason(attacker_id: String, defender_id: String, cb: String,
  	if treaty != "":
  		return treaty
 +	if is_exhausted(defender):
@@ -1780,8 +1816,8 @@ func test_player_defeat_waits_for_the_choice_across_turns() -> void:
  		return "no_casus_belli"
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 68 / 952. 
-- [ ] **Step 5:** `git add scripts/engine/AIManager.gd scripts/engine/TurnManager.gd scripts/engine/WarManager.gd tests/engine/test_defeat_theology.gd*`, commit `feat: NPC wybiera teologię klęski (spec 23)`.
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 68 / 953. 
+- [ ] **Step 5:** `git add scripts/engine/AIManager.gd scripts/engine/TurnManager.gd scripts/engine/WarManager.gd tests/engine/test_defeat_theology.gd*`, commit `feat: teologia klęski NPC i zmęczenie wojną (spec 23)`.
 
 ## Chunk 2: UI
 
@@ -1981,7 +2017,7 @@ func test_defender_sees_who_attacks() -> void:
 	assert_string_contains(actions.get_node("%WarReasonLabel").text, "Bronisz się")
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: `test_casus_belli_labels.gd` się nie parsuje (brak `CASUS_BELLI_LABELS`): 69 / 963, wszystkie 11 testów z `test_province_war_actions.gd` FAIL.
+- [ ] **Step 2:** `TEST` — FAIL: `test_casus_belli_labels.gd` się nie parsuje (brak `CASUS_BELLI_LABELS`): 69 / 964, wszystkie 11 testów z `test_province_war_actions.gd` FAIL.
 - [ ] **Step 3: implementacja**
 
 `scenes/ui/map/ProvinceActions.tscn` (cała nowa treść):
@@ -2332,7 +2368,7 @@ func _on_diplomacy_pressed() -> void:
  	emit_signal("missionaries_sent", target_id)
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 70 / 964. 
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 70 / 965. 
 - [ ] **Step 5:** `git add scenes/ui/map/ProvinceActions.tscn scripts/ui/UIConstants.gd scripts/ui/map/CBPicker.gd scripts/ui/map/MapTab.gd scripts/ui/map/ProvinceActions.gd scripts/ui/map/ProvinceDetailPanel.gd tests/ui/test_casus_belli_labels.gd* tests/ui/test_province_war_actions.gd*`, commit `feat: atak z mapy i wybór casus belli z kosztem (spec 23)`.
 
 ### Task 7: zakładka Świat: propozycja pokoju
@@ -2434,7 +2470,7 @@ Układ wiersza: opis i powód (0), sobór pokojowy (1), „Biały pokój” (2),
 +	assert_string_contains(_details(s), "Twoja religia została pokonana")
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: 70 / 969, 5 nowych testów FAIL.
+- [ ] **Step 2:** `TEST` — FAIL: 70 / 970, 5 nowych testów FAIL.
 - [ ] **Step 3: implementacja**
 
 `scripts/ui/UIConstants.gd`:
@@ -2587,7 +2623,7 @@ func _on_peace_council_pressed(_war: War) -> void:
 	refresh()
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 70 / 969. 
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 70 / 970. 
 - [ ] **Step 5:** `git add scripts/ui/UIConstants.gd scripts/ui/world/ConflictSection.gd tests/ui/test_conflict_section.gd`, commit `feat: propozycja pokoju w zakładce Świat (spec 23)`.
 
 ### Task 8: okienko propozycji pokoju i klęski
@@ -2740,7 +2776,7 @@ func test_end_turn_and_war_controls_fit_1280x720() -> void:
 			assert_true(Rect2(0, 0, 1280, 720).encloses(row.get_child(i).get_global_rect()), row.get_child(i).text)
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: 71 / 976, 6 z 7 nowych testów FAIL (brak `_war_dialog`; test rozmiaru 1280x720 przechodzi od razu).
+- [ ] **Step 2:** `TEST` — FAIL: 71 / 977, 6 z 7 nowych testów FAIL (brak `_war_dialog`; test rozmiaru 1280x720 przechodzi od razu).
 - [ ] **Step 3: implementacja**
 
 `scenes/ui/dialogs/WarDecisionDialog.tscn` (nowy plik):
@@ -2908,7 +2944,7 @@ func _add_option(text: String, action: Callable) -> void:
 	_options.add_child(btn)
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 71 / 976. Godot musi znać nową klasę `WarDecisionDialog`: przed testem uruchom `godot --headless --path . --import`.
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 71 / 977. Godot musi znać nową klasę `WarDecisionDialog`: przed testem uruchom `godot --headless --path . --import`.
 - [ ] **Step 5:** `git add scenes/ui/dialogs/WarDecisionDialog.tscn scripts/ui/MainShell.gd scripts/ui/dialogs/WarDecisionDialog.gd* tests/ui/test_war_decision_dialog.gd*`, commit `feat: okienko pokoju i teologii klęski (spec 23)`.
 
 ## Chunk 3: osiągalność, pomiar, prawdziwe okno
@@ -2978,7 +3014,7 @@ func test_every_religion_can_conquer_a_province() -> void:
 ```
 
 - [ ] **Step 2: sprawdź, że test wykrywa regresję.** W `WarManager.attack_block_reason` wstaw tymczasowo `return "not_adjacent"` jako pierwszą linię, uruchom `TEST` (nowy test FAIL dla 7 religii, obok testów ataku), cofnij i potwierdź pustym `git diff scripts/`.
-- [ ] **Step 3:** `godot --headless --path . --import`, potem `TEST` — PASS, 72 / 977.
+- [ ] **Step 3:** `godot --headless --path . --import`, potem `TEST` — PASS, 72 / 978.
 - [ ] **Step 4:** `git add tests/engine/test_war_reachability.gd*`, commit `test: każda religia może zdobyć prowincję (spec 23)`.
 
 ### Task 10: pomiar agresywnego gracza (bez strojenia)
@@ -3137,15 +3173,15 @@ func _best_target(gs: Node, war: War, targets: Array[String], player: Religion, 
 |---|---|---|
 | zoroastrianism | wygrywa `zoroastrianism_renaissance`, tura 23 (5/5) | to samo |
 | eastern_christianity | wygrywa `holy_land`, tura 23 (5/5) | to samo |
-| coptic_christianity | wygrywa `holy_land`, tury 52–53 (4/5); 1/5 limit tur | wygrywa `holy_land`, tura 23 (5/5) |
+| coptic_christianity | wygrywa `holy_land`, tury 52–59 (5/5) | wygrywa `holy_land`, tura 23 (5/5) |
 | slavic_paganism | wygrywa `slavic_sacred_groves`, tura 42 (5/5) | to samo |
 | western_christianity | limit tur, wygrywa eastern_christianity (5/5) | to samo |
-| islam | limit tur, wygrywa eastern_christianity (5/5) | to samo |
+| islam | limit tur, wygrywa eastern_christianity (5/5) | limit tur, wygrywa eastern_christianity (3/5); wygrywa zoroastrianism `zoroastrianism_renaissance`, tury 176 i 194 (2/5) |
 | arabian_paganism | limit tur, wygrywa eastern_christianity (5/5); islam wyeliminowany w turze 56 | to samo |
 
 „Cytadela Pustelnicza” Koptów: tura 22 we wszystkich trzech wariantach (15/15). `domination` nie wystąpiła ani razu. W `citadel_attacked` napięcie sąsiada jest ustawione ręcznie na 100.
 
-- [ ] **Step 4: ZATRZYMAJ SIĘ i zgłoś użytkownikowi** tabelę (religia, zwycięzca, powód, tura, eliminacje) i decyzje do podjęcia: wczesne `holy_land` i `zoroastrianism_renaissance` po jednej aneksji, `slavic_sacred_groves`, warunek „wojna lub prowincja” dla Koptów, brak spadku zmęczenia w pokoju, klęska atakującego przy równym zmęczeniu, Sobór Pokojowy bez limitu na turę. Nie zmieniaj progów, warunków zwycięstwa ani danych.
+- [ ] **Step 4: ZATRZYMAJ SIĘ i zgłoś użytkownikowi** tabelę (religia, zwycięzca, powód, tura, eliminacje) i decyzje do podjęcia: wczesne `holy_land` i `zoroastrianism_renaissance` po jednej aneksji, `slavic_sacred_groves`, warunek „wojna lub prowincja” dla Koptów, klęska atakującego przy równym zmęczeniu, Sobór Pokojowy bez limitu na turę. Nie zmieniaj progów, warunków zwycięstwa ani danych.
 
 ### Task 11: prawdziwe okno i dokumentacja
 
@@ -3360,8 +3396,8 @@ func _invaded() -> void:
 
   Walka jest losowa bez ziarna, więc tury mogą się różnić. Oczekiwane: `KONIEC … nietrafione=0`, kod wyjścia 0, brak `SCRIPT ERROR` i `WATCHDOG`. Skrypt zwraca 0 także wtedy, gdy scenariusz nie dojdzie do końca, więc sprawdź obecność ostatniego zrzutu: `conquest-7-annexed`, `defeat-8-after-defeat`, `invaded-3-after`. Gdy go brak, uruchom ponownie i opisz przyczynę.
 - [ ] **Step 3: obejrzyj każdy zrzut** w `cmux-assets/spec-23-stage-3/`: rozmiar okna 1280x720 (linia `okno=`), „Zakończ turę” na ekranie, powody odmowy widoczne jako tekst, okna CB i okienka mieszczą się i nic nie jest ucięte. Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit.
-- [ ] **Step 4: `CLAUDE.md`.** Zmień `currently 914 tests` na `currently 977 tests`, a na końcu akapitu „Spec 23” dopisz:
+- [ ] **Step 4: `CLAUDE.md`.** Zmień `currently 914 tests` na `currently 978 tests`, a na końcu akapitu „Spec 23” dopisz:
 
   > Wojna gracza (etap 3): bramki `WarManager.declare_block_reason` / `attack_block_reason` / `peace_block_reason` są wspólne dla UI, gracza i NPC; jedna wojna na parę religii; pokój wymaga zgody (`propose_peace`), propozycje NPC do gracza czekają w `GameState.pending_peace_offers` na odpowiedź w okienku. Sojusz, wasalstwo, wspólna koalicja i wyczerpany obrońca wykluczają wypowiedzenie wojny.
 
-- [ ] **Step 5:** `TEST` — PASS, 72 / 977. `git add CLAUDE.md`, commit `docs: wojna gracza w CLAUDE.md (spec 23)`.
+- [ ] **Step 5:** `TEST` — PASS, 72 / 978. `git add CLAUDE.md`, commit `docs: wojna gracza w CLAUDE.md (spec 23)`.
