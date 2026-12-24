@@ -13,9 +13,9 @@
       "trait_id": "umma",
       "factions": [
         {"id": "ulama", "display_name": "Ulema", "influence_start": 0.40, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "A", "direction": 1}, {"axis": "B", "direction": 1}]},
+         "axis_preferences": [{"axis": "A", "direction": 1}, {"axis": "B", "direction": 1}, {"axis": "C", "direction": 1}]},
         {"id": "sufis", "display_name": "Sufici", "influence_start": 0.30, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "A", "direction": -1}, {"axis": "D", "direction": 1}]},
+         "axis_preferences": [{"axis": "A", "direction": -1}, {"axis": "D", "direction": 1}, {"axis": "B", "direction": -1}]},
         {"id": "warriors_of_faith", "display_name": "Wojownicy Wiary", "influence_start": 0.30, "tension_start": 20.0,
          "axis_preferences": [{"axis": "C", "direction": -1}, {"axis": "D", "direction": -1}]}
       ]
@@ -33,11 +33,11 @@
       "trait_id": "apostolic_succession",
       "factions": [
         {"id": "papiestwo", "display_name": "Papiestwo", "influence_start": 0.40, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}]},
+         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}, {"axis": "C", "direction": -1}]},
         {"id": "zakonnicy", "display_name": "Zakonnicy", "influence_start": 0.35, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "D", "direction": 1}, {"axis": "A", "direction": -1}]},
+         "axis_preferences": [{"axis": "D", "direction": 1}, {"axis": "A", "direction": -1}, {"axis": "C", "direction": 1}]},
         {"id": "reformatorzy", "display_name": "Reformatorzy", "influence_start": 0.25, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "B", "direction": -1}]}
+         "axis_preferences": [{"axis": "B", "direction": -1}, {"axis": "D", "direction": -1}]}
       ]
     },
     {
@@ -53,11 +53,11 @@
       "trait_id": "caesaropapism",
       "factions": [
         {"id": "patriarchowie", "display_name": "Patriarchowie", "influence_start": 0.45, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}]},
+         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}, {"axis": "C", "direction": -1}]},
         {"id": "hezychazm", "display_name": "Hezychazm", "influence_start": 0.30, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "A", "direction": -1}, {"axis": "D", "direction": 1}]},
+         "axis_preferences": [{"axis": "A", "direction": -1}, {"axis": "D", "direction": 1}, {"axis": "B", "direction": -1}]},
         {"id": "cesarze_teologowie", "display_name": "Cesarze-Teologowie", "influence_start": 0.25, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "D", "direction": -1}]}
+         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "D", "direction": -1}, {"axis": "C", "direction": 1}]}
       ]
     },
     {
@@ -93,11 +93,11 @@
       "trait_id": "sassanian_resurrection",
       "factions": [
         {"id": "magi_wielcy", "display_name": "Magi Wielcy", "influence_start": 0.45, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}]},
+         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}, {"axis": "C", "direction": -1}, {"axis": "D", "direction": -1}]},
         {"id": "kaplani_ognia", "display_name": "Kapłani Ognia", "influence_start": 0.35, "tension_start": 20.0,
          "axis_preferences": [{"axis": "D", "direction": 1}, {"axis": "A", "direction": 1}]},
         {"id": "zurwanizm", "display_name": "Zurwanizm", "influence_start": 0.20, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "A", "direction": -1}, {"axis": "C", "direction": 1}]}
+         "axis_preferences": [{"axis": "A", "direction": -1}, {"axis": "C", "direction": 1}, {"axis": "B", "direction": -1}]}
       ]
     },
     {
@@ -113,11 +113,11 @@
       "trait_id": "desert_memory",
       "factions": [
         {"id": "papież_aleksandryjski", "display_name": "Papież Aleksandryjski", "influence_start": 0.40, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}]},
+         "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}, {"axis": "C", "direction": -1}]},
         {"id": "ojcowie_pustyni", "display_name": "Ojcowie Pustyni", "influence_start": 0.40, "tension_start": 20.0,
          "axis_preferences": [{"axis": "D", "direction": 1}, {"axis": "A", "direction": -1}]},
         {"id": "wierni_egipscy", "display_name": "Wierni Egipscy", "influence_start": 0.20, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "B", "direction": -1}]}
+         "axis_preferences": [{"axis": "B", "direction": -1}, {"axis": "C", "direction": 1}, {"axis": "D", "direction": -1}]}
       ]
     },
     {
@@ -153,11 +153,11 @@
       "trait_id": "tribal_pluralism",
       "factions": [
         {"id": "straznicy_kaaby", "display_name": "Strażnicy Kaaby", "influence_start": 0.40, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "C", "direction": 1}, {"axis": "B", "direction": -1}]},
+         "axis_preferences": [{"axis": "C", "direction": 1}, {"axis": "B", "direction": -1}, {"axis": "D", "direction": 1}]},
         {"id": "kaplani_plemienni", "display_name": "Kapłani Plemienni", "influence_start": 0.35, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "B", "direction": -1}]},
+         "axis_preferences": [{"axis": "B", "direction": -1}, {"axis": "C", "direction": -1}, {"axis": "A", "direction": 1}]},
         {"id": "kupcy_wedrowcy", "display_name": "Kupcy i Wędrowcy", "influence_start": 0.25, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "C", "direction": 1}]}
+         "axis_preferences": [{"axis": "C", "direction": 1}, {"axis": "D", "direction": -1}, {"axis": "B", "direction": 1}, {"axis": "A", "direction": -1}]}
       ]
     },
     {
@@ -233,11 +233,11 @@
       "trait_id": "blood_and_soil",
       "factions": [
         {"id": "wolchwi", "display_name": "Wolchwi", "influence_start": 0.45, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "D", "direction": 1}, {"axis": "A", "direction": -1}]},
+         "axis_preferences": [{"axis": "D", "direction": 1}, {"axis": "A", "direction": -1}, {"axis": "C", "direction": -1}]},
         {"id": "plemienna_starszyzna", "display_name": "Plemienna Starszyzna", "influence_start": 0.35, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "B", "direction": -1}]},
+         "axis_preferences": [{"axis": "B", "direction": -1}, {"axis": "A", "direction": 1}]},
         {"id": "herosi_zemi", "display_name": "Herosi Ziemi", "influence_start": 0.20, "tension_start": 20.0,
-         "axis_preferences": [{"axis": "D", "direction": -1}, {"axis": "C", "direction": 1}]}
+         "axis_preferences": [{"axis": "D", "direction": -1}, {"axis": "C", "direction": 1}, {"axis": "B", "direction": 1}]}
       ]
     }
   ]
