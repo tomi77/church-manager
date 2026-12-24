@@ -81,3 +81,48 @@ func test_requirement_text_clears_the_scrollbar() -> void:
 	assert_true(bar.visible, "test wymaga widocznego paska")
 	var list: Control = t.get_node("%DoctrineList")
 	assert_lt(list.get_global_rect().end.x, bar.get_global_rect().position.x - 8.0)
+
+func _preview(actions: DoctrineActions) -> String:
+	return (actions.get_node("%PreviewLabel") as Label).text
+
+func test_used_turn_shows_reason_instead_of_forecast() -> void:
+	var state := _state()
+	var t := await _tab(state)
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	_pick(actions, "BButton")
+	_pick(actions, "DownButton")
+	assert_string_starts_with(_preview(actions), "Napięcie frakcji:\n")
+	_pick(actions, "CouncilButton")
+	assert_eq(_preview(actions), "W tej turze doktryna była już zmieniana.")
+	state.advance_turn()
+	t.refresh()
+	assert_false(actions.get_node("%EdictButton").disabled)
+	assert_false(actions.get_node("%CouncilButton").disabled)
+	assert_string_starts_with(_preview(actions), "Napięcie frakcji:\n")
+
+func test_unaffordable_council_is_named_next_to_the_forecast() -> void:
+	var state := _state()
+	state.get_player_religion().prestige = DoctrineManager.SOBOR_PRESTIGE_COST - 1
+	var t := await _tab(state)
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	_pick(actions, "BButton")
+	_pick(actions, "DownButton")
+	assert_string_starts_with(_preview(actions), "Sobór: Za mało prestiżu.\nNapięcie frakcji:\n")
+	assert_false(_preview(actions).contains("Edykt:"))
+
+func test_axis_limit_shows_reason_without_forecast() -> void:
+	var state := _state()
+	state.get_player_religion().axes["B"] = 0.0
+	var t := await _tab(state)
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	_pick(actions, "BButton")
+	_pick(actions, "DownButton")
+	assert_eq(_preview(actions), "Oś jest już na skraju.")
+
+func test_defeated_player_sees_game_over_without_selection() -> void:
+	var state := _state()
+	var t := await _tab(state)
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	state.get_player_religion().defeated_at_turn = 1
+	t.refresh()
+	assert_eq(_preview(actions), "Twoja rozgrywka jest już zakończona.")

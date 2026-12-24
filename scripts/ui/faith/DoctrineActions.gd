@@ -5,7 +5,7 @@ signal doctrine_changed
 
 const BLOCK_TEXTS: Dictionary = {
 	"invalid": "Wybierz oś i kierunek.",
-	"game_over": "Gra jest rozstrzygnięta.",
+	"game_over": "Twoja rozgrywka jest już zakończona.",
 	"used": "W tej turze doktryna była już zmieniana.",
 	"axis_limit": "Oś jest już na skraju.",
 	"prestige": "Za mało prestiżu.",
@@ -62,11 +62,25 @@ func _refresh_action(dm: DoctrineManager, religion: Religion, btn: Button, kind:
 	btn.tooltip_text = BLOCK_TEXTS.get(reason, "")
 
 func _preview_text(dm: DoctrineManager, religion: Religion) -> String:
+	# Próbne argumenty: "game_over" i "used" nie zależą od wyboru, więc widać je od razu.
+	var blocked := dm.block_reason(state, religion, DoctrineManager.ACTION_EDICT, AXES[0], 1)
+	if blocked == "game_over" or blocked == "used":
+		return BLOCK_TEXTS[blocked]
 	if _axis == "" or _direction == 0:
 		return "Wybierz oś i kierunek, aby zobaczyć reakcję frakcji."
+	var edict_reason := dm.block_reason(state, religion, DoctrineManager.ACTION_EDICT, _axis, _direction)
+	var council_reason := dm.block_reason(state, religion, DoctrineManager.ACTION_COUNCIL, _axis, _direction)
+	# Skraj osi dotyczy obu akcji, więc nie ma czego prognozować.
+	if edict_reason == "axis_limit":
+		return BLOCK_TEXTS[edict_reason]
 	var edict := dm.preview(religion, DoctrineManager.ACTION_EDICT, _axis, _direction)
 	var council := dm.preview(religion, DoctrineManager.ACTION_COUNCIL, _axis, _direction)
 	var lines: Array[String] = []
+	if edict_reason != "":
+		lines.append("Edykt: %s" % BLOCK_TEXTS[edict_reason])
+	if council_reason != "":
+		lines.append("Sobór: %s" % BLOCK_TEXTS[council_reason])
+	lines.append("Napięcie frakcji:")
 	for i in edict.size():
 		var faction: Faction = edict[i]["faction"]
 		lines.append("%s: edykt %+.1f/turę · sobór %d→%d, potem %+.1f/turę" % [
