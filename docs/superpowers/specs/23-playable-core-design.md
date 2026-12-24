@@ -88,7 +88,7 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - **Znany problem, odłożony do etapu 3:** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
 - **Znany problem, do etapu 3:** `declare_war` pozwala prowadzić kilka wojen naraz między tą samą parą, więc zmęczenie wojną się kumuluje i przeciwnika można zmusić do porażki bez walki.
 - **Znany problem, do etapu 3:** gracz nie może jeszcze atakować, a w biernych partiach nikt nie wypowiadał Słowianom wojny, więc ich zwycięstwo jest do etapu 3 praktycznie nieosiągalne.
-- **Znany problem:** wydawanie prestiżu na sobory/edykty (szczególnie jako Chrześcijaństwo Zachodnie) oddaje Chrześcijaństwu Wschodniemu zwycięstwo `prestige_hegemony` około 55. tury (np. 10 soborów, potem bierna gra); UI nie pokazuje postępu hegemonii. Do decyzji użytkownika.
+- **Znany problem (nie tylko skrajny przypadek):** wydawanie prestiżu oddaje Chrześcijaństwu Wschodniemu zwycięstwo `prestige_hegemony`. Jako Chrześcijaństwo Zachodnie: 5–8 soborów na jednej osi wraz z koncesjami, które wywołują, kończy się tak w turach 57–68 (6 z 8 kierunków), 20 edyktów — w turze 57, a wszystkie 4 losowo rozgrywane partie Zachodem — w turach 49–57. UI nie ostrzega. Zalecany następny mały krok: pokazać postęp hegemonii rywala; zmiana progu to decyzja użytkownika.
 - **Znany problem:** teksty w zakładce Wiara obiecują darmowy sobór (`caesaropapism`) i sobory o połowę tańsze (`popular_council`); te efekty nie istnieją.
 
 ## Etap 3: wojna gracza
@@ -126,6 +126,10 @@ Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable
 - Etap 3: brak testów flagi `groves_secured` dla aneksji i dla `force_loss` po bitwie; NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę, jeśli w wojnie była bitwa.
 - Etap 3/5: prowincja przejęta w schizmie zachowuje presję macierzy; `data/provinces_historical.json` ma presję religii spoza gry (`judaism`, `germanic_paganism`) — nawracanie przez presję musi je ignorować.
 - Etap 3/5: prognoza schizmy w UI (`SchismManager.will_split_next_turn`) zakłada, że przed `_process_schisms` nic nie zmienia prowincji, wpływów ani osi gracza; np. nawracanie przez presję w `_apply_passive_pressure` trzeba uwzględnić w prognozie.
+- Zakładka Wiara pamięta przewinięcie, więc po powrocie przyciski akcji mogą być poza ekranem.
+- Po jednej reakcji przyciski drugiej frakcji szarzeją bez widocznego powodu.
+- `Dialoguj` przesuwa tylko pierwszą preferencję, więc często nie dotyczy osi, o którą frakcja ma pretensje; nowe preferencje to nasiliły.
+- Religia powstała ze schizmy odbiega od macierzystej na 3–4 osiach zamiast 1–2.
 
 ### Decyzje otwarte
 
