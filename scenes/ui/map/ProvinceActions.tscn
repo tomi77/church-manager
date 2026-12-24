@@ -10,13 +10,30 @@ script = ExtResource("1")
 unique_name_in_owner = true
 text = "⚔ Wypowiedz wojnę"
 
+[node name="AttackButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+text = "⚔ Atakuj"
+
+[node name="WarReasonLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
+[node name="CBPicker" parent="." instance=ExtResource("2")]
+unique_name_in_owner = true
+
 [node name="MissionButton" type="Button" parent="."]
 unique_name_in_owner = true
 text = "📜 Wyślij misjonarza"
 
+[node name="MissionReasonLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
 [node name="DiplomacyButton" type="Button" parent="."]
 unique_name_in_owner = true
 text = "🌍 → Dyplomacja"
-
-[node name="CBPicker" parent="." instance=ExtResource("2")]
-unique_name_in_owner = true

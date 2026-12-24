@@ -3,6 +3,7 @@ extends PanelContainer
 
 signal navigate_to_diplomacy(religion_id: String)
 signal war_declared(defender_id: String, cb: String)
+signal province_attacked(province_id: String)
 signal missionaries_sent(target_id: String)
 
 var state: Node = null
@@ -16,6 +17,7 @@ func _ready() -> void:
 	visible = false
 	_actions.navigate_to_diplomacy.connect(_on_navigate)
 	_actions.war_declared.connect(_on_war)
+	_actions.province_attacked.connect(_on_attack)
 	_actions.missionaries_sent.connect(_on_missionaries)
 
 func bind_state(s: Node) -> void:
@@ -45,6 +47,10 @@ func _on_navigate(religion_id: String) -> void:
 
 func _on_war(defender_id: String, cb: String) -> void:
 	emit_signal("war_declared", defender_id, cb)
+	refresh()
+
+func _on_attack(province_id: String) -> void:
+	emit_signal("province_attacked", province_id)
 	refresh()
 
 func _on_missionaries(target_id: String) -> void:

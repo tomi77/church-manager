@@ -4,14 +4,6 @@ extends PanelContainer
 signal cb_chosen(cb: String, defender_id: String)
 signal cancelled
 
-const CB_LABELS: Dictionary = {
-	"krucjata": "⚔ Krucjata",
-	"dzihad": "⚔ Dżihad",
-	"stlumienie_herezji": "⚔ Stłumienie herezji",
-	"rewanz": "⚔ Rewanż",
-	"wojna_ekspansywna": "⚔ Wojna ekspansywna",
-}
-
 var _defender_id: String = ""
 
 @onready var _list: VBoxContainer = %CBList
@@ -21,13 +13,17 @@ func _ready() -> void:
 	visible = false
 	_cancel.pressed.connect(_on_cancel)
 
-func open(cbs: Array[String], defender_id: String) -> void:
+func open(cbs: Array[String], defender_id: String, prestige: int) -> void:
 	_defender_id = defender_id
 	for c in _list.get_children():
 		c.queue_free()
 	for cb: String in cbs:
 		var btn := Button.new()
-		btn.text = CB_LABELS.get(cb, cb)
+		var cost := WarManager.new().declare_cost(cb)
+		btn.text = "⚔ %s (%d⚑)" % [UIConstants.casus_belli_label(cb), cost]
+		btn.disabled = cost > prestige
+		if btn.disabled:
+			btn.text += " — za mało prestiżu"
 		btn.pressed.connect(_on_cb_pressed.bind(cb))
 		_list.add_child(btn)
 	visible = true

@@ -197,6 +197,20 @@ const AXIS_POLE_NAMES: Dictionary = {
 	"D": {1: "Transcendencja", -1: "Doczesność"},
 }
 
+# Nazwy casus belli; parytet z WarManager.CB_BONUS (tests/ui/test_casus_belli_labels.gd).
+const CASUS_BELLI_LABELS: Dictionary = {
+	"krucjata": "Krucjata",
+	"dzihad": "Dżihad",
+	"wojna_sprawiedliwa": "Wojna sprawiedliwa",
+	"nawrocenie_mieczem": "Nawrócenie mieczem",
+	"stlumienie_herezji": "Stłumienie herezji",
+	"rewanz": "Rewanż",
+	"border_dispute": "Spór graniczny",
+}
+
+static func casus_belli_label(cb: String) -> String:
+	return CASUS_BELLI_LABELS.get(cb, cb)
+
 # Wspólne tokeny oprawy i geometrii interfejsu.
 const COLOR_INK: Color = Color("171d1b")
 const COLOR_PARCHMENT: Color = Color("cbbb97")

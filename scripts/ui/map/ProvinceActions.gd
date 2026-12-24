@@ -3,34 +3,57 @@ extends VBoxContainer
 
 signal navigate_to_diplomacy(religion_id: String)
 signal war_declared(defender_id: String, cb: String)
+signal province_attacked(province_id: String)
 signal missionaries_sent(target_id: String)
+
+const DEFEATED_TEXT: String = "Twoja religia przegrała: nie możesz już działać."
+const GAME_OVER_TEXT: String = "Gra jest rozstrzygnięta."
+const DECLARE_BLOCK_TEXTS: Dictionary = {
+	"prestige": "Za mało prestiżu, by wypowiedzieć wojnę.",
+	"defender_exhausted": "Przeciwnik jest zbyt wyczerpany wojną, żeby z nim walczyć.",
+	"alliance": "Łączy Was sojusz: nie możesz wypowiedzieć wojny sojusznikowi.",
+	"vassal": "Łączy Was zależność wasalna: wojna między patronem a wasalem jest niemożliwa.",
+	"coalition": "Jesteście w tej samej koalicji: nie możesz wypowiedzieć wojny partnerowi.",
+}
+const ATTACK_BLOCK_TEXTS: Dictionary = {
+	"used": "W tej turze już atakowano w tej wojnie.",
+	"occupied": "Prowincja jest już okupowana. Przejmiesz ją w traktacie pokojowym (zakładka Świat).",
+	"not_adjacent": "Żadna Twoja prowincja nie sąsiaduje z tą prowincją.",
+	"invalid_target": "Ta prowincja nie należy do przeciwnika.",
+}
 
 var state: Node = null
 var province_id: String = ""
+var _attack_result: String = ""
+var _attack_result_war: War = null
 
 @onready var _war_btn: Button = %WarButton
+@onready var _attack_btn: Button = %AttackButton
+@onready var _war_reason: Label = %WarReasonLabel
 @onready var _mission_btn: Button = %MissionButton
+@onready var _mission_reason: Label = %MissionReasonLabel
 @onready var _diplomacy_btn: Button = %DiplomacyButton
-@onready var _cb_picker: Node = %CBPicker
+@onready var _cb_picker: CBPicker = %CBPicker
 
 func _ready() -> void:
 	_war_btn.pressed.connect(_on_war_pressed)
 	_mission_btn.pressed.connect(_on_mission_pressed)
 	_diplomacy_btn.pressed.connect(_on_diplomacy_pressed)
-	if _cb_picker.has_signal("cb_chosen"):
-		_cb_picker.cb_chosen.connect(_on_cb_chosen)
-	if _cb_picker.has_signal("cancelled"):
-		_cb_picker.cancelled.connect(_on_cb_cancelled)
+	_attack_btn.pressed.connect(_on_attack_pressed)
+	_cb_picker.cb_chosen.connect(_on_cb_chosen)
+	_cb_picker.cancelled.connect(_on_cb_cancelled)
 	if state != null and province_id != "":
 		refresh()
 
 func bind(s: Node, pid: String) -> void:
 	state = s
 	province_id = pid
+	_attack_result = ""
 	if is_inside_tree():
 		refresh()
 
 func refresh() -> void:
+	_cb_picker.close()	# lista mogła dotyczyć innej prowincji albo nieaktualnego prestiżu i CB
 	if state == null or province_id == "":
 		return
 	var prov: Province = state.province_graph.get_province(province_id)
@@ -42,72 +65,131 @@ func refresh() -> void:
 
 	if is_player_owned:
 		_war_btn.visible = false
+		_attack_btn.visible = false
+		_war_reason.visible = false
 		_mission_btn.visible = false
+		_mission_reason.visible = false
 		_diplomacy_btn.visible = false
-		_cb_picker.visible = false
 		return
 
-	_war_btn.visible = true
 	_mission_btn.visible = true
 	_diplomacy_btn.visible = true
 
 	var target: Religion = state.get_religion(owner_id)
-	_refresh_war_button(player, target, prov)
+	_refresh_war(player, target, prov)
 	_refresh_mission_button(player, target)
 	_diplomacy_btn.disabled = false
 	_diplomacy_btn.tooltip_text = "Otwórz panel dyplomacji dla religii %s" % target.display_name
 
-func _refresh_war_button(player: Religion, target: Religion, prov: Province) -> void:
-	var has_neighbor := _player_has_neighbor_of(prov, player)
+# "" = gracz może działać; inaczej powód blokady wszystkich akcji na mapie.
+func _closed_text(player: Religion) -> String:
+	if player.defeated_at_turn != -1:
+		return DEFEATED_TEXT
+	return GAME_OVER_TEXT if state.is_game_over() else ""
+
+func _refresh_war(player: Religion, target: Religion, prov: Province) -> void:
 	var wm := WarManager.new()
-	var cbs := wm.available_casus_belli(player, target, state)
-	var enabled := has_neighbor and cbs.size() > 0
-	_war_btn.disabled = not enabled
-	if not has_neighbor:
-		_war_btn.tooltip_text = "Brak sąsiedztwa: żadna twoja prowincja nie sąsiaduje z %s" % prov.display_name
-	elif cbs.size() == 0:
-		_war_btn.tooltip_text = "Brak casus belli przeciw %s" % target.display_name
+	var war := wm.find_war(player.id, target.id, state)
+	_war_btn.visible = war == null
+	_attack_btn.visible = war != null and war.attacker_id == player.id
+	var text := _closed_text(player)
+	if text != "":
+		_war_btn.disabled = true
+		_attack_btn.disabled = true
+		_attack_btn.text = "⚔ Atakuj"
+	elif war == null:
+		text = _declare_block_text(wm, player, target, prov)
+		_war_btn.disabled = text != ""
+	elif war.attacker_id == player.id:
+		text = _attack_block_text(wm, war)
+		_attack_btn.disabled = text != ""
+		_attack_btn.text = "⚔ Atakuj" if _attack_btn.disabled \
+				else "⚔ Atakuj (szansa %d%%)" % roundi(wm.win_chance(war, prov.id, state) * 100.0)
 	else:
-		_war_btn.tooltip_text = "Dostępne CB: %s" % ", ".join(cbs)
+		text = "Bronisz się: wojnę prowadzi %s. O pokój poprosisz w zakładce Świat." % target.display_name
+	# Wynik ataku tylko w tej samej turze i dopóki trwa ta sama wojna.
+	if _attack_result != "" and war != null and war == _attack_result_war \
+			and war.last_attack_turn == state.current_turn:
+		text = (_attack_result + "\n" + text).strip_edges()
+	_war_reason.text = text
+	_war_reason.visible = text != ""
+
+func _declare_block_text(wm: WarManager, player: Religion, target: Religion, prov: Province) -> String:
+	if not wm.borders_province(player.id, prov.id, state):
+		return "Brak sąsiedztwa: żadna Twoja prowincja nie sąsiaduje z %s." % prov.display_name
+	if not wm.declarable_casus_belli(player, target, state).is_empty():
+		return ""
+	# Sąsiad ma zawsze co najmniej spór graniczny, więc zostaje powód ogólny.
+	return DECLARE_BLOCK_TEXTS.get(
+		wm.declare_block_reason(player.id, target.id, WarManager.BORDER_DISPUTE_CB, state), "Niedostępne.")
+
+func _attack_block_text(wm: WarManager, war: War) -> String:
+	var reason := wm.attack_block_reason(war, province_id, state)
+	match reason:
+		"":
+			return ""
+		"mobilizing":
+			return "Mobilizacja. Tury do ataku: %d." % (WarManager.MOBILIZATION_TURNS - war.turns_in_state)
+		"occupying":
+			return "Wojsko utrwala okupację. Tury do kolejnego ataku: %d." % (WarManager.OCCUPATION_TURNS - war.turns_in_state)
+	return ATTACK_BLOCK_TEXTS.get(reason, "Niedostępne.")
 
 func _refresh_mission_button(player: Religion, target: Religion) -> void:
-	var dm := DiplomacyManager.new()
-	var ekskluzywizm_ok := player.get_axis("C") >= DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK
-	var rel: RelationState = dm.get_or_create_relation(state, player.id, target.id)
-	var trust_ok := rel.theological_trust > DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD
-	var tension_ok := rel.military_tension <= DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE
+	var text := _mission_block_text(player, target)
+	_mission_btn.disabled = text != ""
+	_mission_reason.text = text
+	_mission_reason.visible = text != ""
 	var cost: int = int(round(DiplomacyManager.MISSIONARIES_PRESTIGE_COST))
-	var prestige_ok := player.prestige >= cost
-	var enabled := ekskluzywizm_ok and trust_ok and tension_ok and prestige_ok
-	_mission_btn.disabled = not enabled
-	if not enabled:
-		var reasons: Array[String] = []
-		if not ekskluzywizm_ok: reasons.append("Twój Ekskluzywizm blokuje (Synkretyzm <20)")
-		if not trust_ok: reasons.append("trust ≤30")
-		if not tension_ok: reasons.append("napięcie >85")
-		if not prestige_ok: reasons.append("prestiż <%d" % cost)
-		_mission_btn.tooltip_text = "Niedostępne: " + ", ".join(reasons)
-	else:
-		_mission_btn.tooltip_text = "Wyślij misjonarza do %s (koszt %d prestiżu)" % [target.display_name, cost]
+	_mission_btn.tooltip_text = text if text != "" \
+			else "Wyślij misjonarza do %s (koszt %d prestiżu)" % [target.display_name, cost]
 
-func _player_has_neighbor_of(prov: Province, player: Religion) -> bool:
-	var graph: ProvinceGraph = state.province_graph
-	for n_id: String in graph.get_neighbors(prov.id):
-		var n: Province = graph.get_province(n_id)
-		if n != null and n.owner == player.id:
-			return true
-	return false
+func _mission_block_text(player: Religion, target: Religion) -> String:
+	var closed := _closed_text(player)
+	if closed != "":
+		return closed
+	var rel: RelationState = DiplomacyManager.new().get_or_create_relation(state, player.id, target.id)
+	var cost: int = int(round(DiplomacyManager.MISSIONARIES_PRESTIGE_COST))
+	var reasons: Array[String] = []
+	if player.get_axis("C") < DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK:
+		reasons.append("Twój Ekskluzywizm blokuje (Synkretyzm <20)")
+	if rel.theological_trust <= DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD:
+		reasons.append("zaufanie ≤30")
+	if rel.military_tension > DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE:
+		reasons.append("napięcie >85")
+	if player.prestige < cost:
+		reasons.append("prestiż <%d" % cost)
+	return "" if reasons.is_empty() else "Misjonarz niedostępny: " + ", ".join(reasons)
 
 func _on_war_pressed() -> void:
 	var prov: Province = state.province_graph.get_province(province_id)
 	var player: Religion = state.get_player_religion()
 	var target: Religion = state.get_religion(prov.owner)
+	if _closed_text(player) != "":
+		return
+	# Lista także przy jednym CB: pokazuje koszt przed wypowiedzeniem.
+	_cb_picker.open(WarManager.new().available_casus_belli(player, target, state), target.id, player.prestige)
+	await get_tree().process_frame
+	_scroll_to_picker()
+
+func _scroll_to_picker() -> void:
+	var node := get_parent()
+	while node != null and not node is ScrollContainer:
+		node = node.get_parent()
+	if node != null and _cb_picker.visible:
+		(node as ScrollContainer).ensure_control_visible(_cb_picker)
+
+func _on_attack_pressed() -> void:
 	var wm := WarManager.new()
-	var cbs := wm.available_casus_belli(player, target, state)
-	if cbs.size() == 1:
-		_execute_war(target.id, cbs[0])
-	elif cbs.size() > 1:
-		_cb_picker.open(cbs, target.id)
+	var prov: Province = state.province_graph.get_province(province_id)
+	var war := wm.find_war(state.player_religion_id, prov.owner, state)
+	if war == null:
+		return
+	var result := wm.attack_province(war, province_id, state)
+	if result["error"] == "":
+		_attack_result = "Zwycięstwo! Okupujesz: %s." % prov.display_name if result["victory"] else "Atak odparty."
+		_attack_result_war = war
+		emit_signal("province_attacked", province_id)
+	refresh()
 
 func _on_cb_chosen(cb: String, defender_id: String) -> void:
 	_execute_war(defender_id, cb)
@@ -125,6 +207,9 @@ func _execute_war(defender_id: String, cb: String) -> void:
 
 func _on_mission_pressed() -> void:
 	var prov: Province = state.province_graph.get_province(province_id)
+	# Silnik nie sprawdza klęski ani końca gry przy misjonarzach.
+	if _closed_text(state.get_player_religion()) != "":
+		return
 	var dm := DiplomacyManager.new()
 	if dm.send_missionaries(state, state.get_player_religion().id, prov.owner):
 		emit_signal("missionaries_sent", prov.owner)
