@@ -1,0 +1,34 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dialogs/WarDecisionDialog.gd" id="1"]
+
+[node name="WarDecisionDialog" type="Control"]
+script = ExtResource("1")
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="BackgroundDim" type="ColorRect" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(600, 0)
+
+[node name="Box" type="VBoxContainer" parent="Center/Panel"]
+
+[node name="TitleLabel" type="Label" parent="Center/Panel/Box"]
+unique_name_in_owner = true
+theme_type_variation = &"Heading"
+autowrap_mode = 3
+
+[node name="BodyLabel" type="Label" parent="Center/Panel/Box"]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="OptionsBox" type="VBoxContainer" parent="Center/Panel/Box"]
+unique_name_in_owner = true

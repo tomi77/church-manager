@@ -1,0 +1,261 @@
+extends GutTest
+
+const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
+const GameStateScript := preload("res://scripts/engine/GameState.gd")
+
+func _state(player_id: String) -> Node:
+	var gs: Node = GameStateScript.new()
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	gs.initialize(player_id, ReligionLoader.with_provinces(
+		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+	add_child_autofree(gs)
+	return gs
+
+func _shell(state: Node) -> MainShell:
+	var shell: MainShell = MainShellScene.instantiate()
+	shell.state = state
+	add_child_autofree(shell)
+	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	shell.size = Vector2(1280, 720)
+	await get_tree().process_frame
+	shell.bind_state(state)
+	await get_tree().process_frame
+	return shell
+
+# Słowianie okupują Trację i żądają jej od gracza (Bizancjum).
+func _annexation_offer(state: Node) -> War:
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "eastern_christianity"
+	war.state = "BATTLING"
+	war.battles_won = 1
+	war.contested_provinces = ["tracja"]
+	state.active_wars.append(war)
+	var wm := WarManager.new()
+	assert_true(wm.propose_peace(war, "slavic_paganism", wm.annexation_terms(war, state), state))
+	return war
+
+func _defeat(state: Node) -> void:
+	var war := War.new()
+	war.attacker_id = state.player_religion_id
+	war.defender_id = "slavic_paganism"
+	state.active_wars.append(war)
+	WarManager.new().force_loss(war, state.player_religion_id, state)
+
+func _option(shell: MainShell, index: int) -> Button:
+	return shell._war_dialog.get_node("%OptionsBox").get_child(index)
+
+func test_no_decision_no_dialog() -> void:
+	var shell := await _shell(_state("eastern_christianity"))
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
+func test_accepting_the_offer_hands_over_the_province() -> void:
+	var state := _state("eastern_christianity")
+	_annexation_offer(state)
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, "Oddasz: Tracja.")
+	assert_true(shell.is_end_turn_disabled())
+	_option(shell, 0).emit_signal("pressed")
+	assert_eq(state.province_graph.get_province("tracja").owner, "slavic_paganism")
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
+func test_rejecting_the_offer_keeps_the_war() -> void:
+	var state := _state("eastern_christianity")
+	var war := _annexation_offer(state)
+	var shell := await _shell(state)
+	_option(shell, 1).emit_signal("pressed")
+	assert_eq(war.state, "BATTLING")
+	assert_eq(state.pending_peace_offers.size(), 0)
+	assert_null(shell._war_dialog)
+
+func test_defeat_requires_a_choice_before_end_turn() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	var shell := await _shell(state)
+	assert_true(shell.is_end_turn_disabled())
+	assert_eq(shell._war_dialog.get_node("%OptionsBox").get_child_count(), 3)
+	assert_eq(_option(shell, 1).text, "Wola niezbadana (Mistycyzm +8)")
+	var before: float = state.get_player_religion().get_axis("A")
+	_option(shell, 1).emit_signal("pressed")
+	assert_eq(state.get_player_religion().get_axis("A"), before - 8.0)
+	assert_false(shell.is_end_turn_disabled())
+
+func test_decisions_come_one_at_a_time_defeat_first() -> void:
+	var state := _state("eastern_christianity")
+	_annexation_offer(state)
+	_defeat(state)
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Klęska")
+	_option(shell, 0).emit_signal("pressed")
+	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "żąda ziem")
+	assert_true(shell.is_end_turn_disabled())
+	_option(shell, 0).emit_signal("pressed")
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
+func test_game_over_wins_over_pending_decisions() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	state.game_outcome = GameOutcome.new()
+	var shell := await _shell(state)
+	assert_null(shell._war_dialog)
+	assert_eq(shell.get_active_game_over_dialog_count(), 1)
+	assert_true(shell.is_end_turn_disabled())
+
+func test_open_dialog_closes_when_the_game_is_decided() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	var shell := await _shell(state)
+	assert_not_null(shell._war_dialog)
+	state.game_outcome = GameOutcome.new()
+	shell.refresh()
+	assert_null(shell._war_dialog)
+	assert_true(shell.is_end_turn_disabled())
+
+# Pokonany gracz obserwuje dalej, więc End Turn zostaje aktywny.
+func test_open_dialog_closes_when_the_player_is_defeated() -> void:
+	var state := _state("eastern_christianity")
+	_annexation_offer(state)
+	var shell := await _shell(state)
+	assert_not_null(shell._war_dialog)
+	state.get_player_religion().defeated_at_turn = state.current_turn
+	shell.refresh()
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
+func test_defeated_player_gets_no_dialog() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	state.get_player_religion().defeated_at_turn = state.current_turn
+	var shell := await _shell(state)
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
+func _settle() -> void:
+	for i in range(4):
+		await get_tree().process_frame
+
+# Powłoka w osobnym viewporcie, żeby prawdziwe kliknięcia przechodziły przez GUI.
+func _viewport_shell(state: Node) -> MainShell:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.disable_3d = true
+	add_child_autofree(viewport)
+	var shell: MainShell = MainShellScene.instantiate()
+	shell.state = state
+	viewport.add_child(shell)
+	shell.bind_state(state)
+	shell.set_current_tab("map")
+	await _settle()
+	return shell
+
+func _click_at(viewport: Viewport, position: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	viewport.push_input(motion, true)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = position
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		viewport.push_input(event, true)
+	await _settle()
+
+func test_double_click_does_not_answer_the_next_decision() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	_defeat(state)
+	var shell := await _viewport_shell(state)
+	var before: float = state.get_player_religion().get_axis("A")
+	var position := _option(shell, 1).get_global_rect().get_center()
+	await _click_at(shell.get_viewport(), position)
+	assert_eq(state.pending_defeat_events.size(), 1, "pierwsze kliknięcie rozstrzyga pierwszą klęskę")
+	assert_true(_option(shell, 1).get_global_rect().has_point(position), "ten sam przycisk w następnym okienku")
+	await _click_at(shell.get_viewport(), position)
+	assert_eq(state.pending_defeat_events.size(), 1)
+	assert_eq(state.get_player_religion().get_axis("A"), before - 8.0)
+	await get_tree().create_timer(0.5).timeout
+	await _click_at(shell.get_viewport(), position)
+	assert_eq(state.pending_defeat_events.size(), 0, "blokada mija")
+
+func test_double_click_does_not_hit_the_map_underneath() -> void:
+	var state := _state("eastern_christianity")
+	_defeat(state)
+	var shell := await _viewport_shell(state)
+	var map_view: MapView = shell.get_node("%MapTab").get_node("%MapView")
+	var position := Vector2.INF
+	for option: Button in shell._war_dialog.get_node("%OptionsBox").get_children():
+		for province: Province in state.province_graph.all_provinces():
+			var area: Button = map_view.get_node_for_id(province.id).get_node("%ClickArea")
+			var overlap := option.get_global_rect().intersection(area.get_global_rect())
+			if position == Vector2.INF and overlap.has_area():
+				position = overlap.get_center()
+	assert_ne(position, Vector2.INF, "test ma sens tylko, gdy pod opcją leży prowincja")
+	watch_signals(map_view)
+	await _click_at(shell.get_viewport(), position)
+	assert_null(shell._war_dialog)
+	await _click_at(shell.get_viewport(), position)
+	assert_signal_not_emitted(map_view, "province_selected")
+	await get_tree().create_timer(0.5).timeout
+	await _click_at(shell.get_viewport(), position)
+	assert_signal_emitted(map_view, "province_selected")
+
+func _assert_dialog_on_screen(shell: MainShell) -> void:
+	await _settle()
+	var screen := Rect2(0, 0, 1280, 720)
+	var panel: Control = shell._war_dialog.get_node("Center/Panel")
+	assert_true(screen.encloses(panel.get_global_rect()), "panel: %s" % panel.get_global_rect())
+	for option: Button in shell._war_dialog.get_node("%OptionsBox").get_children():
+		assert_true(screen.encloses(option.get_global_rect()), option.text)
+
+# Najdłuższa treść: wszystkie prowincje gracza utracone albo żądane.
+func test_dialogs_fit_1280x720() -> void:
+	var state := _state("eastern_christianity")
+	var ids: Array[String] = []
+	for province: Province in state.province_graph.provinces_with_owner("eastern_christianity"):
+		ids.append(province.id)
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "eastern_christianity"
+	war.state = "BATTLING"
+	war.contested_provinces = ids
+	state.active_wars.append(war)
+	var wm := WarManager.new()
+	assert_true(wm.propose_peace(war, "slavic_paganism", wm.annexation_terms(war, state), state))
+	_defeat(state)
+	state.pending_defeat_events[0].lost_provinces = ids
+	var shell := await _shell(state)
+	await _assert_dialog_on_screen(shell)
+	_option(shell, 0).emit_signal("pressed")
+	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "żąda ziem")
+	await _assert_dialog_on_screen(shell)
+
+func test_end_turn_and_war_controls_fit_1280x720() -> void:
+	var state := _state("western_christianity")
+	var player: Religion = state.get_player_religion()
+	player.get_faction("papiestwo").tension = 90.0
+	for other_id: String in ["eastern_christianity", "coptic_christianity", "arabian_paganism"]:
+		var war := War.new()
+		war.attacker_id = player.id
+		war.defender_id = other_id
+		war.casus_belli = "nawrocenie_mieczem"
+		war.contested_provinces.append(state.province_graph.provinces_with_owner(other_id)[0].id)
+		state.active_wars.append(war)
+	var shell := await _shell(state)
+	for tab: String in ["map", "world"]:
+		shell.set_current_tab(tab)
+		if tab == "map":
+			shell.get_node("%MapTab").get_node("%MapView").get_node_for_id("karthago").get_node("%ClickArea").emit_signal("pressed")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var end_turn: Rect2 = shell.get_node("%Header").get_node("%EndTurnButton").get_global_rect()
+		assert_true(Rect2(0, 0, 1280, 720).encloses(end_turn), "%s: %s" % [tab, end_turn])
+	var rows: Array = shell.get_node("%WorldTab").get_node("%ConflictSection").get_node("%ListVBox").get_children().filter(
+		func(r: Node) -> bool: return not r.is_queued_for_deletion())
+	assert_eq(rows.size(), 3, "wiersz na każdą wojnę")
+	for row: Node in rows:
+		assert_true(row.is_visible_in_tree())
+		for i in range(1, 4):
+			assert_true(Rect2(0, 0, 1280, 720).encloses(row.get_child(i).get_global_rect()), row.get_child(i).text)

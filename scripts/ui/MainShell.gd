@@ -2,6 +2,10 @@ class_name MainShell
 extends Control
 
 const GameOverDialogScene := preload("res://scenes/ui/dialogs/GameOverDialog.tscn")
+const WarDecisionDialogScene := preload("res://scenes/ui/dialogs/WarDecisionDialog.tscn")
+# Po decyzji pod kursorem ląduje następne okienko albo przycisk zakładki, więc
+# drugie kliknięcie dwukliku nie może w nie trafić.
+const DECISION_CLOSE_GUARD_SEC: float = 0.4
 
 @onready var _header: Header = %Header
 @onready var _tab_bar: UITabBar = %TabBar
@@ -17,6 +21,7 @@ var state: Node = null
 var _shown_outcome_modal: bool = false
 var _shown_defeat_modal: bool = false
 var _active_dialog: GameOverDialog = null
+var _war_dialog: WarDecisionDialog = null
 
 func _ready() -> void:
 	_tab_bar.tab_changed.connect(_on_tab_changed)
@@ -54,6 +59,7 @@ func refresh() -> void:
 	if _world_tab.has_method("refresh"):
 		_world_tab.refresh()
 	_refresh_game_over_state()
+	_refresh_war_decision()
 
 func _refresh_game_over_state() -> void:
 	if state == null:
@@ -70,6 +76,58 @@ func _refresh_game_over_state() -> void:
 		if player != null and player.defeated_at_turn != -1:
 			_shown_defeat_modal = true
 			_show_player_defeat_dialog(player)
+
+# Jedna decyzja naraz; End Turn wraca dopiero po ostatniej (spec 23).
+func _refresh_war_decision() -> void:
+	if state == null:
+		return
+	var player: Religion = state.get_player_religion()
+	# Po końcu gry i po klęsce gracz niczego już nie rozstrzyga, także w otwartym okienku.
+	var closed: bool = state.game_outcome != null or player == null or player.defeated_at_turn != -1
+	if closed:
+		_close_war_dialog()
+	elif _war_dialog == null:
+		_show_next_war_decision(player)
+	_header.set_end_turn_enabled(state.game_outcome == null and _war_dialog == null)
+
+func _show_next_war_decision(player: Religion) -> void:
+	for event: DefeatEvent in state.pending_defeat_events:
+		if event.religion_id == player.id:
+			_open_war_dialog().show_defeat(event)
+			return
+	for offer: PeaceOffer in state.pending_peace_offers:
+		if WarManager.new().is_offer_valid(offer, state):
+			_open_war_dialog().show_peace_offer(offer)
+			return
+
+func _open_war_dialog() -> WarDecisionDialog:
+	_war_dialog = WarDecisionDialogScene.instantiate()
+	add_child(_war_dialog)
+	_war_dialog.bind_state(state)
+	_war_dialog.resolved.connect(_on_war_decision_resolved)
+	return _war_dialog
+
+func _close_war_dialog() -> void:
+	if _war_dialog != null:
+		_war_dialog.queue_free()
+		_war_dialog = null
+
+func _on_war_decision_resolved() -> void:
+	_close_war_dialog()
+	refresh()
+	# Po refresh(), żeby blokada leżała nad nowo otwartym okienkiem.
+	_block_clicks_after_decision()
+
+func _block_clicks_after_decision() -> void:
+	var blocker := Control.new()
+	blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.wait_time = DECISION_CLOSE_GUARD_SEC
+	timer.autostart = true
+	timer.timeout.connect(blocker.queue_free)
+	blocker.add_child(timer)
+	add_child(blocker)
 
 func _show_outcome_dialog(outcome: GameOutcome) -> void:
 	_active_dialog = GameOverDialogScene.instantiate()
