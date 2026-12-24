@@ -242,7 +242,7 @@ func test_treaties_block_war_both_ways() -> void:
  	var state := _make_state()
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: nowy plik się nie parsuje: `SCRIPT ERROR` w logu, nadal 63 / 914.
+- [ ] **Step 2:** `TEST` — FAIL: nowy plik się nie parsuje (`SCRIPT ERROR` w logu), 63 / 915, 2 failing (`test_rewanz_confirmation_warns_only_without_a_shared_border`, `test_should_declare_war_false_without_shared_border`).
 - [ ] **Step 3: implementacja**
 
 `scripts/engine/AIManager.gd`:
