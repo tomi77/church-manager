@@ -27,7 +27,7 @@ extends Resource
 @export var ragnarok_triggered: bool = false			 # trwała flaga: religia utraciła >50% snapshot (germanic_paganism)
 @export var absorbed_idea_sources: Array[String] = []	 # unikalna lista from_religion_id zaabsorbowanych idei
 @export var baseline_axes: Dictionary = {}			 # osie z chwili narodzin; {} = brak przesunięcia
-@export var last_faction_response_turn: int = 0		 # max jedna reakcja na frakcję na turę
+@export var last_faction_response_turn: int = 0		 # religia: max jedna reakcja na frakcje w turze
 @export var groves_secured: bool = false			 # Słowianie: gaje obronione (spec 23)
 
 func get_axis(axis: String) -> float:

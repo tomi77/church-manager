@@ -113,6 +113,15 @@ func check(state: Node) -> void:
 		var winner_id: String = ranking[0]["religion_id"] if ranking.size() > 0 else ""
 		_set_outcome(state, winner_id, "turn_limit")
 
+# Spec 23: wygrana wojna. loser_id == "" przy pokoju bez wymuszonej porażki.
+func record_war_result(war: War, loser_id: String, annexed: int, state: Node) -> void:
+	var defender: Religion = state.get_religion(war.defender_id)
+	if defender != null and loser_id != war.defender_id and annexed == 0:
+		defender.groves_secured = true
+	var attacker: Religion = state.get_religion(war.attacker_id)
+	if attacker != null and loser_id != war.attacker_id and (annexed > 0 or loser_id == war.defender_id):
+		attacker.groves_secured = true
+
 func _is_in_schism_grace(religion: Religion, state: Node) -> bool:
 	return religion.parent_religion_id != "" \
 			and state.current_turn - religion.birth_turn < SCHISM_GRACE_TURNS
@@ -245,13 +254,17 @@ func update_counters(state: Node) -> void:
 
 		# Plan 17 §5.5: slavic_sacred_groves_turns — kontrola 7 prowincji + osie preserved.
 		if religion.id == "slavic_paganism":
-			var groves_active: bool = true
+			for prov: Province in state.province_graph.provinces_with_owner(religion.id):
+				if not SLAVIC_SACRED_GROVES_IDS.has(prov.id):
+					religion.groves_secured = true
+			var groves_active: bool = religion.groves_secured
 			# Warunek 1: kontrola wszystkich 7 prowincji (null guard każda).
-			for pid: String in SLAVIC_SACRED_GROVES_IDS:
-				var p: Province = state.province_graph.get_province(pid)
-				if p == null or p.owner != religion.id:
-					groves_active = false
-					break
+			if groves_active:
+				for pid: String in SLAVIC_SACRED_GROVES_IDS:
+					var p: Province = state.province_graph.get_province(pid)
+					if p == null or p.owner != religion.id:
+						groves_active = false
+						break
 			# Warunki 2-3: osie A i B preserved (tylko jeśli groves_active wciąż true).
 			if groves_active and religion.get_axis("A") > SLAVIC_AXIS_A_MAX:
 				groves_active = false

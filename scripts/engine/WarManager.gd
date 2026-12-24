@@ -168,11 +168,12 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 func offer_peace(war: War, terms: Dictionary, state: Node) -> bool:
 	if war.state == "ENDED":
 		return false
+	var annexed := 0
 	if terms.has("annexation"):
 		var ann: Dictionary = terms["annexation"]
 		var provinces: Array = ann.get("provinces", [])
 		var policy: String = ann.get("policy", "nawracaj")
-		_apply_annexation(war, provinces, policy, state)
+		annexed = _apply_annexation(war, provinces, policy, state)
 	if terms.has("forced_council"):
 		var fc: Dictionary = terms["forced_council"]
 		var axis: String = fc.get("axis", "")
@@ -185,10 +186,12 @@ func offer_peace(war: War, terms: Dictionary, state: Node) -> bool:
 	war.state = "ENDED"
 	war.outcome = "WIN" if war.contested_provinces.size() > 0 else "DRAW"
 	state.active_wars.erase(war)
+	VictoryManager.new().record_war_result(war, "", annexed, state)
 	return true
 
-func _apply_annexation(war: War, province_ids: Array, policy: String, state: Node) -> void:
+func _apply_annexation(war: War, province_ids: Array, policy: String, state: Node) -> int:
 	var attacker: Religion = state.get_religion(war.attacker_id)
+	var taken := 0
 	for province_id in province_ids:
 		if not war.contested_provinces.has(province_id):
 			continue  # tylko prowincje faktycznie okupowane
@@ -196,6 +199,7 @@ func _apply_annexation(war: War, province_ids: Array, policy: String, state: Nod
 		if province == null:
 			continue
 		province.owner = war.attacker_id
+		taken += 1
 		match policy:
 			"wypedz":
 				province.population = 0
@@ -204,6 +208,7 @@ func _apply_annexation(war: War, province_ids: Array, policy: String, state: Nod
 			"zasymiluj":
 				if attacker != null:
 					attacker.shift_axis("C", ASYMILACJA_AXIS_C_DELTA)
+	return taken
 
 func _apply_forced_council(war: War, axis: String, delta: float, state: Node) -> void:
 	var defender: Religion = state.get_religion(war.defender_id)
@@ -238,6 +243,7 @@ func force_loss(war: War, loser_id: String, state: Node) -> void:
 	ev.cb = war.casus_belli
 	ev.options = DEFEAT_OPTIONS.duplicate(true)
 	state.pending_defeat_events.append(ev)
+	VictoryManager.new().record_war_result(war, loser_id, 0, state)
 
 func resolve_defeat(event: DefeatEvent, option_index: int, state: Node) -> void:
 	if option_index < 0 or option_index >= event.options.size():

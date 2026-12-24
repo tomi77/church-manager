@@ -534,6 +534,7 @@ func test_update_counters_increments_slavic_sacred_groves_when_all_conditions_me
 	# 7 prowincji już Slavic z fixture (Plan 17 Tasks 1-7). Osie startowe: A=20, B=25.
 	assert_eq(rel.get_axis("A"), 20.0, "Slavic start A=20")
 	assert_eq(rel.get_axis("B"), 25.0, "Slavic start B=25")
+	rel.groves_secured = true
 	var vm := VictoryManager.new()
 	vm.update_counters(gs)
 	var prog: Dictionary = gs.victory_progress.get("slavic_paganism", {})
@@ -547,6 +548,7 @@ func test_update_counters_resets_slavic_sacred_groves_when_arkona_lost() -> void
 		"dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0,
 		"slavic_sacred_groves_turns": 5}
 	gs.province_graph.get_province("arkona").owner = "western_christianity"
+	gs.get_religion("slavic_paganism").groves_secured = true
 	var vm := VictoryManager.new()
 	vm.update_counters(gs)
 	var prog: Dictionary = gs.victory_progress.get("slavic_paganism", {})
@@ -559,6 +561,7 @@ func test_update_counters_resets_slavic_sacred_groves_when_kijow_lost() -> void:
 		"dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0,
 		"slavic_sacred_groves_turns": 5}
 	gs.province_graph.get_province("kijow").owner = "islam"
+	gs.get_religion("slavic_paganism").groves_secured = true
 	var vm := VictoryManager.new()
 	vm.update_counters(gs)
 	var prog: Dictionary = gs.victory_progress.get("slavic_paganism", {})
@@ -569,6 +572,7 @@ func test_update_counters_resets_slavic_sacred_groves_when_axis_A_rises_to_31() 
 	var gs := _make_state("slavic_paganism")
 	var rel: Religion = gs.get_religion("slavic_paganism")
 	rel.axes["A"] = 31.0
+	rel.groves_secured = true
 	gs.victory_progress["slavic_paganism"] = {"domination_turns": 0, "prestige_hegemony_turns": 0,
 		"dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0,
 		"slavic_sacred_groves_turns": 5}
@@ -584,8 +588,41 @@ func test_update_counters_only_increments_slavic_sacred_groves_for_slavic_pagani
 	var rel: Religion = gs.get_religion("islam")
 	rel.axes["A"] = 20.0
 	rel.axes["B"] = 20.0
+	rel.groves_secured = true
 	var vm := VictoryManager.new()
 	vm.update_counters(gs)
 	var prog: Dictionary = gs.victory_progress.get("islam", {})
 	assert_eq(prog.get("slavic_sacred_groves_turns", -1), 0,
 		"Islam nie inkrementuje slavic_sacred_groves_turns (religion-scoped)")
+
+# === Spec 23: Słowianie muszą zdobyć zwycięstwo (flaga groves_secured) ===
+
+func test_slavic_groves_counter_needs_secured_flag() -> void:
+	var gs := _make_state("slavic_paganism")
+	var vm := VictoryManager.new()
+	vm.update_counters(gs)
+	assert_eq(gs.victory_progress["slavic_paganism"]["slavic_sacred_groves_turns"], 0)
+
+func test_slavic_province_outside_heartland_secures_groves() -> void:
+	var gs := _make_state("slavic_paganism")
+	gs.province_graph.get_province("tracja").owner = "slavic_paganism"
+	VictoryManager.new().update_counters(gs)
+	assert_true(gs.get_religion("slavic_paganism").groves_secured)
+
+func test_slavic_successful_defense_secures_groves() -> void:
+	var gs := _make_state("slavic_paganism")
+	var war := War.new()
+	war.attacker_id = "eastern_christianity"
+	war.defender_id = "slavic_paganism"
+	gs.active_wars.append(war)
+	WarManager.new().offer_peace(war, {}, gs)
+	assert_true(gs.get_religion("slavic_paganism").groves_secured)
+
+func test_slavic_white_peace_as_attacker_does_not_secure() -> void:
+	var gs := _make_state("slavic_paganism")
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "eastern_christianity"
+	gs.active_wars.append(war)
+	WarManager.new().offer_peace(war, {}, gs)
+	assert_false(gs.get_religion("slavic_paganism").groves_secured)
