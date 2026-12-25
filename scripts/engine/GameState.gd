@@ -14,6 +14,7 @@ var pending_peace_offers: Array[PeaceOffer] = []	# od NPC do gracza; ważne do n
 var relations: Array[RelationState] = []
 var active_coalitions: Array[Coalition] = []
 var missionary_missions: Array[MissionaryMission] = []
+var preacher_missions: Array[PreacherMission] = []
 var provoked_by_player: Dictionary = {}	# religia → true: gracz ją zaatakował, więc nie wiąże jej wobec niego NPC_GRACE_TURNS
 
 var game_outcome: GameOutcome = null
@@ -79,6 +80,7 @@ func reset() -> void:
 	relations.clear()
 	active_coalitions.clear()
 	missionary_missions.clear()
+	preacher_missions.clear()
 	provoked_by_player.clear()
 	game_outcome = null
 	victory_progress.clear()

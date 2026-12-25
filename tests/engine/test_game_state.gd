@@ -200,3 +200,9 @@ func test_reset_clears_provoked_by_player():
 	gs.provoked_by_player["islam"] = true
 	gs.reset()
 	assert_eq(gs.provoked_by_player.size(), 0)
+
+func test_reset_clears_preacher_missions():
+	var gs := _fresh_state()
+	gs.preacher_missions.append(PreacherMission.new())
+	gs.reset()
+	assert_eq(gs.preacher_missions.size(), 0)

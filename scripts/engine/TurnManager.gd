@@ -33,6 +33,7 @@ func process_turn(state: Node) -> void:
 	_update_faction_tensions(state)
 	_npc_respond_factions(state)
 	_process_schisms(state)
+	PreacherManager.new().process(state)
 	_npc_dispatch_scholars(state)
 	_process_scholar_missions(state)
 	_apply_believer_exodus(state)
