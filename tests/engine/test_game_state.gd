@@ -194,3 +194,9 @@ func test_initialize_leaves_ever_owned_false_for_germanic_paganism():
 	var r: Religion = gs.get_religion("germanic_paganism")
 	assert_false(r.ever_owned_province)
 	assert_eq(r.starting_provinces_snapshot.size(), 0)
+
+func test_reset_clears_provoked_by_player():
+	var gs := _fresh_state()
+	gs.provoked_by_player["islam"] = true
+	gs.reset()
+	assert_eq(gs.provoked_by_player.size(), 0)

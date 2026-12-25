@@ -8,7 +8,7 @@ class IdleAI extends AIManager:
 		return false
 	func should_attack_in_war(_attacker: Religion, _war: War) -> bool:
 		return false
-	func choose_war_target(_state: Node, _attacker: Religion) -> Dictionary:
+	func choose_war_target(_state: Node, _attacker: Religion, _only_id: String = "") -> Dictionary:
 		return {}
 
 func _state(player_id: String) -> Node:

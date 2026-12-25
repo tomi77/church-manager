@@ -198,6 +198,8 @@ func declare_war(attacker_id: String, defender_id: String, cb: String, state: No
 	war.state = "MOBILIZING"
 	war.turns_in_state = 0
 	state.active_wars.append(war)
+	if attacker_id == state.player_religion_id:
+		state.provoked_by_player[defender_id] = true
 	# Plan 07: Rewanż jest jednorazowy — wyzeruj grievance po deklaracji.
 	if cb == "rewanz":
 		attacker.interdict_grievance_from_id = ""

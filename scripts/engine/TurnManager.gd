@@ -7,6 +7,7 @@ const TENSION_MAX_GROWTH := 4.0
 const TENSION_REST := 20.0
 const TENSION_DECAY := 1.0
 const BELIEVER_EXODUS_PER_TURN := 5
+const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen ani misji (spec 23)
 
 # Plan 18: AI override dla test isolation.
 # Produkcja: _get_ai zwraca świeży AIManager (jak inne managery — per-step).
@@ -159,10 +160,20 @@ func _npc_declare_wars(state: Node) -> void:
 			continue
 		if religion.defeated_at_turn != -1:
 			continue
-		var target := ai.choose_war_target(state, religion)
+		if _is_held_back(state, religion):
+			continue
+		var target := ai.choose_war_target(state, religion, _only_target(state))
 		if target.is_empty():
 			continue
 		wm.declare_war(religion.id, target["defender_id"], target["cb"], state)
+
+# Przez NPC_GRACE_TURNS tur NPC niczego nie zaczyna, chyba że gracz zaatakował go pierwszy…
+func _is_held_back(state: Node, religion: Religion) -> bool:
+	return state.current_turn <= NPC_GRACE_TURNS and not state.provoked_by_player.has(religion.id)
+
+# …a wtedy wolno mu działać tylko przeciw graczowi. "" = przeciw każdemu.
+func _only_target(state: Node) -> String:
+	return state.player_religion_id if state.current_turn <= NPC_GRACE_TURNS else ""
 
 # Na początku rozliczenia, przed nowymi ideami: kończy się tura current_turn.
 func _expire_ideas(state: Node) -> void:

@@ -481,6 +481,7 @@ func test_npc_offers_peace_when_defender_weariness_high() -> void:
 func test_npc_declares_war_when_tension_high() -> void:
 	var tm := TurnManager.new()
 	var gs := _make_state()  # player = islam
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1
 	# Setup eligible target for Western (axes 65/80/35/55).
 	# Western CBs: nawrocenie_mieczem (A>=65 ✓, C<=40 ✓) → available.
 	# Prestige pin: >=10 (DECLARE_WAR_PRESTIGE) ale <50 (AI_SCHOLAR_MIN_PRESTIGE)
@@ -751,3 +752,54 @@ func test_faction_tension_returns_to_20() -> void:
 	sufis.tension = 50.0
 	TurnManager.new()._update_faction_tensions(gs)
 	assert_almost_eq(sufis.tension, 49.0, 0.001)
+
+# === Spec 23 etap 5a ===
+
+class WarlikeAI extends AIManager:
+	func choose_war_target(_state: Node, attacker: Religion, _only_id: String = "") -> Dictionary:
+		return {"defender_id": "eastern_christianity", "cb": "border_dispute"} \
+				if attacker.id == "slavic_paganism" else {}
+
+func test_npcs_declare_no_wars_for_the_first_20_turns() -> void:
+	var gs := _make_state()
+	gs.get_religion("slavic_paganism").prestige = 100
+	var tm := TurnManager.new()
+	tm.set_ai_override(WarlikeAI.new())
+	gs.current_turn = 20
+	tm._npc_declare_wars(gs)
+	assert_eq(gs.active_wars.size(), 0)
+	gs.current_turn = 21
+	tm._npc_declare_wars(gs)
+	assert_eq(gs.active_wars.size(), 1)
+
+# Gracz: islam. Zoroastryzm graniczy z nim i ze wschodem, religie arabskie graniczą z islamem.
+func test_player_aggression_lets_only_the_attacked_religion_strike_back_early() -> void:
+	var gs := _make_state()
+	for religion: Religion in gs.all_religions():
+		religion.prestige = 100
+	var wm := WarManager.new()
+	var war := wm.declare_war("islam", "zoroastrianism", WarManager.BORDER_DISPUTE_CB, gs)
+	assert_true(wm.conclude_peace(war, {}, gs), "zgoda na odwet przeżywa koniec wojny")
+	var dm := DiplomacyManager.new()
+	dm.get_or_create_relation(gs, "zoroastrianism", "islam").military_tension = 80.0
+	dm.get_or_create_relation(gs, "zoroastrianism", "eastern_christianity").military_tension = 100.0
+	dm.get_or_create_relation(gs, "arabian_paganism", "islam").military_tension = 100.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var tm := TurnManager.new()
+	tm.set_ai_override(AIManager.new(rng))
+	for i in 100:	# szansa 20% na próbę
+		tm._npc_declare_wars(gs)
+	assert_eq(gs.current_turn, 1)
+	assert_eq(gs.active_wars.size(), 1)
+	assert_eq(gs.active_wars[0].attacker_id, "zoroastrianism")
+	assert_eq(gs.active_wars[0].defender_id, "islam")
+
+func test_only_successful_aggression_of_the_player_counts() -> void:
+	var gs := _make_state()
+	var wm := WarManager.new()
+	gs.get_player_religion().prestige = 0
+	assert_null(wm.declare_war("islam", "zoroastrianism", WarManager.BORDER_DISPUTE_CB, gs))
+	gs.get_religion("zoroastrianism").prestige = 100
+	assert_not_null(wm.declare_war("zoroastrianism", "islam", WarManager.BORDER_DISPUTE_CB, gs))
+	assert_true(gs.provoked_by_player.is_empty())

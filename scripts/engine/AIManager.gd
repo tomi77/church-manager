@@ -106,7 +106,8 @@ func should_declare_war(attacker: Religion, defender: Religion, state: Node) -> 
 	# Wyczerpanie obu stron, traktaty, CB, prestiż na jego koszt i brak trwającej wojny tej pary — wspólna bramka z UI.
 	return not wm.declarable_casus_belli(attacker, defender, state).is_empty()
 
-func choose_war_target(state: Node, attacker: Religion) -> Dictionary:
+# only_id != "" zawęża wybór do jednej religii.
+func choose_war_target(state: Node, attacker: Religion, only_id: String = "") -> Dictionary:
 	# Plan 20 §4.3: RNG gate first (anti-spam), then highest-tension eligible target.
 	if rng.randf() >= AI_WAR_DECLARE_CHANCE:
 		return {}
@@ -114,6 +115,8 @@ func choose_war_target(state: Node, attacker: Religion) -> Dictionary:
 	var best_tension: float = -1.0
 	var dm := DiplomacyManager.new()
 	for defender: Religion in state.all_religions():
+		if only_id != "" and defender.id != only_id:
+			continue
 		if not should_declare_war(attacker, defender, state):
 			continue
 		var rel := dm.get_or_create_relation(state, attacker.id, defender.id)
