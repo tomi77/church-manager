@@ -268,12 +268,64 @@ Kumulacja (AI bez uczonych i wojen, gracz przyjmuje dwie idee od uczonych i zwo�
 - **Napięcie na karcie idei:** „Zdenerwuje: Reformatorzy (napięcie +1.2/turę)” to całe tempo wzrostu napięcia frakcji po zmianie, a nie przyrost wywołany ideą. Gdy frakcja już wcześniej się burzyła, liczba zawyża wpływ idei. Sprawdzone w kodzie: `per_turn` w `DoctrineManager.preview_shift`, wyświetlane w `IdeaCard._angered_text`; podgląd soborów i edyktów korzysta z tej samej wartości.
 - **Zaokrąglenie na karcie idei:** oś jest pokazana w liczbach całkowitych, a zmiana z dokładnością do 0,1, więc karta potrafi napisać „o 4.5 (oś B: 80 → 76)”. Widziane w prawdziwym oknie, w zwykłej partii.
 
-## Etap 5: żywy świat
+## Etap 5a: żywy świat
 
-- Relacje startowe ze spec 05 §4 wczytywane z danych.
-- Prowincję może nawrócić tylko presja od misjonarzy. Presja bierna zatrzymuje się na 50.
-- Po turze pojawia się podsumowanie zdarzeń.
+Zatwierdzone 25.12.2026. Liczby to wartości startowe, niemierzone.
+
+### Kaznodzieje
+
+- W panelu obcej prowincji sąsiadującej z prowincją gracza jest akcja `Wyślij kaznodziejów` za 20 prestiżu. Nie wymaga zaufania. Dzisiejsza misja wymiany idei zostaje bez zmian.
+- Misja trwa 6 tur i dodaje 8 presji na turę. Najwyżej 2 misje gracza w drodze i najwyżej jedna na prowincję z jednej religii.
+- Zablokowana wobec religii, z którą trwa wojna albo sojusz.
+- Wysłanie podnosi napięcie militarne z właścicielem prowincji o 10.
+
+### Nawrócenie
+
+- Presja bierna zatrzymuje się na 50. Powyżej 50 podnoszą ją tylko kaznodzieje.
+- Presja powyżej 85 przez 3 kolejne tury zmienia właściciela prowincji. Bez losowania (świadome odstępstwo od spec 04), żeby wynik dało się przewidzieć.
+- Bez aktywnej misji presja powyżej 50 spada o 2 na turę.
+- Ostatniej prowincji religii nie da się nawrócić.
+- Nawrócona prowincja liczy się jako zdobyta, także dla Słowian i Cytadeli Pustelniczej.
+
+### Obrona
+
+Dostępna dla właściciela, gdy obca presja przekracza 50. Jedna reakcja na prowincję na turę.
+
+| Reakcja | Koszt | Skutek |
+|---|---|---|
+| `Stłum` | 15 prestiżu | presja −25, misja przerwana, napięcie militarne +10 |
+| `Dialoguj` | 5 prestiżu | presja −10, oś C obrońcy o 2 w stronę Synkretyzmu (może zdenerwować frakcję) |
+| `Ignoruj` | brak | zamyka ostrzeżenie do czasu, gdy presja przekroczy 85 |
+
+### NPC
+
+Te same zasady i koszty co gracz. Najwyżej 1 misja w drodze. Bronią się od presji 70: `Stłum`, jeśli ich stać, inaczej `Dialoguj`.
+
+### Relacje startowe
+
+- Napięcie militarne, zaufanie teologiczne i współpraca ekonomiczna ze spec 05 §4 w pliku w `data/`, dla 7 grywalnych religii. Pary bez wartości dostają 20/20/20.
+- Przez pierwsze 20 tur NPC nie wypowiadają wojen. Gracz może.
+- Dotychczasowe mechanizmy relacji działają bez zmian.
+
+### Podsumowanie tury
+
+- Po `Zakończ turę` jedno okienko z tym, co dotyczy gracza: kaznodzieje na jego ziemi, nawrócenia, wojny i propozycje pokoju, schizmy, powroty uczonych, bunty wasali.
+- Osobna krótka sekcja świata: kto komu wypowiedział wojnę, która prowincja zmieniła właściciela, kto się rozpadł.
+- Gdy nic się nie wydarzyło, okienko się nie pojawia.
+- Okienka decyzji wojennych i koniec gry mają pierwszeństwo.
+
+### Testy i pomiar
+
 - Test z etapu 1 zmienia asercję na: żadna bierna partia nie kończy się przed turą 40.
+- Przed zmianami i po nich pomiar 7 religii na 200 turach: wyniki, liczba nawróceń, pierwsze wojny.
+- Okno 1280x720 jak w poprzednich etapach.
+
+### Poza zakresem
+
+Etap 5b, strojenie balansu, pozostałe progi presji ze spec 04 (kryzys prowincji, ubytek ludności) i wskaźnik presji geograficznej.
+
+## Etap 5b: konflikt i balans
+
 - Hegemonia przez koszt uczonych NPC (przeniesione z decyzji otwartych etapu 4): bierna gra chrześcijaństwem wschodnim kończy się jego hegemonią przed limitem tur. Zmierzony wariant: koszt 0 dla wszystkich usuwa problem; wariantu „płaci tylko gracz” nie mierzono w seriach z uczonymi gracza.
 - Interdykty NPC i Rewanż gracza (przeniesione z decyzji otwartych etapu 3b). Do tego czasu Rewanż jest dla gracza nieosiągalny: urazę dostaje tylko cel interdyktu (`DiplomacyManager.proclaim_interdict`), a jedyny wywołujący to `ActionPanel` z graczem jako źródłem. Razem z interdyktami NPC trzeba naprawić znane usterki Rewanżu w zakładce Świat:
   - przy każdej blokadzie (wyczerpanie, traktat, trwająca wojna, brak prestiżu, za mały Ekskluzywizm) przycisk znika bez powodu, a ramka nadal pisze, że Rewanż jest dostępny; ramka, przycisk i powód mają wynikać z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji;
@@ -286,7 +338,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`. Plan 5 powstaje po wdrożeniu etapu 4.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`. Plan 5b powstaje po wdrożeniu etapu 5a.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
