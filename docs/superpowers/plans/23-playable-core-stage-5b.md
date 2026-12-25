@@ -12,12 +12,20 @@
 
 ## Rozstrzygnięcia
 
-Spec milczy albo jest niejednoznaczny w punktach niżej. Gwiazdka (★) oznacza punkt, który warto potwierdzić u użytkownika; bez odpowiedzi obowiązuje zapis z planu.
+Punkty 1–4 i 16 rozstrzygnął użytkownik (2026-12-25); są też w specu. W pozostałych spec milczy albo jest niejednoznaczny i obowiązuje zapis z planu.
 
-1. ★ **Gracz dostaje propozycję dołączenia tylko wtedy, gdy NPC w jego położeniu by dołączył:** napięcie z potępionym co najmniej 50, brak sojuszu i wasalstwa z nim. Bez warunku każdy interdykt NPC dawałby graczowi 5 prestiżu za klik.
-2. ★ **Premia za przyjęcie zwierzchnictwa (+20 prestiżu patrona, +20 ekonomii) należy się raz na parę religii.** Darmowe `Zwolnij wasala` pozwoliłoby inaczej w jednej turze w kółko zwalniać i przyjmować wasala po +20 prestiżu. Komentarze stałych już mówią o „one-time bonus”. Zostaje luka, której plan nie zamyka: przy zaufaniu powyżej 40 gracz może tak samo powtarzać przyjęcie i zwolnienie dla −10 napięcia za cykl.
-3. ★ **Okno Rewanżu gracza po interdykcie NPC to 9 jego tur.** NPC rzuca w rozliczeniu tury T, granica T+10 jest wyłączna, więc zostają tury T+1…T+9. Spec nazywa granicę wyłączną, a testy ją przypinają, dlatego jej nie przesuwamy.
-4. ★ **Interdykt gracza nie zdejmuje 20-turowej ochrony.** Etap 5a zdefiniował prowokację jako wojnę albo kaznodziejów. Skutek: NPC potępiony przez gracza w turach 1–11 nie zdąży użyć Rewanżu.
+1. **Gracz dostaje propozycję dołączenia na tych samych warunkach co NPC (użytkownik):** napięcie z potępionym co najmniej 50, brak sojuszu, patronatu i wasalstwa z nim. Bez warunku każdy interdykt NPC dawałby graczowi 5 prestiżu za klik.
+2. **Premia za przyjęcie zwierzchnictwa (+20 prestiżu patrona i +20 ekonomii, razem) oraz spadek napięcia −10 po zwolnieniu należą się raz na parę religii i odnawiają się po 10 turach (użytkownik: „z zerowaniem po kilku turach”; liczba 10 to nasz wybór, stała `SUZERAINTY_BONUS_RENEWAL_TURNS`).** Inaczej darmowe `Zwolnij wasala` pozwalałoby w jednej turze w kółko zwalniać i przyjmować wasala.
+   - 10 tur liczy się **od tury, w której dany bonus ostatnio faktycznie przyznano**, osobno dla premii i dla spadku napięcia. Bonus z tury T wraca w turze T+10.
+   - Przyjęcie i zwolnienie działają także wcześniej, tylko bez bonusu, i nie przesuwają terminu.
+   - Liczy się para, bez względu na to, kto w niej jest patronem.
+   - Zwolnienie przy napięciu bliskim zera też zużywa spadek.
+3. **Rewanż trwa 10 pełnych tur po turze interdyktu (użytkownik).** NPC rzuca w rozliczeniu tury T, więc potępiony gracz ma tury T+1…T+10. Granica zostaje wyłączna, ale przesuwa się o jeden: `interdict_grievance_until = T + 11`, a UI pokazuje wartość minus 1. Ta sama reguła obowiązuje po interdykcie gracza; potępiony NPC może wtedy odpowiedzieć już w rozliczeniu tury T. Trzy testy przypinające starą granicę zmienia Task 1. Zagrożenie +15 zostaje przy 10 rozliczeniach (T…T+9), bo działa tylko w rozliczeniu.
+4. **Interdykt gracza zdejmuje 20-turową ochronę z potępionej religii, tak jak wojna i kaznodzieje (użytkownik).** UI ostrzega tym samym zdaniem w oknie potwierdzenia, dopóki ochrona działa. Dołączenie do cudzego potępienia ochrony nie zdejmuje. Czy NPC użyje wtedy Rewanżu (sprawdzone w kodzie, nieuruchamiane):
+   - Tak, jeśli graniczy z graczem, napięcie po interdykcie wynosi co najmniej 70 i nie zaszła inna blokada wojny. Rzut to 20% na turę, więc przy stale spełnionych warunkach używa go około 9 na 10 potępionych.
+   - NPC bierze pierwszy dostępny CB: osiowe, `stlumienie_herezji`, `rewanz`, `border_dispute`. Przy osiach startowych islam i Zachód mają wcześniej `nawrocenie_mieczem`, więc Rewanżu nie użyją. Pozostałe pięć religii z prowincjami nie ma CB z osi i weźmie Rewanż.
+   - Rewanż nie otwiera wojen, których nie otworzyłby spór graniczny. Jest od niego tańszy (10 zamiast 20) i ma premię do siły.
+   - Przy napięciach startowych jeden interdykt wystarcza praktycznie tylko graczowi grającemu islamem: Bizancjum 65→85, Zoroastryzm 80→100, Religie Arabskie 75→95. W innych parach sąsiadów potrzeba drugiego interdyktu albo kaznodziejów.
 5. Dołączanie do cudzego potępienia działa także w pierwszych 20 turach, bo ochrona dotyczy rzucania. Do tury 20 wywoła je interdykt gracza albo sprowokowanej religii.
 6. +15 zagrożenia nie sumuje się. Kolejny interdykt tylko odnawia 10 tur.
 7. „W ostatnich 10 turach”: różnica tur najwyżej 10, niezależnie kto wojnę zaczął i jak się skończyła. „Najwcześniej po 10 turach”: różnica co najmniej 10. Limit powtórki wiąże tylko NPC.
@@ -29,7 +37,7 @@ Spec milczy albo jest niejednoznaczny w punktach niżej. Gwiazdka (★) oznacza 
 13. Po zerwaniu sojuszu wspólna koalicja nadal blokuje wojnę, zgodnie z istniejącą bramką.
 14. Przy wyczerpaniu do wspólnego tekstu dochodzi zdanie, że Rewanż i tak wygaśnie po turze N. Jest prawdziwe zawsze, także gdy blokada minęłaby wcześniej.
 15. Przycisk `Sojusz` znika, gdy sojusz trwa; w jego miejscu jest `Zerwij sojusz`.
-16. NPC może rzucić interdykt także na swojego sojusznika, patrona albo wasala, jeśli ma powód. Spec wyklucza te więzi tylko przy dołączaniu.
+16. **NPC nie potępia własnego sojusznika, patrona ani wasala (użytkownik).** Gracza to nie wiąże. Tę samą więź (`DiplomacyManager.has_bond`) sprawdza dołączanie.
 
 ## Zasady
 
@@ -44,26 +52,28 @@ Spec milczy albo jest niejednoznaczny w punktach niżej. Gwiazdka (★) oznacza 
 
 | Po zadaniu | Skrypty | Testy |
 |---|---|---|
-| 1 | 82 | 1185 (0) |
-| 2 | 83 | 1188 (+3) |
-| 3 | 83 | 1195 (+7) |
-| 4 | 83 | 1200 (+5) |
-| 5 | 83 | 1204 (+4) |
-| 6 | 83 | 1205 (+1) |
-| 7 | 83 | 1208 (+3) |
-| 8 | 83 | 1211 (+3) |
-| 9 | 83 | 1215 (+4) |
-| 10 | 81 | 1202 (+1, −14) |
+| 1 | 82 | 1186 (+1) |
+| 2 | 83 | 1189 (+3) |
+| 3 | 83 | 1199 (+10) |
+| 4 | 83 | 1204 (+5) |
+| 5 | 83 | 1209 (+5) |
+| 6 | 83 | 1210 (+1) |
+| 7 | 83 | 1213 (+3) |
+| 8 | 83 | 1216 (+3) |
+| 9 | 83 | 1222 (+6) |
+| 10 | 81 | 1209 (+1, −14) |
 
 - Gdy test nie przechodzi, najpierw sprawdź, czy błąd nie jest w teście z planu. Popraw go bez osłabiania asercji i zgłoś różnicę.
 - `tests/engine/test_full_game.gd` ma przechodzić **bez zmian**. Jeśli bierna partia kończy się przed turą 40, zatrzymaj się i zgłoś; nie zmieniaj progów.
 - Nigdy `git add -A`; pliki dodawaj po nazwie. `cmux-assets/` zostaje poza repo.
-- Do commitów dodawaj linię `Co-Authored-By` według instrukcji sesji, która je tworzy.
+- Każdy commit z tego planu kończy się, po pustej linii, linią:
+  `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`
 - Poza zakresem: dyplomacja NPC (etap 6), sojusze obronne i kontratak (7), cechy religii (8), zapowiedzi i strojenie (9).
 
 ## Stan silnika, na którym opiera się plan (sprawdzony w kodzie)
 
-- `proclaim_interdict` już daje +20 napięcia, −25 zaufania i urazę do tury T+10 (wyłącznie). Nowa uraza nadpisuje starą.
+- `proclaim_interdict` już daje +20 napięcia, −25 zaufania i urazę do tury T+10 (wyłącznie, czyli o turę za krótko). Nowa uraza nadpisuje starą.
+- Ochronę pierwszych 20 tur zdejmuje wpis w `GameState.provoked_by_player`; dziś robią go tylko `WarManager.declare_war` i `PreacherManager`. Ostrzeżenie (`ProvinceActions.AGGRESSION_WARNING`) testy porównują ze stałą, nie z tekstem.
 - Rewanż wymaga dziś osi C poniżej 30 (`WarManager.available_casus_belli`). NPC wypowiada wojnę z pierwszym dostępnym CB, tylko sąsiadowi i przy napięciu co najmniej 70; Rewanż tego nie zmienia.
 - Każda wojna kończy się w `WarManager._end_war`, przy pokoju i przy klęsce.
 - `RelationState` jest wspólny dla pary, więc limit powtórki (kierunkowy) trzyma `Religion`.
@@ -76,6 +86,7 @@ Spec milczy albo jest niejednoznaczny w punktach niżej. Gwiazdka (★) oznacza 
 | Test | Dlaczego | Zadanie |
 |---|---|---|
 | `test_war_manager.gd::test_cb_rewanz_blocked_when_exclusivism_too_low` | warunek doktryny znika | 1: odwrócona asercja |
+| `test_diplomacy_manager.gd:1651` (`test_proclaim_interdict_records_grievance_on_target`), `:1664` (`test_proclaim_interdict_overwrites_previous_grievance`), `test_war_manager.gd:964` (integracja Rewanżu) | przypinają starą granicę T+10 | 1: `+ 1` w oczekiwanej wartości |
 | `test_turn_summary.gd::test_every_event_kind_has_a_text` | dwa nowe zdarzenia | 6 |
 | `test_action_panel.gd` (`ACTION_BUTTONS`) | nowe przyciski | 8, 9 |
 | `test_province_detail_header.gd::test_header_renders_resources` | złoto i żywność znikają | 10 |
@@ -91,12 +102,12 @@ Testy z ustalonym ziarnem (`test_war_reachability`, `test_full_game`, `test_copt
 |---|---|
 | `scripts/engine/DiplomacyManager.gd` | bramka interdyktu, skutki, dołączanie, zerwanie sojuszu, wyjście z wasalstwa |
 | `scripts/engine/WarManager.gd` | Rewanż bez doktryny, tura końca wojny |
-| `scripts/engine/AIManager.gd` | powód, cel i szansa interdyktu NPC |
+| `scripts/engine/AIManager.gd` | powód, cel (bez sojusznika, patrona i wasala) i szansa interdyktu NPC |
 | `scripts/engine/TurnManager.gd` | krok interdyktów NPC, czyszczenie propozycji |
 | `scripts/engine/Religion.gd`, `RelationState.gd`, `GameState.gd` | nowe pola |
 | `scripts/ui/dialogs/WarDecisionDialog.gd`, `scripts/ui/MainShell.gd` | propozycja `Dołącz` / `Nie` |
 | `scripts/ui/TurnSummary.gd` | teksty o interdyktach |
-| `scripts/ui/world/ActionPanel.gd` + `.tscn`, `scripts/ui/map/ProvinceActions.gd` | Rewanż z powodem blokady, trzy nowe akcje |
+| `scripts/ui/world/ActionPanel.gd` + `.tscn`, `scripts/ui/map/ProvinceActions.gd` | Rewanż z powodem blokady, trzy nowe akcje, wspólne ostrzeżenie o utracie ochrony, informacja o odnowieniu premii |
 | `scripts/ui/Header.gd`, `scripts/ui/map/ProvinceDetailHeader.gd`, `scripts/ui/faith/FaithTab.gd` + sceny | sprzątanie |
 | `tests/engine/test_interdicts.gd` (nowy) | reguły interdyktów, dołączania i zrywania więzi |
 
@@ -187,11 +198,11 @@ func _series(player_id: String) -> void:
 
 - [ ] **Step 3:** W tle: `godot --headless --path . -s /tmp/s5b-measure.gd > /tmp/s5b-measure-before.log 2>&1`. Oczekiwane: 7 bloków po 10 partii, brak `SCRIPT ERROR`, interdykty wszędzie 0. Bez commita.
 
-### Task 1: Rewanż bez warunku doktryny
+### Task 1: Rewanż bez warunku doktryny, przez 10 pełnych tur
 
-**Files:** Modify `scripts/engine/WarManager.gd:94-102`, `scripts/engine/DiplomacyManager.gd:98`; Test `tests/engine/test_war_manager.gd:685-708`
+**Files:** Modify `scripts/engine/WarManager.gd:94-102`, `scripts/engine/DiplomacyManager.gd:94-98` i `proclaim_interdict`; Test `tests/engine/test_war_manager.gd:685-708, 964`, `tests/engine/test_diplomacy_manager.gd:1651, 1664`
 
-- [ ] **Step 1: test.** Zastąp `test_cb_rewanz_blocked_when_exclusivism_too_low`:
+- [ ] **Step 1: testy.** Zastąp `test_cb_rewanz_blocked_when_exclusivism_too_low`:
 
 ```gdscript
 func test_cb_rewanz_does_not_depend_on_doctrine() -> void:
@@ -206,8 +217,41 @@ func test_cb_rewanz_does_not_depend_on_doctrine() -> void:
 		assert_true("rewanz" in wm.available_casus_belli(att, def, gs), "C=%s" % c)
 ```
 
-  Test wyżej (`test_cb_rewanz_unlocked_when_grievance_active_and_exclusivism_high`) przemianuj na `test_cb_rewanz_unlocked_when_grievance_active`, a w jego asercji zostaw opis „Rewanż dostępny przy aktywnej urazie”.
-- [ ] **Step 2:** `TEST` — FAIL dla `C=50` i `C=100`.
+  Test wyżej (`test_cb_rewanz_unlocked_when_grievance_active_and_exclusivism_high`) przemianuj na `test_cb_rewanz_unlocked_when_grievance_active`, a w jego asercji zostaw opis „Rewanż dostępny przy aktywnej urazie”. Pod nim dopisz:
+
+```gdscript
+func test_rewanz_lasts_ten_full_turns_after_the_interdict() -> void:
+	var gs := _make_state()
+	var wm := WarManager.new()
+	gs.current_turn = 30
+	gs.get_religion("islam").prestige = 100
+	assert_true(DiplomacyManager.new().proclaim_interdict(gs, "islam", "judaism"))
+	for row: Array in [[31, true], [40, true], [41, false]]:
+		gs.current_turn = row[0]
+		assert_eq("rewanz" in wm.available_casus_belli(gs.get_religion("judaism"), gs.get_religion("islam"), gs),
+			row[1], "tura %d" % row[0])
+```
+
+  Stara granica w trzech asercjach zmienia się jawnie. `test_diplomacy_manager.gd`, w `test_proclaim_interdict_records_grievance_on_target` i `test_proclaim_interdict_overwrites_previous_grievance`:
+
+```diff
+-	assert_eq(target.interdict_grievance_until, t_before + DiplomacyManager.GRIEVANCE_WINDOW_TURNS)
++	assert_eq(target.interdict_grievance_until, t_before + DiplomacyManager.GRIEVANCE_WINDOW_TURNS + 1)
+```
+
+```diff
+-	assert_eq(target.interdict_grievance_until, gs.current_turn + DiplomacyManager.GRIEVANCE_WINDOW_TURNS, "okno zresetowane")
++	assert_eq(target.interdict_grievance_until, gs.current_turn + DiplomacyManager.GRIEVANCE_WINDOW_TURNS + 1, "okno zresetowane")
+```
+
+  `test_war_manager.gd:964`:
+
+```diff
+-	assert_eq(grievance_turn, gs.current_turn + DiplomacyManager.GRIEVANCE_WINDOW_TURNS)
++	assert_eq(grievance_turn, gs.current_turn + DiplomacyManager.GRIEVANCE_WINDOW_TURNS + 1)
+```
+
+- [ ] **Step 2:** `TEST` — FAIL dla `C=50` i `C=100`, dla tury 40 i w trzech zmienionych asercjach.
 - [ ] **Step 3: kod.** `WarManager.gd`:
 
 ```diff
@@ -218,9 +262,25 @@ func test_cb_rewanz_does_not_depend_on_doctrine() -> void:
  		result.append("rewanz")
 ```
 
-  Z `DiplomacyManager.gd` usuń linię ze stałą `GRIEVANCE_EKSKLUZYWIZM_THRESHOLD`.
-- [ ] **Step 4:** `TEST` — PASS, 82 / 1185.
-- [ ] **Step 5:** `git add scripts/engine/WarManager.gd scripts/engine/DiplomacyManager.gd tests/engine/test_war_manager.gd`, commit `feat: Rewanż bez warunku doktryny (spec 23)`.
+  `DiplomacyManager.gd`, stałe:
+
+```diff
+-# Operator `>` (strict) — analogicznie do interdict_immunity_until z Plan 06.
+-# Skutek: jeśli grievance_until = T+10, CB Rewanż dostępne w turach T+1..T+9 (efektywnie 9 tur okna).
++# Pełne tury po turze interdyktu T: Rewanż działa do T+10 włącznie. interdict_grievance_until = T+11
++# jest granicą wyłączną, więc ostatnia tura to wartość minus 1.
+ const GRIEVANCE_WINDOW_TURNS := 10
+-const GRIEVANCE_EKSKLUZYWIZM_THRESHOLD := 30.0	 # C<30 (Ekskluzywizm>70) — konsumowane przez WarManager.available_casus_belli
+```
+
+  W `proclaim_interdict` do wartości przypisywanej do `target.interdict_grievance_until` dodaj `+ 1`:
+
+```gdscript
+	target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS + 1
+```
+
+- [ ] **Step 4:** `TEST` — PASS, 82 / 1186.
+- [ ] **Step 5:** `git add scripts/engine/WarManager.gd scripts/engine/DiplomacyManager.gd tests/engine/test_war_manager.gd tests/engine/test_diplomacy_manager.gd`, commit `feat: Rewanż bez warunku doktryny, przez 10 pełnych tur (spec 23)`.
 
 ### Task 2: bramka interdyktu, wskaźnik zagrożenia, tura końca wojny
 
@@ -324,7 +384,7 @@ func test_every_end_of_a_war_is_remembered() -> void:
 ```gdscript
 # --- Potępienie (spec 23, etap 5b) ---
 const CONDEMNATION_THREAT := 15.0
-const CONDEMNATION_TURNS := 10	# granica wyłączna, jak w urazie
+const CONDEMNATION_TURNS := 10	# rozliczenia tur T..T+9; granica wyłączna
 ```
 
 ```diff
@@ -365,7 +425,7 @@ func proclaim_interdict(state: Node, source_id: String, target_id: String) -> bo
 	rel.theological_trust = clampf(rel.theological_trust - INTERDICT_TRUST_DECREASE, 0.0, 100.0)
 	# Nowa uraza zastępuje poprzednią; daje CB Rewanż przeciw autorowi.
 	target.interdict_grievance_from_id = source_id
-	target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS
+	target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS + 1
 	target.condemned_until = state.current_turn + CONDEMNATION_TURNS
 	return true
 ```
@@ -393,12 +453,12 @@ func _interdict_tooltip(player: Religion, target: Religion) -> String:
 	return "Niedostępne."
 ```
 
-- [ ] **Step 7:** `godot --headless --path . --import`, `TEST` — PASS, 83 / 1188.
+- [ ] **Step 7:** `godot --headless --path . --import`, `TEST` — PASS, 83 / 1189.
 - [ ] **Step 8:** `git add tests/engine/test_interdicts.gd tests/engine/test_interdicts.gd.uid scripts/engine/Religion.gd scripts/engine/RelationState.gd scripts/engine/DiplomacyManager.gd scripts/engine/WarManager.gd scripts/ui/world/ActionPanel.gd`, commit `feat: bramka interdyktu i zagrożenie potępionego (spec 23)`.
 
-### Task 3: interdykty NPC
+### Task 3: interdykty NPC i prowokacja
 
-**Files:** Modify `scripts/engine/AIManager.gd`, `scripts/engine/TurnManager.gd`; Test `tests/engine/test_interdicts.gd`
+**Files:** Modify `scripts/engine/AIManager.gd`, `scripts/engine/TurnManager.gd`, `scripts/engine/DiplomacyManager.gd`, `scripts/engine/GameState.gd:19` (komentarz); Test `tests/engine/test_interdicts.gd`
 
 - [ ] **Step 1: testy.** Dopisz:
 
@@ -505,9 +565,51 @@ func test_the_turn_runs_npc_interdicts() -> void:
 	_add_mission(gs, WEST, "karthago")
 	_turn_manager().process_turn(gs)
 	assert_eq(gs.get_religion(WEST).interdict_grievance_from_id, EAST)
+
+func test_npc_never_condemns_its_ally_patron_or_vassal() -> void:
+	for bond: String in ["none", "alliance", "patron", "vassal"]:
+		var gs := _state()
+		var rel := _tension(gs, EAST, WEST, 60.0)
+		_add_mission(gs, WEST, "karthago")
+		match bond:
+			"alliance": rel.alliance_active = true
+			"patron": gs.get_religion(EAST).suzerain_id = WEST
+			"vassal": gs.get_religion(WEST).suzerain_id = EAST
+		assert_eq(_target(gs, EAST), WEST if bond == "none" else "", bond)
+
+# === Interdykt gracza a ochrona pierwszych tur ===
+
+func test_only_a_successful_interdict_of_the_player_provokes() -> void:
+	var gs := _state()
+	gs.get_religion(ISLAM).prestige = 0
+	assert_false(dm.proclaim_interdict(gs, ISLAM, EAST))
+	assert_true(dm.proclaim_interdict(gs, WEST, ISLAM))
+	assert_true(gs.provoked_by_player.is_empty())
+	gs.get_religion(ISLAM).prestige = 1000
+	assert_true(dm.proclaim_interdict(gs, ISLAM, EAST))
+	assert_eq(gs.provoked_by_player, {EAST: true})
+
+# Bizancjum graniczy z islamem i nie ma CB z osi, więc pierwszy na jego liście jest Rewanż.
+func test_condemned_neighbour_answers_the_player_with_rewanz_in_the_grace_turns() -> void:
+	var gs := _state()
+	var rel := _tension(gs, EAST, ISLAM, 100.0)
+	var tm := _turn_manager()
+	for i in 100:	# szansa 20% na próbę
+		tm._npc_declare_wars(gs)
+	assert_eq(gs.active_wars.size(), 0, "bez interdyktu działa ochrona")
+	rel.military_tension = 50.0
+	assert_true(dm.proclaim_interdict(gs, ISLAM, EAST))
+	assert_eq(rel.military_tension, 70.0)
+	for i in 100:
+		tm._npc_declare_wars(gs)
+	assert_eq(gs.current_turn, 1)
+	assert_eq(gs.active_wars.size(), 1)
+	assert_eq(gs.active_wars[0].attacker_id, EAST)
+	assert_eq(gs.active_wars[0].defender_id, ISLAM)
+	assert_eq(gs.active_wars[0].casus_belli, "rewanz")
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL (brak `choose_interdict_target`).
+- [ ] **Step 2:** `TEST` — FAIL (brak `choose_interdict_target`, pusty `provoked_by_player`).
 - [ ] **Step 3: `AIManager.gd`.** Stałe po `AI_REACT_CHANCE`, funkcje na końcu pliku:
 
 ```gdscript
@@ -546,6 +648,7 @@ func choose_interdict_target(state: Node, religion: Religion, only_id: String = 
 				and state.current_turn - int(religion.last_interdicts[target.id]) < AI_INTERDICT_REPEAT_TURNS:
 			continue
 		if dm.interdict_block_reason(state, religion.id, target.id) != "" \
+				or dm.has_bond(state, religion.id, target.id) \
 				or not has_interdict_reason(state, religion, target):
 			continue
 		var tension := dm.get_or_create_relation(state, religion.id, target.id).military_tension
@@ -578,8 +681,27 @@ func _npc_proclaim_interdicts(state: Node) -> void:
 ```
 
   Komentarz stałej `NPC_GRACE_TURNS` uzupełnij: „nie zaczynają wojen, misji ani interdyktów”.
-- [ ] **Step 5:** `TEST` — PASS, 83 / 1195, w tym `test_full_game.gd` bez zmian.
-- [ ] **Step 6:** `git add scripts/engine/AIManager.gd scripts/engine/TurnManager.gd tests/engine/test_interdicts.gd`, commit `feat: NPC rzucają interdykty (spec 23)`.
+- [ ] **Step 5: `DiplomacyManager.gd`.** W `proclaim_interdict`:
+
+```diff
+ 	source.last_interdicts[target_id] = state.current_turn
++	if source_id == state.player_religion_id:
++		state.provoked_by_player[target_id] = true	# jak wojna i kaznodzieje
+```
+
+  Po `proclaim_interdict`:
+
+```gdscript
+# Sojusz albo wasalstwo w dowolną stronę. Obie religie muszą istnieć.
+func has_bond(state: Node, a_id: String, b_id: String) -> bool:
+	if state.get_religion(a_id).suzerain_id == b_id or state.get_religion(b_id).suzerain_id == a_id:
+		return true
+	return get_or_create_relation(state, a_id, b_id).alliance_active
+```
+
+  Komentarz przy `GameState.provoked_by_player` zmień na: „religia → true: gracz ją zaatakował (wojna, kaznodzieje, interdykt), więc nie wiąże jej wobec niego NPC_GRACE_TURNS”.
+- [ ] **Step 6:** `TEST` — PASS, 83 / 1199, w tym `test_full_game.gd` bez zmian.
+- [ ] **Step 7:** `git add scripts/engine/AIManager.gd scripts/engine/TurnManager.gd scripts/engine/DiplomacyManager.gd scripts/engine/GameState.gd tests/engine/test_interdicts.gd`, commit `feat: NPC rzucają interdykty (spec 23)`.
 
 ### Task 4: dołączanie do potępienia
 
@@ -645,6 +767,7 @@ func test_answering_the_proposal() -> void:
 		assert_eq(_prestige(gs, ISLAM), 1005 if joined else 1000, case)
 		assert_eq(rel.military_tension, 59.0 if joined else 49.0, case)
 		assert_false(dm.answer_condemnation(gs, offer, true), "odpowiada się raz")
+		assert_true(gs.provoked_by_player.is_empty(), "dołączenie nie zdejmuje ochrony")
 ```
 
   Dopisz do `test_game_state.gd`:
@@ -688,7 +811,7 @@ const CONDEMNATION_JOIN_TENSION_INCREASE := 10.0
  	return true
 ```
 
-  Po `proclaim_interdict`:
+  Po `has_bond`:
 
 ```gdscript
 # Religie z powodem, by dołączyć: NPC dołączają od razu, gracz dostaje propozycję.
@@ -710,9 +833,7 @@ func can_join_condemnation(state: Node, religion_id: String, from_id: String, ta
 		return false
 	if state.is_game_over() or religion.defeated_at_turn != -1 or target.defeated_at_turn != -1:
 		return false
-	if religion.suzerain_id == target_id or target.suzerain_id == religion_id:
-		return false
-	return not get_or_create_relation(state, religion_id, target_id).alliance_active
+	return not has_bond(state, religion_id, target_id)
 
 func join_condemnation(state: Node, religion_id: String, from_id: String, target_id: String) -> bool:
 	if not can_join_condemnation(state, religion_id, from_id, target_id):
@@ -729,14 +850,14 @@ func answer_condemnation(state: Node, offer: Dictionary, accept: bool) -> bool:
 	return accept and join_condemnation(state, state.player_religion_id, offer["from_id"], offer["target_id"])
 ```
 
-- [ ] **Step 5:** `TEST` — PASS, 83 / 1200.
+- [ ] **Step 5:** `TEST` — PASS, 83 / 1204.
 - [ ] **Step 6:** `git add scripts/engine/DiplomacyManager.gd scripts/engine/GameState.gd scripts/engine/TurnManager.gd tests/engine/test_interdicts.gd tests/engine/test_game_state.gd`, commit `feat: dołączanie do potępienia (spec 23)`.
 
 ## Chunk 2: interdykty w UI
 
-### Task 5: propozycja `Dołącz` / `Nie` i zapowiedź dołączających
+### Task 5: propozycja `Dołącz` / `Nie`, zapowiedź dołączających i utraty ochrony
 
-**Files:** Modify `scripts/ui/dialogs/WarDecisionDialog.gd`, `scripts/ui/MainShell.gd:133`, `scripts/ui/world/ActionPanel.gd` (`_request_confirm`); Test `tests/ui/test_war_decision_dialog.gd`, `tests/ui/test_action_panel.gd`
+**Files:** Modify `scripts/ui/dialogs/WarDecisionDialog.gd`, `scripts/ui/MainShell.gd:133`, `scripts/ui/world/ActionPanel.gd` (`_request_confirm`), `scenes/ui/world/ActionPanel.tscn`, `scripts/ui/map/ProvinceActions.gd:37, 184-188, 208, 222`; Test `tests/ui/test_war_decision_dialog.gd`, `tests/ui/test_action_panel.gd`
 
 - [ ] **Step 1: testy.** Dopisz do `test_war_decision_dialog.gd`:
 
@@ -801,9 +922,22 @@ func test_interdict_confirmation_names_the_joiners():
 	assert_string_contains(p.get_node("%ConfirmDialog").dialog_text,
 		"dołączą: %s." % state.get_religion("slavic_paganism").display_name)
 	p.get_node("%ConfirmDialog").hide()
+
+func test_interdict_confirmation_warns_about_lost_protection_only_while_it_matters():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 100
+	var p := await _instance(state, "western_christianity")
+	for row: Array in [[1, false, true], [TurnManager.NPC_GRACE_TURNS, false, true],
+			[TurnManager.NPC_GRACE_TURNS + 1, false, false], [1, true, false]]:
+		state.current_turn = row[0]
+		state.provoked_by_player = {"western_christianity": true} if row[1] else {}
+		p.get_node("%InterdictButton").emit_signal("pressed")
+		assert_eq(p.get_node("%ConfirmDialog").dialog_text.contains(ProvinceActions.AGGRESSION_WARNING), row[2], str(row))
+	p.get_node("%ConfirmDialog").hide()
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL (okienko się nie otwiera).
+- [ ] **Step 2:** `TEST` — FAIL (okienko się nie otwiera, brak ostrzeżenia).
 - [ ] **Step 3: `WarDecisionDialog.gd`.** Komentarz na górze: „Okienko decyzji gracza po turze: propozycja pokoju, teologia klęski albo dołączenie do potępienia (spec 23).” Po `show_defeat`:
 
 ```gdscript
@@ -828,7 +962,23 @@ func show_condemnation(offer: Dictionary) -> void:
 			return
 ```
 
-- [ ] **Step 5: `ActionPanel._request_confirm`:**
+- [ ] **Step 5: wspólne ostrzeżenie w `ProvinceActions.gd`.** Nowy tekst stałej pasuje też do interdyktu; `test_preach_warning_fits_the_panel_at_1280x720` ma nadal przechodzić bez zmian:
+
+```gdscript
+const AGGRESSION_WARNING: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów, rzucać interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
+```
+
+  Funkcję `_aggression_warning` zastąp statyczną i zmień oba wywołania na `aggression_warning(state, target.id)`:
+
+```gdscript
+# Wspólne z interdyktem w zakładce Świat. "" = krok nic już nie zmienia: ochrona minęła albo gracz ją zdjął wcześniej.
+static func aggression_warning(game: Node, religion_id: String) -> String:
+	var protected: bool = game.current_turn <= TurnManager.NPC_GRACE_TURNS \
+			and not game.provoked_by_player.has(religion_id)
+	return AGGRESSION_WARNING if protected else ""
+```
+
+- [ ] **Step 6: `ActionPanel`.** W `ActionPanel.tscn` węzłowi `ConfirmDialog` dodaj `dialog_autowrap = true`, a na końcu `_request_confirm` zmień `popup_centered()` na `popup_centered(Vector2i(560, 0))`, bo długi tekst rozciągnąłby okno poza 1280 px. `_request_confirm`:
 
 ```diff
  		_confirm_dialog.dialog_text = "Rzucić Interdykt na %s? Kosztuje 15 prestiżu i podnosi napięcie." % name
@@ -836,10 +986,13 @@ func show_condemnation(offer: Dictionary) -> void:
 +			func(id: String) -> String: return state.get_religion(id).display_name)
 +		if not joiners.is_empty():
 +			_confirm_dialog.dialog_text += "\nDo potępienia dołączą: %s." % ", ".join(joiners)
++		var warning := ProvinceActions.aggression_warning(state, target_id)
++		if warning != "":
++			_confirm_dialog.dialog_text += "\n" + warning
 ```
 
-- [ ] **Step 6:** `TEST` — PASS, 83 / 1204.
-- [ ] **Step 7:** `git add scripts/ui/dialogs/WarDecisionDialog.gd scripts/ui/MainShell.gd scripts/ui/world/ActionPanel.gd tests/ui/test_war_decision_dialog.gd tests/ui/test_action_panel.gd`, commit `feat: propozycja dołączenia do potępienia (spec 23)`.
+- [ ] **Step 7:** `TEST` — PASS, 83 / 1209.
+- [ ] **Step 8:** `git add scripts/ui/dialogs/WarDecisionDialog.gd scripts/ui/MainShell.gd scripts/ui/world/ActionPanel.gd scenes/ui/world/ActionPanel.tscn scripts/ui/map/ProvinceActions.gd tests/ui/test_war_decision_dialog.gd tests/ui/test_action_panel.gd`, commit `feat: propozycja dołączenia do potępienia (spec 23)`.
 
 ### Task 6: interdykt w podsumowaniu tury
 
@@ -892,7 +1045,7 @@ func test_interdict_against_the_player_is_reported_with_its_supporters() -> void
 		"condemnation_joined": return "Do potępienia Twojej religii dołącza: %s." % other
 ```
 
-- [ ] **Step 5:** `TEST` — PASS, 83 / 1205.
+- [ ] **Step 5:** `TEST` — PASS, 83 / 1210.
 - [ ] **Step 6:** `git add scripts/engine/DiplomacyManager.gd scripts/ui/TurnSummary.gd tests/ui/test_turn_summary.gd`, commit `feat: interdykt w podsumowaniu tury (spec 23)`.
 
 ### Task 7: Rewanż w zakładce Świat
@@ -1007,7 +1160,7 @@ func _rewanz_block_text(player: Religion, target: Religion) -> String:
 +	_rewanz_btn.disabled = _rewanz_btn.tooltip_text != ""
 ```
 
-- [ ] **Step 6:** `TEST` — PASS, 83 / 1208.
+- [ ] **Step 6:** `TEST` — PASS, 83 / 1213.
 - [ ] **Step 7:** `git add scripts/ui/world/ActionPanel.gd scenes/ui/world/ActionPanel.tscn scripts/ui/map/ProvinceActions.gd tests/ui/test_action_panel.gd`, commit `fix: Rewanż w zakładce Świat z powodem blokady (spec 23)`.
 
 ## Chunk 3: sojusz, wasalstwo i sprzątanie
@@ -1126,7 +1279,7 @@ text = "💔 Zerwij sojusz (−10⚑)"
 +	_break_alliance_btn.tooltip_text = "Wymaga potwierdzenia"
 ```
 
-  W `_request_confirm` przed `_confirm_dialog.popup_centered()` (nowa gałąź tego samego `if`/`elif`):
+  W `_request_confirm` przed `_confirm_dialog.popup_centered(…)` (nowa gałąź tego samego `if`/`elif`):
 
 ```gdscript
 	elif kind == "break_alliance":
@@ -1141,7 +1294,7 @@ text = "💔 Zerwij sojusz (−10⚑)"
 		DiplomacyManager.new().break_alliance(state, state.player_religion_id, target_id)
 ```
 
-- [ ] **Step 7:** `TEST` — PASS, 83 / 1211.
+- [ ] **Step 7:** `TEST` — PASS, 83 / 1216.
 - [ ] **Step 8:** `git add scripts/engine/DiplomacyManager.gd scripts/ui/world/ActionPanel.gd scenes/ui/world/ActionPanel.tscn tests/engine/test_interdicts.gd tests/ui/test_action_panel.gd`, commit `feat: zerwanie sojuszu (spec 23)`.
 
 ### Task 9: wyjście z wasalstwa
@@ -1181,17 +1334,38 @@ func test_patron_releases_only_its_own_vassal_for_free() -> void:
 	assert_eq(_prestige(gs, ISLAM), 1000)
 	assert_false(dm.release_vassal(gs, ISLAM, COPTS))
 
-# Darmowe zwolnienie nie może być źródłem prestiżu.
-func test_suzerainty_bonus_is_paid_once_per_pair() -> void:
-	var gs := _state()
+func _trusting_pair(gs: Node) -> RelationState:
 	gs.get_religion(COPTS).axes["A"] = 50.0
-	var rel := _tension(gs, ISLAM, COPTS, 0.0)
+	var rel := _tension(gs, ISLAM, COPTS, 50.0)
 	rel.theological_trust = 100.0
+	return rel
+
+# Darmowe zwolnienie nie może być źródłem prestiżu, współpracy ani spokoju.
+func test_accepting_and_releasing_in_one_turn_pays_once() -> void:
+	var gs := _state()
+	var rel := _trusting_pair(gs)
 	for i in 3:
-		assert_true(dm.recognize_suzerainty(gs, COPTS, ISLAM))
-		assert_true(dm.release_vassal(gs, ISLAM, COPTS))
+		assert_true(dm.recognize_suzerainty(gs, COPTS, ISLAM), "przyjęcie działa bez premii")
+		assert_true(dm.release_vassal(gs, ISLAM, COPTS), "zwolnienie działa bez spadku napięcia")
 	assert_eq(_prestige(gs, ISLAM), 1000 + DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN)
 	assert_eq(rel.economic_cooperation, DiplomacyManager.SUZERAINTY_ECON_GAIN)
+	assert_eq(rel.military_tension, 40.0)
+
+# Cykl bez premii (tury 19 i 29) nie przesuwa terminu.
+func test_suzerainty_bonuses_renew_ten_turns_after_they_were_granted() -> void:
+	var gs := _state()
+	var rel := _trusting_pair(gs)
+	for row: Array in [[10, 0, 1], [19, 1, 1], [20, 0, 2], [29, 1, 2], [30, 0, 3]]:
+		gs.current_turn = row[0]
+		var granted: int = row[2]
+		var what := "tura %d" % row[0]
+		assert_eq(dm.suzerainty_bonus_wait(gs, rel), row[1], what)
+		assert_eq(dm.release_relief_wait(gs, rel), row[1], what)
+		assert_true(dm.recognize_suzerainty(gs, COPTS, ISLAM))
+		assert_true(dm.release_vassal(gs, ISLAM, COPTS))
+		assert_eq(_prestige(gs, ISLAM), 1000 + granted * DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, what)
+		assert_eq(rel.economic_cooperation, granted * DiplomacyManager.SUZERAINTY_ECON_GAIN, what)
+		assert_eq(rel.military_tension, 50.0 - granted * DiplomacyManager.RELEASE_TENSION_DROP, what)
 ```
 
 - [ ] **Step 2: test UI.** Do `ACTION_BUTTONS` dodaj `"RenounceButton", "ReleaseButton"` i dopisz:
@@ -1217,13 +1391,41 @@ func test_leaving_vassalage_needs_confirmation():
 		assert_eq(player.prestige, 90 if as_vassal else 100)
 		assert_false(p.get_node("%RenounceButton").visible)
 		assert_false(p.get_node("%ReleaseButton").visible)
+
+func test_missing_suzerainty_bonuses_are_announced_before_the_click():
+	var state := _make_state()
+	add_child_autofree(state)
+	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity")
+	var west: Religion = state.get_religion("western_christianity")
+	var p := await _instance(state, "western_christianity")
+	var label: Label = p.get_node("%VassalBonusLabel")
+	var dialog: ConfirmationDialog = p.get_node("%ConfirmDialog")
+	assert_false(label.visible, "premia czeka na pierwsze przyjęcie")
+	rel.suzerainty_bonus_turn = state.current_turn
+	rel.release_relief_turn = state.current_turn
+	p.refresh()
+	assert_true(label.visible)
+	assert_string_contains(label.text, "za 10 tur")
+	west.suzerain_id = "islam"
+	p.refresh()
+	assert_false(label.visible, "nie ma czego przyjmować")
+	p.get_node("%ReleaseButton").emit_signal("pressed")
+	assert_string_contains(dialog.dialog_text, "napięcie nie spadnie (spadek odnowi się za 10 tur)")
+	state.current_turn += DiplomacyManager.SUZERAINTY_BONUS_RENEWAL_TURNS
+	p.get_node("%ReleaseButton").emit_signal("pressed")
+	assert_string_contains(dialog.dialog_text, "napięcie spada o 10")
+	dialog.hide()
+	west.suzerain_id = ""
+	p.refresh()
+	assert_false(label.visible, "premia się odnowiła")
 ```
 
 - [ ] **Step 3:** `TEST` — FAIL.
 - [ ] **Step 4: silnik.** `RelationState.gd`, na końcu:
 
 ```gdscript
-@export var suzerainty_bonus_granted: bool = false	# premia za przyjęcie zwierzchnictwa należy się raz na parę
+@export var suzerainty_bonus_turn: int = -1	# tura ostatniej przyznanej premii za przyjęcie zwierzchnictwa; -1 = nie było
+@export var release_relief_turn: int = -1	# tura ostatniego spadku napięcia po zwolnieniu wasala; -1 = nie było
 ```
 
   `DiplomacyManager.gd`, stałe po `SUZERAINTY_ECON_GAIN`:
@@ -1232,14 +1434,16 @@ func test_leaving_vassalage_needs_confirmation():
 const RENOUNCE_PRESTIGE_LOSS := 10
 const RENOUNCE_TENSION_INCREASE := 30.0
 const RELEASE_TENSION_DROP := 10.0
+# Premia za przyjęcie i spadek napięcia po zwolnieniu: raz na parę, znowu po tylu turach od ostatniego przyznania.
+const SUZERAINTY_BONUS_RENEWAL_TURNS := 10
 ```
 
 ```diff
  	client.suzerain_id = patron_id
 -	patron.add_prestige(SUZERAINTY_PATRON_PRESTIGE_GAIN)
 -	rel.economic_cooperation = clampf(rel.economic_cooperation + SUZERAINTY_ECON_GAIN, 0.0, 100.0)
-+	if not rel.suzerainty_bonus_granted:
-+		rel.suzerainty_bonus_granted = true
++	if suzerainty_bonus_wait(state, rel) == 0:
++		rel.suzerainty_bonus_turn = state.current_turn
 +		patron.add_prestige(SUZERAINTY_PATRON_PRESTIGE_GAIN)
 +		rel.economic_cooperation = clampf(rel.economic_cooperation + SUZERAINTY_ECON_GAIN, 0.0, 100.0)
  	return true
@@ -1248,6 +1452,19 @@ const RELEASE_TENSION_DROP := 10.0
   Po `recognize_suzerainty`:
 
 ```gdscript
+# Za ile tur przyjęcie zwierzchnictwa znowu da premię; 0 = da ją teraz. Wspólne z UI.
+func suzerainty_bonus_wait(state: Node, rel: RelationState) -> int:
+	return _renewal_wait(state, rel.suzerainty_bonus_turn)
+
+# To samo dla spadku napięcia po zwolnieniu wasala.
+func release_relief_wait(state: Node, rel: RelationState) -> int:
+	return _renewal_wait(state, rel.release_relief_turn)
+
+func _renewal_wait(state: Node, granted_turn: int) -> int:
+	if granted_turn == -1:
+		return 0
+	return maxi(0, granted_turn + SUZERAINTY_BONUS_RENEWAL_TURNS - state.current_turn)
+
 # Wasal zrywa sam: płaci prestiżem i napięciem, bez karencji (spec 23).
 func renounce_suzerainty(state: Node, client_id: String) -> bool:
 	var client: Religion = state.get_religion(client_id)
@@ -1268,7 +1485,9 @@ func release_vassal(state: Node, patron_id: String, client_id: String) -> bool:
 		return false
 	_end_vassalage(state, client)
 	var rel := get_or_create_relation(state, patron_id, client_id)
-	rel.military_tension = clampf(rel.military_tension - RELEASE_TENSION_DROP, 0.0, 100.0)
+	if release_relief_wait(state, rel) == 0:
+		rel.release_relief_turn = state.current_turn
+		rel.military_tension = clampf(rel.military_tension - RELEASE_TENSION_DROP, 0.0, 100.0)
 	return true
 
 # Licznik zeruje się od razu: powrót pod patronat w tej samej turze zaczyna go od nowa.
@@ -1292,12 +1511,22 @@ visible = false
 text = "🕊 Zwolnij wasala"
 ```
 
+  Pod siatką, przed `PickerContainer`:
+
+```
+[node name="VassalBonusLabel" type="Label" parent="IndicatorsHBox/RightCol"]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+```
+
 - [ ] **Step 6: `ActionPanel.gd`:**
 
 ```diff
  @onready var _vassal_council_btn: Button = %VassalCouncilButton
 +@onready var _renounce_btn: Button = %RenounceButton
 +@onready var _release_btn: Button = %ReleaseButton
++@onready var _vassal_bonus_label: Label = %VassalBonusLabel
 ```
 
 ```diff
@@ -1319,6 +1548,12 @@ text = "🕊 Zwolnij wasala"
 	for button: Button in [_renounce_btn, _release_btn]:
 		button.disabled = false
 		button.tooltip_text = "Wymaga potwierdzenia"
+	# Przyjęcie działa od razu po kliknięciu, więc brak premii musi być widać wcześniej.
+	var wait := DiplomacyManager.new().suzerainty_bonus_wait(state, rel)
+	_vassal_bonus_label.visible = wait > 0 and (_vassal_patron_btn.visible or _vassal_client_btn.visible)
+	_vassal_bonus_label.text = "Wasalstwo z tą religią nie da teraz premii (+%d prestiżu patrona, +%d ekonomii). Premia odnowi się za %s." % [
+		DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, int(DiplomacyManager.SUZERAINTY_ECON_GAIN),
+		UIConstants.turns_text(wait)]
 ```
 
   W `_request_confirm`, kolejne gałęzie:
@@ -1328,8 +1563,11 @@ text = "🕊 Zwolnij wasala"
 		_confirm_dialog.dialog_text = "Wypowiedzieć zwierzchnictwo? Patron: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d." % [
 			name, DiplomacyManager.RENOUNCE_PRESTIGE_LOSS, int(DiplomacyManager.RENOUNCE_TENSION_INCREASE)]
 	elif kind == "release":
-		_confirm_dialog.dialog_text = "Zwolnić wasala: %s?\nBez kosztu, napięcie spada o %d. Tracisz trybut." % [
-			name, int(DiplomacyManager.RELEASE_TENSION_DROP)]
+		var wait := DiplomacyManager.new().release_relief_wait(state, _get_rel())
+		var relief := "napięcie spada o %d" % int(DiplomacyManager.RELEASE_TENSION_DROP)
+		if wait > 0:
+			relief = "napięcie nie spadnie (spadek odnowi się za %s)" % UIConstants.turns_text(wait)
+		_confirm_dialog.dialog_text = "Zwolnić wasala: %s?\nBez kosztu, %s. Tracisz trybut." % [name, relief]
 ```
 
   W `_on_confirmed`:
@@ -1341,7 +1579,7 @@ text = "🕊 Zwolnij wasala"
 		DiplomacyManager.new().release_vassal(state, state.player_religion_id, target_id)
 ```
 
-- [ ] **Step 7:** `TEST` — PASS, 83 / 1215.
+- [ ] **Step 7:** `TEST` — PASS, 83 / 1222.
 - [ ] **Step 8:** `git add scripts/engine/DiplomacyManager.gd scripts/engine/RelationState.gd scripts/ui/world/ActionPanel.gd scenes/ui/world/ActionPanel.tscn tests/engine/test_interdicts.gd tests/ui/test_action_panel.gd`, commit `feat: wyjście z wasalstwa i zwolnienie wasala (spec 23)`.
 
 ### Task 10: sprzątanie UI
@@ -1426,7 +1664,7 @@ func _short_tab(state: Node) -> FaithTab:
 - [ ] **Step 4: panel prowincji.** Z `ProvinceDetailHeader.gd` usuń pola `_gold` i `_food` oraz dwie ostatnie linie `refresh()`. Ze sceny usuń węzły `GoldLabel` i `FoodLabel`. Ludność zostaje.
 - [ ] **Step 5: zakładka Wiara.** Z `FaithTab.gd` usuń pole `_doctrine_list` i dwa jego wywołania (`bind_state`, `refresh`). Z `FaithTab.tscn` usuń węzeł `DoctrineList` i zasób `id="4"`, a `load_steps=8` zmień na `7`. Etykietę `DoctrineHeading` zmień na „Tradycja i doktryna”. `git rm` pliki z listy „Delete”. Z `UIConstants.gd` usuń `DOCTRINE_INFO` z komentarzem. W `FactionsTab.gd:24` usuń z komentarza zdanie o wzorcu z `DoctrineList`. `DoctrineManager.AXIS_THRESHOLDS`, `Religion.resources` i dane prowincji zostają.
 - [ ] **Step 6:** Wyszukaj w `scripts`, `scenes` i `tests` nazwy `DoctrineList`, `DoctrineRow`, `DOCTRINE_INFO`, `ResourcesLabel`, `GoldLabel`, `FoodLabel`. Oczekiwane: tylko asercja w `test_faith_tab.gd`.
-- [ ] **Step 7:** `godot --headless --path . --import`, `TEST` — PASS, 81 / 1202 (−2 skrypty; +1 test, −5 −7 −2).
+- [ ] **Step 7:** `godot --headless --path . --import`, `TEST` — PASS, 81 / 1209 (−2 skrypty; +1 test, −5 −7 −2).
 - [ ] **Step 8:** `git add` zmienionych plików po nazwie (usunięte dodał już `git rm`), commit `feat: UI bez martwych akcji doktryn i liczb zasobów (spec 23)`.
 
 ## Chunk 4: okno, pomiar i dokumentacja
@@ -1679,29 +1917,37 @@ func _treaties() -> void:
 	shell.refresh()
 	await _confirm("%ReleaseButton", "10-release")
 	_expect(gs.get_religion(COPTS).suzerain_id == "" and player.prestige == 80, "wasal zwolniony za darmo")
-	# Najdłuższe potwierdzenie: dołączają wszyscy pozostali.
+	_rel(COPTS).suzerainty_bonus_turn = gs.current_turn	# STAN WYMUSZONY: premia już wzięta
+	shell.refresh()
+	await _in_window(_panel().get_node("%VassalBonusLabel"), "informacja o odnowieniu premii")
+	await _shot("10b-bonus-renewal")
+	# Najdłuższe potwierdzenie: dołączają wszyscy pozostali, a ochrona początkowa jeszcze działa.
+	gs.current_turn = 1
+	gs.provoked_by_player.clear()
 	for religion: Religion in gs.all_religions():
 		if not religion.id in [EAST, COPTS]:
 			DiplomacyManager.new().get_or_create_relation(gs, religion.id, COPTS).military_tension = 60.0
 	shell.refresh()
 	await _confirm("%InterdictButton", "11-interdict-confirm")
 	var dialog: ConfirmationDialog = _panel().get_node("%ConfirmDialog")
-	_expect(dialog.size.x <= 1280, "potwierdzenie interdyktu mieści się w oknie: %s" % dialog.size)
+	_expect(dialog.dialog_text.contains("ochronę początkową"), "ostrzeżenie o utracie ochrony")
+	_expect(dialog.size.x <= 1280 and dialog.size.y <= 720, "potwierdzenie interdyktu mieści się w oknie: %s" % dialog.size)
+	_expect(gs.provoked_by_player.has(COPTS), "interdykt gracza zdejmuje ochronę")
 	await _shot("12-after")
 ```
 
 - [ ] **Step 3: okno.** W tle, z wyjściem do pliku, **bez** `--headless`: `godot --path . -s /tmp/s5b-window.gd -- "$PWD/cmux-assets/spec-23-stage-5b"`. Oczekiwane: `okno=[P: (0.0, 0.0), S: (1280.0, 720.0)]`, `KONIEC doszedł=true błędy=0`, brak `SCRIPT ERROR` i `WATCHDOG`. Skryptu nie uruchamiano; przy błędzie najpierw sprawdź sam skrypt.
 
-  Obejrzyj wszystkie zrzuty. Sprawdź: teksty po polsku i nieucięte, brak ID w rodzaju `western_christianity`, siatka akcji mieści długie napisy, ramka Rewanżu się zawija, Wiara, nagłówek i panel prowincji nie mają pustych miejsc po usuniętych elementach. Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
+  Obejrzyj wszystkie zrzuty. Sprawdź: teksty po polsku i nieucięte, brak ID w rodzaju `western_christianity`, siatka akcji mieści długie napisy, ramka Rewanżu i tekst w oknie potwierdzenia się zawijają, Wiara, nagłówek i panel prowincji nie mają pustych miejsc po usuniętych elementach. Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
 - [ ] **Step 4: pomiar „po”.** W tle: `godot --headless --path . -s /tmp/s5b-measure.gd > /tmp/s5b-measure-after.log 2>&1`. **Tylko raport, bez strojenia.** Odpowiedz:
   1. Czy któraś z 70 biernych partii kończy się przed turą 40. Jeśli tak, zgłoś to na początku raportu i nie zamykaj etapu.
   2. Zwycięzcy i tury końca przed i po.
   3. Ile interdyktów na partię, ile przeciw graczowi, od której tury; żaden nie może wypaść przed turą 21, bo gracz jest bierny.
   4. Ile dołączeń i propozycji dla gracza; jeśli okienko wyskakuje w większości tur, zgłoś to.
   5. Ile wojen z Rewanżu i ile koalicji przed i po.
-- [ ] **Step 5: spec.** W „Etap 5b” przed „### Poza zakresem” wstaw `### Pomiar po wdrożeniu` (tabela przed/po, 10 ziaren na wiersz) i `### Rozstrzygnięcia z wdrożenia` (punkty 1–4 i 9 planu, z decyzją użytkownika, jeśli zapadła). W „Plany” zastąp „Plan 5b powstaje po wdrożeniu etapu 5a.” tekstem: „dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`.” W liniach o usterkach Rewanżu „Przeniesione do etapu 5” (128 i 184) dopisz „(załatwione w etapie 5b)”.
-- [ ] **Step 6: `CLAUDE.md`.** Liczbę w `# Full suite (currently … tests)` zmień na faktyczną ze Stepu 1. W opisie `process_turn` po „NPC war declarations” dopisz „→ NPC interdicts”. Usuń zdanie „Do etapu 5 Rewanż jest dla gracza nieosiągalny (brak interdyktów NPC).” Na końcu akapitu „Spec 23” dopisz:
+- [ ] **Step 5: spec.** W „Etap 5b” przed „### Poza zakresem” wstaw `### Pomiar po wdrożeniu` (tabela przed/po, 10 ziaren na wiersz) i `### Rozstrzygnięcia z wdrożenia` (punkt 9 planu i odstępstwa, które wyszły we wdrożeniu; decyzje użytkownika z punktów 1–4 i 16 już są w specu). W „Plany” zastąp „Plan 5b powstaje po wdrożeniu etapu 5a.” tekstem: „dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`.” W liniach o usterkach Rewanżu „Przeniesione do etapu 5” (128 i 184) dopisz „(załatwione w etapie 5b)”.
+- [ ] **Step 6: `CLAUDE.md`.** Liczbę w `# Full suite (currently … tests)` zmień na faktyczną ze Stepu 1. W opisie `process_turn` po „NPC war declarations” dopisz „→ NPC interdicts”. Usuń zdanie „Do etapu 5 Rewanż jest dla gracza nieosiągalny (brak interdyktów NPC).” W zdaniu o `TurnManager.NPC_GRACE_TURNS` zmień „nie zaczynają wojen ani misji” na „nie zaczynają wojen, misji ani interdyktów”, a „religia zaatakowana przez gracza” na „religia zaatakowana przez gracza (wojna, kaznodzieje, interdykt)”. Na końcu akapitu „Spec 23” dopisz:
 
-  > Etap 5b: `DiplomacyManager` trzyma interdykt i dołączanie do potępienia (`interdict_block_reason`, `can_join_condemnation`), `break_alliance`, `renounce_suzerainty` i `release_vassal`; powód i szansę NPC ustala `AIManager.choose_interdict_target` / `should_interdict`. Propozycja dołączenia dla gracza czeka w `GameState.pending_condemnations` do najbliższego End Turn, w tym samym okienku co pokój. `interdict_grievance_until` i `condemned_until` to granice wyłączne: ostatnia tura to wartość minus 1. Premia za zwierzchnictwo należy się raz na parę (`RelationState.suzerainty_bonus_granted`). Rewanż w zakładce Świat bierze powód blokady z `WarManager.declare_block_reason`, a teksty z `ProvinceActions.DECLARE_BLOCK_TEXTS`.
+  > Etap 5b: `DiplomacyManager` trzyma interdykt i dołączanie do potępienia (`interdict_block_reason`, `can_join_condemnation`), `break_alliance`, `renounce_suzerainty` i `release_vassal`; powód i szansę NPC ustala `AIManager.choose_interdict_target` / `should_interdict`. Propozycja dołączenia dla gracza czeka w `GameState.pending_condemnations` do najbliższego End Turn, w tym samym okienku co pokój. `interdict_grievance_until` i `condemned_until` to granice wyłączne: ostatnia tura to wartość minus 1. Rewanż trwa 10 pełnych tur po turze interdyktu. NPC nie potępia sojusznika, patrona ani wasala (`has_bond`). Premia za przyjęcie zwierzchnictwa i spadek napięcia po zwolnieniu należą się raz na parę i odnawiają się po `SUZERAINTY_BONUS_RENEWAL_TURNS` turach od ostatniego przyznania (`suzerainty_bonus_wait`, `release_relief_wait`). Rewanż w zakładce Świat bierze powód blokady z `WarManager.declare_block_reason`, a teksty z `ProvinceActions.DECLARE_BLOCK_TEXTS`.
 - [ ] **Step 7:** `TEST` — PASS, liczba jak w Stepie 1. `git add CLAUDE.md docs/superpowers/specs/23-playable-core-design.md`, commit `docs: etap 5b w specu i CLAUDE.md (spec 23)`.
 - [ ] **Step 8:** Zgłoś użytkownikowi ścieżki zrzutów, faktyczną liczbę testów, wyniki pomiaru, odstępstwa od planu i decyzje otwarte.

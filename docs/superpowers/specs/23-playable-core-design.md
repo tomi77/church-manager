@@ -313,7 +313,7 @@ Reakcja dotyczy najsilniejszej obcej presji. `Ignoruj` nie zużywa reakcji tury.
 ### Pierwsze 20 tur
 
 - NPC nie wypowiadają wojen i nie wysyłają kaznodziejów. Gracz może jedno i drugie.
-- **Agresja gracza zdejmuje tę ochronę, ale tylko dla zaatakowanej religii.** Gdy gracz wypowie wojnę religii X albo wyśle kaznodziejów do jej prowincji, X może od tej chwili wysyłać kaznodziejów do gracza i wypowiedzieć mu wojnę. Wojna nadal wymaga progu napięcia i pozostałych bramek.
+- **Agresja gracza zdejmuje tę ochronę, ale tylko dla zaatakowanej religii.** Od etapu 5b agresją jest też udany interdykt gracza (patrz „Etap 5b”). Gdy gracz wypowie wojnę religii X albo wyśle kaznodziejów do jej prowincji, X może od tej chwili wysyłać kaznodziejów do gracza i wypowiedzieć mu wojnę. Wojna nadal wymaga progu napięcia i pozostałych bramek.
 - X nie dostaje swobody wobec nikogo innego, a żadna inna religia nie dostaje jej wcale.
 - Zgoda zostaje po końcu wojny i misji, a znika dopiero z nową grą. Religia powstała ze schizmy X jej nie dziedziczy.
 - Gracz jest o tym uprzedzany jednym zdaniem przy `Wyślij kaznodziejów` i na liście casus belli. Zdanie widać tylko do tury 20 i tylko dopóki ta religia nie została jeszcze zaatakowana.
@@ -400,23 +400,26 @@ Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby
 - Powód: na ziemi NPC działają kaznodzieje danej religii albo NPC zakończył z nią wojnę w ostatnich 10 turach; do tego napięcie z nią co najmniej 50.
 - Mając powód i 15 prestiżu, NPC rzuca interdykt z szansą 25% na turę.
 - Tę samą religię NPC potępia ponownie najwcześniej po 10 turach.
+- NPC nie potępia własnego sojusznika, patrona ani wasala. Gracza to nie wiąże.
 - Przez pierwsze 20 tur (`TurnManager.NPC_GRACE_TURNS`) NPC nie rzucają interdyktów, z wyjątkiem religii sprowokowanej przez gracza, i tylko przeciw niemu.
+- Interdykt gracza prowokuje tak samo jak wojna i kaznodzieje: potępiona religia traci wobec niego ochronę pierwszych 20 tur. Okno potwierdzenia ostrzega o tym, dopóki ochrona działa. Dołączenie do cudzego potępienia nie prowokuje.
 
 ### Skutki i przyłączanie
 
 - Napięcie +20 i zaufanie teologiczne −25, jak dotąd.
 - Wskaźnik zagrożenia potępionego +15 przez 10 tur.
-- „Dołącz do potępienia”: NPC z napięciem co najmniej 50 z potępionym dołącza sam, chyba że potępiony jest jego sojusznikiem, patronem albo wasalem. Gracz dostaje po turze propozycję `Dołącz` / `Nie`.
+- „Dołącz do potępienia”: NPC z napięciem co najmniej 50 z potępionym dołącza sam, chyba że potępiony jest jego sojusznikiem, patronem albo wasalem. Gracz na tych samych warunkach (napięcie co najmniej 50, brak sojuszu, patronatu i wasalstwa z potępionym) dostaje po turze propozycję `Dołącz` / `Nie`.
 - Dołączający zyskuje 5 prestiżu i +10 napięcia z potępionym.
 
 ### Rewanż
 
-- Potępiony (gracz i NPC) ma przez 10 tur CB Rewanż przeciw autorowi interdyktu, bez warunku doktryny (odstępstwo od spec 03, który wymaga Ekskluzywizmu powyżej 70; żadna religia startowa go nie spełnia). Dołączający nie dają Rewanżu.
+- Potępiony (gracz i NPC) ma przez 10 pełnych tur po turze interdyktu T, czyli do tury T+10 włącznie, CB Rewanż przeciw autorowi interdyktu, bez warunku doktryny (odstępstwo od spec 03, który wymaga Ekskluzywizmu powyżej 70; żadna religia startowa go nie spełnia). Dołączający nie dają Rewanżu.
 - Nowy interdykt zastępuje poprzednią urazę.
+- NPC używa Rewanżu na zwykłych zasadach wypowiadania wojny: wspólna granica, napięcie co najmniej 70, szansa 20% na turę, pierwszy dostępny CB. CB z osi doktryn są na liście wcześniej, więc islam i Chrześcijaństwo Zachodnie przy osiach startowych wybiorą nawrócenie mieczem.
 - Interdykt przeciw graczowi pokazuje podsumowanie tury.
 - Naprawa zakładki Świat:
   - ramka, przycisk i powód blokady wynikają z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji (dziś przy blokadzie przycisk znika bez powodu, a ramka nadal pisze, że Rewanż jest dostępny);
-  - „dostępne do tury N” pokazuje faktyczną ostatnią turę (`interdict_grievance_until` jest granicą wyłączną);
+  - „dostępne do tury N” pokazuje faktyczną ostatnią turę (`interdict_grievance_until` = T+11 jest granicą wyłączną);
   - tekst nie sugeruje, że blokadę wyczerpania wystarczy przeczekać: trwa dłużej niż okno Rewanżu.
 
 ### Zerwanie sojuszu
@@ -429,6 +432,7 @@ Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby
 
 - Wasal: `Wypowiedz zwierzchnictwo`, −10 prestiżu (nie poniżej zera), napięcie z patronem +30, bez karencji. Licznik porażki od wasalstwa się zeruje.
 - Patron: `Zwolnij wasala`, bez kosztu, napięcie −10.
+- Premia za przyjęcie zwierzchnictwa (+20 prestiżu patrona i +20 współpracy ekonomicznej) oraz spadek napięcia po zwolnieniu należą się raz na parę religii i odnawiają się po 10 turach od tury, w której dany bonus ostatnio przyznano (każdy liczony osobno). Przed odnowieniem przyjęcie i zwolnienie działają, ale bez bonusu, i nie przesuwają terminu. UI mówi o tym przed kliknięciem.
 - Obie akcje z potwierdzeniem. NPC nie zrywają sojuszy ani nie zwalniają wasali przed etapem 6.
 
 ### Sprzątanie UI
