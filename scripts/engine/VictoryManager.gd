@@ -12,6 +12,7 @@ const DOMINATION_PROVINCE_SHARE := 0.5				# ≥50% wszystkich prowincji
 const DOMINATION_TURNS_REQUIRED := 3				# kolejnych tur ze spełnionym progiem dominacji
 const PRESTIGE_HEGEMONY_RATIO := 2.0				# prestiż ≥ 2× drugiej najwyższej
 const PRESTIGE_HEGEMONY_TURNS_REQUIRED := 10		# kolejnych tur ze spełnionym progiem hegemonii
+const HOLY_LAND_TURNS_REQUIRED := 20				# kolejnych tur z kompletem świętych miejsc (spec 23)
 const ELIMINATION_TURNS_REQUIRED := 5				# 0 prowincji przez N kolejnych tur (D1)
 const VASSAL_DEFEAT_TURNS_REQUIRED := 20			# suzerain_id != "" przez N kolejnych tur (D2)
 const SCHISM_GRACE_TURNS := 10						# nowa religia ze schizmy nie może wygrać przez N tur
@@ -24,6 +25,7 @@ const JUDAISM_FACTION_UNITY_TENSION_MAX := 30.0
 
 const ZOROASTRIANISM_PROVINCES_REQUIRED := 3
 const ZOROASTRIANISM_PERSEPOLIS_ID := "persepolis"
+const ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED := 20	# trwałość warunków przez 20 tur (spec 23)
 
 const ISLAM_PROVINCES_REQUIRED := 5
 const ISLAM_MEKKA_ID := "mekka"
@@ -176,7 +178,7 @@ func update_counters(state: Node) -> void:
 	for religion: Religion in state.all_religions():
 		if religion.defeated_at_turn != -1:
 			continue
-		_ensure_progress_entry(state.victory_progress, religion.id, {"domination_turns": 0, "prestige_hegemony_turns": 0, "dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0, "slavic_sacred_groves_turns": 0})
+		_ensure_progress_entry(state.victory_progress, religion.id, {"domination_turns": 0, "prestige_hegemony_turns": 0, "dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0, "slavic_sacred_groves_turns": 0, "holy_land_turns": 0, "zoroastrianism_renaissance_turns": 0})
 		_ensure_progress_entry(state.defeat_progress, religion.id, {"zero_provinces_turns": 0, "vassalage_turns": 0, "total_schism_turns": 0})
 
 		# Dominacja
@@ -195,6 +197,19 @@ func update_counters(state: Node) -> void:
 			state.victory_progress[religion.id]["prestige_hegemony_turns"] += 1
 		else:
 			state.victory_progress[religion.id]["prestige_hegemony_turns"] = 0
+
+		# Spec 23: Święta Ziemia — komplet własnych świętych miejsc + co najmniej jedno cudze.
+		if _holds_holy_land(religion, state):
+			state.victory_progress[religion.id]["holy_land_turns"] += 1
+		else:
+			state.victory_progress[religion.id]["holy_land_turns"] = 0
+
+		# Spec 23: Renesans Saszański — Persepolis + ≥ ZOROASTRIANISM_PROVINCES_REQUIRED prowincji.
+		if religion.id == "zoroastrianism":
+			if _holds_renaissance_lands(religion, state):
+				state.victory_progress[religion.id]["zoroastrianism_renaissance_turns"] += 1
+			else:
+				state.victory_progress[religion.id]["zoroastrianism_renaissance_turns"] = 0
 
 		# Plan 13 §5.2: hindu dharma — kontrola ≥ HINDU_PROVINCES_REQUIRED prowincji.
 		# Tylko Hinduizm — inne religie mają default 0 i nie podlegają.
@@ -303,7 +318,8 @@ func update_counters(state: Node) -> void:
 
 func _ensure_progress_entry(dict: Dictionary, key: String, default: Dictionary) -> void:
 	if not dict.has(key):
-		dict[key] = default.duplicate()
+		dict[key] = {}
+	dict[key].merge(default)	# uzupełnia brakujące liczniki, istniejących nie nadpisuje
 
 func evaluate_universal_victory(religion: Religion, state: Node) -> String:
 	# Spec §4.1: trzy uniwersalne warunki. Sprawdzane w fixed order.
@@ -318,12 +334,12 @@ func evaluate_universal_victory(religion: Religion, state: Node) -> String:
 		return "prestige_hegemony"
 
 	# (3) Święta Ziemia
-	if _evaluate_holy_land(religion, state):
+	if vp.get("holy_land_turns", 0) >= HOLY_LAND_TURNS_REQUIRED:
 		return "holy_land"
 
 	return ""
 
-func _evaluate_holy_land(religion: Religion, state: Node) -> bool:
+func _holds_holy_land(religion: Religion, state: Node) -> bool:
 	# Prerequisite: religia musi mieć przynajmniej jedno własne święte miejsce.
 	if religion.holy_sites.is_empty():
 		return false
@@ -393,6 +409,10 @@ func _judaism_return_satisfied(religion: Religion, state: Node) -> bool:
 	return true
 
 func _zoroastrianism_renaissance_satisfied(religion: Religion, state: Node) -> bool:
+	var vp: Dictionary = state.victory_progress.get(religion.id, {})
+	return vp.get("zoroastrianism_renaissance_turns", 0) >= ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED
+
+func _holds_renaissance_lands(religion: Religion, state: Node) -> bool:
 	# Null guard: custom mapy mogą nie zawierać persepolis.
 	var persepolis: Province = state.province_graph.get_province(ZOROASTRIANISM_PERSEPOLIS_ID)
 	if persepolis == null or persepolis.owner != religion.id:

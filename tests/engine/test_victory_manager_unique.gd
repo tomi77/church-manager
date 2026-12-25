@@ -92,33 +92,55 @@ func test_judaism_return_blocked_with_3_provinces():
 
 # === Zoroastryzm ===
 
-func test_zoroastrianism_renaissance_requires_persepolis_and_3_provinces():
-	# Zoroastryzm startowo ma persję + persepolis (2 prowincje) — dodajmy trzecią (mezopotamia)
+# Zoroastryzm startowo ma persję + persepolis (2 prowincje); trzecia to mezopotamia.
+func _state_with_renaissance() -> Node:
 	var gs := _make_state()
-	var rel: Religion = gs.get_religion("zoroastrianism")
 	gs.province_graph.get_province("mezopotamia").owner = "zoroastrianism"
-	assert_eq(gs.province_graph.provinces_with_owner("zoroastrianism").size(), 3)
-	assert_eq(gs.province_graph.get_province("persepolis").owner, "zoroastrianism")
-	var vm := VictoryManager.new()
-	assert_eq(vm.evaluate_unique_victory(rel, gs), "zoroastrianism_renaissance")
+	return gs
+
+# check() sam wywołuje update_counters, więc jedno wywołanie = jedna tura.
+func _check_turns(gs: Node, turns: int) -> void:
+	for _i in range(turns):
+		VictoryManager.new().check(gs)
+
+func _renaissance_turns(gs: Node) -> int:
+	VictoryManager.new().update_counters(gs)
+	return gs.victory_progress["zoroastrianism"]["zoroastrianism_renaissance_turns"]
+
+func test_zoroastrianism_renaissance_wins_only_after_20_consecutive_turns():
+	var gs := _state_with_renaissance()
+	_check_turns(gs, VictoryManager.ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED - 1)
+	assert_null(gs.game_outcome, "19 tur to za mało")
+	_check_turns(gs, 1)
+	assert_not_null(gs.game_outcome)
+	assert_eq(gs.game_outcome.winner_id, "zoroastrianism")
+	assert_eq(gs.game_outcome.reason, "zoroastrianism_renaissance")
+
+func test_losing_the_third_province_resets_the_renaissance_counter():
+	var gs := _state_with_renaissance()
+	_check_turns(gs, VictoryManager.ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED - 1)
+	gs.province_graph.get_province("mezopotamia").owner = "islam"
+	_check_turns(gs, 1)
+	assert_eq(gs.victory_progress["zoroastrianism"]["zoroastrianism_renaissance_turns"], 0)
+	gs.province_graph.get_province("mezopotamia").owner = "zoroastrianism"
+	_check_turns(gs, VictoryManager.ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED - 1)
+	assert_null(gs.game_outcome, "po utracie liczy się od nowa")
+	_check_turns(gs, 1)
+	assert_not_null(gs.game_outcome)
 
 func test_zoroastrianism_renaissance_blocked_without_persepolis():
-	var gs := _make_state()
-	var rel: Religion = gs.get_religion("zoroastrianism")
-	gs.province_graph.get_province("mezopotamia").owner = "zoroastrianism"
-	gs.province_graph.get_province("persepolis").owner = "islam"  # utrata persepolis
-	var vm := VictoryManager.new()
-	assert_eq(vm.evaluate_unique_victory(rel, gs), "")
+	var gs := _state_with_renaissance()
+	gs.province_graph.get_province("armenia").owner = "zoroastrianism"	# nadal 3 prowincje
+	gs.province_graph.get_province("persepolis").owner = "islam"
+	assert_eq(_renaissance_turns(gs), 0)
 
 func test_zoroastrianism_renaissance_blocked_with_only_2_provinces():
 	# Startowo zoroastryzm ma 2 prowincje (persja + persepolis) — to dokładnie poniżej progu 3.
 	# Test weryfikuje że stan startowy nie spełnia warunku.
 	var gs := _make_state()
-	var rel: Religion = gs.get_religion("zoroastrianism")
 	assert_eq(gs.province_graph.provinces_with_owner("zoroastrianism").size(), 2,
 		"sanity: zoroastryzm startuje z 2 prowincjami (mapa historyczna)")
-	var vm := VictoryManager.new()
-	assert_eq(vm.evaluate_unique_victory(rel, gs), "")
+	assert_eq(_renaissance_turns(gs), 0)
 
 # === Chrześcijaństwo Wschodnie ===
 
@@ -303,11 +325,10 @@ func test_judaism_return_does_not_crash_when_jerusalem_missing_from_graph():
 	assert_eq(vm.evaluate_unique_victory(rel, gs), "")
 
 func test_zoroastrianism_renaissance_does_not_crash_when_persepolis_missing():
-	var gs := _make_state()
-	var rel: Religion = gs.get_religion("zoroastrianism")
+	var gs := _state_with_renaissance()
+	gs.province_graph.get_province("armenia").owner = "zoroastrianism"
 	gs.province_graph._provinces.erase("persepolis")
-	var vm := VictoryManager.new()
-	assert_eq(vm.evaluate_unique_victory(rel, gs), "")
+	assert_eq(_renaissance_turns(gs), 0)
 
 func test_islam_caliphate_does_not_crash_when_mekka_missing():
 	var gs := _make_state()

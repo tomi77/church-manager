@@ -12,6 +12,7 @@ func test_universal_constants_exist():
 	assert_eq(VictoryManager.ELIMINATION_TURNS_REQUIRED, 5)
 	assert_eq(VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED, 20)
 	assert_eq(VictoryManager.SCHISM_GRACE_TURNS, 10)
+	assert_eq(VictoryManager.HOLY_LAND_TURNS_REQUIRED, 20)
 
 func test_unique_constants_exist():
 	assert_eq(VictoryManager.JUDAISM_PROVINCES_REQUIRED, 4)
@@ -19,6 +20,7 @@ func test_unique_constants_exist():
 	assert_almost_eq(VictoryManager.JUDAISM_FACTION_UNITY_TENSION_MAX, 30.0, 0.001)
 	assert_eq(VictoryManager.ZOROASTRIANISM_PROVINCES_REQUIRED, 3)
 	assert_eq(VictoryManager.ZOROASTRIANISM_PERSEPOLIS_ID, "persepolis")
+	assert_eq(VictoryManager.ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED, 20)
 	assert_eq(VictoryManager.ISLAM_PROVINCES_REQUIRED, 5)
 	assert_eq(VictoryManager.ISLAM_MEKKA_ID, "mekka")
 	assert_eq(VictoryManager.ISLAM_JERUSALEM_ID, "jerozolima")

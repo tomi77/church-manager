@@ -35,18 +35,50 @@ func test_prestige_hegemony_returns_reason_when_counter_meets_threshold():
 	var vm := VictoryManager.new()
 	assert_eq(vm.evaluate_universal_victory(rel, gs), "prestige_hegemony")
 
-func test_holy_land_returns_reason_when_all_own_holy_sites_plus_one_foreign():
-	# Western Christianity ma own holy_sites: ["rzym", "jerozolima"] (fixture).
-	# Startowo zachód kontroluje rzym; jerozolima jest eastern's; konstantynopol jest is_holy_site eastern's.
-	# Aby spełnić warunek: kontrola obu własnych (rzym + jerozolima) + 1 cudzy is_holy_site (konstantynopol).
+# Western Christianity ma own holy_sites: ["rzym", "jerozolima"] (fixture).
+# Startowo zachód kontroluje rzym; jerozolima jest eastern's; konstantynopol jest is_holy_site eastern's.
+# Warunek: kontrola obu własnych (rzym + jerozolima) + 1 cudzy is_holy_site (konstantynopol).
+func _state_with_western_holy_land() -> Node:
 	var gs := _make_state()
-	var rel: Religion = gs.get_religion("western_christianity")
-	gs.province_graph.get_province("jerozolima").owner = "western_christianity"		# własne (z eastern's posiadania)
-	gs.province_graph.get_province("konstantynopol").owner = "western_christianity"	# cudze is_holy_site (NIE na liście zachodu)
-	assert_eq(gs.province_graph.get_province("rzym").owner, "western_christianity",
-		"sanity: rzym jest startowo zachodu")
-	var vm := VictoryManager.new()
-	assert_eq(vm.evaluate_universal_victory(rel, gs), "holy_land")
+	gs.province_graph.get_province("jerozolima").owner = "western_christianity"
+	gs.province_graph.get_province("konstantynopol").owner = "western_christianity"
+	return gs
+
+# check() sam wywołuje update_counters, więc jedno wywołanie = jedna tura.
+func _check_turns(gs: Node, turns: int) -> void:
+	for _i in range(turns):
+		VictoryManager.new().check(gs)
+
+func _holy_land_turns(gs: Node, religion_id: String) -> int:
+	VictoryManager.new().update_counters(gs)
+	return gs.victory_progress[religion_id]["holy_land_turns"]
+
+func test_holy_land_wins_only_after_20_consecutive_turns():
+	var gs := _state_with_western_holy_land()
+	_check_turns(gs, VictoryManager.HOLY_LAND_TURNS_REQUIRED - 1)
+	assert_null(gs.game_outcome, "19 tur to za mało")
+	_check_turns(gs, 1)
+	assert_not_null(gs.game_outcome)
+	assert_eq(gs.game_outcome.winner_id, "western_christianity")
+	assert_eq(gs.game_outcome.reason, "holy_land")
+
+func test_losing_a_holy_site_resets_the_holy_land_counter():
+	var gs := _state_with_western_holy_land()
+	_check_turns(gs, VictoryManager.HOLY_LAND_TURNS_REQUIRED - 1)
+	gs.province_graph.get_province("konstantynopol").owner = "eastern_christianity"
+	_check_turns(gs, 1)
+	assert_eq(gs.victory_progress["western_christianity"]["holy_land_turns"], 0)
+	gs.province_graph.get_province("konstantynopol").owner = "western_christianity"
+	_check_turns(gs, VictoryManager.HOLY_LAND_TURNS_REQUIRED - 1)
+	assert_null(gs.game_outcome, "po utracie liczy się od nowa")
+	_check_turns(gs, 1)
+	assert_not_null(gs.game_outcome)
+
+# Testy budują czasem victory_progress ręcznie, bez nowszych liczników.
+func test_counters_missing_from_a_partial_entry_start_at_zero():
+	var gs := _state_with_western_holy_land()
+	gs.victory_progress["western_christianity"] = {"domination_turns": 0}
+	assert_eq(_holy_land_turns(gs, "western_christianity"), 1)
 
 func test_holy_land_blocked_when_no_own_holy_sites():
 	# Manicheizm ma puste holy_sites — warunek niedostępny mimo zdobycia cudzego
@@ -54,27 +86,19 @@ func test_holy_land_blocked_when_no_own_holy_sites():
 	var rel: Religion = gs.get_religion("manichaeism")
 	assert_eq(rel.holy_sites.size(), 0)
 	gs.province_graph.get_province("jerozolima").owner = "manichaeism"
-	var vm := VictoryManager.new()
-	assert_ne(vm.evaluate_universal_victory(rel, gs), "holy_land")
+	assert_eq(_holy_land_turns(gs, "manichaeism"), 0)
 
 func test_holy_land_blocked_when_own_holy_site_lost():
 	# Zachód straci rzym (jego własne) — mimo posiadania cudzego (konstantynopol) i jerozolimy → nie wygrywa
-	var gs := _make_state()
-	var rel: Religion = gs.get_religion("western_christianity")
-	gs.province_graph.get_province("rzym").owner = "islam"							# utrata własnego
-	gs.province_graph.get_province("jerozolima").owner = "western_christianity"		# drugie własne kontrolowane
-	gs.province_graph.get_province("konstantynopol").owner = "western_christianity"	# cudze is_holy_site
-	var vm := VictoryManager.new()
-	assert_ne(vm.evaluate_universal_victory(rel, gs), "holy_land")
+	var gs := _state_with_western_holy_land()
+	gs.province_graph.get_province("rzym").owner = "islam"
+	assert_eq(_holy_land_turns(gs, "western_christianity"), 0)
 
 func test_holy_land_blocked_without_foreign_holy_site():
 	# Zachód kontroluje wszystkie własne (rzym + jerozolima), ale żadnego cudzego is_holy_site
-	var gs := _make_state()
-	var rel: Religion = gs.get_religion("western_christianity")
-	gs.province_graph.get_province("jerozolima").owner = "western_christianity"
-	# konstantynopol pozostaje eastern's; brak cudzego is_holy_site pod zachodu kontrolą
-	var vm := VictoryManager.new()
-	assert_ne(vm.evaluate_universal_victory(rel, gs), "holy_land")
+	var gs := _state_with_western_holy_land()
+	gs.province_graph.get_province("konstantynopol").owner = "eastern_christianity"
+	assert_eq(_holy_land_turns(gs, "western_christianity"), 0)
 
 func test_universal_victory_returns_empty_when_nothing_met():
 	var gs := _make_state()
