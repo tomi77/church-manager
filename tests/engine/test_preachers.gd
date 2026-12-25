@@ -411,3 +411,44 @@ func test_npc_aims_where_its_pressure_is_highest() -> void:
 	east.prestige = AIManager.AI_PREACH_MIN_PRESTIGE - 1
 	for i in 50:
 		assert_false(ai.should_preach(east))
+
+func test_npc_preaches_with_a_15_percent_chance() -> void:
+	var east: Religion = _state("islam").get_religion(EAST)
+	east.prestige = AIManager.AI_PREACH_MIN_PRESTIGE
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var reference := RandomNumberGenerator.new()
+	reference.seed = 1
+	var ai := AIManager.new(rng)
+	var sent := 0
+	for i in 100:
+		var expected := reference.randf() < 0.15
+		assert_eq(ai.should_preach(east), expected)
+		sent += int(expected)
+	assert_between(sent, 1, 99, "próba obejmuje oba wyniki")
+
+class ZealousAI extends AIManager:
+	func should_preach(_religion: Religion) -> bool:
+		return true
+	func should_react() -> bool:
+		return true
+
+func test_turn_runs_npc_preaching_and_defence() -> void:
+	var gs := _state("islam")
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1
+	_province(gs, "karthago").pressure[WEST] = 80.0
+	gs.get_religion(EAST).prestige = 100
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var tm := TurnManager.new()
+	tm.set_ai_override(ZealousAI.new(rng))
+	tm.process_turn(gs)
+	assert_false(gs.preacher_missions.is_empty(), "NPC wysłały kaznodziejów")
+	assert_eq(_province(gs, "karthago").get_pressure(WEST),
+		80.0 - PreacherManager.PRESSURE_DECAY - PreacherManager.SUPPRESS_PRESSURE)
+
+func test_ai_does_not_defend_the_players_province() -> void:
+	var gs := _under_pressure(80.0)
+	pm.process(gs, AlertAI.new())
+	assert_eq(gs.get_player_religion().prestige, 100)
+	assert_eq(_province(gs, "karthago").get_pressure(WEST), 80.0 + PreacherManager.PRESSURE_PER_TURN)
