@@ -33,6 +33,7 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 15. **Miejsce przycisku:** `Wyślij kaznodziejów` jest ostatni w panelu, pod `→ Dyplomacja`, bo wtedy test dwukliku nadal ma sens. Przy 1280x720 i kilku paskach presji jest ucięty albo wymaga przewinięcia (wyliczone, nie zmierzone).
 16. **Agresja gracza zdejmuje 20-turową ochronę, ale tylko dla zaatakowanej religii i tylko wobec gracza.** Gdy gracz wypowie wojnę religii X albo wyśle kaznodziejów do jej prowincji, X może od razu wysyłać kaznodziejów do gracza i wypowiedzieć mu wojnę (próg napięcia 70 i reszta bramek bez zmian).
     - Zostaje na stałe: także po pokoju, po końcu misji i po zmianie właściciela prowincji. Czyści ją tylko `GameState.reset()`. Od tury 21 nie ma już znaczenia.
+    - Gracz jest uprzedzany jednym zdaniem przy `Wyślij kaznodziejów` i na liście casus belli, tylko dopóki to coś zmienia: do tury 20 i dopóki ta religia nie została jeszcze zaatakowana.
     - Nie liczy się próba odrzucona przez bramkę, wojna wypowiedziana przez NPC, `Stłum` ani `Dialoguj`.
     - Religia powstała ze schizmy X nie dziedziczy zgody. Misja gracza, która była już w jej prowincji, też jej nie daje; dopiero nowy atak gracza.
     - **Skutek dla islamu:** startuje z napięciem 65–80 wobec czterech religii i jedną prowincją. W prototypie bot, który od tury 1 wysyła kaznodziejów, dostaje wojnę w turach 1–4 i odpada w 8 z 10 partii, najczęściej w turach 20–25. Bez tego punktu odpadał w 6 z 10, od tury 39.
@@ -58,9 +59,9 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 | 6 | 79 | 1127 (+5) |
 | 7 | 79 | 1132 (+5) |
 | 8 | 80 | 1136 (+4) |
-| 9 | 80 | 1139 (+3) |
-| 10 | 81 | 1146 (+7) |
-| 11 | 82 | 1153 (+7) |
+| 9 | 80 | 1142 (+6) |
+| 10 | 81 | 1149 (+7) |
+| 11 | 82 | 1156 (+7) |
 
 - Gdy test nie przechodzi, najpierw sprawdź, czy błąd nie jest w teście z planu. Popraw go bez osłabiania asercji i zgłoś różnicę.
 - `tests/engine/test_full_game.gd` przechodzi **bez zmian** do Tasku 6 włącznie. Zmienia go tylko Task 7. Jeśli po Tasku 7 bierna partia kończy się przed turą 40, zatrzymaj się i zgłoś; nie zmieniaj progów.
@@ -93,7 +94,7 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 | `test_doctrine_reachability.gd::NoScholarAI` | 45 tur, gracz musi mieć 2 prowincje | Task 7: AI bez kaznodziejów |
 | `test_province_war_actions.gd::_double_click_in_picker` | nowy przycisk wydłuża panel, więc pod kursorem ląduje inny | Task 9: sprawdza też `PreachButton` |
 
-`test_war_reachability.gd` gra do 40 tur, ale kończy po pierwszej zdobyczy. Gracz i AI dzielą w nim jeden generator losowy, a Task 2 zmienia kolejność losowań (przez 20 tur NPC nie losują wojen). Porażka po Tasku 2 oznacza więc inny ciąg losowy: zatrzymaj się i zgłoś. Jeśli padnie dopiero po Tasku 7, wycisz w nim kaznodziejów tak samo i zgłoś to.
+`test_war_reachability.gd` gra do 40 tur, ale kończy po pierwszej zdobyczy. Gracz i AI dzielą w nim jeden generator losowy, a Task 2 zmienia kolejność losowań (przez 20 tur wojnę losują tylko NPC zaatakowane przez gracza). Porażka po Tasku 2 oznacza więc inny ciąg losowy: zatrzymaj się i zgłoś. Jeśli padnie dopiero po Tasku 7, wycisz w nim kaznodziejów tak samo i zgłoś to.
 
 ## Pliki
 
@@ -108,7 +109,8 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 | `scripts/engine/TurnManager.gd` | limit presji biernej, 20 spokojnych tur, nowe kroki, zdarzenia |
 | `scripts/engine/GameState.gd` | `provoked_by_player`, `preacher_missions`, `turn_events`, `record_event` |
 | `scripts/engine/WarManager.gd`, `SchismManager.gd` | `change_owner` i zdarzenia; `WarManager` zapisuje też agresję gracza |
-| `scripts/ui/map/ProvinceActions.gd` + scena | przycisk `Wyślij kaznodziejów` |
+| `scripts/ui/map/ProvinceActions.gd` + scena | przycisk `Wyślij kaznodziejów`, ostrzeżenie o utracie ochrony |
+| `scripts/ui/map/CBPicker.gd` + scena | to samo ostrzeżenie na liście casus belli |
 | `scripts/ui/map/DefenseActions.gd` + scena (nowe) | ostrzeżenie i reakcje we własnej prowincji |
 | `scripts/ui/map/ProvinceDetailPanel.gd` + scena, `MapTab.gd` | podpięcie |
 | `scripts/ui/TabBar.gd` | kropka i liczba zagrożonych prowincji na „Mapa” |
@@ -1763,7 +1765,7 @@ func test_reset_clears_turn_events():
 ### Task 9: akcja `Wyślij kaznodziejów`
 
 **Files:**
-- Modify: `scripts/ui/map/ProvinceActions.gd`, `scenes/ui/map/ProvinceActions.tscn`, `scripts/ui/map/ProvinceDetailPanel.gd`, `scripts/ui/map/MapTab.gd`
+- Modify: `scripts/ui/map/ProvinceActions.gd`, `scenes/ui/map/ProvinceActions.tscn`, `scripts/ui/map/CBPicker.gd`, `scenes/ui/map/CBPicker.tscn`, `scripts/ui/map/ProvinceDetailPanel.gd`, `scripts/ui/map/MapTab.gd`
 - Test: `tests/ui/test_province_actions.gd`, `tests/ui/test_province_war_actions.gd`
 
 - [ ] **Step 1: testy.** W `tests/ui/test_province_actions.gd` dopisz (gracz: islam, sąsiad: Lewant):
@@ -1806,9 +1808,77 @@ func test_preach_button_hidden_on_own_province():
 	var pa := await _instance(state, "mezopotamia")
 	assert_false(pa.get_node("%PreachButton").visible)
 	assert_false(pa.get_node("%PreachInfoLabel").visible)
+
+func test_preach_warns_about_lost_protection_only_while_it_matters():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 100
+	var pa := await _instance(state, "lewant")
+	var info: Label = pa.get_node("%PreachInfoLabel")
+	# Tura, czy wschód był już atakowany → czy ostrzegać.
+	for row: Array in [[1, false, true], [TurnManager.NPC_GRACE_TURNS, false, true],
+			[TurnManager.NPC_GRACE_TURNS + 1, false, false], [1, true, false]]:
+		state.current_turn = row[0]
+		state.provoked_by_player = {"eastern_christianity": true} if row[1] else {}
+		pa.refresh()
+		assert_false(pa.get_node("%PreachButton").disabled)
+		assert_eq(info.text.contains(ProvinceActions.AGGRESSION_WARNING), row[2], str(row))
 ```
 
-W `tests/ui/test_province_war_actions.gd` rozszerz `_double_click_in_picker`. Dłuższy panel nie dosuwa się już po zamknięciu listy, więc pod kursorem ląduje (wyliczone) `DiplomacyButton` po wyborze CB i `PreachButton` po „Anuluj”:
+W `tests/ui/test_province_war_actions.gd` dopisz:
+
+```gdscript
+func test_picker_warns_about_lost_protection_only_while_it_matters() -> void:
+	var state := _state()
+	var actions := await _select(await _shell(state), "tracja")
+	var warning: Label = actions.get_node("%CBPicker").get_node("%WarningLabel")
+	for row: Array in [[1, false, true], [TurnManager.NPC_GRACE_TURNS, false, true],
+			[TurnManager.NPC_GRACE_TURNS + 1, false, false], [1, true, false]]:
+		state.current_turn = row[0]
+		state.provoked_by_player = {"eastern_christianity": true} if row[1] else {}
+		actions.refresh()
+		await _press(actions, "WarButton")
+		assert_true(actions.get_node("%CBPicker").visible)
+		assert_eq(warning.visible, row[2], str(row))
+		if row[2]:
+			assert_eq(warning.text, ProvinceActions.AGGRESSION_WARNING)
+
+# Przycisk i ostrzeżenie widać razem, po przewinięciu panelu.
+func test_preach_warning_fits_the_panel_at_1280x720() -> void:
+	var shell := await _viewport_shell(_state())
+	var actions := await _select(shell, "tracja")
+	await _settle()
+	var info: Label = actions.get_node("%PreachInfoLabel")
+	assert_string_contains(info.text, ProvinceActions.AGGRESSION_WARNING)
+	var scroll: ScrollContainer = shell.get_node("%MapTab").get_node("%DetailPanel").get_node("Scroll")
+	scroll.ensure_control_visible(info)
+	await _settle()
+	var area := scroll.get_global_rect().grow(1.0)
+	assert_true(area.encloses(info.get_global_rect()), str(info.get_global_rect()))
+	assert_true(area.encloses(actions.get_node("%PreachButton").get_global_rect()))
+	assert_true(Rect2(0, 0, 1280, 720).encloses(info.get_global_rect()))
+```
+
+W `test_picker_is_on_screen_at_1280x720` lista ma już ostrzeżenie:
+
+```diff
+ 	await _press(actions, "WarButton")
++	await _settle()
+ 	var picker: Control = actions.get_node("%CBPicker")
+ 	assert_true(picker.visible)
++	assert_true(picker.get_node("%WarningLabel").visible)
+```
+
+W obu testach dwukliku ustaw turę bez ostrzeżeń. Blokada kliknięć od nich nie zależy, a wysokości zostają przewidywalne:
+
+```diff
+ 	var state := _state()
++	state.current_turn = TurnManager.NPC_GRACE_TURNS + 1
+ 	_open_mission(state)
+ 	var actions := await _select(await _viewport_shell(state, SCROLLED_HEIGHT), "tracja")
+```
+
+W tym samym pliku rozszerz `_double_click_in_picker`. Dłuższy panel nie dosuwa się już po zamknięciu listy, więc pod kursorem ląduje (wyliczone) `DiplomacyButton` po wyborze CB i `PreachButton` po „Anuluj”:
 
 ```diff
 -	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.8))
@@ -1820,7 +1890,7 @@ W `tests/ui/test_province_war_actions.gd` rozszerz `_double_click_in_picker`. D�
 -	assert_true(mission.get_global_rect().has_point(position) or diplomacy.get_global_rect().has_point(position),
 +	var preach: Button = actions.get_node("%PreachButton")
 +	assert_true([mission, diplomacy, preach].any(
-+		func(b: Button) -> bool: return b.get_global_rect().has_point(position)),
++		func(b: Button) -> bool: return not b.disabled and b.get_global_rect().has_point(position)),
  		"test ma sens tylko, gdy pod kursorem jest przycisk akcji")
 ```
 
@@ -1829,7 +1899,7 @@ W `tests/ui/test_province_war_actions.gd` rozszerz `_double_click_in_picker`. D�
 +	assert_signal_not_emitted(actions, "preachers_sent")
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: brak `PREACH_BLOCK_TEXTS`, plik się nie parsuje; dwa testy dwukliku padają na braku `%PreachButton`.
+- [ ] **Step 2:** `TEST` — FAIL: brak `PREACH_BLOCK_TEXTS` i `AGGRESSION_WARNING`, oba pliki testów się nie parsują, więc liczba skryptów spada do 78.
 - [ ] **Step 3: kod.** `scenes/ui/map/ProvinceActions.tscn`, na końcu pliku (po `DiplomacyButton`):
 
 ```
@@ -1842,6 +1912,35 @@ text = "📖 Wyślij kaznodziejów"
 unique_name_in_owner = true
 autowrap_mode = 3
 theme_type_variation = &"Caption"
+```
+
+`scenes/ui/map/CBPicker.tscn`, po `Header`:
+
+```diff
+ text = "Wybierz casus belli:"
+ 
++[node name="WarningLabel" type="Label" parent="VBox"]
++unique_name_in_owner = true
++visible = false
++autowrap_mode = 3
++theme_type_variation = &"Caption"
++
+ [node name="CBList" type="VBoxContainer" parent="VBox"]
+```
+
+`scripts/ui/map/CBPicker.gd`:
+
+```diff
+ @onready var _list: VBoxContainer = %CBList
++@onready var _warning: Label = %WarningLabel
+```
+
+```diff
+-func open(cbs: Array[String], defender_id: String, prestige: int) -> void:
++func open(cbs: Array[String], defender_id: String, prestige: int, warning: String = "") -> void:
+ 	_defender_id = defender_id
++	_warning.text = warning
++	_warning.visible = warning != ""
 ```
 
 `scripts/ui/map/ProvinceActions.gd`:
@@ -1862,6 +1961,7 @@ theme_type_variation = &"Caption"
 +	"limit": "Masz już %d misje w drodze." % PreacherManager.MAX_PLAYER_MISSIONS,
 +	"prestige": "Za mało prestiżu: kaznodzieje kosztują %d." % PreacherManager.PRESTIGE_COST,
 +}
++const AGGRESSION_WARNING: String = "⚠ Ten atak znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
 ```
 
 ```diff
@@ -1885,13 +1985,30 @@ theme_type_variation = &"Caption"
 
 ```diff
  	_refresh_mission_button(player, target)
-+	_refresh_preach_button(player)
++	_refresh_preach_button(player, target)
+```
+
+`_on_war_pressed` — druga klatka jest dla zawijanego ostrzeżenia, które dopiero po ułożeniu zna swoją wysokość:
+
+```diff
+-	_cb_picker.open(WarManager.new().available_casus_belli(player, target, state), target.id, player.prestige)
++	_cb_picker.open(WarManager.new().available_casus_belli(player, target, state), target.id, player.prestige,
++		_aggression_warning(target))
+ 	await get_tree().process_frame
++	await get_tree().process_frame
+ 	_scroll_to_picker()
 ```
 
 Po `_mission_block_text`:
 
 ```gdscript
-func _refresh_preach_button(player: Religion) -> void:
+# "" = atak nic już nie zmienia: ochrona minęła albo ta religia została wcześniej zaatakowana.
+func _aggression_warning(target: Religion) -> String:
+	var protected: bool = state.current_turn <= TurnManager.NPC_GRACE_TURNS \
+			and not state.provoked_by_player.has(target.id)
+	return AGGRESSION_WARNING if protected else ""
+
+func _refresh_preach_button(player: Religion, target: Religion) -> void:
 	var pm := PreacherManager.new()
 	var reason := pm.block_reason(state, player.id, province_id)
 	_preach_btn.disabled = reason != ""
@@ -1901,6 +2018,8 @@ func _refresh_preach_button(player: Religion) -> void:
 				PreacherManager.PRESTIGE_COST, int(PreacherManager.PRESSURE_PER_TURN),
 				UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION),
 				PreacherManager.CONVERSION_TURNS, int(PreacherManager.CONVERSION_PRESSURE)]
+			# Ostrzeżenie pierwsze, zaraz pod przyciskiem.
+			_preach_info.text = (_aggression_warning(target) + "\n" + _preach_info.text).strip_edges()
 		"game_over":
 			_preach_info.text = _closed_text(player)
 		"in_transit":
@@ -1948,8 +2067,8 @@ func _on_preachers(province_id: String) -> void:
 +	_detail_panel.preachers_sent.connect(func(_province_id: String): emit_signal("state_changed"))
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 80 / 1139 (wyliczone). Jeśli test dwukliku padnie na „pod kursorem jest przycisk akcji”, popraw tylko punkt kliknięcia, nie asercję.
-- [ ] **Step 5:** `git add scripts/ui/map/ProvinceActions.gd scenes/ui/map/ProvinceActions.tscn scripts/ui/map/ProvinceDetailPanel.gd scripts/ui/map/MapTab.gd tests/ui/test_province_actions.gd tests/ui/test_province_war_actions.gd`, commit `feat: wysyłanie kaznodziejów z panelu prowincji (spec 23)`.
+- [ ] **Step 4:** `TEST` — PASS, 80 / 1142 (wyliczone). Jeśli test dwukliku padnie na „pod kursorem jest przycisk akcji”, popraw tylko punkt kliknięcia, nie asercję. Oba testy powinny przechodzić przy mnożniku od około 0,66 do 0,83 (oszacowane, nie zmierzone); jeśli wysokości wyjdą inne, zmierz je i wybierz środek faktycznego zakresu.
+- [ ] **Step 5:** `git add scripts/ui/map/ProvinceActions.gd scenes/ui/map/ProvinceActions.tscn scripts/ui/map/CBPicker.gd scenes/ui/map/CBPicker.tscn scripts/ui/map/ProvinceDetailPanel.gd scripts/ui/map/MapTab.gd tests/ui/test_province_actions.gd tests/ui/test_province_war_actions.gd`, commit `feat: wysyłanie kaznodziejów z panelu prowincji (spec 23)`.
 
 ### Task 10: ostrzeżenie i obrona
 
@@ -2010,6 +2129,11 @@ func test_foreign_preachers_are_visible_before_the_warning() -> void:
 	assert_true(panel.visible)
 	assert_string_contains(panel.get_node("%InfoLabel").text, "jeszcze przez 6 tur")
 	assert_false(panel.get_node("%SuppressButton").visible)
+	# Własna misja w prowincji, którą gracz w międzyczasie przejął.
+	state.get_player_religion().prestige = 100
+	assert_true(PreacherManager.new().dispatch(state, EAST, "egipt"))
+	state.province_graph.get_province("egipt").change_owner(EAST)
+	assert_false(_panel(state, "egipt").visible, "własna misja to nie obcy kaznodzieje")
 
 func test_buttons_react_and_signal() -> void:
 	for row: Array in [["%SuppressButton", 85, 35.0], ["%DialogButton", 95, 50.0], ["%IgnoreButton", 100, 60.0]]:
@@ -2335,7 +2459,7 @@ func _threatened_provinces() -> int:
 	return 0 if state == null else PreacherManager.new().warnings(state, state.get_player_religion()).size()
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 81 / 1146 (wyliczone).
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 81 / 1149 (wyliczone).
 - [ ] **Step 5:** `git add scripts/ui/map/DefenseActions.gd scripts/ui/map/DefenseActions.gd.uid scenes/ui/map/DefenseActions.tscn scripts/ui/map/ProvinceDetailPanel.gd scenes/ui/map/ProvinceDetailPanel.tscn scripts/ui/map/MapTab.gd scripts/ui/TabBar.gd scripts/ui/UIConstants.gd scripts/ui/faith/IdeaCard.gd tests/ui/test_defense_actions.gd tests/ui/test_defense_actions.gd.uid tests/ui/test_tab_bar.gd`, commit `feat: ostrzeżenie o nawróceniu i reakcje w panelu prowincji (spec 23)`.
 
 ### Task 11: podsumowanie tury
@@ -2756,7 +2880,7 @@ func _on_summary_closed() -> void:
  		_block_input_briefly()
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 82 / 1153 (wyliczone).
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 82 / 1156 (wyliczone).
 - [ ] **Step 5:** `git add scripts/ui/TurnSummary.gd scripts/ui/TurnSummary.gd.uid scripts/ui/dialogs/TurnSummaryDialog.gd scripts/ui/dialogs/TurnSummaryDialog.gd.uid scenes/ui/dialogs/TurnSummaryDialog.tscn scripts/ui/MainShell.gd tests/ui/test_turn_summary.gd tests/ui/test_turn_summary.gd.uid`, commit `feat: podsumowanie tury (spec 23)`.
 
 ## Chunk 4: okno, pomiar i dokumentacja
@@ -2890,6 +3014,8 @@ func _panel(section: String) -> Node:
 func _close_dialogs() -> void:
 	for i in 10:
 		await create_timer(0.5).timeout	# krótka blokada kliknięć
+		if _is_closed():
+			return
 		if shell._war_dialog != null:
 			await _click(shell._war_dialog.get_node("%OptionsBox").get_child(-1))
 		elif shell._summary_dialog != null:
@@ -2904,27 +3030,55 @@ func _close_dialogs() -> void:
 		else:
 			return
 
-func _end_turn() -> void:
+# Koniec partii, klęska gracza albo ich okienko: dalsze klikanie nie ma sensu.
+func _is_closed() -> bool:
+	return gs.is_game_over() or gs.get_player_religion().defeated_at_turn != -1 or shell._active_dialog != null
+
+# false = partia się skończyła, scenariusz ma się przerwać.
+func _end_turn() -> bool:
 	var turn: int = gs.current_turn
 	await _click(shell.get_node("%Header").get_node("%EndTurnButton"))
 	_expect(gs.current_turn == turn + 1, "tura %d" % (turn + 1))
 	await _close_dialogs()
+	if _is_closed():
+		_expect(false, "partia skończona w turze %d, klęska gracza: %s" % [
+			gs.current_turn, gs.get_player_religion().defeated_reason])
+		await _shot("closed")
+		return false
+	return true
+
+# Lista casus belli Kartaginy: czy ostrzega i czy mieści się w oknie.
+func _check_war_list(warns: bool, shot: String) -> void:
+	await _click(_panel("%Actions").get_node("%WarButton"))
+	var picker: Control = _panel("%Actions").get_node("%CBPicker")
+	_in_window(picker, "lista casus belli w oknie")
+	_expect(picker.get_node("%WarningLabel").visible == warns, "ostrzeżenie na liście: %s" % warns)
+	await _shot(shot)
+	await _click(picker.get_node("%CancelButton"))
+	await create_timer(0.5).timeout	# blokada po zamknięciu listy
 
 func _preach() -> void:
 	await _tab("%WorldButton")
 	await _shot("1-starting-relations")
 	await _tab("%MapButton")
 	await _select("karthago")
+	await _check_war_list(true, "2-war-list-warning")
 	var button: Button = _panel("%Actions").get_node("%PreachButton")
-	print(_panel("%Actions").get_node("%PreachInfoLabel").text)
-	await _reveal(_panel("%Actions").get_node("%PreachInfoLabel"))
+	var info: Label = _panel("%Actions").get_node("%PreachInfoLabel")
+	print(info.text)
+	_expect(info.text.contains("ochronę początkową"), "ostrzeżenie przy kaznodziejach")
+	await _reveal(info)
+	_in_window(button, "przycisk kaznodziejów w oknie")
+	_in_window(info, "ostrzeżenie przy kaznodziejach w oknie")
 	await _shot("2-available")
 	var prestige: int = gs.get_player_religion().prestige
 	await _click(button)
 	_expect(gs.get_player_religion().prestige == prestige - PreacherManager.PRESTIGE_COST, "koszt 20")
 	_expect(button.disabled, "druga misja zablokowana")
 	await _shot("3-in-transit")
-	await _end_turn()
+	await _check_war_list(false, "3-war-list-no-warning")
+	if not await _end_turn():
+		return
 	# Zaatakowany wschód może już odpowiedzieć własną misją, więc nie liczymy wszystkich.
 	_expect(PreacherManager.new().mission_of(gs, "western_christianity", "karthago") != null, "misja trwa")
 	# STAN WYMUSZONY: presja tuż przed nawróceniem i obrońca bez prestiżu. Resztę robi tura.
@@ -2932,7 +3086,8 @@ func _preach() -> void:
 	karthago.pressure["western_christianity"] = 100.0
 	karthago.conversion_turns["western_christianity"] = PreacherManager.CONVERSION_TURNS - 1
 	gs.get_religion("eastern_christianity").prestige = 0
-	await _end_turn()
+	if not await _end_turn():
+		return
 	_expect(karthago.owner == "western_christianity", "Kartagina nawrócona")
 	_expect(summaries > 0, "podsumowanie pokazane")
 	await _shot("4-converted")
@@ -2942,8 +3097,9 @@ func _preach() -> void:
 func _defend() -> void:
 	await _tab("%MapButton")
 	var pm := PreacherManager.new()
-	while gs.current_turn < 60 and pm.warnings(gs, gs.get_player_religion()).is_empty() and not gs.is_game_over():
-		await _end_turn()
+	while gs.current_turn < 60 and pm.warnings(gs, gs.get_player_religion()).is_empty():
+		if not await _end_turn():
+			return
 	var warnings := pm.warnings(gs, gs.get_player_religion())
 	_expect(not warnings.is_empty(), "zagrożenie w turze %d" % gs.current_turn)
 	if warnings.is_empty():
@@ -2961,7 +3117,8 @@ func _defend() -> void:
 	_expect(is_equal_approx(province.get_pressure(threat), before - PreacherManager.SUPPRESS_PRESSURE), "presja −25")
 	_expect(pm.mission_of(gs, threat, province.id) == null, "misja przerwana")
 	await _shot("2-suppressed")
-	await _end_turn()
+	if not await _end_turn():
+		return
 	finished = true
 ```
 
@@ -2971,7 +3128,7 @@ func _defend() -> void:
 
   Oczekiwane: `okno=[P: (0.0, 0.0), S: (1280.0, 720.0)]`, `KONIEC … doszedł=true błędy=0`, brak `SCRIPT ERROR` i `WATCHDOG`. Skryptu nie uruchamiano; przy błędzie najpierw sprawdź sam skrypt.
 
-  Obejrzyj wszystkie zrzuty. Sprawdź: teksty po polsku i nieucięte, brak ID w rodzaju `western_christianity`, oba przyciski misji (misjonarz i kaznodzieje) da się odróżnić, licznik na „Mapa”, podsumowanie czytelne. Oceń z wydruku, jak często okienko przerywa grę; jeśli w większości tur, zgłoś to. Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
+  Obejrzyj wszystkie zrzuty. Sprawdź: teksty po polsku i nieucięte, brak ID w rodzaju `western_christianity`, oba przyciski misji (misjonarz i kaznodzieje) da się odróżnić, ostrzeżenie o utracie ochrony całe i czytelne w obu miejscach (`2-available`, `2-war-list-warning`) i nieobecne po wysłaniu (`3-war-list-no-warning`), licznik na „Mapa”, podsumowanie czytelne. Oceń z wydruku, jak często okienko przerywa grę; jeśli w większości tur, zgłoś to. Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
 - [ ] **Step 4: pomiar po zmianach.** `godot --headless --path . -s /tmp/s5a-measure.gd > /tmp/s5a-measure-after.log 2>&1`, potem porównaj z `/tmp/s5a-measure-before.log`. **Tylko raport, bez strojenia.** Odpowiedz na pytania:
   1. Czy któraś z 70 biernych partii kończy się przed turą 40. Jeśli tak, zgłoś to na początku raportu i nie zamykaj etapu.
   2. Wyniki i tury końca przed i po, dla 7 religii.

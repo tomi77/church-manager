@@ -316,6 +316,7 @@ Reakcja dotyczy najsilniejszej obcej presji. `Ignoruj` nie zużywa reakcji tury.
 - **Agresja gracza zdejmuje tę ochronę, ale tylko dla zaatakowanej religii.** Gdy gracz wypowie wojnę religii X albo wyśle kaznodziejów do jej prowincji, X może od tej chwili wysyłać kaznodziejów do gracza i wypowiedzieć mu wojnę. Wojna nadal wymaga progu napięcia i pozostałych bramek.
 - X nie dostaje swobody wobec nikogo innego, a żadna inna religia nie dostaje jej wcale.
 - Zgoda zostaje po końcu wojny i misji, a znika dopiero z nową grą. Religia powstała ze schizmy X jej nie dziedziczy.
+- Gracz jest o tym uprzedzany jednym zdaniem przy `Wyślij kaznodziejów` i na liście casus belli. Zdanie widać tylko do tury 20 i tylko dopóki ta religia nie została jeszcze zaatakowana.
 - Liczy się tylko udane działanie. Reakcje obronne gracza (`Stłum`, `Dialoguj`) nie są agresją.
 
 ### Relacje startowe
