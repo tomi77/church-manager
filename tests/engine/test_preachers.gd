@@ -296,6 +296,31 @@ func test_dialog_below_50_reopens_an_ignored_warning() -> void:
 	assert_eq(karthago.get_pressure(WEST), 53.0)
 	assert_true(pm.needs_attention(gs, karthago))
 
+func test_pressure_above_85_ends_ignoring_for_good() -> void:
+	var gs := _under_pressure(60.0)
+	var karthago := _province(gs, "karthago")
+	assert_true(pm.react(gs, "karthago", "ignore"))
+	karthago.pressure[WEST] = 80.0
+	_advance(gs)
+	assert_eq(karthago.get_pressure(WEST), 88.0)
+	assert_true(pm.react(gs, "karthago", "dialog"))
+	assert_eq(karthago.get_pressure(WEST), 78.0)
+	assert_true(pm.needs_attention(gs, karthago))
+
+func test_suppress_touches_only_the_strongest_threat() -> void:
+	var gs := _under_pressure(80.0)
+	var karthago := _province(gs, "karthago")
+	karthago.pressure["coptic_christianity"] = 70.0
+	var weaker := PreacherMission.new()
+	weaker.source_id = "coptic_christianity"
+	weaker.province_id = "karthago"
+	weaker.turns_remaining = PreacherManager.MISSION_TURNS
+	gs.preacher_missions.append(weaker)
+	assert_true(pm.react(gs, "karthago", "suppress"))
+	assert_eq(karthago.get_pressure(WEST), 55.0)
+	assert_eq(karthago.get_pressure("coptic_christianity"), 70.0)
+	assert_eq(gs.preacher_missions, [weaker] as Array[PreacherMission])
+
 func test_threat_is_the_strongest_religion_in_play() -> void:
 	var gs := _state(EAST)
 	var lewant := _province(gs, "lewant")

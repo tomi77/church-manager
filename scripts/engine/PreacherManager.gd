@@ -109,6 +109,8 @@ func _decay_pressure(province: Province, active: Dictionary) -> void:
 # Bez losowania: gracz widzi, ile tur zostało. Nawraca tylko najsilniejsza religia.
 func _advance_conversion(state: Node, province: Province) -> void:
 	for id: String in province.pressure:
+		if province.get_pressure(id) > CONVERSION_PRESSURE:
+			province.ignored_threats.erase(id)	# ignorowanie obowiązuje tylko do przekroczenia progu
 		if id != province.owner and province.get_pressure(id) > CONVERSION_PRESSURE and _is_in_play(state, id):
 			province.conversion_turns[id] = province.conversion_turns.get(id, 0) + 1
 		else:
