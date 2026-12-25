@@ -86,7 +86,7 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Każdy z 8 kierunków zmiany ma w każdej z 7 religii co najmniej jedną przeciwną frakcję (lista dodanych preferencji w planie etapu).
 - Poza zakresem: edykty i sobory NPC.
 - Postęp hegemonii prestiżu w nagłówku: dopóki niepokonana religia ma licznik > 0, widać „👑 Hegemonia: <nazwa> N/10” (ostrzegawczo) albo „👑 Twoja hegemonia: N/10”, z regułą w podpowiedzi. Stoi w jednym wierszu z ostrzeżeniem frakcji. Po końcu gry zostaje tylko przy wygranej przez hegemonię; przy innym końcu znika, bo niedokończony licznik wprowadzałby w błąd.
-- **Znany problem, decyzja użytkownika po pomiarze z etapu 3:** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
+- **Znany problem — Rozstrzygnięte (etap 3b: warunek jak u Słowian):** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
 - **Znany problem (nie tylko skrajny przypadek):** wydawanie prestiżu oddaje Chrześcijaństwu Wschodniemu zwycięstwo `prestige_hegemony`. Jako Chrześcijaństwo Zachodnie: 5–8 soborów na jednej osi wraz z koncesjami, które wywołują, kończy się tak w turach 57–68 (6 z 8 kierunków), 20 edyktów — w turze 57, a wszystkie 4 losowo rozgrywane partie Zachodem — w turach 49–57. Nagłówek pokazuje teraz postęp hegemonii (patrz wyżej); próg pozostaje bez zmian — decyzja użytkownika. Persepolis miało błędnie `is_holy_site: false`, przez co Zoroastryzm (druga religia w rankingu) nie zyskiwał prestiżu; po poprawce porażka w symulacjach prawie znika (0–3 na 25 partii zamiast 24–25), ale passy po 1/10 nadal zwykle nie da się przerwać.
 - **Znany problem:** teksty w zakładce Wiara obiecują darmowy sobór (`caesaropapism`) i sobory o połowę tańsze (`popular_council`); te efekty nie istnieją.
 
@@ -113,14 +113,14 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 
 ### Decyzje otwarte (pomiar na prototypie etapu 3, 2026-12-24)
 
-- **Wczesne zwycięstwa agresywnego gracza:** agresor wygrywa już w 23. turze zoroastryzmem (`zoroastrianism_renaissance`: trzecia prowincja), chrześcijaństwem wschodnim i Koptami w strategii „holy” (`holy_land`: jedno cudze święte miejsce). Koptowie w strategii zachłannej wygrywają w turach 52–59, Słowianie w 42. turze. Chrześcijaństwo Zachodnie, religie arabskie i islam w pomiarze nigdy nie wygrały jako agresor.
-- **„Cytadela Pustelnicza”** wygrywa w 22. turze także wtedy, gdy Koptowie prowadzą wojnę albo są atakowani.
+- **Wczesne zwycięstwa agresywnego gracza** — **Rozstrzygnięte, do wdrożenia w etapie 3b** dla `holy_land` i `zoroastrianism_renaissance` (20 kolejnych tur); Słowianie bez zmian. Pomiar etapu 3: agresor wygrywa już w 23. turze zoroastryzmem (`zoroastrianism_renaissance`: trzecia prowincja), chrześcijaństwem wschodnim i Koptami w strategii „holy” (`holy_land`: jedno cudze święte miejsce). Koptowie w strategii zachłannej wygrywają w turach 52–59, Słowianie w 42. turze. Chrześcijaństwo Zachodnie, religie arabskie i islam w pomiarze nigdy nie wygrały jako agresor.
+- **„Cytadela Pustelnicza”** — **Rozstrzygnięte, do wdrożenia w etapie 3b** (wygrana wojna albo zdobyta prowincja). Pomiar etapu 3: wygrywa w 22. turze także wtedy, gdy Koptowie prowadzą wojnę albo są atakowani.
 - **Bonus CB działa po obu stronach** (`compute_army_strength`), więc nie zmienia szansy na wygraną; spór graniczny różni się od innych CB tylko kosztem.
 - **Upór się opłaca:** przy równym zmęczeniu klęskę sprawdza się najpierw u atakującego. Gracz, który odrzuca każde żądanie atakującego NPC, doprowadza więc do jego klęski i odzyskuje okupowane prowincje.
 - **Sobór Pokojowy nie ma limitu na turę** (25 prestiżu, −30 zmęczenia), więc bogaty gracz przetrzyma każdego NPC.
 - **Sojusze są wieczne:** nic nie ustawia `alliance_active = false`, więc po blokadzie wojny z sojusznikiem sojusz za 20 prestiżu wyklucza wojnę na zawsze.
-- **Hodowanie klęsk:** wyczerpany gracz nadal może z UI wypowiadać wojny i zbierać klęski, żeby teologiami klęski przesuwać osie doktryny.
-- **`WarManager.is_exhausted` nie widzi trwających wojen:** liczy przyrost zmęczenia tylko z nowej wojny, więc religia może zacząć drugą wojnę, którą przegra z wyczerpania.
+- **Hodowanie klęsk** — **Rozstrzygnięte, do wdrożenia w etapie 3b** (wyczerpany gracz nie wypowiada wojen); seria klęsk z równoległych wojen zostaje, patrz następny punkt. Stan po etapie 3: wyczerpany gracz nadal może z UI wypowiadać wojny i zbierać klęski, żeby teologiami klęski przesuwać osie doktryny.
+- **`WarManager.is_exhausted` nie widzi trwających wojen:** liczy przyrost zmęczenia tylko z nowej wojny, więc religia może zacząć drugą wojnę, którą przegra z wyczerpania. Gracz, który naraz wypowie wojnę wszystkim sąsiadom, dostaje w jednej turze po klęsce od każdego (do 6 u chrześcijaństwa wschodniego), także po etapie 3b.
 - **Zmęczony NPC** może wypowiedzieć wojnę i turę później zaproponować pokój.
 
 ### Zauważone w UI etapu 3
@@ -135,6 +135,19 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Przy „Sojusz” zostaje puste miejsce po ikonie.
 - Na własnej prowincji nagłówek „Dostępne akcje:” jest pusty.
 - Wiersz wojny ma zawsze ikonę 🔥.
+
+## Etap 3b: poprawki po wojnie gracza
+
+Cztery decyzje użytkownika po pomiarze z etapu 3. Bez strojenia progów.
+
+- **Trwałość zwycięstw:** `holy_land` i `zoroastrianism_renaissance` wymagają, by warunek trwał 20 kolejnych tur. Utrata warunku zeruje licznik.
+- **„Cytadela Pustelnicza”:** do warunków dochodzi trwała flaga jak u Słowian: wygrana wojna (ta sama definicja) albo posiadanie prowincji spoza Egiptu, Aleksandrii i Abisynii, które Koptowie mają na starcie. Licznik 20 tur rośnie tylko przy ustawionej fladze. Flaga jest wspólna, więc nazywa się `homeland_secured` (dawniej `groves_secured`).
+- **Wyczerpany atakujący:** religia ze zmęczeniem ≥81 (ta sama reguła co u obrońcy) nie wypowiada wojny. Reguła jest wspólna dla gracza i NPC; gracz widzi powód. Klęska nie obniża zmęczenia, więc po niej blokada trwa 10–12 tur pokoju, a po kilku wojnach naraz do 20.
+- **Okienko klęski gracza** nie pokazuje nagłówka „Ranking końcowy:” ani pustej listy. Ranking zostaje przy zwycięstwie i limicie tur.
+
+### Decyzje otwarte
+
+- Nowe liczniki 20 tur (tak jak dotychczasowe liczniki Cytadeli Pustelniczej, Ziemi Świętych Gajów i pozostałych) nie są widoczne w UI; nagłówek pokazuje tylko hegemonię prestiżu. Gracz nie widzi więc, że on albo NPC zbliża się do zwycięstwa.
 
 ## Etap 4: uczeni i idee
 
@@ -154,11 +167,11 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`. Plany 4–5 powstają po wdrożeniu poprzednich.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`. Plany 4–5 powstają po wdrożeniu poprzednich.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
-- NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę `groves_secured`, jeśli w wojnie była bitwa (zgodnie z definicją wygranej obrony, także gdy przegrał bitwę, a prowincja wróciła po pokoju).
+- NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę `groves_secured` (od etapu 3b `homeland_secured`), jeśli w wojnie była bitwa (zgodnie z definicją wygranej obrony, także gdy przegrał bitwę, a prowincja wróciła po pokoju).
 - Etap 3/5: prowincja przejęta w schizmie zachowuje presję macierzy; `data/provinces_historical.json` ma presję religii spoza gry (`judaism`, `germanic_paganism`) — nawracanie przez presję musi je ignorować.
 - Etap 3/5: prognoza schizmy w UI (`SchismManager.will_split_next_turn`) zakłada, że przed `_process_schisms` nic nie zmienia prowincji, wpływów ani osi gracza; np. nawracanie przez presję w `_apply_passive_pressure` trzeba uwzględnić w prognozie.
 - Zakładka Wiara pamięta przewinięcie, więc po powrocie przyciski akcji mogą być poza ekranem.
