@@ -12,6 +12,11 @@ const MAX_NPC_MISSIONS := 1
 const PRESSURE_DECAY := 2.0
 const CONVERSION_PRESSURE := 85.0
 const CONVERSION_TURNS := 3
+const SUPPRESS_PRESSURE := 25.0
+const SUPPRESS_TENSION := 10.0
+const DIALOG_PRESSURE := 10.0
+const DIALOG_AXIS_C := 2.0
+const REACTION_COSTS: Dictionary = {"suppress": 15, "dialog": 5, "ignore": 0}
 
 # === Misje ===
 
@@ -98,6 +103,8 @@ func _decay_pressure(province: Province, active: Dictionary) -> void:
 		var value := province.get_pressure(id)
 		if id != province.owner and value > Province.PASSIVE_PRESSURE_CAP and not active.has(_key(province.id, id)):
 			province.pressure[id] = maxf(Province.PASSIVE_PRESSURE_CAP, value - PRESSURE_DECAY)
+		if province.get_pressure(id) <= Province.PASSIVE_PRESSURE_CAP:
+			province.ignored_threats.erase(id)	# następne przekroczenie 50 ostrzega od nowa
 
 # Bez losowania: gracz widzi, ile tur zostało. Nawraca tylko najsilniejsza religia.
 func _advance_conversion(state: Node, province: Province) -> void:
@@ -127,6 +134,69 @@ func top_threat(state: Node, province: Province) -> String:
 		if best == "" or value > best_value or (value == best_value and id < best):
 			best = id
 	return best
+
+# === Obrona ===
+
+# "" = można; inaczej "invalid" | "game_over" | "no_threat" | "cannot_ignore" | "used" | "prestige".
+func react_block_reason(state: Node, province_id: String, reaction: String) -> String:
+	var province: Province = state.province_graph.get_province(province_id)
+	if province == null or not REACTION_COSTS.has(reaction):
+		return "invalid"
+	var owner: Religion = state.get_religion(province.owner)
+	if owner == null:
+		return "invalid"
+	if state.is_game_over() or owner.defeated_at_turn != -1:
+		return "game_over"
+	var threat := top_threat(state, province)
+	if threat == "":
+		return "no_threat"
+	if reaction == "ignore":
+		var closable: bool = needs_attention(state, province) and province.get_pressure(threat) <= CONVERSION_PRESSURE
+		return "" if closable else "cannot_ignore"
+	if province.last_reaction_turn == state.current_turn:
+		return "used"
+	if owner.prestige < REACTION_COSTS[reaction]:
+		return "prestige"
+	return ""
+
+# reaction: "suppress" | "dialog" | "ignore"; dotyczy najsilniejszego zagrożenia.
+func react(state: Node, province_id: String, reaction: String) -> bool:
+	if react_block_reason(state, province_id, reaction) != "":
+		return false
+	var province: Province = state.province_graph.get_province(province_id)
+	var threat := top_threat(state, province)
+	if reaction == "ignore":
+		province.ignored_threats[threat] = true
+		return true
+	var owner: Religion = state.get_religion(province.owner)
+	owner.add_prestige(-REACTION_COSTS[reaction])
+	province.last_reaction_turn = state.current_turn
+	if reaction == "dialog":
+		province.add_pressure(threat, -DIALOG_PRESSURE)
+		owner.shift_axis("C", DIALOG_AXIS_C)
+		return true
+	province.add_pressure(threat, -SUPPRESS_PRESSURE)
+	_raise_tension(state, owner.id, threat, SUPPRESS_TENSION)
+	var mission := mission_of(state, threat, province_id)
+	if mission != null:
+		state.preacher_missions.erase(mission)
+	return true
+
+# Czy ostrzegać właściciela; zignorowane zagrożenie wraca powyżej progu nawrócenia.
+func needs_attention(state: Node, province: Province) -> bool:
+	var threat := top_threat(state, province)
+	return threat != "" and (not province.ignored_threats.has(threat)
+			or province.get_pressure(threat) > CONVERSION_PRESSURE)
+
+# Prowincje religii, o których trzeba ostrzec; pokonany gracz tylko obserwuje.
+func warnings(state: Node, religion: Religion) -> Array[Province]:
+	var result: Array[Province] = []
+	if religion == null or religion.defeated_at_turn != -1 or state.is_game_over():
+		return result
+	for province: Province in state.province_graph.provinces_with_owner(religion.id):
+		if needs_attention(state, province):
+			result.append(province)
+	return result
 
 func _key(province_id: String, religion_id: String) -> String:
 	return province_id + "|" + religion_id

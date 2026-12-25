@@ -207,3 +207,81 @@ func test_schism_forecast_holds_in_a_turn_with_a_conversion_due() -> void:
 	tm.process_turn(gs)
 	assert_true(gs.all_religions().any(
 		func(r: Religion) -> bool: return r.parent_religion_id == "zoroastrianism"))
+
+# === Obrona ===
+
+# Gracz: chrześcijaństwo wschodnie, zachód wywiera presję na Kartaginę i ma tam misję.
+func _under_pressure(pressure: float) -> Node:
+	var gs := _state(EAST)
+	assert_true(pm.dispatch(gs, WEST, "karthago"))
+	_province(gs, "karthago").pressure[WEST] = pressure
+	gs.get_player_religion().prestige = 100
+	return gs
+
+func test_suppress_lowers_pressure_and_ends_the_mission() -> void:
+	var gs := _under_pressure(80.0)
+	assert_true(pm.react(gs, "karthago", "suppress"))
+	assert_eq(gs.get_player_religion().prestige, 85)
+	assert_eq(_province(gs, "karthago").get_pressure(WEST), 55.0)
+	assert_eq(gs.preacher_missions.size(), 0)
+	assert_eq(_tension(gs, EAST, WEST), 20.0, "10 za wysłanie i 10 za stłumienie")
+
+func test_dialog_lowers_pressure_and_shifts_axis_c() -> void:
+	var gs := _under_pressure(80.0)
+	var player: Religion = gs.get_player_religion()
+	var before := player.get_axis("C")
+	assert_true(pm.react(gs, "karthago", "dialog"))
+	assert_eq(player.prestige, 95)
+	assert_eq(_province(gs, "karthago").get_pressure(WEST), 70.0)
+	assert_eq(player.get_axis("C"), before + 2.0)
+	assert_eq(gs.preacher_missions.size(), 1, "dialog nie przerywa misji")
+	assert_eq(_tension(gs, EAST, WEST), 10.0)
+
+func test_reaction_limits() -> void:
+	var gs := _under_pressure(90.0)
+	var player: Religion = gs.get_player_religion()
+	player.prestige = 14
+	assert_eq(pm.react_block_reason(gs, "karthago", "suppress"), "prestige")
+	assert_true(pm.react(gs, "karthago", "dialog"))
+	assert_eq(pm.react_block_reason(gs, "karthago", "dialog"), "used")
+	assert_false(pm.react(gs, "karthago", "dialog"))
+	gs.current_turn += 1
+	assert_eq(pm.react_block_reason(gs, "karthago", "dialog"), "")
+	_province(gs, "karthago").pressure[WEST] = 50.0
+	assert_eq(pm.react_block_reason(gs, "karthago", "dialog"), "no_threat")
+	_province(gs, "karthago").pressure[WEST] = 60.0
+	player.defeated_at_turn = 1
+	assert_eq(pm.react_block_reason(gs, "karthago", "dialog"), "game_over")
+
+func test_ignore_closes_the_warning_until_85() -> void:
+	var gs := _under_pressure(60.0)
+	var karthago := _province(gs, "karthago")
+	assert_eq(pm.warnings(gs, gs.get_player_religion()), [karthago] as Array[Province])
+	assert_true(pm.react(gs, "karthago", "ignore"))
+	assert_eq(gs.get_player_religion().prestige, 100)
+	assert_true(pm.warnings(gs, gs.get_player_religion()).is_empty())
+	assert_eq(pm.react_block_reason(gs, "karthago", "ignore"), "cannot_ignore")
+	assert_eq(pm.react_block_reason(gs, "karthago", "suppress"), "", "ignorowanie nie zużywa reakcji")
+	karthago.pressure[WEST] = 85.0
+	assert_false(pm.needs_attention(gs, karthago))
+	karthago.pressure[WEST] = 86.0
+	assert_true(pm.needs_attention(gs, karthago))
+	assert_eq(pm.react_block_reason(gs, "karthago", "ignore"), "cannot_ignore")
+	# Zagrożenie minęło, więc następne ostrzega od nowa.
+	gs.preacher_missions.clear()
+	karthago.pressure[WEST] = 51.0
+	_advance(gs)
+	karthago.pressure[WEST] = 60.0
+	assert_true(pm.needs_attention(gs, karthago))
+
+func test_threat_is_the_strongest_religion_in_play() -> void:
+	var gs := _state(EAST)
+	var lewant := _province(gs, "lewant")
+	lewant.pressure["judaism"] = 95.0
+	lewant.pressure["islam"] = 60.0
+	lewant.pressure["arabian_paganism"] = 70.0
+	assert_eq(pm.top_threat(gs, lewant), "arabian_paganism")
+	lewant.pressure["islam"] = 70.0
+	assert_eq(pm.top_threat(gs, lewant), "arabian_paganism", "remis: mniejsze ID")
+	gs.get_religion("arabian_paganism").defeated_at_turn = 1
+	assert_eq(pm.top_threat(gs, lewant), "islam")
