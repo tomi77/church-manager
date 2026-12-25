@@ -144,8 +144,9 @@ func check(state: Node) -> void:
 		var winner_id: String = ranking[0]["religion_id"] if ranking.size() > 0 else ""
 		_set_outcome(state, winner_id, "turn_limit")
 
-# Tylko odczyt, dla UI: rozpoczęte liczniki od najbliższej wygranej, w kolejności rozstrzygania remisów.
-# turns_left = ile razy trzeba zakończyć turę, jeśli warunek się utrzyma.
+# Tylko odczyt, dla UI: rozpoczęte liczniki, najpierw ze spełnionym warunkiem; w obu grupach od
+# najbliższej wygranej, w kolejności rozstrzygania remisów.
+# turns_left = ile razy trzeba zakończyć turę, jeśli warunek się utrzyma (albo wróci jeszcze w tej turze).
 func victory_progress_list(state: Node) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if state.is_game_over():
@@ -165,9 +166,6 @@ func victory_progress_list(state: Node) -> Array[Dictionary]:
 			var turns: int = progress.get(counter["counter"], 0)
 			if turns <= 0 or not _counter_applies(counter, religion):
 				continue
-			# Licznik zmienia się dopiero w check, a warunek mógł paść w trakcie tury.
-			if not _condition_met(counter["reason"], religion, state):
-				continue
 			var required: int = counter["required"]
 			var turns_left := maxi(1, maxi(required - turns, grace_left))
 			if turns_left > last_chance:
@@ -179,10 +177,14 @@ func victory_progress_list(state: Node) -> Array[Dictionary]:
 				"required": required,
 				"turns_left": turns_left,
 				"in_grace": grace_left > required - turns,
+				# Licznik zeruje się dopiero w check, a process_turn może wcześniej przywrócić warunek.
+				"condition_met": _condition_met(counter["reason"], religion, state),
 				"rule": victory_rule(counter["reason"], state),
 				"order": order,
 			})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["condition_met"] != b["condition_met"]:
+			return a["condition_met"]
 		if a["turns_left"] != b["turns_left"]:
 			return a["turns_left"] < b["turns_left"]
 		if a["religion_id"] != b["religion_id"]:

@@ -231,7 +231,7 @@ func test_header_shows_own_progress_without_warning() -> void:
 	assert_ne(label.mouse_filter, Control.MOUSE_FILTER_IGNORE, "tooltip musi działać")
 	assert_false(h.get_node("%RivalVictoryLabel").visible)
 
-# Lista pokazuje tylko warunki spełnione teraz, więc testy ustawiają też prowincje i prestiż.
+# Lista oznacza warunki niespełnione, więc testy ustawiają też prowincje i prestiż.
 func _islam_owns_the_rest(state: Node) -> void:
 	for province: Province in state.province_graph.all_provinces():
 		if province.id != "konstantynopol" and not VictoryManager.SLAVIC_SACRED_GROVES_IDS.has(province.id):
@@ -302,16 +302,74 @@ func test_header_victory_progress_follows_changes_and_disappears() -> void:
 	h.refresh()
 	assert_false(h.get_node("%OwnVictoryLabel").visible)
 
+const RIVAL_UNMET_NOTE := "warunek teraz niespełniony; licznik wyzeruje się na koniec tury, jeśli go nie odzyska."
+const OWN_UNMET_NOTE := "warunek teraz niespełniony; licznik wyzeruje się na koniec tury, jeśli go nie odzyskasz."
+
 # Akcje gracza i decyzje wojenne odświeżają nagłówek bez process_turn, więc licznik jeszcze stoi.
-func test_header_drops_progress_broken_during_the_turn() -> void:
+func test_header_marks_progress_broken_during_the_turn() -> void:
 	var state := _make_state()
 	state.get_religion(EAST).prestige = 100000
 	_set_left(state, EAST, "prestige_hegemony_turns", 3)
 	var h := await _header_for(state)
-	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	var label: Label = h.get_node("%RivalVictoryLabel")
+	assert_false(label.tooltip_text.contains("niespełniony"))
 	state.get_religion(EAST).prestige = 0
 	h.refresh()
-	assert_false(h.get_node("%RivalVictoryLabel").visible)
+	assert_true(label.visible)
+	assert_eq(label.text, "👑 Może za 3 tury wygra: %s" % state.get_religion(EAST).display_name)
+	assert_string_contains(label.tooltip_text, RIVAL_UNMET_NOTE)
+
+func test_header_marks_own_broken_progress() -> void:
+	var state := _make_state()
+	_set_left(state, "islam", "prestige_hegemony_turns", 1)
+	state.get_player_religion().prestige = 0
+	var h := await _header_for(state)
+	var label: Label = h.get_node("%OwnVictoryLabel")
+	assert_true(label.visible)
+	assert_eq(label.text, "👑 Może za 1 turę wygrasz")
+	assert_string_contains(label.tooltip_text, OWN_UNMET_NOTE)
+
+# Niespełniony licznik z mniejszą liczbą tur nie zasłania spełnionego zagrożenia.
+func test_header_prefers_a_met_rival_over_a_nearer_unmet_one() -> void:
+	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
+	_set_left(state, EAST, "prestige_hegemony_turns", 9)
+	_set_left(state, "western_christianity", "holy_land_turns", 1)
+	var h := await _header_for(state)
+	var label: Label = h.get_node("%RivalVictoryLabel")
+	assert_eq(label.text, "👑 Za 9 tur wygra: %s" % state.get_religion(EAST).display_name)
+	assert_string_contains(label.tooltip_text, GameOverDialog.reason_name("holy_land"))
+
+func test_header_prefers_a_met_own_victory_over_a_nearer_unmet_one() -> void:
+	var state := _make_state()
+	state.get_player_religion().prestige = 100000
+	_set_left(state, "islam", "prestige_hegemony_turns", 9)
+	_set_left(state, "islam", "holy_land_turns", 1)
+	var h := await _header_for(state)
+	assert_eq(h.get_node("%OwnVictoryLabel").text, "👑 Za 9 tur wygrasz")
+
+# Remis tłumi napis tylko między dwoma wpisami o tym samym stanie warunku.
+func test_header_shows_both_on_a_tie_between_met_and_unmet() -> void:
+	var state := _make_state()
+	state.get_player_religion().prestige = 100000
+	_set_left(state, "islam", "prestige_hegemony_turns", 2)
+	_set_left(state, EAST, "holy_land_turns", 2)
+	var h := await _header_for(state)
+	assert_eq(h.get_node("%OwnVictoryLabel").text, "👑 Za 2 tury wygrasz")
+	assert_eq(h.get_node("%RivalVictoryLabel").text,
+		"👑 Może za 2 tury wygra: %s" % state.get_religion(EAST).display_name)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	assert_false(h.get_node("%OwnVictoryLabel").tooltip_text.contains("wygra pierwszy z listy"))
+
+# Oba niespełnione: zostaje ten, który po odzyskaniu warunku wygrałby pierwszy.
+func test_header_promises_only_one_winner_on_an_unmet_tie() -> void:
+	var state := _make_state()
+	state.get_player_religion().prestige = 0
+	_set_left(state, "islam", "holy_land_turns", 2)
+	_set_left(state, EAST, "holy_land_turns", 2)
+	var h := await _header_for(state)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	assert_false(h.get_node("%OwnVictoryLabel").visible)
 
 # W jednej turze wygra tylko mniejsze ID: eastern_christianity < islam < slavic_paganism.
 func test_header_promises_only_one_winner_on_a_tie() -> void:
@@ -381,7 +439,7 @@ func test_header_countdown_matches_end_turn_clicks() -> void:
 	assert_false(label.visible)
 
 # Prawdziwy MainShell (marginesy 24 px) w 1280x720: ostrzeżenie frakcji, rywal i własny postęp naraz.
-func _assert_all_alerts_fit(faction_name: String, rival_name: String = "") -> Header:
+func _assert_all_alerts_fit(faction_name: String, rival_name: String = "", unmet: bool = false) -> Header:
 	var state := _make_state()
 	add_child_autofree(state)
 	# Komplet świętych miejsc, a przy okazji dwie prowincje, których wymaga rozłam.
@@ -397,6 +455,12 @@ func _assert_all_alerts_fit(faction_name: String, rival_name: String = "") -> He
 	faction.turns_in_phase3 = 1
 	_set_left(state, rival_religion.id, "prestige_hegemony_turns", 9)
 	_set_left(state, "islam", "holy_land_turns", 19)
+	if unmet:
+		# Rywal bez przewagi prestiżu, gracz bez świętych miejsc.
+		rival_religion.prestige = 0
+		for province: Province in state.province_graph.provinces_with_owner("islam"):
+			if province.is_holy_site:
+				province.owner = "zoroastrianism"
 	var shell: MainShell = load("res://scenes/ui/MainShell.tscn").instantiate()
 	add_child_autofree(shell)
 	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -431,6 +495,18 @@ func test_header_fits_all_alerts_with_the_longest_real_names() -> void:
 	for label_name: String in ["%FactionAlertLabel", "%RivalVictoryLabel", "%OwnVictoryLabel"]:
 		var label: Label = h.get_node(label_name)
 		assert_lte(_text_width(label), label.size.x, label_name + " nie jest przycięty")
+
+func test_header_fits_unmet_progress_with_the_longest_real_names() -> void:
+	var h := await _assert_all_alerts_fit("Plemienna Starszyzna", "", true)
+	assert_eq(h.get_node("%RivalVictoryLabel").text, "👑 Może za 9 tur wygra: Plemienna Starszyzna (Schizma)")
+	assert_eq(h.get_node("%OwnVictoryLabel").text, "👑 Może za 19 tur wygrasz")
+	for label_name: String in ["%FactionAlertLabel", "%RivalVictoryLabel", "%OwnVictoryLabel"]:
+		var label: Label = h.get_node(label_name)
+		assert_lte(_text_width(label), label.size.x, label_name + " nie jest przycięty")
+
+func test_header_fits_unmet_progress_with_absurdly_long_names() -> void:
+	var h := await _assert_all_alerts_fit("Cesarze-Teologowie ".repeat(10), "Plemienna Starszyzna ".repeat(10), true)
+	assert_string_starts_with(h.get_node("%RivalVictoryLabel").text, "👑 Może za 9 tur wygra: ")
 
 # Liczba tur stoi na początku, więc przycięcie długiej nazwy jej nie zasłoni.
 func test_header_fits_all_alerts_with_absurdly_long_names() -> void:

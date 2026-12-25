@@ -59,35 +59,42 @@ func refresh() -> void:
 	# Ostrzeżenie frakcji i rywal same wypełniają wolne miejsce zamiast odstępu.
 	_spacer.visible = not (_faction_alert.visible or _rival_victory.visible)
 
-# Spec 23 etap 3c: najbliższe zwycięstwo rywala i gracza; reszta w podpowiedzi.
+# Spec 23 etap 3c: najbliższe zwycięstwo rywala i gracza, spełnione przed niespełnionymi;
+# reszta w podpowiedzi.
 # Warunki i liczby pochodzą z VictoryManager.
 func _refresh_victory_progress(player: Religion) -> void:
 	var entries := VictoryManager.new().victory_progress_list(state)
 	var rival: Dictionary = {}
 	var own: Dictionary = {}
-	for entry: Dictionary in entries:	# od najbliższej wygranej
+	for entry: Dictionary in entries:	# pierwszy wpis każdej strony ma pierwszeństwo
 		if entry["religion_id"] == player.id:
 			if own.is_empty():
 				own = entry
 		elif rival.is_empty():
 			rival = entry
-	# W tej samej turze wygra tylko pierwszy z listy; nie zapowiadaj wygranej obu.
-	if not own.is_empty() and not rival.is_empty() and own["turns_left"] == rival["turns_left"]:
-		if entries[0]["religion_id"] == player.id:
+	# W tej samej turze wygra tylko pierwszy z listy; nie zapowiadaj wygranej obu. Wpis spełniony
+	# i niespełniony zostają oba: żaden nie może zasłonić drugiego.
+	if not own.is_empty() and not rival.is_empty() and own["turns_left"] == rival["turns_left"] \
+			and own["condition_met"] == rival["condition_met"]:
+		if entries.find(own) < entries.find(rival):
 			rival = {}
 		else:
 			own = {}
 	_rival_victory.visible = not rival.is_empty()
 	if not rival.is_empty():
 		# Liczba na początku, bo długa nazwa jest przycinana od końca.
-		_rival_victory.text = "👑 Za %s wygra: %s" % [
+		_rival_victory.text = "👑 %s %s wygra: %s" % [_countdown_prefix(rival),
 			UIConstants.turns_text(rival["turns_left"]), state.get_religion(rival["religion_id"]).display_name]
 	_own_victory.visible = not own.is_empty()
 	if not own.is_empty():
-		_own_victory.text = "👑 Za %s wygrasz" % UIConstants.turns_text(own["turns_left"])
+		_own_victory.text = "👑 %s %s wygrasz" % [_countdown_prefix(own), UIConstants.turns_text(own["turns_left"])]
 	var tooltip := _victory_tooltip(entries, player)
 	_rival_victory.tooltip_text = tooltip
 	_own_victory.tooltip_text = tooltip
+
+# „Może” oznacza warunek teraz niespełniony; krótko, bo dłuższy napis przycina nazwę rywala.
+func _countdown_prefix(entry: Dictionary) -> String:
+	return "Za" if entry["condition_met"] else "Może za"
 
 func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 	var lines: Array[String] = ["Kto wygra, jeśli utrzyma warunek:"]
@@ -98,8 +105,13 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 		lines.append("• %s: %s %d/%d, za %s%s" % [who, GameOverDialog.reason_name(entry["reason"]),
 			entry["turns"], entry["required"], UIConstants.turns_text(entry["turns_left"]), grace])
 		lines.append("   Warunek: %s." % entry["rule"])
+		if not entry["condition_met"]:
+			lines.append("   Uwaga: warunek teraz niespełniony; licznik wyzeruje się na koniec tury, jeśli go nie %s."
+					% ("odzyskasz" if entry["religion_id"] == player.id else "odzyska"))
 	for entry: Dictionary in entries:
-		if entry["turns_left"] == entries[0]["turns_left"] and entry["religion_id"] != entries[0]["religion_id"]:
+		# Między grupami kolejność listy nie rozstrzyga remisu.
+		if entry["turns_left"] == entries[0]["turns_left"] and entry["religion_id"] != entries[0]["religion_id"] \
+				and entry["condition_met"] == entries[0]["condition_met"]:
 			lines.append("Przy tej samej liczbie tur wygra pierwszy z listy.")
 			break
 	lines.append("Gra kończy się przy pierwszej wygranej.")

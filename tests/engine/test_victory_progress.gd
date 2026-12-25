@@ -164,7 +164,7 @@ func test_countdown_matches_the_real_winning_turn() -> void:
 
 func test_many_counters_are_sorted_like_the_real_winner() -> void:
 	var gs := _game()
-	# Warunki muszą być spełnione naprawdę: lista sprawdza je na bieżąco.
+	# Warunki muszą być spełnione naprawdę, bo niespełnione lista stawia na końcu.
 	for province: Province in gs.province_graph.all_provinces():
 		if not province.id in ["persja", "persepolis", "armenia", "konstantynopol"] \
 				and not VictoryManager.SLAVIC_SACRED_GROVES_IDS.has(province.id):
@@ -228,7 +228,7 @@ func _break(gs: Node, id: String, reason: String) -> void:
 			_set_axes(religion, {"A": VictoryManager.SLAVIC_AXIS_A_MAX + 5.0})
 
 # Nagłówek odświeża się po akcjach gracza, a licznik zmienia dopiero process_turn.
-func test_condition_broken_during_the_turn_removes_the_entry_at_once() -> void:
+func test_condition_broken_during_the_turn_marks_the_entry_at_once() -> void:
 	for counter: Dictionary in VictoryManager.VICTORY_COUNTERS:
 		var reason: String = counter["reason"]
 		if reason == "hindu_dharma":
@@ -237,11 +237,46 @@ func test_condition_broken_during_the_turn_removes_the_entry_at_once() -> void:
 		var id := _prepare(gs, reason)
 		_process_turn(gs)
 		assert_eq(_entry(gs, id, reason).get("turns", -1), 1, reason)
+		assert_true(_entry(gs, id, reason).get("condition_met", false), reason)
+		var left: int = _entry(gs, id, reason).get("turns_left", -1)
 		_break(gs, id, reason)
-		assert_eq(_entry(gs, id, reason), {}, reason)
+		var entry := _entry(gs, id, reason)
+		assert_false(entry.get("condition_met", true), reason)
+		assert_eq(entry.get("turns_left", -1), left, reason + ": liczba tur przy odzyskaniu warunku")
 		assert_eq(gs.victory_progress[id][counter["counter"]], 1, reason + ": lista nie rusza licznika")
 		_process_turn(gs)
 		assert_eq(gs.victory_progress[id][counter["counter"]], 0, reason)
+		assert_eq(_entry(gs, id, reason), {}, reason)
+
+# Warunek złamany tłumieniem frakcji wraca dzięki świętym miejscom przed sprawdzeniem zwycięstw.
+func test_condition_restored_by_the_turn_wins_from_an_unmet_entry() -> void:
+	var gs := _game(EAST)
+	for religion: Religion in gs.all_religions():
+		religion.prestige = 0
+	var east: Religion = gs.get_religion(EAST)
+	east.prestige = 605
+	gs.get_religion("islam").prestige = 300
+	# Islam bez świętych miejsc: jego prestiż, a więc i próg 600, zostaje w miejscu.
+	for province: Province in gs.province_graph.provinces_with_owner("islam"):
+		if province.is_holy_site:
+			province.owner = "zoroastrianism"
+	gs.victory_progress = {EAST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 1}}
+	assert_true(_entry(gs, EAST, "prestige_hegemony").get("condition_met", false))
+	assert_true(SchismManager.new().respond_stlumienie(east.factions[0], east))
+	var entry := _entry(gs, EAST, "prestige_hegemony")
+	assert_false(entry.get("condition_met", true))
+	assert_eq(entry.get("turns_left", -1), 1)
+	_process_turn(gs)
+	assert_not_null(gs.game_outcome)
+	if gs.game_outcome != null:
+		assert_eq(gs.game_outcome.winner_id, EAST)
+		assert_eq(gs.game_outcome.reason, "prestige_hegemony")
+
+func test_met_entries_come_before_unmet_ones() -> void:
+	var gs := _hegemon(5)
+	gs.victory_progress[WEST] = {"holy_land_turns": VictoryManager.HOLY_LAND_TURNS_REQUIRED - 1}
+	assert_eq(_keys(_entries(gs)), [EAST + "/prestige_hegemony/5", WEST + "/holy_land/1"])
+	assert_false(_entries(gs)[-1].get("condition_met", true))
 
 # Zdobyta prowincja spełnia warunek od razu, ale trwałą flagę zapisuje dopiero update_counters.
 func test_list_is_read_only() -> void:
