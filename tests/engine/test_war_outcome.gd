@@ -73,13 +73,13 @@ func test_attacker_collapse_loses_the_occupation() -> void:
 	var war := _war_with_occupied_tracja(gs)
 	WarManager.new().force_loss(war, "slavic_paganism", gs)
 	assert_eq(_owner(gs, "tracja"), "eastern_christianity")
-	assert_false(gs.get_religion("slavic_paganism").groves_secured)
+	assert_false(gs.get_religion("slavic_paganism").homeland_secured)
 
 func test_annexation_secures_the_groves() -> void:
 	var gs := _state()
 	WarManager.new().conclude_peace(_war_with_occupied_tracja(gs), TRACJA_TERMS, gs)
 	assert_eq(_owner(gs, "tracja"), "slavic_paganism")
-	assert_true(gs.get_religion("slavic_paganism").groves_secured)
+	assert_true(gs.get_religion("slavic_paganism").homeland_secured)
 
 func test_defender_collapse_after_a_lost_battle_secures_the_groves() -> void:
 	var gs := _state()
@@ -89,7 +89,7 @@ func test_defender_collapse_after_a_lost_battle_secures_the_groves() -> void:
 	war.battles_lost = 1	# bitwa bez zdobyczy: liczy się sama wymuszona porażka
 	gs.active_wars.append(war)
 	WarManager.new().force_loss(war, "eastern_christianity", gs)
-	assert_true(gs.get_religion("slavic_paganism").groves_secured)
+	assert_true(gs.get_religion("slavic_paganism").homeland_secured)
 
 func test_slavic_defender_losing_a_province_in_collapse_does_not_secure() -> void:
 	var gs := _state()
@@ -101,4 +101,4 @@ func test_slavic_defender_losing_a_province_in_collapse_does_not_secure() -> voi
 	gs.active_wars.append(war)
 	WarManager.new().force_loss(war, "slavic_paganism", gs)
 	assert_eq(_owner(gs, "panonia"), "eastern_christianity")
-	assert_false(gs.get_religion("slavic_paganism").groves_secured)
+	assert_false(gs.get_religion("slavic_paganism").homeland_secured)

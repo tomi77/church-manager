@@ -29,7 +29,7 @@ extends Resource
 @export var baseline_axes: Dictionary = {}			 # osie z chwili narodzin; {} = brak przesunięcia
 @export var last_faction_response_turn: int = 0		 # religia: max jedna reakcja na frakcje w turze
 @export var last_doctrine_action_turn: int = 0		 # max jeden edykt albo sobór w turze
-@export var groves_secured: bool = false			 # Słowianie: gaje obronione (spec 23)
+@export var homeland_secured: bool = false	# wygrana wojna albo zdobyta prowincja; trwałe (spec 23)
 
 func get_axis(axis: String) -> float:
 	return axes.get(axis, 50.0)

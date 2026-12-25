@@ -121,10 +121,10 @@ func record_war_result(war: War, loser_id: String, annexed: int, state: Node) ->
 	var defender: Religion = state.get_religion(war.defender_id)
 	var fought := war.battles_won + war.battles_lost > 0
 	if defender != null and fought and loser_id != war.defender_id and annexed == 0:
-		defender.groves_secured = true
+		defender.homeland_secured = true
 	var attacker: Religion = state.get_religion(war.attacker_id)
 	if attacker != null and loser_id != war.attacker_id and (annexed > 0 or (fought and loser_id == war.defender_id)):
-		attacker.groves_secured = true
+		attacker.homeland_secured = true
 
 func _is_in_schism_grace(religion: Religion, state: Node) -> bool:
 	return religion.parent_religion_id != "" \
@@ -273,8 +273,8 @@ func update_counters(state: Node) -> void:
 		if religion.id == "slavic_paganism":
 			for prov: Province in state.province_graph.provinces_with_owner(religion.id):
 				if not SLAVIC_SACRED_GROVES_IDS.has(prov.id):
-					religion.groves_secured = true
-			var groves_active: bool = religion.groves_secured
+					religion.homeland_secured = true
+			var groves_active: bool = religion.homeland_secured
 			# Warunek 1: kontrola wszystkich 7 prowincji (null guard każda).
 			if groves_active:
 				for pid: String in SLAVIC_SACRED_GROVES_IDS:

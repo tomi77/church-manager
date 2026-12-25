@@ -284,7 +284,7 @@ func test_check_marks_arabian_submission_with_game_outcome() -> void:
 func test_check_marks_slavic_sacred_groves_with_game_outcome() -> void:
 	var gs := _make_state("slavic_paganism")
 	# 7 prowincji Slavic z fixture, osie startowe A=20 B=25 (oba ≤ 30) — warunki spełnione.
-	gs.get_religion("slavic_paganism").groves_secured = true
+	gs.get_religion("slavic_paganism").homeland_secured = true
 	var vm := VictoryManager.new()
 	for _i in range(VictoryManager.SLAVIC_SACRED_GROVES_TURNS_REQUIRED):
 		vm.update_counters(gs)
