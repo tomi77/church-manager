@@ -226,14 +226,14 @@ Zakładka Wiara: wysłanie uczonych, skrzynka idei z przyjęciem i odrzuceniem. 
 
 ### Pomiar po wdrożeniu (kod `6b8e17c`, 2026-12-25)
 
-Bez okna, ziarna 1–10 na wiersz, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 4. „Koszt 0” to kod po etapie 4 z tymczasowo wyzerowanym `SCHOLAR_PRESTIGE_COST` (zmiana cofnięta). Bierny gracz nie robi nic; w pozostałych trybach bot co turę daje koncesję frakcji o napięciu >40.
+Bez okna, ziarna 1–10 na wiersz, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 4 (przed `be1eb2c`). „Koszt 0” to kod po etapie 4 z tymczasowo wyzerowanym `SCHOLAR_PRESTIGE_COST` (zmiana cofnięta). Bierny gracz nie robi nic; w pozostałych trybach bot co turę daje koncesję frakcji o napięciu >40.
 
 | Pytanie | Przed | Po | Koszt 0 |
 |---|---|---|---|
 | Bierne chrześcijaństwo wschodnie | limit tur, wygrywa gracz (10/10) | **`prestige_hegemony` gracza, 10/10, tury 131–173** | jak przed |
 | Bierne chrześcijaństwo zachodnie | limit tur, wygrywa chrześcijaństwo wschodnie | limit tur, 9/10 wschodnie, 1/10 gracz | jak przed |
 | Pozostałe 5 biernych religii | limit tur, wygrywa chrześcijaństwo wschodnie | bez zmian | jak przed |
-| Najdłuższa hegemonia w biernych partiach | 0 tur | 10 (wschodnie), 1 (islam), 0 (reszta) | 0 |
+| Najdłuższa hegemonia dowolnej religii w biernych partiach | 0 tur | 10 (gracz: chrześcijaństwo wschodnie), 1 (gracz: islam), 0 (pozostali gracze) | 0 |
 | Religie arabskie, osie „Przyjęcia Islamu” | sobory: nigdy | sobory, uczeni, uczeni z soborami: nigdy (po 10/10) | nigdy |
 | Religie arabskie, wynik partii | sobory: limit tur | sobory: limit tur; uczeni: 2/10 `prestige_hegemony` NPC wschodniego (tury 155 i 197); uczeni z soborami: 1/10 (tura 187) | zawsze limit tur |
 | Koptowie, oś D ≥ 85 | sobory: od tury 2 | sobory, także z uczonymi: od tury 2; sami uczeni: nigdy | jak po |
@@ -264,7 +264,7 @@ Kumulacja (AI bez uczonych i wojen, gracz przyjmuje dwie idee od uczonych i zwo�
 
 - **Hegemonia przez koszt uczonych NPC (niestrojone):** NPC płacą 10 prestiżu za każdą wyprawę, a bierny gracz nie płaci nic. Chrześcijaństwo wschodnie osiąga więc dwukrotność prestiżu drugiej religii bez żadnej akcji gracza i wygrywa przed limitem tur. Jako NPC też czasem tak wygrywa (3 z 20 partii religii arabskich z uczonymi). Przyczyna jest wyodrębniona pomiarem: przy koszcie 0 i reszcie etapu 4 bez zmian nie ma ani jednej tury hegemonii. Wcześniejszy prototyp tego nie wykrył, bo grał tylko 100 tur. Do decyzji: koszt dla NPC, częstość ich wypraw albo próg hegemonii.
 - **Kumulacja idei (limitu nie ma):** wyprawa trwa 3 tury, a idea czeka 5, więc gracz może przyjąć w jednej turze dwie idee od uczonych i zwołać sobór: do 8 + 8 + 10 = 26 punktów na jednej osi, co potwierdził pomiar. Misjonarze nie mają limitu, więc każda ich para (10 prestiżu, 8 przy Hierarchii >60) dokłada do 8 punktów; tego pomiar nie obejmuje.
-- **Przestrzelenie źródła:** idee czekające razem liczą się od tych samych osi (każda najwyżej 0,3 różnicy), więc cztery przyjęte naraz, albo mniej razem z soborem, mogą przesunąć odbiorcę poza źródło. Pomiar: islam i zoroastryzm różnią się na osi A o 10, a dwie idee z soborem przesuwają o 16 (3 + 3 + 10), czyli 6 punktów za źródło. Tak samo zoroastryzm i chrześcijaństwo wschodnie (oś C) oraz religie arabskie i Słowianie (oś C).
+- **Przestrzelenie źródła:** idee czekające razem liczą się od tych samych osi (każda najwyżej 0,3 różnicy), więc cztery przyjęte naraz, albo mniej razem z soborem, mogą przesunąć odbiorcę poza źródło. Pomiar kumulacji: dwie idee z soborem przestrzeliły źródło w 16 z 40 kierunków, czyli zawsze, gdy różnica była mniejsza niż 25. Przy różnicy 10 przesuwają o 16 (6 za źródło, np. islam i zoroastryzm na osi A), przy 15 o 19 (4 za źródło), przy 20 o 22 (2 za źródło).
 - **Napięcie na karcie idei:** „Zdenerwuje: Reformatorzy (napięcie +1.2/turę)” to całe tempo wzrostu napięcia frakcji po zmianie, a nie przyrost wywołany ideą. Gdy frakcja już wcześniej się burzyła, liczba zawyża wpływ idei. Sprawdzone w kodzie: `per_turn` w `DoctrineManager.preview_shift`, wyświetlane w `IdeaCard._angered_text`; podgląd soborów i edyktów korzysta z tej samej wartości.
 - **Zaokrąglenie na karcie idei:** oś jest pokazana w liczbach całkowitych, a zmiana z dokładnością do 0,1, więc karta potrafi napisać „o 4.5 (oś B: 80 → 76)”. Widziane w prawdziwym oknie, w zwykłej partii.
 
