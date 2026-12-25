@@ -52,6 +52,10 @@ func _select(shell: MainShell, province_id: String) -> DefenseActions:
 	await _settle()
 	return _detail(shell).get_node("%Defense")
 
+# Blokada płatnych reakcji po otwarciu panelu.
+func _wait_out_the_guard() -> void:
+	await get_tree().create_timer(ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC / 1000.0 + 0.1).timeout
+
 func _click_at(viewport: Viewport, position: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = position
@@ -205,6 +209,36 @@ func test_selecting_a_province_scrolls_the_panel_to_the_top() -> void:
 	assert_gt(scroll.get_v_scroll_bar().max_value, scroll.get_v_scroll_bar().page, "ten panel też się przewija")
 	assert_eq(scroll.scroll_vertical, 0)
 
+# Pierwsze kliknięcie dwukliku w mapę otwiera panel; przy persji i persepolis płatna reakcja
+# ląduje wtedy pod kursorem.
+func test_paid_reaction_waits_after_the_panel_opens() -> void:
+	var state := _state(20.0)
+	state.player_religion_id = "zoroastrianism"
+	state.get_player_religion().prestige = 100
+	var province: Province = state.province_graph.get_province("persja")
+	province.pressure[EAST] = 80.0
+	var shell := await _viewport_shell(state)
+	var area: Rect2 = shell.get_node("%MapTab").get_node("%MapView").get_node_for_id("persja") \
+			.get_node("%ClickArea").get_global_rect()
+	var defense: DefenseActions = _detail(shell).get_node("%Defense")
+	var position := area.get_center()
+	await _click_at(shell.get_viewport(), position)
+	# Punkt mapy, który po otwarciu panelu przykryła płatna reakcja.
+	for button_name: String in ["%SuppressButton", "%DialogButton"]:
+		var overlap := area.intersection(defense.get_node(button_name).get_global_rect())
+		if overlap.has_area():
+			position = overlap.get_center()
+			break
+	assert_true(["%SuppressButton", "%DialogButton"].any(
+		func(n: String) -> bool: return defense.get_node(n).get_global_rect().has_point(position)),
+		"test ma sens tylko, gdy pod kursorem jest płatna reakcja")
+	await _click_at(shell.get_viewport(), position)
+	assert_eq(state.get_player_religion().prestige, 100)
+	assert_eq(province.last_reaction_turn, Province.new().last_reaction_turn)
+	await _wait_out_the_guard()
+	await _click_at(shell.get_viewport(), position)
+	assert_eq(province.last_reaction_turn, state.current_turn, "blokada mija")
+
 # Po reakcji przyciski przeskakują (albo pojawia się darmowe Ignoruj), więc drugie kliknięcie
 # dwukliku nie może trafić w nic.
 func test_double_click_after_a_reaction_hits_nothing() -> void:
@@ -216,6 +250,7 @@ func test_double_click_after_a_reaction_hits_nothing() -> void:
 		var province: Province = state.province_graph.get_province("karthago")
 		var shell := await _viewport_shell(state)
 		var defense := await _select(shell, "karthago")
+		await _wait_out_the_guard()
 		var position := _center(defense.get_node(row[0]))
 		await _click_at(shell.get_viewport(), position)
 		assert_eq(state.get_player_religion().prestige, row[2], row[0])
@@ -242,6 +277,7 @@ func test_double_enter_after_a_reaction_does_nothing_more() -> void:
 		var province: Province = state.province_graph.get_province("karthago")
 		var shell := await _viewport_shell(state)
 		var defense := await _select(shell, "karthago")
+		await _wait_out_the_guard()
 		defense.get_node(row[0]).grab_focus()
 		await _key(shell.get_viewport(), KEY_ENTER)
 		assert_eq(state.get_player_religion().prestige, row[2], row[0])

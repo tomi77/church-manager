@@ -39,6 +39,8 @@ func set_province(province_id: String) -> void:
 	_defense.bind(state, province_id)
 	# Przewinięcie z poprzedniej prowincji mogłoby ukryć ostrzeżenie.
 	_scroll.scroll_vertical = 0
+	if not visible:
+		_defense.guard_paid_clicks()
 	visible = true
 
 func clear() -> void:
