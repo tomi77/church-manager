@@ -7,9 +7,9 @@ signal province_attacked(province_id: String)
 signal missionaries_sent(target_id: String)
 signal preachers_sent(province_id: String)
 
-# Po zamknięciu listy CB przyciski pod nią przeskakują pod kursor, więc drugie
-# kliknięcie dwukliku nie może w nie trafić.
-const PICKER_CLOSE_GUARD_MSEC: int = 400
+# Po zamknięciu listy CB i po wysłaniu kaznodziejów panel zmienia wysokość i inne
+# przyciski przeskakują pod kursor, więc drugie kliknięcie dwukliku nie może w nie trafić.
+const LAYOUT_SHIFT_GUARD_MSEC: int = 400
 const DEFEATED_TEXT: String = "Twoja religia przegrała: nie możesz już działać."
 const GAME_OVER_TEXT: String = "Gra jest rozstrzygnięta."
 const DECLARE_BLOCK_TEXTS: Dictionary = {
@@ -197,7 +197,7 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 				PreacherManager.PRESTIGE_COST, int(PreacherManager.PRESSURE_PER_TURN),
 				UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION),
 				PreacherManager.CONVERSION_TURNS, int(PreacherManager.CONVERSION_PRESSURE)]
-			# Ostrzeżenie pierwsze, zaraz pod przyciskiem.
+			# Ostrzeżenie na początku opisu, który stoi nad przyciskiem.
 			_preach_info.text = (_aggression_warning(target) + "\n" + _preach_info.text).strip_edges()
 		"game_over":
 			_preach_info.text = _closed_text(player)
@@ -211,13 +211,17 @@ func _on_war_pressed() -> void:
 	var prov: Province = state.province_graph.get_province(province_id)
 	var player: Religion = state.get_player_religion()
 	var target: Religion = state.get_religion(prov.owner)
-	if _closed_text(player) != "":
+	if _is_guarded() or _closed_text(player) != "":
 		return
 	# Lista także przy jednym CB: pokazuje koszt przed wypowiedzeniem.
 	_cb_picker.open(WarManager.new().available_casus_belli(player, target, state), target.id, player.prestige,
 		_aggression_warning(target))
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	_scroll_to_picker()
 
 func _scroll_to_picker() -> void:
@@ -240,18 +244,18 @@ func _on_attack_pressed() -> void:
 		emit_signal("province_attacked", province_id)
 	refresh()
 
-func _guard_after_picker() -> void:
-	_guard_until_msec = Time.get_ticks_msec() + PICKER_CLOSE_GUARD_MSEC
+func _guard_next_click() -> void:
+	_guard_until_msec = Time.get_ticks_msec() + LAYOUT_SHIFT_GUARD_MSEC
 
 func _is_guarded() -> bool:
 	return Time.get_ticks_msec() < _guard_until_msec
 
 func _on_cb_chosen(cb: String, defender_id: String) -> void:
-	_guard_after_picker()
+	_guard_next_click()
 	_execute_war(defender_id, cb)
 
 func _on_cb_cancelled() -> void:
-	_guard_after_picker()
+	_guard_next_click()
 	if state != null and province_id != "":
 		refresh()
 
@@ -278,6 +282,7 @@ func _on_preach_pressed() -> void:
 	if _is_guarded():
 		return
 	if PreacherManager.new().dispatch(state, state.player_religion_id, province_id):
+		_guard_next_click()
 		emit_signal("preachers_sent", province_id)
 		refresh()
 

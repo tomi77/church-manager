@@ -73,7 +73,7 @@ func _center(control: Control) -> Vector2:
 # W niskim oknie panel jest przewinięty, więc po zamknięciu listy pod kursorem
 # ląduje przycisk misjonarza, dyplomacji albo kaznodziejów.
 const SCROLLED_HEIGHT := 540
-func _double_click_in_picker(actions: ProvinceActions, target: Button) -> void:
+func _double_click_in_picker(actions: ProvinceActions, target: Button, expect_button_underneath: bool) -> void:
 	# Dolna część przycisku: gracz nie celuje w środek.
 	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.75))
 	await _click_at(actions.get_viewport(), position)
@@ -81,12 +81,19 @@ func _double_click_in_picker(actions: ProvinceActions, target: Button) -> void:
 	var mission: Button = actions.get_node("%MissionButton")
 	var diplomacy: Button = actions.get_node("%DiplomacyButton")
 	var preach: Button = actions.get_node("%PreachButton")
-	assert_true([mission, diplomacy, preach].any(
-		func(b: Button) -> bool: return not b.disabled and b.get_global_rect().has_point(position)),
-		"test ma sens tylko, gdy pod kursorem jest przycisk akcji")
+	if expect_button_underneath:
+		assert_true([mission, diplomacy, preach].any(
+			func(b: Button) -> bool: return not b.disabled and b.get_global_rect().has_point(position)),
+			"test ma sens tylko, gdy pod kursorem jest przycisk akcji")
 	assert_false(mission.disabled)
 	watch_signals(actions)
 	await _click_at(actions.get_viewport(), position)
+	assert_signal_not_emitted(actions, "missionaries_sent")
+	assert_signal_not_emitted(actions, "navigate_to_diplomacy")
+	assert_signal_not_emitted(actions, "preachers_sent")
+	# Blokada obejmuje też przyciski, które w tym układzie nie leżą pod kursorem.
+	for button: Button in [mission, diplomacy, preach]:
+		button.emit_signal("pressed")
 	assert_signal_not_emitted(actions, "missionaries_sent")
 	assert_signal_not_emitted(actions, "navigate_to_diplomacy")
 	assert_signal_not_emitted(actions, "preachers_sent")
@@ -97,7 +104,7 @@ func test_double_click_on_a_casus_belli_does_not_hit_the_button_underneath() -> 
 	_open_mission(state)
 	var actions := await _select(await _viewport_shell(state, SCROLLED_HEIGHT), "tracja")
 	await _click_at(actions.get_viewport(), _center(actions.get_node("%WarButton")))
-	await _double_click_in_picker(actions, _picker_buttons(actions)[0])
+	await _double_click_in_picker(actions, _picker_buttons(actions)[0], true)
 	assert_eq(state.active_wars.size(), 1)
 	assert_eq(state.missionary_missions.size(), 0)
 
@@ -107,7 +114,8 @@ func test_double_click_on_cancel_does_not_hit_the_button_underneath() -> void:
 	_open_mission(state)
 	var actions := await _select(await _viewport_shell(state, SCROLLED_HEIGHT), "tracja")
 	await _click_at(actions.get_viewport(), _center(actions.get_node("%WarButton")))
-	await _double_click_in_picker(actions, actions.get_node("%CBPicker").get_node("%CancelButton"))
+	# Po „Anuluj” pod kursorem ląduje opis kaznodziejów, nie przycisk (żadna wysokość okna tego nie zmienia).
+	await _double_click_in_picker(actions, actions.get_node("%CBPicker").get_node("%CancelButton"), false)
 	assert_eq(state.missionary_missions.size(), 0)
 	await get_tree().create_timer(0.5).timeout
 	await _press(actions, "MissionButton")
@@ -377,17 +385,49 @@ func test_picker_warns_about_lost_protection_only_while_it_matters() -> void:
 		if row[2]:
 			assert_eq(warning.text, ProvinceActions.AGGRESSION_WARNING)
 
-# Przycisk i ostrzeżenie widać razem, po przewinięciu panelu.
+# Kto przewinął panel do przycisku, widzi też opis z ostrzeżeniem.
 func test_preach_warning_fits_the_panel_at_1280x720() -> void:
-	var shell := await _viewport_shell(_state())
+	var state := _state()
+	state.province_graph.get_province("tracja").pressure = {"eastern_christianity": 70.0, "slavic_paganism": 20.0}
+	var shell := await _viewport_shell(state)
 	var actions := await _select(shell, "tracja")
 	await _settle()
 	var info: Label = actions.get_node("%PreachInfoLabel")
+	var button: Button = actions.get_node("%PreachButton")
 	assert_string_contains(info.text, ProvinceActions.AGGRESSION_WARNING)
 	var scroll: ScrollContainer = shell.get_node("%MapTab").get_node("%DetailPanel").get_node("Scroll")
-	scroll.ensure_control_visible(info)
+	scroll.ensure_control_visible(button)
 	await _settle()
 	var area := scroll.get_global_rect().grow(1.0)
+	assert_true(area.encloses(button.get_global_rect()), str(button.get_global_rect()))
 	assert_true(area.encloses(info.get_global_rect()), str(info.get_global_rect()))
-	assert_true(area.encloses(actions.get_node("%PreachButton").get_global_rect()))
 	assert_true(Rect2(0, 0, 1280, 720).encloses(info.get_global_rect()))
+
+# Po wysłaniu opis się skraca i przewinięty panel się dosuwa; drugi klik nie może nic uruchomić.
+func test_double_click_on_preach_does_not_hit_another_button() -> void:
+	for turn: int in [1, TurnManager.NPC_GRACE_TURNS + 1]:
+		var state := _state()
+		state.current_turn = turn
+		_open_mission(state)
+		var shell := await _viewport_shell(state)
+		var actions := await _select(shell, "tracja")
+		await _settle()
+		var scroll: ScrollContainer = shell.get_node("%MapTab").get_node("%DetailPanel").get_node("Scroll")
+		scroll.scroll_vertical = 100000
+		await _settle()
+		assert_gt(scroll.scroll_vertical, 0, "przypadek wymaga przewinięcia")
+		assert_false(actions.get_node("%MissionButton").disabled)
+		var position := _center(actions.get_node("%PreachButton"))
+		watch_signals(actions)
+		await _click_at(actions.get_viewport(), position)
+		assert_signal_emitted(actions, "preachers_sent")
+		await _click_at(actions.get_viewport(), position)
+		assert_eq(state.preacher_missions.size(), 1, "tura %d" % turn)
+		assert_eq(state.missionary_missions.size(), 0, "tura %d" % turn)
+		assert_signal_not_emitted(actions, "navigate_to_diplomacy")
+		assert_false(actions.get_node("%CBPicker").visible, "tura %d" % turn)
+		# Blokada obejmuje oba przyciski niezależnie od tego, który wyląduje pod kursorem.
+		actions.get_node("%WarButton").emit_signal("pressed")
+		assert_false(actions.get_node("%CBPicker").visible, "tura %d" % turn)
+		actions.get_node("%DiplomacyButton").emit_signal("pressed")
+		assert_signal_not_emitted(actions, "navigate_to_diplomacy")

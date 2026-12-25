@@ -101,11 +101,35 @@ func test_preach_button_explains_every_refusal():
 		var pa := await _instance(state, row[0])
 		assert_true(pa.get_node("%PreachButton").disabled, row[0])
 		assert_string_contains(pa.get_node("%PreachInfoLabel").text, row[1])
+	var pa_lewant := await _instance(state, "lewant")
+	var info: Label = pa_lewant.get_node("%PreachInfoLabel")
+	var war := War.new()
+	war.attacker_id = "islam"
+	war.defender_id = "eastern_christianity"
+	state.active_wars.append(war)
+	pa_lewant.refresh()
+	assert_eq(info.text, ProvinceActions.PREACH_BLOCK_TEXTS["at_war"])
+	state.active_wars.clear()
+	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "eastern_christianity")
+	rel.alliance_active = true
+	pa_lewant.refresh()
+	assert_eq(info.text, ProvinceActions.PREACH_BLOCK_TEXTS["alliance"])
+	rel.alliance_active = false
+	for id: String in ["mekka", "medyna"]:
+		var mission := PreacherMission.new()
+		mission.source_id = "islam"
+		mission.province_id = id
+		state.preacher_missions.append(mission)
+	pa_lewant.refresh()
+	assert_eq(info.text, ProvinceActions.PREACH_BLOCK_TEXTS["limit"])
+	for province: Province in state.province_graph.provinces_with_owner("eastern_christianity"):
+		if province.id != "lewant":
+			province.owner = "islam"
+	pa_lewant.refresh()
+	assert_eq(info.text, ProvinceActions.PREACH_BLOCK_TEXTS["last_province"])
 	player.defeated_at_turn = 1
 	var defeated := await _instance(state, "lewant")
 	assert_eq(defeated.get_node("%PreachInfoLabel").text, ProvinceActions.DEFEATED_TEXT)
-	for reason: String in ["at_war", "alliance", "last_province", "limit"]:
-		assert_true(ProvinceActions.PREACH_BLOCK_TEXTS.has(reason), reason)
 
 func test_preach_button_hidden_on_own_province():
 	var state := _make_state()
