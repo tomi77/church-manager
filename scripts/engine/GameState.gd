@@ -15,7 +15,7 @@ var active_coalitions: Array[Coalition] = []
 var missionary_missions: Array[MissionaryMission] = []
 
 var game_outcome: GameOutcome = null
-var victory_progress: Dictionary = {}	# religion_id → {nazwa licznika: int}; lista liczników w VictoryManager.update_counters
+var victory_progress: Dictionary = {}	# religion_id → {nazwa licznika: int}; lista liczników w VictoryManager.VICTORY_COUNTERS (porażki: DEFEAT_COUNTERS)
 var defeat_progress: Dictionary = {}	# religion_id → {zero_provinces_turns: int, vassalage_turns: int}
 
 func initialize(player_id: String, religions: Array[Religion], graph: ProvinceGraph) -> void:
