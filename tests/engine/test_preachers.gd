@@ -286,6 +286,16 @@ func test_ignore_closes_the_warning_until_85() -> void:
 	karthago.pressure[WEST] = 60.0
 	assert_true(pm.needs_attention(gs, karthago))
 
+func test_dialog_below_50_reopens_an_ignored_warning() -> void:
+	var gs := _under_pressure(55.0)
+	var karthago := _province(gs, "karthago")
+	assert_true(pm.react(gs, "karthago", "ignore"))
+	assert_true(pm.react(gs, "karthago", "dialog"))
+	# Misja w tym samym rozliczeniu podnosi presję z powrotem powyżej 50.
+	_advance(gs)
+	assert_eq(karthago.get_pressure(WEST), 53.0)
+	assert_true(pm.needs_attention(gs, karthago))
+
 func test_threat_is_the_strongest_religion_in_play() -> void:
 	var gs := _state(EAST)
 	var lewant := _province(gs, "lewant")

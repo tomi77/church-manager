@@ -23,6 +23,8 @@ func get_pressure(religion_id: String) -> float:
 func add_pressure(religion_id: String, delta: float) -> void:
 	var current := get_pressure(religion_id)
 	pressure[religion_id] = clampf(current + delta, 0.0, 100.0)
+	if pressure[religion_id] <= PASSIVE_PRESSURE_CAP:
+		ignored_threats.erase(religion_id)	# następne przekroczenie 50 ostrzega od nowa
 
 func dominant_pressure_religion() -> String:
 	var best_id := owner

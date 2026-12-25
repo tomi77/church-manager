@@ -300,7 +300,7 @@ Dostępna dla właściciela, gdy obca presja przekracza 50. Jedna reakcja na pro
 |---|---|---|
 | `Stłum` | 15 prestiżu | presja −25, misja przerwana, napięcie militarne +10 |
 | `Dialoguj` | 5 prestiżu | presja −10, oś C obrońcy o 2 w stronę Synkretyzmu (może zdenerwować frakcję) |
-| `Ignoruj` | brak | zamyka ostrzeżenie do czasu, gdy presja przekroczy 85 |
+| `Ignoruj` | brak | zamyka ostrzeżenie do czasu, gdy presja przekroczy 85; wraca też od nowa, gdy presja najpierw spadnie do 50 |
 
 Reakcja dotyczy najsilniejszej obcej presji. `Ignoruj` nie zużywa reakcji tury.
 
