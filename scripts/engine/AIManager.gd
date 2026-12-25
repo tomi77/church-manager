@@ -14,6 +14,12 @@ const AI_WAR_DECLARE_CHANCE := 0.2
 const AI_PEACE_ATTACKER_WEARINESS_GIVE_UP := 70.0
 const AI_PEACE_DEFENDER_WEARINESS := 60.0
 
+# === Spec 23 etap 5a: kaznodzieje ===
+const AI_PREACH_MIN_PRESTIGE := 50
+const AI_PREACH_CHANCE := 0.15
+const AI_DEFEND_PRESSURE := 70.0
+const AI_REACT_CHANCE := 0.25	# na zagrożoną prowincję i turę
+
 var rng: RandomNumberGenerator
 
 func _init(injected_rng: RandomNumberGenerator = null) -> void:
@@ -155,3 +161,29 @@ func compose_peace_terms(war: War, npc_id: String, state: Node) -> Dictionary:
 	if war.attacker_id == npc_id and wm.occupied_provinces(war, state).size() > 0:
 		return wm.annexation_terms(war, state)
 	return {}
+
+func should_preach(religion: Religion) -> bool:
+	return religion.prestige >= AI_PREACH_MIN_PRESTIGE and rng.randf() < AI_PREACH_CHANCE
+
+# Dozwolona prowincja, w której religia ma już największą presję; "" = żadna.
+# only_owner_id != "" zawęża wybór do prowincji jednej religii.
+func choose_preach_target(state: Node, religion: Religion, only_owner_id: String = "") -> String:
+	var pm := PreacherManager.new()
+	var best: Province = null
+	for province: Province in state.province_graph.all_provinces():
+		if only_owner_id != "" and province.owner != only_owner_id:
+			continue
+		if pm.block_reason(state, religion.id, province.id) == "" \
+				and (best == null or province.get_pressure(religion.id) > best.get_pressure(religion.id)):
+			best = province
+	return "" if best == null else best.id
+
+# Osobno, żeby testy mogły wyłączyć los.
+func should_react() -> bool:
+	return rng.randf() < AI_REACT_CHANCE
+
+# "" = bez reakcji. Gdy nie stać na wybraną, PreacherManager.react odmówi.
+func choose_province_reaction(religion: Religion, pressure: float) -> String:
+	if pressure < AI_DEFEND_PRESSURE or not should_react():
+		return ""
+	return "suppress" if religion.prestige >= PreacherManager.REACTION_COSTS["suppress"] else "dialog"

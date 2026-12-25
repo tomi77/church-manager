@@ -8,6 +8,11 @@ const PEACEFUL_TURNS := 30	# bez warunku wojny cytadela wygrywała w 22. turze
 var gs: Node
 var tm: TurnManager
 
+# Bierni Koptowie straciliby prowincje cytadeli, a test dotyczy bramki wojny.
+class NoPreacherAI extends AIManager:
+	func should_preach(_religion: Religion) -> bool:
+		return false
+
 func before_each() -> void:
 	gs = GameStateScript.new()
 	autofree(gs)
@@ -17,7 +22,7 @@ func before_each() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	tm = TurnManager.new()
-	tm.set_ai_override(AIManager.new(rng))
+	tm.set_ai_override(NoPreacherAI.new(rng))
 
 # Sobory D+ do progu cytadeli i koncesje, bez żadnej wojny.
 func _play_peacefully(turns: int) -> void:

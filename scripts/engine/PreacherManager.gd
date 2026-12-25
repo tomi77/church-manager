@@ -77,10 +77,11 @@ func dispatch(state: Node, source_id: String, province_id: String) -> bool:
 # === Rozliczenie tury ===
 
 # Po schizmach: zmiana właściciela wcześniej psułaby prognozę SchismManager.will_split_next_turn.
-func process(state: Node) -> void:
+func process(state: Node, ai: AIManager) -> void:
 	var active := _advance_missions(state)
 	for province: Province in state.province_graph.all_provinces():
 		_decay_pressure(province, active)
+		_npc_defend(state, province, ai)
 		_advance_conversion(state, province)
 
 # Zwraca klucze par prowincja–religia, którym misja dodała w tej turze presję.
@@ -105,6 +106,14 @@ func _decay_pressure(province: Province, active: Dictionary) -> void:
 			province.pressure[id] = maxf(Province.PASSIVE_PRESSURE_CAP, value - PRESSURE_DECAY)
 		if province.get_pressure(id) <= Province.PASSIVE_PRESSURE_CAP:
 			province.ignored_threats.erase(id)	# następne przekroczenie 50 ostrzega od nowa
+
+func _npc_defend(state: Node, province: Province, ai: AIManager) -> void:
+	var threat := top_threat(state, province)
+	if threat == "" or province.owner == state.player_religion_id:
+		return
+	var reaction := ai.choose_province_reaction(state.get_religion(province.owner), province.get_pressure(threat))
+	if reaction != "":
+		react(state, province.id, reaction)
 
 # Bez losowania: gracz widzi, ile tur zostało. Nawraca tylko najsilniejsza religia.
 func _advance_conversion(state: Node, province: Province) -> void:

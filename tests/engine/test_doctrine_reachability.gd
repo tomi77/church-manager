@@ -7,6 +7,8 @@ const PLAYABLE: Array[String] = ["islam", "western_christianity", "eastern_chris
 class NoScholarAI extends AIManager:
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
+	func should_preach(_religion: Religion) -> bool:
+		return false	# utracone prowincje zablokowałyby schizmę
 
 # Sobór przeciw pierwszej preferencji dominującej frakcji.
 func _council_against_dominant(player_id: String) -> Array:

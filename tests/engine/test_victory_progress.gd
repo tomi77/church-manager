@@ -11,6 +11,8 @@ class QuietAI extends AIManager:
 		return false
 	func should_declare_war(_attacker: Religion, _defender: Religion, _state: Node) -> bool:
 		return false
+	func should_preach(_religion: Religion) -> bool:
+		return false
 
 func _game(player_id: String = "islam") -> Node:
 	var gs: Node = GameStateScript.new()

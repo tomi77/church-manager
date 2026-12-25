@@ -24,8 +24,13 @@ func _province(gs: Node, id: String) -> Province:
 func _tension(gs: Node, a: String, b: String) -> float:
 	return DiplomacyManager.new().get_or_create_relation(gs, a, b).military_tension
 
+# NPC się nie bronią, więc testy widzą samą presję.
+class PassiveOwnersAI extends AIManager:
+	func choose_province_reaction(_religion: Religion, _pressure: float) -> String:
+		return ""
+
 func _advance(gs: Node) -> void:
-	pm.process(gs)
+	pm.process(gs, PassiveOwnersAI.new())
 
 # === Wysyłanie ===
 
@@ -332,3 +337,77 @@ func test_threat_is_the_strongest_religion_in_play() -> void:
 	assert_eq(pm.top_threat(gs, lewant), "arabian_paganism", "remis: mniejsze ID")
 	gs.get_religion("arabian_paganism").defeated_at_turn = 1
 	assert_eq(pm.top_threat(gs, lewant), "islam")
+
+# === NPC ===
+
+# Reaguje zawsze, więc test widzi samą regułę wyboru, bez losowania.
+class AlertAI extends AIManager:
+	func should_react() -> bool:
+		return true
+
+func test_npc_defends_from_70() -> void:
+	# Presja po spadku o 2, prestiż przed → presja i prestiż po.
+	for row: Array in [[71.0, 100, 69.0, 100], [72.0, 100, 45.0, 85], [80.0, 15, 53.0, 0], [80.0, 14, 68.0, 9], [80.0, 4, 78.0, 4]]:
+		var gs := _state("islam")
+		_province(gs, "karthago").pressure[WEST] = row[0]
+		gs.get_religion(EAST).prestige = row[1]
+		pm.process(gs, AlertAI.new())
+		assert_eq(_province(gs, "karthago").get_pressure(WEST), row[2], str(row))
+		assert_eq(gs.get_religion(EAST).prestige, row[3], str(row))
+
+func test_npc_reacts_with_a_25_percent_chance() -> void:
+	var east: Religion = _state("islam").get_religion(EAST)
+	east.prestige = 100
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var reference := RandomNumberGenerator.new()
+	reference.seed = 1
+	var ai := AIManager.new(rng)
+	var reactions := 0
+	for i in 100:
+		var expected := "suppress" if reference.randf() < 0.25 else ""
+		assert_eq(ai.choose_province_reaction(east, 80.0), expected)
+		reactions += int(expected != "")
+	assert_between(reactions, 1, 99, "próba obejmuje oba wyniki")
+
+class EagerPreacherAI extends AIManager:
+	func should_preach(_religion: Religion) -> bool:
+		return true
+
+func test_npcs_send_preachers_only_after_the_grace_turns() -> void:
+	var gs := _state("islam")
+	var tm := TurnManager.new()
+	tm.set_ai_override(EagerPreacherAI.new())
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS
+	tm._npc_dispatch_preachers(gs)
+	assert_eq(gs.preacher_missions.size(), 0)
+	gs.current_turn += 1
+	tm._npc_dispatch_preachers(gs)
+	tm._npc_dispatch_preachers(gs)
+	var sources: Array = gs.preacher_missions.map(func(m: PreacherMission) -> String: return m.source_id)
+	sources.sort()
+	assert_eq(sources, ["arabian_paganism", "coptic_christianity", EAST, "slavic_paganism", WEST, "zoroastrianism"],
+		"po jednej misji na NPC, bez gracza")
+
+func test_npc_attacked_by_the_player_sends_early_but_only_to_the_player() -> void:
+	var gs := _state(WEST)
+	assert_true(pm.dispatch(gs, WEST, "karthago"))
+	_province(gs, "egipt").pressure[EAST] = 90.0	# najlepszy cel, ale nie u gracza
+	var tm := TurnManager.new()
+	tm.set_ai_override(EagerPreacherAI.new())
+	tm._npc_dispatch_preachers(gs)
+	assert_eq(gs.current_turn, 1)
+	assert_eq(gs.preacher_missions.size(), 2, "misja gracza i odpowiedź wschodu, nikt inny")
+	assert_eq(gs.preacher_missions[1].source_id, EAST)
+	assert_eq(_province(gs, gs.preacher_missions[1].province_id).owner, WEST)
+
+func test_npc_aims_where_its_pressure_is_highest() -> void:
+	var gs := _state("islam")
+	var ai := AIManager.new()
+	var east: Religion = gs.get_religion(EAST)
+	assert_eq(ai.choose_preach_target(gs, east), "panonia")
+	_province(gs, "egipt").pressure[EAST] = 30.0
+	assert_eq(ai.choose_preach_target(gs, east), "egipt")
+	east.prestige = AIManager.AI_PREACH_MIN_PRESTIGE - 1
+	for i in 50:
+		assert_false(ai.should_preach(east))

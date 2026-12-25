@@ -33,8 +33,9 @@ func process_turn(state: Node) -> void:
 	_update_faction_tensions(state)
 	_npc_respond_factions(state)
 	_process_schisms(state)
-	PreacherManager.new().process(state)
+	PreacherManager.new().process(state, _get_ai())
 	_npc_dispatch_scholars(state)
+	_npc_dispatch_preachers(state)
 	_process_scholar_missions(state)
 	_apply_believer_exodus(state)
 	_decay_war_weariness(state)
@@ -122,6 +123,18 @@ func _npc_dispatch_scholars(state: Node) -> void:
 		if target_id != "":
 			# Odmowa bramki nic nie kosztuje; w tej turze NPC nie szuka innego celu.
 			dm.dispatch_scholar(state, religion.id, target_id)
+
+func _npc_dispatch_preachers(state: Node) -> void:
+	var ai := _get_ai()
+	var pm := PreacherManager.new()
+	for religion: Religion in state.all_religions():
+		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1:
+			continue
+		if _is_held_back(state, religion) or not ai.should_preach(religion):
+			continue
+		var target_id := ai.choose_preach_target(state, religion, _only_target(state))
+		if target_id != "":
+			pm.dispatch(state, religion.id, target_id)
 
 func _npc_attack_wars(state: Node) -> void:
 	# Plan 19 §6.1: NPC attacker performs 1 attack per war per turn (gdy BATTLING).
