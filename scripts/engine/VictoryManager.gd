@@ -56,9 +56,10 @@ const BUDDHISM_DISTINCT_SOURCES_REQUIRED := 4
 const COPTIC_ALEKSANDRIA_ID := "aleksandria"
 const COPTIC_EGIPT_ID := "egipt"
 const COPTIC_ABISYNIA_ID := "abisynia"
+const COPTIC_CITADEL_IDS: Array[String] = [COPTIC_ALEKSANDRIA_ID, COPTIC_EGIPT_ID, COPTIC_ABISYNIA_ID]
 const COPTIC_AXIS_D_REQUIRED := 85.0					# axis D (Transcendencja) — Coptic startuje 70, lift +15
 const COPTIC_FACTION_TENSION_MAX := 50.0				# wszystkie 3 frakcje < 50 (poniżej phase 1)
-const COPTIC_CITADEL_TURNS_REQUIRED := 20				# trwałość 5 warunków przez 20 tur
+const COPTIC_CITADEL_TURNS_REQUIRED := 20				# trwałość 6 warunków przez 20 tur
 
 # === Plan 16: unikalne warunki — Arabian Paganism (Przyjęcie Islamu) ===
 const ARABIAN_MEKKA_ID := "mekka"
@@ -219,19 +220,11 @@ func update_counters(state: Node) -> void:
 			else:
 				state.victory_progress[religion.id]["dharma_turns"] = 0
 
-		# Plan 14 §5.5: coptic_citadel_turns — kontrola 3 prowincji + axis D + faction unity.
+		# Plan 14 §5.5: coptic_citadel_turns — kontrola 3 prowincji + axis D + faction unity; spec 23: + homeland_secured.
 		if religion.id == "coptic_christianity":
-			var citadel_active: bool = true
-			var aleksandria: Province = state.province_graph.get_province(COPTIC_ALEKSANDRIA_ID)
-			var egipt: Province = state.province_graph.get_province(COPTIC_EGIPT_ID)
-			var abisynia: Province = state.province_graph.get_province(COPTIC_ABISYNIA_ID)
-			if aleksandria == null or aleksandria.owner != religion.id:
-				citadel_active = false
-			elif egipt == null or egipt.owner != religion.id:
-				citadel_active = false
-			elif abisynia == null or abisynia.owner != religion.id:
-				citadel_active = false
-			elif religion.get_axis("D") < COPTIC_AXIS_D_REQUIRED:
+			var citadel_active: bool = _update_homeland_secured(religion, COPTIC_CITADEL_IDS, state) \
+					and _owns_all(religion, COPTIC_CITADEL_IDS, state)
+			if religion.get_axis("D") < COPTIC_AXIS_D_REQUIRED:
 				citadel_active = false
 			elif religion.factions.size() < 3:
 				citadel_active = false
@@ -271,17 +264,9 @@ func update_counters(state: Node) -> void:
 
 		# Plan 17 §5.5: slavic_sacred_groves_turns — kontrola 7 prowincji + osie preserved.
 		if religion.id == "slavic_paganism":
-			for prov: Province in state.province_graph.provinces_with_owner(religion.id):
-				if not SLAVIC_SACRED_GROVES_IDS.has(prov.id):
-					religion.homeland_secured = true
-			var groves_active: bool = religion.homeland_secured
-			# Warunek 1: kontrola wszystkich 7 prowincji (null guard każda).
-			if groves_active:
-				for pid: String in SLAVIC_SACRED_GROVES_IDS:
-					var p: Province = state.province_graph.get_province(pid)
-					if p == null or p.owner != religion.id:
-						groves_active = false
-						break
+			# Warunek 1: kontrola wszystkich 7 prowincji.
+			var groves_active: bool = _update_homeland_secured(religion, SLAVIC_SACRED_GROVES_IDS, state) \
+					and _owns_all(religion, SLAVIC_SACRED_GROVES_IDS, state)
 			# Warunki 2-3: osie A i B preserved (tylko jeśli groves_active wciąż true).
 			if groves_active and religion.get_axis("A") > SLAVIC_AXIS_A_MAX:
 				groves_active = false
@@ -315,6 +300,22 @@ func update_counters(state: Node) -> void:
 			state.defeat_progress[religion.id]["total_schism_turns"] += 1
 		else:
 			state.defeat_progress[religion.id]["total_schism_turns"] = 0
+
+# Spec 23: flagę ustawia też record_war_result. Na starcie Słowianie i Koptowie mają dokładnie
+# swoje prowincje z listy, więc każda inna jest zdobyczą.
+func _update_homeland_secured(religion: Religion, homeland_ids: Array[String], state: Node) -> bool:
+	for province: Province in state.province_graph.provinces_with_owner(religion.id):
+		if not homeland_ids.has(province.id):
+			religion.homeland_secured = true
+	return religion.homeland_secured
+
+# Null guard: custom mapy mogą nie zawierać którejś prowincji — wtedy warunek niespełniony.
+func _owns_all(religion: Religion, province_ids: Array[String], state: Node) -> bool:
+	for id: String in province_ids:
+		var province: Province = state.province_graph.get_province(id)
+		if province == null or province.owner != religion.id:
+			return false
+	return true
 
 func _ensure_progress_entry(dict: Dictionary, key: String, default: Dictionary) -> void:
 	if not dict.has(key):
@@ -475,7 +476,7 @@ func _buddhism_middle_way_satisfied(religion: Religion, state: Node) -> bool:
 
 func _coptic_citadel_satisfied(religion: Religion, state: Node) -> bool:
 	# Counter coptic_citadel_turns aktualizowany w update_counters (Plan 14 Task 4).
-	# Helper reads tylko counter — faktyczne 5 warunków waliduje update_counters,
+	# Helper reads tylko counter — faktyczne 6 warunków waliduje update_counters,
 	# co gwarantuje że "20 tur" nie da się "udać" w jednej turze.
 	var vp: Dictionary = state.victory_progress.get(religion.id, {})
 	return vp.get("coptic_citadel_turns", 0) >= COPTIC_CITADEL_TURNS_REQUIRED

@@ -323,6 +323,7 @@ func test_update_counters_initializes_coptic_citadel_turns_zero() -> void:
 func test_update_counters_increments_coptic_citadel_when_all_conditions_met() -> void:
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
+	coptic.homeland_secured = true
 	# Wszystkie 3 prowincje Coptic (już z fixture: egipt + aleksandria + abisynia są coptic)
 	# Axis D ≥ 85
 	coptic.axes["D"] = 90.0
@@ -340,6 +341,7 @@ func test_update_counters_increments_coptic_citadel_when_all_conditions_met() ->
 func test_update_counters_resets_coptic_citadel_when_aleksandria_lost() -> void:
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
+	coptic.homeland_secured = true
 	coptic.axes["D"] = 90.0
 	for f: Faction in coptic.factions:
 		f.tension = 20.0
@@ -356,6 +358,7 @@ func test_update_counters_resets_coptic_citadel_when_aleksandria_lost() -> void:
 func test_update_counters_resets_coptic_citadel_when_axis_d_below_threshold() -> void:
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
+	coptic.homeland_secured = true
 	coptic.axes["D"] = 84.99  # tuż poniżej progu
 	for f: Faction in coptic.factions:
 		f.tension = 20.0
@@ -371,6 +374,7 @@ func test_update_counters_resets_coptic_citadel_when_faction_tension_at_threshol
 	# Próg ostry: < 50 (nie <=). Tension = 50.0 powinien blokować.
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
+	coptic.homeland_secured = true
 	coptic.axes["D"] = 90.0
 	coptic.factions[0].tension = 50.0
 	coptic.factions[1].tension = 20.0
@@ -387,6 +391,7 @@ func test_update_counters_resets_coptic_citadel_when_faction_lost_via_schism() -
 	# Edge case: factions.size() < 3 (np. po schizmie) — vacuous truth blocked przez guard.
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
+	coptic.homeland_secured = true
 	coptic.axes["D"] = 90.0
 	coptic.factions.pop_back()  # zostały 2 frakcje
 	for f: Faction in coptic.factions:
@@ -404,6 +409,7 @@ func test_update_counters_only_increments_coptic_citadel_for_coptic_christianity
 	# Inne religie nie inkrementują coptic_citadel_turns nawet jeśli "spełniają" warunki Coptic.
 	var gs := _make_state("islam")
 	var islam: Religion = gs.get_religion("islam")
+	islam.homeland_secured = true
 	islam.axes["D"] = 100.0  # axis D bardzo wysoki
 	for f: Faction in islam.factions:
 		f.tension = 10.0

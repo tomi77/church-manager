@@ -245,7 +245,8 @@ func test_check_turn_limit_sets_outcome_even_when_all_religions_defeated():
 func test_check_marks_coptic_citadel_with_game_outcome() -> void:
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
-	# Spełnij wszystkie 5 warunków (po Task 4 counter będzie inkrementował).
+	# Spełnij wszystkie warunki (po Task 4 counter będzie inkrementował).
+	coptic.homeland_secured = true
 	coptic.axes["D"] = 90.0
 	for f: Faction in coptic.factions:
 		f.tension = 20.0
