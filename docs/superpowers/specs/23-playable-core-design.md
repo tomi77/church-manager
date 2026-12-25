@@ -300,7 +300,7 @@ Dostępna dla właściciela, gdy obca presja przekracza 50. Jedna reakcja na pro
 |---|---|---|
 | `Stłum` | 15 prestiżu | presja −25, misja przerwana, napięcie militarne +10 |
 | `Dialoguj` | 5 prestiżu | presja −10, oś C obrońcy o 2 w stronę Synkretyzmu (może zdenerwować frakcję) |
-| `Ignoruj` | brak | zamyka ostrzeżenie do czasu, gdy presja przekroczy 85; wraca też od nowa, gdy presja najpierw spadnie do 50 |
+| `Ignoruj` | brak | zamyka ostrzeżenie; przekroczenie 85 kasuje zignorowanie na stałe (także po późniejszym spadku poniżej 85), a spadek do 50 sprawia, że następne przekroczenie 50 ostrzega od nowa |
 
 Reakcja dotyczy najsilniejszej obcej presji. `Ignoruj` nie zużywa reakcji tury.
 
@@ -339,6 +339,50 @@ Reakcja dotyczy najsilniejszej obcej presji. `Ignoruj` nie zużywa reakcji tury.
 - Przed zmianami i po nich pomiar 7 religii na 200 turach: wyniki, liczba nawróceń, pierwsze wojny.
 - Okno 1280x720 jak w poprzednich etapach.
 
+### Pomiar po wdrożeniu (kod `45ec0b3`, 2026-12-25)
+
+Bez okna, ziarna 1–10 na wiersz, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 5a. Bierny gracz nie robi nic. Bot „kaznodzieje” co turę tłumi zagrożenia w swoich prowincjach i utrzymuje dozwolone misje. **Żadna z 70 biernych partii nie kończy się przed turą 40** (najkrótsza: 48).
+
+| Bierny gracz | Wynik przed | Tury przed | Wynik po | Tury po (mediana) |
+|---|---|---|---|---|
+| islam | wschodnie, limit tur 10/10 | 200 | Słowianie 8, zoroastryzm 2 | 48–76 (54,5) |
+| chrześcijaństwo zachodnie | limit tur: wschodnie 9, gracz 1 | 200 | zoroastryzm 6, Słowianie 3, Koptowie 1 | 49–74 (54,5) |
+| chrześcijaństwo wschodnie | hegemonia gracza 10/10 | 131–173 | Słowianie 6, zoroastryzm 4 | 48–56 (51,5) |
+| zoroastryzm | wschodnie, limit tur 10/10 | 200 | Słowianie 9, Koptowie 1 | 52–88 (61,5) |
+| Koptowie | wschodnie, limit tur 10/10 | 200 | Słowianie 7, zoroastryzm 2, wschodnie 1 | 49–167 (60,5) |
+| religie arabskie | wschodnie, limit tur 10/10 | 200 | Słowianie 7, zoroastryzm 2, wschodnie 1 | 48–95 (56,5) |
+| Słowianie | wschodnie, limit tur 10/10 | 200 | zoroastryzm 7, Koptowie 2, wschodnie 1 | 49–111 (80) |
+
+- **Bierny gracz po zmianach nie wygrywa ani razu** (przed: 11 z 70).
+- **Nawrócenia w biernych partiach:** 401 (przed: 0), czyli 5,7 na partię, pierwsze w turach 28–41. Tracą: chrześcijaństwo wschodnie 246, Koptowie 63, religie arabskie 40, islam 29, zoroastryzm 19, zachodnie 4, Słowianie 0.
+- **Pierwsze wojny w biernych partiach:** tury 29–104; w 16 z 70 partii nie ma żadnej (prototyp: 32–71 i 14).
+- **Bot „kaznodzieje”:** zdobywa prowincję w 52 z 70 partii (prototyp: 60; islam 0 z 10, pozostali 7–10). Pierwsza wojna przed turą 21 w 68 z 70 partii. Islam odpada w 10 z 10, w turach 20–24 (prototyp: 8). Religie arabskie odpadają w 5 z 10. Przed turą 40 kończy się 25 z 70 partii (prototyp: 22).
+- **Średni prestiż NPC w turze 41 biernych partii** (zakres między religiami gracza):
+
+| Religia jako NPC | Przed | Po |
+|---|---|---|
+| chrześcijaństwo wschodnie | 632–638 | 524–559 |
+| chrześcijaństwo zachodnie | 570–580 | 525–535 |
+| zoroastryzm | 413–432 | 379–395 |
+| Koptowie | 246–260 | 194–218 |
+| religie arabskie | 201–206 | 130–155 |
+| Słowianie | 183 | 130–159 |
+| islam | 254–257 | 185–195 |
+
+  NPC nie wydają więc wszystkiego na misje i tłumienie.
+- **Jak często po turze 20 pojawia się podsumowanie** (bierny gracz): od 11% tur (islam) do 42% (chrześcijaństwo wschodnie, gdzie 37% tur ma sprawy gracza). Do tury 20 włącznie ani razu.
+
+Czego pomiar nie pokazuje: balansu przy graczu, który prowadzi wojny, dialoguje, przyjmuje idee albo łagodzi frakcje; oba boty tego nie robią.
+
+### Decyzje otwarte
+
+- **Krótkie partie (do etapu 5b):** bierna gra kończy się zwykle w turach 48–90, przed zmianami trwała do limitu 200 (chrześcijaństwo wschodnie: 131–173).
+- **Islam przy agresywnej grze od tury 1:** startuje z wysokim napięciem wobec sąsiadów i jedną prowincją; bot wysyłający kaznodziejów dostaje wojnę w turach 1–6 i odpada w 10 z 10 partii.
+- **Widoczność zagrożenia:** węzeł mapy barwi się dopiero od presji 61, a licznik na zakładce „Mapa” liczy już od presji powyżej 50.
+- **Przycisk kaznodziejów przy 1280x720:** po otwarciu panelu z ostrzeżeniem o utracie ochrony przycisk jest poza widokiem i wymaga przewinięcia.
+- **Blokada wejścia:** po każdym `Zakończ turę` kliknięcia i klawisze są ignorowane przez 0,4 s, także po turze bez okienka.
+- **Test zależny od liczby klatek:** `test_war_decision_dialog::test_keys_do_nothing_right_after_a_decision` (starszy niż etap 5a) padał przy `--max-fps 15`.
+
 ### Poza zakresem
 
 Etap 5b, strojenie balansu, pozostałe progi presji ze spec 04 (kryzys prowincji, ubytek ludności) i wskaźnik presji geograficznej.
@@ -362,8 +406,8 @@ Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
 - NPC obrońca kończący wojnę białym pokojem z wyczerpania dostaje flagę `groves_secured` (od etapu 3b `homeland_secured`), jeśli w wojnie była bitwa (zgodnie z definicją wygranej obrony, także gdy przegrał bitwę, a prowincja wróciła po pokoju).
-- Etap 3/5: prowincja przejęta w schizmie zachowuje presję macierzy; `data/provinces_historical.json` ma presję religii spoza gry (`judaism`, `germanic_paganism`) — nawracanie przez presję musi je ignorować.
-- Etap 3/5: prognoza schizmy w UI (`SchismManager.will_split_next_turn`) zakłada, że przed `_process_schisms` nic nie zmienia prowincji, wpływów ani osi gracza; np. nawracanie przez presję w `_apply_passive_pressure` trzeba uwzględnić w prognozie.
+- **(Załatwione w etapie 5a.)** Etap 3/5: prowincja przejęta w schizmie zachowuje presję macierzy; `data/provinces_historical.json` ma presję religii spoza gry (`judaism`, `germanic_paganism`) — nawracanie przez presję musi je ignorować.
+- **(Załatwione w etapie 5a.)** Etap 3/5: prognoza schizmy w UI (`SchismManager.will_split_next_turn`) zakłada, że przed `_process_schisms` nic nie zmienia prowincji, wpływów ani osi gracza; np. nawracanie przez presję w `_apply_passive_pressure` trzeba uwzględnić w prognozie.
 - Zakładka Wiara pamięta przewinięcie, więc po powrocie przyciski akcji mogą być poza ekranem.
 - Po jednej reakcji przyciski drugiej frakcji szarzeją bez widocznego powodu.
 - `Dialoguj` przesuwa tylko pierwszą preferencję, więc często nie dotyczy osi, o którą frakcja ma pretensje; nowe preferencje to nasiliły.
