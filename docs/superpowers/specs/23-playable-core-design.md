@@ -422,27 +422,27 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 
 | # | Mechanika (spec) | Stan | Wielkość | Propozycja | Decyzja |
 |---|---|---|---|---|---|
-| 1 | Interdykty NPC i Rewanż gracza (03, 5b) | interdykt rzuca tylko gracz; gracz nie ma jak dostać urazy | Ś | przed strojeniem | |
-| 2 | Zerwanie sojuszu (03) | brak; sojusz wyklucza wojnę na zawsze | M | przed strojeniem | |
-| 3 | Dobrowolne wyjście z wasalstwa i zwolnienie wasala (04, 07) | tylko automatyczny bunt | M | przed strojeniem | |
-| 4 | Sojusz i koalicja, które bronią (02, 03) | tylko zakaz wojny i bonus w świętej wojnie | D | przed strojeniem | |
-| 5 | Kontratak obrońcy (02, 19, 20) | atakuje tylko strona, która wypowiedziała wojnę | Ś | przed strojeniem | |
-| 6 | Unikalne cechy 7 religii (05) | sam tekst na karcie | D | przed strojeniem | |
-| 7 | Zapowiedzi Kalifatu, Pentarchii, Reformacji, porażek i limitu tur (12, 23) | brak | M | przed strojeniem | |
-| 8 | NPC prowadzą dyplomację: sojusze, sobory, misje, patronat (03) | inicjuje tylko gracz | D | do decyzji | |
-| 9 | Zgoda drugiej strony na sojusz i wasalstwo (03) | klik gracza działa od razu | Ś | do decyzji (razem z 8) | |
-| 10 | Akcje progowe doktryn: Inkwizycja, Klątwa, Kanon, Sobór Ludowy i inne (01, 06) | lista w UI bez aktywacji | D | do decyzji | |
-| 11 | Gospodarka: zasoby, złoto, żywność, wzrost ludności, Sojusz Handlowy, trybut w pokoju (02, 03, 04) | zasoby płyną tylko w trybucie wasali; złoto i żywność są wyświetlane | D | do decyzji | |
-| 12 | Edykty i sobory NPC (23) | tylko gracz | Ś | do decyzji | |
-| 13 | Drobne reguły dyplomacji: wspólna granica, prestiż za wojnę i pokój, limit misji, pełny sobór ekumeniczny (03, 04, 05) | brak lub częściowo | Ś | do decyzji | |
-| 14 | Frakcje: żądania, reakcje na wojnę, ciągnięcie osi, weto soboru wobec wojny, wchłonięcie schizmy (01, 02, 06) | brak | Ś | wypada | |
-| 15 | Wielka Krucjata i Dżihad, obowiązkowe wojny, wymuszony sobór i unia w pokoju, odrębne zasady CB (02) | brak; zwykłe CB z bonusem | D | wypada | |
-| 16 | Zdarzenia losowe: kryzysy i objawienia (01) | brak | D | wypada | |
-| 17 | Mapa: neutralne prowincje, kryzys przy presji >70, dryf doktryny od sąsiadów, edykt izolacjonistyczny, mapa proceduralna (04) | brak | D | wypada | |
-| 18 | Układ mobilny (06, 09) | brak | D | wypada | |
-| 19 | Pięć religii spoza gry: cechy i zwycięstwa (05, 12, 13) | poza grą od etapu 1 | D | wypada | |
+| 1 | Interdykty NPC i Rewanż gracza (03, 5b) | interdykt rzuca tylko gracz; gracz nie ma jak dostać urazy | Ś | przed strojeniem | przed strojeniem |
+| 2 | Zerwanie sojuszu (03) | brak; sojusz wyklucza wojnę na zawsze | M | przed strojeniem | przed strojeniem |
+| 3 | Dobrowolne wyjście z wasalstwa i zwolnienie wasala (04, 07) | tylko automatyczny bunt | M | przed strojeniem | przed strojeniem |
+| 4 | Sojusz i koalicja, które bronią (02, 03) | tylko zakaz wojny i bonus w świętej wojnie | D | przed strojeniem | przed strojeniem |
+| 5 | Kontratak obrońcy (02, 19, 20) | atakuje tylko strona, która wypowiedziała wojnę | Ś | przed strojeniem | przed strojeniem |
+| 6 | Unikalne cechy 7 religii (05) | sam tekst na karcie | D | przed strojeniem | przed strojeniem |
+| 7 | Zapowiedzi Kalifatu, Pentarchii, Reformacji, porażek i limitu tur (12, 23) | brak | M | przed strojeniem | przed strojeniem |
+| 8 | NPC prowadzą dyplomację: sojusze, sobory, misje, patronat (03) | inicjuje tylko gracz | D | do decyzji | przed strojeniem |
+| 9 | Zgoda drugiej strony na sojusz i wasalstwo (03) | klik gracza działa od razu | Ś | do decyzji (razem z 8) | przed strojeniem |
+| 10 | Akcje progowe doktryn: Inkwizycja, Klątwa, Kanon, Sobór Ludowy i inne (01, 06) | lista w UI bez aktywacji | D | do decyzji | wypada |
+| 11 | Gospodarka: zasoby, złoto, żywność, wzrost ludności, Sojusz Handlowy, trybut w pokoju (02, 03, 04) | zasoby płyną tylko w trybucie wasali; złoto i żywność są wyświetlane | D | do decyzji | wypada |
+| 12 | Edykty i sobory NPC (23) | tylko gracz | Ś | do decyzji | wypada |
+| 13 | Drobne reguły dyplomacji: wspólna granica, prestiż za wojnę i pokój, limit misji, pełny sobór ekumeniczny (03, 04, 05) | brak lub częściowo | Ś | do decyzji | przed strojeniem |
+| 14 | Frakcje: żądania, reakcje na wojnę, ciągnięcie osi, weto soboru wobec wojny, wchłonięcie schizmy (01, 02, 06) | brak | Ś | wypada | wypada |
+| 15 | Wielka Krucjata i Dżihad, obowiązkowe wojny, wymuszony sobór i unia w pokoju, odrębne zasady CB (02) | brak; zwykłe CB z bonusem | D | wypada | wypada |
+| 16 | Zdarzenia losowe: kryzysy i objawienia (01) | brak | D | wypada | wypada |
+| 17 | Mapa: neutralne prowincje, kryzys przy presji >70, dryf doktryny od sąsiadów, edykt izolacjonistyczny, mapa proceduralna (04) | brak | D | wypada | wypada |
+| 18 | Układ mobilny (06, 09) | brak | D | wypada | wypada |
+| 19 | Pięć religii spoza gry: cechy i zwycięstwa (05, 12, 13) | poza grą od etapu 1 | D | wypada | wypada |
 
-Jeśli 6, 10 lub 11 wypadną, teksty w UI obiecujące te efekty i liczby bez znaczenia w nagłówku trzeba usunąć (mała praca).
+Decyzja użytkownika (2026-12-25): przed strojeniem robimy 1–9 i 13, pozostałe wypadają z pierwszej wersji. Skoro 10 i 11 wypadają, teksty w UI obiecujące akcje progowe i liczby zasobów bez znaczenia w nagłówku trzeba usunąć (mała praca, przed strojeniem).
 
 Pozycje nie zawierają otwartych decyzji o regułach zapisanych przy poszczególnych etapach (np. Sobór Pokojowy bez limitu na turę, dwie religie powyżej 85 w panelu); te rozstrzygamy przy strojeniu.
 
