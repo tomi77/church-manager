@@ -745,15 +745,17 @@ W `scripts/engine/TurnManager.gd`, `_npc_dispatch_scholars` — tylko komentarz;
  			dm.dispatch_scholar(state, religion.id, target_id)
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 75 / 1072 (wyliczone). Część starych testów gra tury z losowym AI, a uczeni NPC teraz kosztują, więc jeden zielony przebieg nie wystarczy. Uruchom zestaw 30 razy w tle (około 13 minut):
+- [ ] **Step 4:** `TEST` — PASS, 75 / 1072 (wyliczone). Część starych testów gra tury z losowym AI, a uczeni NPC teraz kosztują, więc jeden zielony przebieg nie wystarczy. Uruchom 30 razy tylko pliki, które grają tury z losowym AI (w tym `test_holy_site_owner_gains_prestige`), w tle, łącznie około 2 minut:
 
   ```bash
-  for i in {1..30}; do godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit > /tmp/s4-suite-$i.log 2>&1; done
-  grep -hE "^(Scripts|Tests|Passing Tests|Failing Tests) " /tmp/s4-suite-*.log | sort | uniq -c
-  grep -l "^Failing Tests" /tmp/s4-suite-*.log
+  E=res://tests/engine; U=res://tests/ui
+  FILES=$E/test_turn_manager.gd,$E/test_diplomacy_manager.gd,$E/test_war_manager.gd,$E/test_schism_manager.gd,$E/test_victory_manager_integration.gd,$E/test_defeat_theology.gd,$U/test_factions_tab.gd,$U/test_header.gd,$U/test_main_shell.gd,$U/test_world_tab_integration.gd
+  for i in {1..30}; do godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gtest=$FILES -gexit > /tmp/s4-random-$i.log 2>&1; done
+  grep -hE "^(Scripts|Tests|Passing Tests|Failing Tests) " /tmp/s4-random-*.log | sort | uniq -c
+  grep -l "^Failing Tests" /tmp/s4-random-*.log
   ```
 
-  Oczekiwane: 30 razy te same liczby i żadnego pliku z porażką. Test padający w 15% przebiegów przeszedłby trzy próby w 61% przypadków, a 30 prób w mniej niż 1%. Test padający w 2% przejdzie 30 prób w 55%, więc rzadszej niestabilności to nie wyklucza. Test, który pada tylko czasem, uspokój przez `NoScholarAI` (nie osłabiaj asercji) i zgłoś. Jeśli padnie `test_full_game.gd`, zatrzymaj się i zgłoś.
+  Oczekiwane: 30 razy 10 skryptów, ta sama liczba testów i żadnego pliku z porażką. Test padający w 15% przebiegów przeszedłby trzy próby w 61% przypadków, a 30 prób w mniej niż 1%. Test padający w 2% przejdzie 30 prób w 55%, więc rzadszej niestabilności to nie wyklucza. Test, który pada tylko czasem, uspokój przez `NoScholarAI` (nie osłabiaj asercji) i zgłoś. Jeśli padnie `test_full_game.gd`, zatrzymaj się i zgłoś.
 - [ ] **Step 5:** `git add scripts/engine/DoctrineManager.gd scripts/engine/TurnManager.gd tests/engine/test_ideas.gd tests/engine/test_turn_manager.gd`, commit `feat: bramka i koszt wysłania uczonych (spec 23)`.
 
 ### Task 4: decyzja gracza, wygasanie i powrót bez idei
@@ -1915,7 +1917,7 @@ func _waiting_ideas() -> int:
 **Files:**
 - Modify: `docs/superpowers/specs/23-playable-core-design.md`, `CLAUDE.md`
 
-- [ ] **Step 1:** `TEST` — PASS, potem pętla 30 przebiegów z Tasku 3, Step 4: 30 razy te same liczby, bez porażek. Zapisz faktyczną liczbę skryptów i testów.
+- [ ] **Step 1:** `TEST` — PASS, potem pętla z Tasku 3, Step 4 (30 razy tylko pliki z losowym AI), bez porażek. Zapisz faktyczną liczbę skryptów i testów z `TEST`.
 - [ ] **Step 2: skrypt okna.** Zapisz jako `/tmp/s4-window.gd`:
 
 ```gdscript
