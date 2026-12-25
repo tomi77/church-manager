@@ -803,3 +803,30 @@ func test_only_successful_aggression_of_the_player_counts() -> void:
 	gs.get_religion("zoroastrianism").prestige = 100
 	assert_not_null(wm.declare_war("zoroastrianism", "islam", WarManager.BORDER_DISPUTE_CB, gs))
 	assert_true(gs.provoked_by_player.is_empty())
+
+func test_passive_pressure_stops_at_50() -> void:
+	var gs := _make_state()
+	var tracja: Province = gs.province_graph.get_province("tracja")	# jedyny obcy sąsiad: panonia, +2
+	tracja.pressure["slavic_paganism"] = 49.0
+	TurnManager.new()._apply_passive_pressure(gs.province_graph)
+	assert_eq(tracja.get_pressure("slavic_paganism"), 50.0)
+	tracja.pressure["slavic_paganism"] = 70.0
+	TurnManager.new()._apply_passive_pressure(gs.province_graph)
+	assert_eq(tracja.get_pressure("slavic_paganism"), 70.0, "bierna presja ani nie dokłada, ani nie obcina")
+
+func test_annexation_and_schism_cap_the_old_owner_pressure() -> void:
+	var gs := _make_state()
+	var war := WarScript.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "eastern_christianity"
+	war.contested_provinces = ["tracja"]
+	gs.active_wars.append(war)
+	var wm := WarManager.new()
+	assert_true(wm.conclude_peace(war, wm.annexation_terms(war, gs), gs))
+	assert_eq(gs.province_graph.get_province("tracja").get_pressure("eastern_christianity"), 50.0)
+	var parent: Religion = gs.get_religion("zoroastrianism")
+	parent.factions[0].influence = 0.5
+	var child := SchismManager.new().trigger_schism(parent.factions[0], parent, gs)
+	var persja: Province = gs.province_graph.get_province("persja")
+	assert_eq(persja.owner, child.id)
+	assert_eq(persja.get_pressure("zoroastrianism"), 50.0)

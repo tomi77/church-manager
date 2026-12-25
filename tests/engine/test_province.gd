@@ -40,3 +40,17 @@ func test_province_resources_food_and_gold() -> void:
 	p.resources = {"food": 2, "gold": 1}
 	assert_eq(p.resources["food"], 2)
 	assert_eq(p.resources["gold"], 1)
+
+func test_change_owner_caps_old_pressure_and_clears_conversion_state() -> void:
+	var p := Province.new()
+	p.owner = "islam"
+	p.pressure = {"islam": 85.0, "zoroastrianism": 95.0}
+	p.conversion_turns = {"zoroastrianism": 3}
+	p.ignored_threats = {"zoroastrianism": true}
+	p.last_reaction_turn = 7
+	p.change_owner("zoroastrianism")
+	assert_eq(p.owner, "zoroastrianism")
+	assert_eq(p.pressure, {"islam": 50.0, "zoroastrianism": 95.0})
+	assert_true(p.conversion_turns.is_empty())
+	assert_true(p.ignored_threats.is_empty())
+	assert_eq(p.last_reaction_turn, 0, "nowy właściciel może reagować od razu")

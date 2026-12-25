@@ -1,6 +1,8 @@
 class_name Province
 extends Resource
 
+const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje (spec 23)
+
 @export var id: String = ""
 @export var display_name: String = ""
 @export var owner: String = ""
@@ -11,6 +13,9 @@ extends Resource
 @export var neighbors: Array[String] = []
 @export var is_holy_site: bool = false
 @export var position: Vector2 = Vector2.ZERO
+@export var conversion_turns: Dictionary = {}	# religia → kolejne tury z presją powyżej progu nawrócenia
+@export var ignored_threats: Dictionary = {}	# religia → true: gracz zamknął ostrzeżenie
+@export var last_reaction_turn: int = 0		# jedna reakcja obronna na turę
 
 func get_pressure(religion_id: String) -> float:
 	return pressure.get(religion_id, 0.0)
@@ -27,3 +32,12 @@ func dominant_pressure_religion() -> String:
 			best_val = pressure[rid]
 			best_id = rid
 	return best_id
+
+# Jedyna droga zmiany właściciela w trakcie gry. Presja byłego właściciela spada do limitu biernej,
+# żeby prowincja nie wróciła do niego sama.
+func change_owner(new_owner: String) -> void:
+	pressure[owner] = minf(get_pressure(owner), PASSIVE_PRESSURE_CAP)
+	owner = new_owner
+	conversion_turns.clear()
+	ignored_threats.clear()
+	last_reaction_turn = 0

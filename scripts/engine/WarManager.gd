@@ -349,7 +349,7 @@ func _apply_annexation(war: War, province_ids: Array, policy: String, state: Nod
 		if not occupied.has(province_id):
 			continue  # tylko okupowane i nadal należące do obrońcy
 		var province: Province = state.province_graph.get_province(province_id)
-		province.owner = war.attacker_id
+		province.change_owner(war.attacker_id)
 		taken += 1
 		match policy:
 			"wypedz":

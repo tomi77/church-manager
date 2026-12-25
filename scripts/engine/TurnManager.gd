@@ -57,8 +57,9 @@ func _apply_passive_pressure(graph: ProvinceGraph) -> void:
 			var neighbor := graph.get_province(neighbor_id)
 			if neighbor == null or neighbor.owner == province.owner:
 				continue
-			var delta := _pressure_delta(province.terrain)
-			province.add_pressure(neighbor.owner, delta)
+			var room := Province.PASSIVE_PRESSURE_CAP - province.get_pressure(neighbor.owner)
+			if room > 0.0:
+				province.add_pressure(neighbor.owner, minf(room, _pressure_delta(province.terrain)))
 
 # Uproszczenie PoC: delta na podstawie terenu prowincji odbierającej presję.
 # Plan mechaniki.md rozszerzy o populację sąsiada jako mnożnik.
