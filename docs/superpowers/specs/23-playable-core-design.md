@@ -113,13 +113,13 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 
 ### Decyzje otwarte (pomiar na prototypie etapu 3, 2026-12-24)
 
-- **Wczesne zwycięstwa agresywnego gracza** — **Rozstrzygnięte, do wdrożenia w etapie 3b** dla `holy_land` i `zoroastrianism_renaissance` (20 kolejnych tur); Słowianie bez zmian. Pomiar etapu 3: agresor wygrywa już w 23. turze zoroastryzmem (`zoroastrianism_renaissance`: trzecia prowincja), chrześcijaństwem wschodnim i Koptami w strategii „holy” (`holy_land`: jedno cudze święte miejsce). Koptowie w strategii zachłannej wygrywają w turach 52–59, Słowianie w 42. turze. Chrześcijaństwo Zachodnie, religie arabskie i islam w pomiarze nigdy nie wygrały jako agresor.
-- **„Cytadela Pustelnicza”** — **Rozstrzygnięte, do wdrożenia w etapie 3b** (wygrana wojna albo zdobyta prowincja). Pomiar etapu 3: wygrywa w 22. turze także wtedy, gdy Koptowie prowadzą wojnę albo są atakowani.
+- **Wczesne zwycięstwa agresywnego gracza** — **Rozstrzygnięte, wdrożone w etapie 3b** dla `holy_land` i `zoroastrianism_renaissance` (20 kolejnych tur); Słowianie bez zmian. Pomiar etapu 3: agresor wygrywa już w 23. turze zoroastryzmem (`zoroastrianism_renaissance`: trzecia prowincja), chrześcijaństwem wschodnim i Koptami w strategii „holy” (`holy_land`: jedno cudze święte miejsce). Koptowie w strategii zachłannej wygrywają w turach 52–59, Słowianie w 42. turze. Chrześcijaństwo Zachodnie, religie arabskie i islam w pomiarze nigdy nie wygrały jako agresor.
+- **„Cytadela Pustelnicza”** — **Rozstrzygnięte, wdrożone w etapie 3b** (wygrana wojna albo zdobyta prowincja). Pomiar etapu 3: wygrywa w 22. turze także wtedy, gdy Koptowie prowadzą wojnę albo są atakowani.
 - **Bonus CB działa po obu stronach** (`compute_army_strength`), więc nie zmienia szansy na wygraną; spór graniczny różni się od innych CB tylko kosztem.
 - **Upór się opłaca:** przy równym zmęczeniu klęskę sprawdza się najpierw u atakującego. Gracz, który odrzuca każde żądanie atakującego NPC, doprowadza więc do jego klęski i odzyskuje okupowane prowincje.
 - **Sobór Pokojowy nie ma limitu na turę** (25 prestiżu, −30 zmęczenia), więc bogaty gracz przetrzyma każdego NPC.
 - **Sojusze są wieczne:** nic nie ustawia `alliance_active = false`, więc po blokadzie wojny z sojusznikiem sojusz za 20 prestiżu wyklucza wojnę na zawsze.
-- **Hodowanie klęsk** — **Rozstrzygnięte, do wdrożenia w etapie 3b** (wyczerpany gracz nie wypowiada wojen); seria klęsk z równoległych wojen zostaje, patrz następny punkt. Stan po etapie 3: wyczerpany gracz nadal może z UI wypowiadać wojny i zbierać klęski, żeby teologiami klęski przesuwać osie doktryny.
+- **Hodowanie klęsk** — **Rozstrzygnięte, wdrożone w etapie 3b** (wyczerpany gracz nie wypowiada wojen); seria klęsk z równoległych wojen zostaje, patrz następny punkt. Stan po etapie 3: wyczerpany gracz nadal może z UI wypowiadać wojny i zbierać klęski, żeby teologiami klęski przesuwać osie doktryny.
 - **`WarManager.is_exhausted` nie widzi trwających wojen:** liczy przyrost zmęczenia tylko z nowej wojny, więc religia może zacząć drugą wojnę, którą przegra z wyczerpania. Gracz, który naraz wypowie wojnę wszystkim sąsiadom, dostaje w jednej turze po klęsce od każdego (do 6 u chrześcijaństwa wschodniego), także po etapie 3b.
 - **Zmęczony NPC** może wypowiedzieć wojnę i turę później zaproponować pokój.
 
@@ -144,6 +144,39 @@ Cztery decyzje użytkownika po pomiarze z etapu 3. Bez strojenia progów.
 - **„Cytadela Pustelnicza”:** do warunków dochodzi trwała flaga jak u Słowian: wygrana wojna (ta sama definicja) albo posiadanie prowincji spoza Egiptu, Aleksandrii i Abisynii, które Koptowie mają na starcie. Licznik 20 tur rośnie tylko przy ustawionej fladze. Flaga jest wspólna, więc nazywa się `homeland_secured` (dawniej `groves_secured`).
 - **Wyczerpany atakujący:** religia ze zmęczeniem ≥81 (ta sama reguła co u obrońcy) nie wypowiada wojny. Reguła jest wspólna dla gracza i NPC; gracz widzi powód. Klęska nie obniża zmęczenia, więc po niej blokada trwa 10–12 tur pokoju, a po kilku wojnach naraz do 20.
 - **Okienko klęski gracza** nie pokazuje nagłówka „Ranking końcowy:” ani pustej listy. Ranking zostaje przy zwycięstwie i limicie tur.
+
+### Pomiar po wdrożeniu (kod końcowy etapu 3b, 2026-12-25)
+
+Agresywny gracz, 5 ziaren na scenariusz, limit 200 tur. „Etap 3” to pomiar sprzed poprawek.
+
+| Scenariusz | Etap 3 | Etap 3b |
+|---|---|---|
+| zoroastryzm, `greedy` i `holy` | `zoroastrianism_renaissance`, 23 | to samo, tura 42; islam wyeliminowany w turze 27 |
+| chrześcijaństwo wschodnie, `greedy` i `holy` | `holy_land`, 23 | to samo, tura 42 |
+| Koptowie, `holy` | `holy_land`, 23 | to samo, tura 42 |
+| Koptowie, `greedy` | `holy_land`, 52–59 | to samo, tury 71–78 |
+| Słowianie, `greedy` i `holy` | `slavic_sacred_groves`, 42 | bez zmian, 42 |
+| chrześcijaństwo zachodnie, religie arabskie, `greedy` i `holy` | limit tur, wygrywa chrześcijaństwo wschodnie | bez zmian |
+| islam, `greedy` | limit tur, wygrywa chrześcijaństwo wschodnie | bez zmian |
+| islam, `holy` | limit tur (3/5), wygrywa zoroastryzm w turach 176 i 194 (2/5) | limit tur (3/5), gracz wyeliminowany w turach 180 i 198 (2/5) |
+| Koptowie, `citadel_peace` | `coptic_citadel`, 22 | limit tur, wygrywa chrześcijaństwo wschodnie |
+| Koptowie, `citadel_war` | `coptic_citadel`, 22 | limit tur, wygrywa chrześcijaństwo wschodnie |
+| Koptowie, `citadel_attacked` | `coptic_citadel`, 22 | `coptic_citadel`, 52–59 |
+| Koptowie, `citadel_conquest` (koniec wojen po pierwszej zdobyczy) | — | `coptic_citadel`, 42 |
+
+W `citadel_attacked` napięcie sąsiada jest ustawione ręcznie na 100. Pomiar kończy partię w chwili porażki gracza, więc przy eliminacji nie wiadomo, kto wygrałby później.
+
+Hodowanie klęsk: gracz co turę wypowiada każdą dozwoloną wojnę i odrzuca pokój; 100 tur, jedno ziarno. „Przed blokadą” to pomiar na prototypie.
+
+| Religia | Klęski przed blokadą | Klęski po etapie 3b | Największa seria w jednej turze |
+|---|---|---|---|
+| islam | 17 (przegrana w turze 44) | 15 | 3 |
+| chrześcijaństwo zachodnie | 40 | 7 | 2 |
+| chrześcijaństwo wschodnie | 71 | 37 | 6 |
+| zoroastryzm | 42 | 8 | 2 |
+| Koptowie | 35 | 14 | 2 |
+| religie arabskie | 33 | 15 | 3 |
+| Słowianie | 35 | 7 | 2 |
 
 ### Decyzje otwarte
 
