@@ -185,14 +185,14 @@ Hodowanie klęsk: gracz co turę wypowiada każdą dozwoloną wojnę i odrzuca p
 
 ## Etap 3c: widoczne liczniki zwycięstw
 
-- **Postęp do zwycięstwa:** nagłówek pokazuje najbliższą wygraną rywala („👑 Za 3 tury wygra: <nazwa>”, ostrzegawczo) i własną („👑 Za 12 tur wygrasz”). Podpowiedź wymienia wszystkie rozpoczęte liczniki z `N/M`, liczbą tur i warunkiem; kończy się zdaniami „Gra kończy się przy pierwszej wygranej.” i „Utrata warunku zeruje licznik.”. Warunek hegemonii brzmi: „co najmniej 2-krotność prestiżu drugiej religii w rankingu”. Religia w okresie łaski ma dopisek „(do tego czasu nie może wygrać: okres ochronny po schizmie)”.
+- **Postęp do zwycięstwa:** nagłówek pokazuje najbliższą wygraną rywala („👑 Za 3 tury wygra: <nazwa>”, ostrzegawczo) i własną („👑 Za 12 tur wygrasz”). Podpowiedź wymienia wszystkie rozpoczęte liczniki z `N/M`, liczbą tur i warunkiem; kończy się zdaniami „Gra kończy się przy pierwszej wygranej.” i „Utrata warunku zeruje licznik.”. Warunek hegemonii brzmi: „co najmniej 2-krotność prestiżu drugiej religii w rankingu”. Dopisek „(do tego czasu nie może wygrać: okres ochronny po schizmie)” pojawia się tylko wtedy, gdy turę wygranej wyznacza okres łaski po schizmie, a nie licznik.
 - Obejmuje wszystkie zwycięstwa z licznikiem: dominację (3 tury), hegemonię prestiżu (10), Przyjęcie Islamu (15), Świętą Ziemię, Renesans, Cytadelę i Gaje (po 20) oraz Dharmiczną Trwałość (50; Hinduizmu nie ma w grze). Źródłem jest `VictoryManager.victory_progress_list`; UI nie zna warunków ani progów.
 - Liczba tur to liczba kliknięć „Zakończ turę” do wygranej, jeśli warunek się utrzyma. Uwzględnia okres łaski po schizmie. Postęp znika od razu, gdy warunek zostanie złamany w trakcie tury, i po końcu gry. Pomijane są religie pokonane, religie, które odpadną przed wygraną, i odliczania dłuższe niż limit 200 tur.
 - Gdy gracz i najbliższy rywal mają wygrać w tej samej turze, nagłówek zapowiada tylko tego, który wygra naprawdę (niższe ID).
 
 ### Decyzje otwarte
 
-- **Zwycięstwa bez licznika** nie mają zapowiedzi: Pełen Kalifat (islam), Pentarchia (chrześcijaństwo wschodnie) i Reformacja Apostolska (chrześcijaństwo zachodnie) padają w turze spełnienia warunku; tak samo Środkowa Droga Globalna (buddyzm, którego nie ma w grze).
+- **Zwycięstwa bez licznika** religii obecnych w grze nie mają zapowiedzi: Pełen Kalifat (islam), Pentarchia (chrześcijaństwo wschodnie) i Reformacja Apostolska (chrześcijaństwo zachodnie) padają w turze spełnienia warunku.
 - **Liczniki porażki** (eliminacja 5 tur, totalna schizma 2, wasalstwo 20) nie są widoczne w UI.
 
 ## Etap 4: uczeni i idee
