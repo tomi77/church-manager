@@ -18,7 +18,7 @@ Przyczyny i braki:
 
 ## Cel
 
-Dla każdej z 7 religii da się rozegrać partię z UI: gracz podejmuje decyzje, może wygrać i przegrać, a bierna gra nie kończy się sama.
+Dla każdej z 7 religii da się rozegrać partię z UI: gracz podejmuje decyzje, może wygrać i przegrać, a bierna gra nie kończy się sama (po etapie 4 nie jest to spełnione dla chrześcijaństwa wschodniego: hegemonia w turach 131–173, odłożone do etapu 5).
 
 **Definicja ukończenia etapu:** mechaniki da się użyć z UI w prawdziwej grze. Zielone testy managera nie wystarczą.
 
@@ -262,7 +262,7 @@ Kumulacja (AI bez uczonych i wojen, gracz przyjmuje dwie idee od uczonych i zwo�
 
 ### Decyzje otwarte
 
-- **Hegemonia przez koszt uczonych NPC (niestrojone):** NPC płacą 10 prestiżu za każdą wyprawę, a bierny gracz nie płaci nic. Chrześcijaństwo wschodnie osiąga więc dwukrotność prestiżu drugiej religii bez żadnej akcji gracza i wygrywa przed limitem tur. Jako NPC też czasem tak wygrywa (3 z 20 partii religii arabskich z uczonymi). Przyczyna jest wyodrębniona pomiarem: przy koszcie 0 i reszcie etapu 4 bez zmian nie ma ani jednej tury hegemonii. Wcześniejszy prototyp tego nie wykrył, bo grał tylko 100 tur. Do decyzji: koszt dla NPC, częstość ich wypraw albo próg hegemonii.
+- **Hegemonia przez koszt uczonych NPC (niestrojone):** NPC płacą 10 prestiżu za każdą wyprawę, a bierny gracz nie płaci nic. Chrześcijaństwo wschodnie osiąga więc dwukrotność prestiżu drugiej religii bez żadnej akcji gracza i wygrywa przed limitem tur. Jako NPC też czasem tak wygrywa (3 z 20 partii religii arabskich z uczonymi). Przyczyna jest wyodrębniona pomiarem: przy koszcie 0 i reszcie etapu 4 bez zmian nie ma ani jednej tury hegemonii. Wcześniejszy prototyp tego nie wykrył, bo grał tylko 100 tur. Do decyzji: koszt dla NPC, częstość ich wypraw albo próg hegemonii. Decyzja z 25.12.2026: etap 4 scalony bez zmian, sprawa odłożona do etapu 5.
 - **Kumulacja idei (limitu nie ma):** wyprawa trwa 3 tury, a idea czeka 5, więc gracz może przyjąć w jednej turze dwie idee od uczonych i zwołać sobór: do 8 + 8 + 10 = 26 punktów na jednej osi, co potwierdził pomiar. Misjonarze nie mają limitu, więc każda ich para (10 prestiżu, 8 przy Hierarchii >60) dokłada do 8 punktów; tego pomiar nie obejmuje.
 - **Przestrzelenie źródła:** idee czekające razem liczą się od tych samych osi (każda najwyżej 0,3 różnicy), więc cztery przyjęte naraz, albo mniej razem z soborem, mogą przesunąć odbiorcę poza źródło. Pomiar kumulacji: dwie idee z soborem przestrzeliły źródło w 16 z 40 kierunków, czyli zawsze, gdy różnica była mniejsza niż 25. Przy różnicy 10 przesuwają o 16 (6 za źródło, np. islam i zoroastryzm na osi A), przy 15 o 19 (4 za źródło), przy 20 o 22 (2 za źródło).
 - **Napięcie na karcie idei:** „Zdenerwuje: Reformatorzy (napięcie +1.2/turę)” to całe tempo wzrostu napięcia frakcji po zmianie, a nie przyrost wywołany ideą. Gdy frakcja już wcześniej się burzyła, liczba zawyża wpływ idei. Sprawdzone w kodzie: `per_turn` w `DoctrineManager.preview_shift`, wyświetlane w `IdeaCard._angered_text`; podgląd soborów i edyktów korzysta z tej samej wartości.
@@ -274,6 +274,7 @@ Kumulacja (AI bez uczonych i wojen, gracz przyjmuje dwie idee od uczonych i zwo�
 - Prowincję może nawrócić tylko presja od misjonarzy. Presja bierna zatrzymuje się na 50.
 - Po turze pojawia się podsumowanie zdarzeń.
 - Test z etapu 1 zmienia asercję na: żadna bierna partia nie kończy się przed turą 40.
+- Hegemonia przez koszt uczonych NPC (przeniesione z decyzji otwartych etapu 4): bierna gra chrześcijaństwem wschodnim kończy się jego hegemonią przed limitem tur. Zmierzony wariant: koszt 0 dla wszystkich usuwa problem; wariantu „płaci tylko gracz” nie mierzono w seriach z uczonymi gracza.
 - Interdykty NPC i Rewanż gracza (przeniesione z decyzji otwartych etapu 3b). Do tego czasu Rewanż jest dla gracza nieosiągalny: urazę dostaje tylko cel interdyktu (`DiplomacyManager.proclaim_interdict`), a jedyny wywołujący to `ActionPanel` z graczem jako źródłem. Razem z interdyktami NPC trzeba naprawić znane usterki Rewanżu w zakładce Świat:
   - przy każdej blokadzie (wyczerpanie, traktat, trwająca wojna, brak prestiżu, za mały Ekskluzywizm) przycisk znika bez powodu, a ramka nadal pisze, że Rewanż jest dostępny; ramka, przycisk i powód mają wynikać z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji;
   - „dostępne do tury N” zawyża ostatnią turę o 1, bo `interdict_grievance_until` jest granicą wyłączną;
