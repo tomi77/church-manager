@@ -109,3 +109,86 @@ func test_mission_ends_when_the_sender_owns_the_province_or_is_defeated() -> voi
 	_advance(other)
 	assert_eq(other.preacher_missions.size(), 0)
 	assert_eq(_province(other, "karthago").get_pressure(WEST), 20.0)
+
+# === Nawrócenie ===
+
+# O jedną turę od nawrócenia. Bez misji presja spada do 98, czyli nadal powyżej progu.
+func _ripen(gs: Node, province_id: String, source_id: String) -> void:
+	_province(gs, province_id).pressure[source_id] = 100.0
+	_province(gs, province_id).conversion_turns[source_id] = PreacherManager.CONVERSION_TURNS - 1
+
+func test_three_consecutive_turns_above_85_convert_the_province() -> void:
+	var gs := _state(WEST)
+	assert_true(pm.dispatch(gs, WEST, "karthago"))
+	var karthago := _province(gs, "karthago")
+	karthago.pressure[WEST] = 77.0
+	_advance(gs)
+	assert_eq(karthago.get_pressure(WEST), 85.0)
+	assert_true(karthago.conversion_turns.is_empty(), "równo 85 się nie liczy")
+	_advance(gs)
+	assert_eq(karthago.conversion_turns[WEST], 1)
+	karthago.pressure[WEST] = 70.0
+	_advance(gs)
+	assert_true(karthago.conversion_turns.is_empty(), "przerwa zeruje licznik")
+	karthago.pressure[WEST] = 80.0
+	for turns_left: int in [2, 1]:
+		_advance(gs)
+		assert_eq(karthago.owner, EAST)
+		assert_eq(pm.turns_to_conversion(karthago, WEST), turns_left)
+	assert_eq(gs.preacher_missions.size(), 1)
+	_advance(gs)
+	assert_eq(karthago.owner, WEST)
+	assert_eq(gs.preacher_missions.size(), 0)
+
+func test_last_province_is_never_converted() -> void:
+	var gs := _state(EAST)
+	_ripen(gs, "mezopotamia", EAST)
+	_advance(gs)
+	assert_eq(_province(gs, "mezopotamia").owner, "islam")
+
+func test_defeated_and_absent_religions_do_not_convert() -> void:
+	var gs := _state("islam")
+	_ripen(gs, "karthago", WEST)
+	gs.get_religion(WEST).defeated_at_turn = 1
+	_ripen(gs, "jerozolima", "judaism")
+	_advance(gs)
+	assert_eq(_province(gs, "karthago").owner, EAST)
+	assert_eq(_province(gs, "jerozolima").owner, EAST)
+
+func test_converted_province_counts_as_a_conquest() -> void:
+	for row: Array in [["slavic_paganism", "tracja"], ["coptic_christianity", "libia"]]:
+		var gs := _state(row[0])
+		_ripen(gs, row[1], row[0])
+		_advance(gs)
+		VictoryManager.new().update_counters(gs)
+		assert_true(gs.get_player_religion().homeland_secured, row[0])
+
+func test_converted_province_leaves_the_occupation() -> void:
+	var gs := _state("islam")
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = EAST
+	war.contested_provinces = ["karthago"]
+	gs.active_wars.append(war)
+	_ripen(gs, "karthago", WEST)
+	_advance(gs)
+	assert_true(WarManager.new().occupied_provinces(war, gs).is_empty())
+
+class NoScholarAI extends AIManager:
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+
+# Zoroastryzm ma dwie prowincje; nawrócenie przed schizmami zostawiłoby jedną i odwołało rozłam.
+func test_schism_forecast_holds_in_a_turn_with_a_conversion_due() -> void:
+	var gs := _state("zoroastrianism")
+	var player: Religion = gs.get_player_religion()
+	player.factions[0].influence = 0.5
+	player.factions[0].tension = 95.0
+	player.factions[0].turns_in_phase3 = 1
+	_ripen(gs, "persja", "islam")
+	assert_true(SchismManager.new().will_split_next_turn(gs, player, player.factions[0]))
+	var tm := TurnManager.new()
+	tm.set_ai_override(NoScholarAI.new())
+	tm.process_turn(gs)
+	assert_true(gs.all_religions().any(
+		func(r: Religion) -> bool: return r.parent_religion_id == "zoroastrianism"))

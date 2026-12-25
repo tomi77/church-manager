@@ -10,6 +10,8 @@ const SEND_TENSION := 10.0
 const MAX_PLAYER_MISSIONS := 2
 const MAX_NPC_MISSIONS := 1
 const PRESSURE_DECAY := 2.0
+const CONVERSION_PRESSURE := 85.0
+const CONVERSION_TURNS := 3
 
 # === Misje ===
 
@@ -74,6 +76,7 @@ func process(state: Node) -> void:
 	var active := _advance_missions(state)
 	for province: Province in state.province_graph.all_provinces():
 		_decay_pressure(province, active)
+		_advance_conversion(state, province)
 
 # Zwraca klucze par prowincja–religia, którym misja dodała w tej turze presję.
 func _advance_missions(state: Node) -> Dictionary:
@@ -95,6 +98,35 @@ func _decay_pressure(province: Province, active: Dictionary) -> void:
 		var value := province.get_pressure(id)
 		if id != province.owner and value > Province.PASSIVE_PRESSURE_CAP and not active.has(_key(province.id, id)):
 			province.pressure[id] = maxf(Province.PASSIVE_PRESSURE_CAP, value - PRESSURE_DECAY)
+
+# Bez losowania: gracz widzi, ile tur zostało. Nawraca tylko najsilniejsza religia.
+func _advance_conversion(state: Node, province: Province) -> void:
+	for id: String in province.pressure:
+		if id != province.owner and province.get_pressure(id) > CONVERSION_PRESSURE and _is_in_play(state, id):
+			province.conversion_turns[id] = province.conversion_turns.get(id, 0) + 1
+		else:
+			province.conversion_turns.erase(id)
+	var threat := top_threat(state, province)
+	if threat == "" or province.conversion_turns.get(threat, 0) < CONVERSION_TURNS or is_last_province(state, province):
+		return
+	state.preacher_missions.erase(mission_of(state, threat, province.id))
+	province.change_owner(threat)
+
+# Ile razy trzeba zakończyć turę, zanim prowincja zmieni właściciela, jeśli presja się utrzyma.
+func turns_to_conversion(province: Province, religion_id: String) -> int:
+	return maxi(1, CONVERSION_TURNS - province.conversion_turns.get(religion_id, 0))
+
+# Najsilniejsza obca religia z presją powyżej 50 ("" = żadna); przy remisie mniejsze ID.
+func top_threat(state: Node, province: Province) -> String:
+	var best := ""
+	for id: String in province.pressure:
+		var value := province.get_pressure(id)
+		if id == province.owner or value <= Province.PASSIVE_PRESSURE_CAP or not _is_in_play(state, id):
+			continue
+		var best_value := province.get_pressure(best)
+		if best == "" or value > best_value or (value == best_value and id < best):
+			best = id
+	return best
 
 func _key(province_id: String, religion_id: String) -> String:
 	return province_id + "|" + religion_id
