@@ -200,8 +200,34 @@ Hodowanie klęsk: gracz co turę wypowiada każdą dozwoloną wojnę i odrzuca p
 
 ## Etap 4: uczeni i idee
 
-- Zakładka Wiara: wysłanie uczonych, skrzynka idei z przyjęciem i odrzuceniem.
-- `Idea` ma osobno `recipient_id` i `from_religion_id` (źródło). Dla uczonych źródłem jest religia odwiedzana; dla misjonarzy nadawca. Delta przesuwa odbiorcę w stronę źródła.
+Zakładka Wiara: wysłanie uczonych, skrzynka idei z przyjęciem i odrzuceniem. Zasady zatwierdzone przez użytkownika mają pierwszeństwo przed specami 01, 03 i 18. Sobory i edykty zostają bez zmian.
+
+### Uczeni
+
+- Wyprawa kosztuje 10 prestiżu (`SCHOLAR_PRESTIGE_COST`), tyle samo dla każdej religii, także NPC i bez zniżki za Hierarchię.
+- Cel: dowolna żywa religia. Gracz ma w drodze najwyżej jedną wyprawę; NPC nie mają limitu.
+- Powody odmowy są wspólne dla gracza i NPC (`DoctrineManager.scholar_block_reason`), a gracz widzi je jako tekst: brak wyboru, koniec gry albo klęska gracza, wyprawa w drodze, własna religia, cel pokonany, różnica każdej osi poniżej `IDEA_MIN_AXIS_DIFF`, za mało prestiżu. Odmowa nic nie kosztuje.
+- NPC, któremu bramka odmówi wylosowanego celu, w tej turze nikogo nie wysyła. Częstość i losowanie celu zostają bez zmian.
+- Przed wysłaniem gracz widzi **przewidywaną** oś i wielkość zmiany. Idea powstaje po powrocie (3 tury) z ówczesnych osi, więc może być inna albo nie powstać. Gdy nie powstanie, gracz dostaje komunikat, który sam zamyka; prestiż nie wraca.
+- Klęska celu w trakcie wyprawy nie przerywa jej.
+
+### Idee
+
+- `Idea` ma osobno `recipient_id` i `from_religion_id` (źródło). Dla uczonych źródłem jest religia odwiedzana, dla misjonarzy nadawca. Delta przesuwa odbiorcę w stronę źródła.
+- Idee od uczonych i misjonarzy idą jedną drogą do odbiorcy: gracz decyduje w skrzynce, NPC od razu (poparcie frakcji). Pokonany odbiorca nie dostaje idei.
+- Obie idee z pary misjonarzy powstają z tych samych osi, przed decyzją NPC. Inaczej NPC, przyjmując swoją, osłabiałby albo kasował ideę gracza.
+- Dogmatyzm odbiorcy powyżej 70 osłabia o połowę tylko idee od misjonarzy, nie od uczonych.
+- Przyjęcie i odrzucenie są darmowe i nie zużywają akcji doktrynalnej tury. Odrzucenie nie ma skutków dla frakcji (inaczej niż w specu 01).
+- Przed przyjęciem gracz widzi zmianę osi i frakcje, które się zdenerwują, czyli te, których rozbieżność względem `baseline_axes` wzrośnie. Przyjęcie nie daje jednorazowego skoku napięcia.
+- Wielkość zmiany jest ustalana, gdy idea powstaje, i później się nie zmienia.
+- Idea czeka dokładnie 5 tur gracza (`IDEA_LIFETIME_TURNS`), potem przepada. Skrzynka pokazuje, ile tur zostało.
+- O nowej idei i o powrocie bez idei informuje poza zakładką kropka i liczba na przycisku „Wiara”.
+- Przyjęte źródło trafia do `absorbed_idea_sources`, teraz także u uczonych. Listę czytają tylko warunki zwycięstwa Manicheizmu i Buddyzmu, których nie ma w grze.
+
+### Decyzje otwarte
+
+- **Kumulacja idei:** wyprawa trwa 3 tury, a idea czeka 5, więc gracz może przyjąć w jednej turze dwie idee od uczonych i zwołać sobór: do 8 + 8 + 10 = 26 punktów na jednej osi. Misjonarze nie mają limitu, więc każda ich para (10 prestiżu, 8 przy Hierarchii >60) dokłada do 8 punktów.
+- **Przestrzelenie źródła:** idee czekające razem liczą się od tych samych osi (każda najwyżej 0,3 różnicy), więc cztery przyjęte naraz, albo mniej razem z soborem, mogą przesunąć odbiorcę poza źródło.
 
 ## Etap 5: żywy świat
 
@@ -220,7 +246,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`. Plany 4–5 powstają po wdrożeniu poprzednich.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`. Plan 5 powstaje po wdrożeniu etapu 4.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
