@@ -10,12 +10,16 @@ static func build(state: Node) -> Dictionary:
 	var world: Array[String] = []
 	for event: Dictionary in state.turn_events:
 		if event["from_id"] == state.player_religion_id:
-			own.append(_text_from_player(event, state))
+			_append(own, _text_from_player(event, state))
 		elif event["to_id"] == state.player_religion_id:
-			own.append(_text_to_player(event, state))
+			_append(own, _text_to_player(event, state))
 		elif event["kind"] in WORLD_KINDS:
-			world.append(_world_text(event, state))
+			_append(world, _world_text(event, state))
 	return {} if own.is_empty() and world.is_empty() else {"own": own, "world": world}
+
+static func _append(lines: Array[String], text: String) -> void:
+	if text != "":
+		lines.append(text)
 
 # Gracz jest stroną from_id: stracił prowincję, rozpadł się, zerwał zależność.
 static func _text_from_player(event: Dictionary, state: Node) -> String:
@@ -31,7 +35,8 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"vassal_revolt": return "Zrywasz zależność wasalną, dawny patron: %s." % other
 		"preachers_sent": return "Wysyłasz kaznodziejów: %s." % province
 		"preachers_suppressed": return "Wypędzasz obcych kaznodziejów: %s (wysłał: %s)." % [province, other]
-	return _scholar_text(event, other)
+		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
+	return _unknown_kind(event)
 
 static func _text_to_player(event: Dictionary, state: Node) -> String:
 	var other := _religion(event["from_id"], state)
@@ -46,7 +51,8 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"vassal_revolt": return "Bunt wasala, koniec zależności od Ciebie: %s." % other
 		"preachers_sent": return "Obcy kaznodzieje na Twojej ziemi: %s (wysyła: %s)." % [province, other]
 		"preachers_suppressed": return "Twoi kaznodzieje wypędzeni: %s (właściciel: %s)." % [province, other]
-	return _scholar_text(event, other)
+		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
+	return _unknown_kind(event)
 
 static func _scholar_text(event: Dictionary, target: String) -> String:
 	if event["kind"] == "scholar_returned":
@@ -60,7 +66,12 @@ static func _world_text(event: Dictionary, state: Node) -> String:
 		"war_declared": return "Nowa wojna: %s → %s." % [from_name, to_name]
 		"annexed": return "Aneksja, %s: %s → %s." % [_province(event, state), from_name, to_name]
 		"converted": return "Nawrócenie, %s: %s → %s." % [_province(event, state), from_name, to_name]
-	return "Schizma, %s. Nowa religia: %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
+		"schism": return "Schizma, %s. Nowa religia: %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
+	return _unknown_kind(event)
+
+static func _unknown_kind(event: Dictionary) -> String:
+	push_error("TurnSummary: nieznany rodzaj zdarzenia '%s'" % event["kind"])
+	return ""
 
 # Prowincje przejęte w schizmie nie mają osobnych zdarzeń.
 static func _seceded(child_id: String, state: Node) -> String:

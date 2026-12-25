@@ -294,6 +294,62 @@ func test_double_enter_on_a_quiet_turn_ends_one_turn() -> void:
 	_key(viewport, KEY_ENTER)
 	assert_eq(state.current_turn, 3)
 
+# Klawiatura wraca na „Zakończ turę” po ostatnim okienku, także po decyzji wojennej.
+func test_focus_returns_to_end_turn_after_the_last_dialog() -> void:
+	for with_decision: bool in [false, true]:
+		var state := _offer_due() if with_decision else _conversion_due()
+		var shell := await _shell(state)
+		var viewport := shell.get_viewport()
+		_end_turn_button(shell).grab_focus()
+		_key(viewport, KEY_ENTER)
+		if with_decision:
+			assert_not_null(shell._war_dialog)
+			await _wait_out_the_guard()
+			_key(viewport, KEY_ENTER)
+			assert_null(shell._war_dialog)
+		assert_not_null(shell._summary_dialog)
+		await _wait_out_the_guard()
+		assert_eq(viewport.gui_get_focus_owner(), _close_button(shell))
+		_key(viewport, KEY_ENTER)
+		assert_null(shell._summary_dialog)
+		await _wait_out_the_guard()
+		assert_eq(viewport.gui_get_focus_owner(), _end_turn_button(shell), "decyzja: %s" % with_decision)
+
+func test_long_summary_scrolls_with_the_keyboard() -> void:
+	var state := _state(EAST)
+	var shell := await _shell(state)
+	var viewport := shell.get_viewport()
+	for i in range(30):
+		state.record_event("war_declared", SLAVS, EAST)
+	shell._on_turn_ended()
+	await _wait_out_the_guard()
+	await _settle()
+	var scroll: ScrollContainer = shell._summary_dialog.get_node("Center/Panel/Box/Scroll")
+	assert_eq(viewport.gui_get_focus_owner(), _close_button(shell), "domyślnie Dalej")
+	_key(viewport, KEY_UP)
+	assert_eq(viewport.gui_get_focus_owner(), scroll)
+	_key(viewport, KEY_DOWN)
+	assert_gt(scroll.scroll_vertical, 0)
+	_key(viewport, KEY_UP)
+	assert_eq(scroll.scroll_vertical, 0)
+	# Na końcu listy strzałka w dół wraca na „Dalej”.
+	for i in range(100):
+		if viewport.gui_get_focus_owner() != scroll:
+			break
+		_key(viewport, KEY_DOWN)
+	assert_eq(viewport.gui_get_focus_owner(), _close_button(shell))
+
+func test_unknown_event_kind_gets_no_text() -> void:
+	var state := _state(EAST)
+	for ids: Array in [[EAST, WEST], [WEST, EAST]]:
+		state.turn_events.clear()
+		state.record_event("mystery", ids[0], ids[1])
+		assert_true(TurnSummary.build(state).is_empty())
+		assert_push_error("mystery")
+	assert_eq(TurnSummary._world_text(
+		{"kind": "riddle", "from_id": EAST, "to_id": WEST, "province_id": ""}, state), "")
+	assert_push_error("riddle")
+
 func test_double_click_on_a_war_decision_does_not_close_the_summary() -> void:
 	var state := _offer_due()
 	var shell := await _shell(state)

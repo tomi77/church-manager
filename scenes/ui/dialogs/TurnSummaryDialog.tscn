@@ -26,7 +26,10 @@ unique_name_in_owner = true
 theme_type_variation = &"Heading"
 
 [node name="Scroll" type="ScrollContainer" parent="Center/Panel/Box"]
+unique_name_in_owner = true
 size_flags_vertical = 3
+focus_mode = 2
+draw_focus_border = true
 horizontal_scroll_mode = 0
 
 [node name="Lists" type="VBoxContainer" parent="Center/Panel/Box/Scroll"]

@@ -150,6 +150,13 @@ func _on_end_turn_pressed() -> void:
 	refresh()
 	emit_signal("turn_ended")
 
+func end_turn_has_focus() -> bool:
+	return _end_turn_btn.has_focus()
+
+func focus_end_turn() -> void:
+	if not _end_turn_btn.disabled:
+		_end_turn_btn.grab_focus()
+
 func set_end_turn_enabled(enabled: bool) -> void:
 	if is_inside_tree():
 		_end_turn_btn.disabled = not enabled

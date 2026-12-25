@@ -26,8 +26,8 @@ var _war_dialog: WarDecisionDialog = null
 var _summary_dialog: TurnSummaryDialog = null
 var _pending_summary: Dictionary = {}	# czeka, aż gracz rozstrzygnie decyzje wojenne
 var _click_blocker: Control = null
-# Przycisk, któremu blokada po cichej turze ma oddać fokus klawiatury.
-var _focus_after_guard: Button = null
+# „Zakończ turę” miał fokus: oddać go po blokadzie za ostatnim okienkiem tury.
+var _refocus_end_turn: bool = false
 
 func _ready() -> void:
 	_tab_bar.tab_changed.connect(_on_tab_changed)
@@ -200,10 +200,11 @@ func _on_input_guard_timeout() -> void:
 	_restore_focus()
 
 func _restore_focus() -> void:
-	var button := _focus_after_guard
-	_focus_after_guard = null
-	if button != null and not button.disabled:
-		button.grab_focus()
+	if not _refocus_end_turn or _war_dialog != null or _summary_dialog != null:
+		return
+	_refocus_end_turn = false
+	if _active_dialog == null:
+		_header.focus_end_turn()
 
 func _show_outcome_dialog(outcome: GameOutcome) -> void:
 	_close_game_over_dialog()
@@ -261,13 +262,10 @@ func _on_tab_changed(tab_id: String) -> void:
 func _on_turn_ended() -> void:
 	# Przed refresh(): tekst opisuje samą turę, bez tego, co gracz zrobi potem.
 	_pending_summary = TurnSummary.build(state)
-	var end_turn: Button = _header.get_node("%EndTurnButton")
-	var had_focus: bool = end_turn.has_focus()
+	_refocus_end_turn = _header.end_turn_has_focus()
 	refresh()
 	# Także po cichej turze: drugi klik ani drugi Enter nie mogą zakończyć następnej.
 	_block_input_briefly()
-	if had_focus and _war_dialog == null and _summary_dialog == null and _active_dialog == null:
-		_focus_after_guard = end_turn
 
 func _on_world_state_changed() -> void:
 	refresh()
