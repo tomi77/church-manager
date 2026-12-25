@@ -3,6 +3,7 @@ extends Control
 
 const GameOverDialogScene := preload("res://scenes/ui/dialogs/GameOverDialog.tscn")
 const WarDecisionDialogScene := preload("res://scenes/ui/dialogs/WarDecisionDialog.tscn")
+const TurnSummaryDialogScene := preload("res://scenes/ui/dialogs/TurnSummaryDialog.tscn")
 # Po decyzji pod kursorem ląduje następne okienko albo przycisk zakładki, a po turze
 # okienko dostaje fokus, więc drugie kliknięcie ani drugi Enter nie mogą w nie trafić.
 const DECISION_CLOSE_GUARD_SEC: float = 0.4
@@ -22,7 +23,11 @@ var _shown_outcome_modal: bool = false
 var _shown_defeat_modal: bool = false
 var _active_dialog: GameOverDialog = null
 var _war_dialog: WarDecisionDialog = null
+var _summary_dialog: TurnSummaryDialog = null
+var _pending_summary: Dictionary = {}	# czeka, aż gracz rozstrzygnie decyzje wojenne
 var _click_blocker: Control = null
+# Przycisk, któremu blokada po cichej turze ma oddać fokus klawiatury.
+var _focus_after_guard: Button = null
 
 func _ready() -> void:
 	_tab_bar.tab_changed.connect(_on_tab_changed)
@@ -82,7 +87,7 @@ func _refresh_game_over_state() -> void:
 			_shown_defeat_modal = true
 			_show_player_defeat_dialog(player)
 
-# Jedna decyzja naraz; End Turn wraca dopiero po ostatniej (spec 23).
+# Jedna decyzja naraz, potem podsumowanie tury; End Turn wraca dopiero po nich (spec 23).
 func _refresh_war_decision() -> void:
 	if state == null:
 		return
@@ -91,15 +96,21 @@ func _refresh_war_decision() -> void:
 	var closed: bool = state.game_outcome != null or player == null or player.defeated_at_turn != -1
 	if closed:
 		_close_war_dialog()
+		_close_summary_dialog()
+		_pending_summary = {}
 	elif _war_dialog == null:
 		_show_next_war_decision(player)
-	_header.set_end_turn_enabled(state.game_outcome == null and _war_dialog == null)
+		if _war_dialog == null and not _pending_summary.is_empty():
+			_open_summary_dialog()
+	_header.set_end_turn_enabled(state.game_outcome == null and _war_dialog == null and _summary_dialog == null)
 	_update_keyboard_lock()
 
 # Przyciemnienie zatrzymuje tylko mysz, więc wszystko pod okienkiem traci też fokus.
 # W czasie krótkiej blokady klawisze nie trafiają nigdzie, także w nowe okienko.
 func _update_keyboard_lock() -> void:
 	var modal: Control = _active_dialog if _active_dialog != null else _war_dialog
+	if modal == null:
+		modal = _summary_dialog
 	for child: Node in get_children():
 		var control := child as Control
 		if control == null or control == _click_blocker:
@@ -114,8 +125,10 @@ func _update_keyboard_lock() -> void:
 		return
 	if _active_dialog != null:
 		_active_dialog.focus_default_button()
-	else:
+	elif _war_dialog != null:
 		_war_dialog.focus_first_option()
+	else:
+		_summary_dialog.focus_close_button()
 
 func _show_next_war_decision(player: Religion) -> void:
 	for event: DefeatEvent in state.pending_defeat_events:
@@ -145,6 +158,23 @@ func _on_war_decision_resolved() -> void:
 	# Po refresh(), żeby blokada leżała nad nowo otwartym okienkiem.
 	_block_input_briefly()
 
+func _open_summary_dialog() -> void:
+	_summary_dialog = TurnSummaryDialogScene.instantiate()
+	add_child(_summary_dialog)
+	_summary_dialog.show_summary(_pending_summary, state.current_turn - 1)
+	_summary_dialog.closed.connect(_on_summary_closed)
+	_pending_summary = {}
+
+func _close_summary_dialog() -> void:
+	if _summary_dialog != null:
+		_summary_dialog.queue_free()
+		_summary_dialog = null
+
+func _on_summary_closed() -> void:
+	_close_summary_dialog()
+	refresh()
+	_block_input_briefly()
+
 func _block_input_briefly() -> void:
 	_remove_click_blocker()
 	var blocker := Control.new()
@@ -167,6 +197,13 @@ func _remove_click_blocker() -> void:
 func _on_input_guard_timeout() -> void:
 	_remove_click_blocker()
 	_update_keyboard_lock()
+	_restore_focus()
+
+func _restore_focus() -> void:
+	var button := _focus_after_guard
+	_focus_after_guard = null
+	if button != null and not button.disabled:
+		button.grab_focus()
 
 func _show_outcome_dialog(outcome: GameOutcome) -> void:
 	_close_game_over_dialog()
@@ -222,10 +259,15 @@ func _on_tab_changed(tab_id: String) -> void:
 	_factions_tab.visible = tab_id == "factions"
 
 func _on_turn_ended() -> void:
+	# Przed refresh(): tekst opisuje samą turę, bez tego, co gracz zrobi potem.
+	_pending_summary = TurnSummary.build(state)
+	var end_turn: Button = _header.get_node("%EndTurnButton")
+	var had_focus: bool = end_turn.has_focus()
 	refresh()
-	# Pod otwartym okienkiem nie da się zakończyć tury, więc każde tutaj jest nowe.
-	if _war_dialog != null or _active_dialog != null:
-		_block_input_briefly()
+	# Także po cichej turze: drugi klik ani drugi Enter nie mogą zakończyć następnej.
+	_block_input_briefly()
+	if had_focus and _war_dialog == null and _summary_dialog == null and _active_dialog == null:
+		_focus_after_guard = end_turn
 
 func _on_world_state_changed() -> void:
 	refresh()

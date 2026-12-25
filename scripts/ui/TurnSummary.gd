@@ -1,0 +1,75 @@
+class_name TurnSummary
+extends RefCounted
+
+# Teksty podsumowania tury z GameState.turn_events (spec 23, etap 5a).
+# {} = nic do pokazania; inaczej {"own": sprawy gracza, "world": reszta świata}.
+const WORLD_KINDS: Array[String] = ["war_declared", "annexed", "converted", "schism"]
+
+static func build(state: Node) -> Dictionary:
+	var own: Array[String] = []
+	var world: Array[String] = []
+	for event: Dictionary in state.turn_events:
+		if event["from_id"] == state.player_religion_id:
+			own.append(_text_from_player(event, state))
+		elif event["to_id"] == state.player_religion_id:
+			own.append(_text_to_player(event, state))
+		elif event["kind"] in WORLD_KINDS:
+			world.append(_world_text(event, state))
+	return {} if own.is_empty() and world.is_empty() else {"own": own, "world": world}
+
+# Gracz jest stroną from_id: stracił prowincję, rozpadł się, zerwał zależność.
+static func _text_from_player(event: Dictionary, state: Node) -> String:
+	var other := _religion(event["to_id"], state)
+	var province := _province(event, state)
+	match event["kind"]:
+		"war_declared": return "Zaczynasz wojnę: %s." % other
+		"war_ended": return "Koniec wojny: %s." % other
+		"annexed": return "Tracisz prowincję w wojnie: %s (przejmuje: %s)." % [province, other]
+		"converted": return "Tracisz prowincję przez nawrócenie: %s (przejmuje: %s)." % [province, other]
+		"schism": return "Schizma w Twojej religii. Nowa religia: %s.%s" % [other, _seceded(event["to_id"], state)]
+		"peace_offer": return "Proponujesz pokój: %s." % other
+		"vassal_revolt": return "Zrywasz zależność wasalną, dawny patron: %s." % other
+		"preachers_sent": return "Wysyłasz kaznodziejów: %s." % province
+		"preachers_suppressed": return "Wypędzasz obcych kaznodziejów: %s (wysłał: %s)." % [province, other]
+	return _scholar_text(event, other)
+
+static func _text_to_player(event: Dictionary, state: Node) -> String:
+	var other := _religion(event["from_id"], state)
+	var province := _province(event, state)
+	match event["kind"]:
+		"war_declared": return "Nowa wojna przeciw Tobie: %s." % other
+		"war_ended": return "Koniec wojny: %s." % other
+		"annexed": return "Zdobywasz prowincję w wojnie: %s (tracący: %s)." % [province, other]
+		"converted": return "Zdobywasz prowincję przez nawrócenie: %s (tracący: %s)." % [province, other]
+		"schism": return "Odłączasz się od: %s." % other
+		"peace_offer": return "Propozycja pokoju: %s." % other
+		"vassal_revolt": return "Bunt wasala, koniec zależności od Ciebie: %s." % other
+		"preachers_sent": return "Obcy kaznodzieje na Twojej ziemi: %s (wysyła: %s)." % [province, other]
+		"preachers_suppressed": return "Twoi kaznodzieje wypędzeni: %s (właściciel: %s)." % [province, other]
+	return _scholar_text(event, other)
+
+static func _scholar_text(event: Dictionary, target: String) -> String:
+	if event["kind"] == "scholar_returned":
+		return "Uczeni wrócili z ideą: %s. Decyzja czeka w zakładce Wiara." % target
+	return "Uczeni wrócili bez idei: %s." % target
+
+static func _world_text(event: Dictionary, state: Node) -> String:
+	var from_name := _religion(event["from_id"], state)
+	var to_name := _religion(event["to_id"], state)
+	match event["kind"]:
+		"war_declared": return "Nowa wojna: %s → %s." % [from_name, to_name]
+		"annexed": return "Aneksja, %s: %s → %s." % [_province(event, state), from_name, to_name]
+		"converted": return "Nawrócenie, %s: %s → %s." % [_province(event, state), from_name, to_name]
+	return "Schizma, %s. Nowa religia: %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
+
+# Prowincje przejęte w schizmie nie mają osobnych zdarzeń.
+static func _seceded(child_id: String, state: Node) -> String:
+	var ids: Array = state.province_graph.provinces_with_owner(child_id).map(
+		func(p: Province) -> String: return p.id)
+	return "" if ids.is_empty() else " Jej prowincje: %s." % UIConstants.province_names(ids, state)
+
+static func _religion(id: String, state: Node) -> String:
+	return state.get_religion(id).display_name
+
+static func _province(event: Dictionary, state: Node) -> String:
+	return "" if event["province_id"] == "" else UIConstants.province_names([event["province_id"]], state)

@@ -1,0 +1,55 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dialogs/TurnSummaryDialog.gd" id="1"]
+
+[node name="TurnSummaryDialog" type="Control"]
+script = ExtResource("1")
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="BackgroundDim" type="ColorRect" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(640, 420)
+
+[node name="Box" type="VBoxContainer" parent="Center/Panel"]
+
+[node name="TitleLabel" type="Label" parent="Center/Panel/Box"]
+unique_name_in_owner = true
+theme_type_variation = &"Heading"
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Box"]
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Lists" type="VBoxContainer" parent="Center/Panel/Box/Scroll"]
+size_flags_horizontal = 3
+
+[node name="OwnLabel" type="Label" parent="Center/Panel/Box/Scroll/Lists"]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="WorldBox" type="VBoxContainer" parent="Center/Panel/Box/Scroll/Lists"]
+unique_name_in_owner = true
+
+[node name="Separator" type="HSeparator" parent="Center/Panel/Box/Scroll/Lists/WorldBox"]
+
+[node name="WorldTitle" type="Label" parent="Center/Panel/Box/Scroll/Lists/WorldBox"]
+text = "Na świecie:"
+
+[node name="WorldLabel" type="Label" parent="Center/Panel/Box/Scroll/Lists/WorldBox"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
+[node name="CloseButton" type="Button" parent="Center/Panel/Box"]
+unique_name_in_owner = true
+text = "Dalej"
+theme_type_variation = &"PrimaryButton"

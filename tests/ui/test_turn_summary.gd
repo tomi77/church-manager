@@ -1,0 +1,328 @@
+extends GutTest
+
+const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
+const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const EAST := "eastern_christianity"
+const WEST := "western_christianity"
+const SLAVS := "slavic_paganism"
+
+func _state(player_id: String) -> Node:
+	var gs: Node = GameStateScript.new()
+	add_child_autofree(gs)
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	gs.initialize(player_id, ReligionLoader.with_provinces(
+		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+	return gs
+
+# Kartagina przejdzie do gracza przy najbliższym końcu tury. Obrońca bez prestiżu może najwyżej
+# prowadzić dialog (100 − 10), więc losowe AI nie zmieni wyniku.
+func _conversion_due() -> Node:
+	var state := _state(WEST)
+	assert_true(PreacherManager.new().dispatch(state, WEST, "karthago"))
+	var karthago: Province = state.province_graph.get_province("karthago")
+	karthago.pressure[WEST] = 100.0
+	karthago.conversion_turns[WEST] = PreacherManager.CONVERSION_TURNS - 1
+	state.get_religion(EAST).prestige = 0
+	return state
+
+# Słowianie okupują Trację i w swojej turze żądają jej od gracza (Bizancjum).
+func _offer_due() -> Node:
+	var state := _state(EAST)
+	var war := War.new()
+	war.attacker_id = SLAVS
+	war.defender_id = EAST
+	war.state = "BATTLING"
+	war.battles_won = 1
+	war.contested_provinces = ["tracja"]
+	state.active_wars.append(war)
+	return state
+
+func _settle() -> void:
+	for i in range(4):
+		await get_tree().process_frame
+
+func _shell(state: Node) -> MainShell:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.disable_3d = true
+	add_child_autofree(viewport)
+	var shell: MainShell = MainShellScene.instantiate()
+	shell.state = state
+	viewport.add_child(shell)
+	shell.bind_state(state)
+	await _settle()
+	return shell
+
+func _end_turn_button(shell: MainShell) -> Button:
+	return shell.get_node("%Header").get_node("%EndTurnButton")
+
+func _end_turn(shell: MainShell) -> void:
+	_end_turn_button(shell).emit_signal("pressed")
+	await _settle()
+
+func _wait_out_the_guard() -> void:
+	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
+
+# Bez await: dwa wywołania pod rząd mieszczą się w blokadzie przy dowolnym FPS.
+func _click(viewport: Viewport, position: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	viewport.push_input(motion, true)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = position
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		viewport.push_input(event, true)
+
+func _key(viewport: Viewport, keycode: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = keycode
+		event.physical_keycode = keycode
+		event.pressed = down
+		viewport.push_input(event, true)
+
+# Układ okienka wymaga klatek; na ten czas blokada stoi, żeby nie minęła przy niskim FPS.
+func _settle_under_the_guard(shell: MainShell) -> void:
+	var timer: Timer = shell._click_blocker.get_child(0)
+	timer.paused = true
+	await _settle()
+	timer.paused = false
+
+func _close_button(shell: MainShell) -> Button:
+	return shell._summary_dialog.get_node("%CloseButton")
+
+func _own_text(shell: MainShell) -> String:
+	return shell._summary_dialog.get_node("%OwnLabel").text
+
+func test_events_are_split_between_the_player_and_the_world() -> void:
+	var state := _state(EAST)
+	var name_of := func(id: String) -> String: return state.get_religion(id).display_name
+	state.record_event("preachers_sent", WEST, EAST, "karthago")
+	state.record_event("converted", EAST, WEST, "karthago")
+	state.record_event("war_declared", SLAVS, EAST)
+	state.record_event("war_declared", "islam", "zoroastrianism")
+	state.record_event("annexed", "zoroastrianism", "islam", "persja")
+	state.record_event("preachers_sent", WEST, SLAVS, "morawy")
+	var summary := TurnSummary.build(state)
+	assert_eq(summary["own"], [
+		"Obcy kaznodzieje na Twojej ziemi: Kartagina (wysyła: %s)." % name_of.call(WEST),
+		"Tracisz prowincję przez nawrócenie: Kartagina (przejmuje: %s)." % name_of.call(WEST),
+		"Nowa wojna przeciw Tobie: %s." % name_of.call(SLAVS)] as Array[String])
+	assert_eq(summary["world"], [
+		"Nowa wojna: %s → %s." % [name_of.call("islam"), name_of.call("zoroastrianism")],
+		"Aneksja, Persja: %s → %s." % [name_of.call("zoroastrianism"), name_of.call("islam")]] as Array[String],
+		"cudze misje nie trafiają do podsumowania")
+
+func test_every_event_kind_has_a_text() -> void:
+	var state := _state(EAST)
+	for kind: String in ["war_declared", "war_ended", "annexed", "converted", "schism", "peace_offer",
+			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed"]:
+		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
+			state.turn_events.clear()
+			state.record_event(kind, ids[0], ids[1], "karthago")
+			var lines: Array = TurnSummary.build(state)["own"]
+			assert_eq(lines.size(), 1)
+			assert_false(lines[0].contains(kind), kind)
+			assert_false(lines[0].contains("_christianity"), kind)
+
+# Prowincje przejęte w schizmie nie mają własnych zdarzeń, więc wymienia je linia o schizmie.
+func test_schism_lines_name_the_seceded_provinces() -> void:
+	var state := _state(EAST)
+	for parent_id: String in [WEST, EAST]:
+		var parent: Religion = state.get_religion(parent_id)
+		var faction: Faction = parent.factions[0]
+		for candidate: Faction in parent.factions:
+			if candidate.influence > faction.influence:
+				faction = candidate
+		state.turn_events.clear()
+		var child := SchismManager.new().trigger_schism(faction, parent, state)
+		assert_not_null(child, parent_id)
+		var moved: Array = state.province_graph.provinces_with_owner(child.id).map(
+			func(p: Province) -> String: return p.id)
+		assert_false(moved.is_empty(), parent_id)
+		var summary := TurnSummary.build(state)
+		var line: String = summary["own" if parent_id == EAST else "world"][0]
+		assert_string_contains(line, child.display_name)
+		assert_string_contains(line, "Jej prowincje: %s." % UIConstants.province_names(moved, state))
+
+func test_quiet_turn_opens_no_dialog() -> void:
+	var state := _state(WEST)
+	assert_true(TurnSummary.build(state).is_empty())
+	var shell := await _shell(state)
+	await _end_turn(shell)
+	assert_eq(state.current_turn, 2)
+	assert_null(shell._summary_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
+func test_dialog_opens_after_the_turn_and_blocks_the_next_one() -> void:
+	var state := _conversion_due()
+	var shell := await _shell(state)
+	await _end_turn(shell)
+	assert_eq(state.province_graph.get_province("karthago").owner, WEST)
+	assert_string_contains(_own_text(shell), "Zdobywasz prowincję przez nawrócenie: Kartagina")
+	assert_false(shell._summary_dialog.get_node("%WorldBox").visible)
+	assert_true(shell.is_end_turn_disabled())
+	var panel: Control = shell._summary_dialog.get_node("Center/Panel")
+	assert_true(Rect2(0, 0, 1280, 720).encloses(panel.get_global_rect()))
+	shell.refresh()
+	_close_button(shell).emit_signal("pressed")
+	assert_null(shell._summary_dialog)
+	assert_false(shell.is_end_turn_disabled())
+	shell.refresh()
+	assert_null(shell._summary_dialog, "zamknięte podsumowanie nie wraca")
+
+func test_long_summary_fits_the_window() -> void:
+	var state := _state(EAST)
+	var shell := await _shell(state)
+	for i in range(30):
+		state.record_event("war_declared", SLAVS, EAST)
+		state.record_event("war_declared", "islam", "zoroastrianism")
+	shell._on_turn_ended()
+	await _settle()
+	var screen := Rect2(0, 0, 1280, 720)
+	var panel: Control = shell._summary_dialog.get_node("Center/Panel")
+	assert_true(screen.encloses(panel.get_global_rect()), "panel: %s" % panel.get_global_rect())
+	assert_true(screen.encloses(_close_button(shell).get_global_rect()))
+
+func test_war_decision_comes_first() -> void:
+	var state := _conversion_due()
+	var war := War.new()
+	war.attacker_id = WEST
+	war.defender_id = SLAVS
+	state.active_wars.append(war)
+	state.get_player_religion().war_weariness = 89.0	# ta tura kończy się klęską gracza
+	var shell := await _shell(state)
+	await _end_turn(shell)
+	assert_not_null(shell._war_dialog)
+	assert_null(shell._summary_dialog)
+	shell._war_dialog.get_node("%OptionsBox").get_child(0).emit_signal("pressed")
+	assert_null(shell._war_dialog)
+	assert_string_contains(_own_text(shell), "Koniec wojny")
+
+# Tekst powstaje od razu po turze: skutki decyzji z okienka wojennego do niego nie trafiają.
+func test_summary_does_not_include_what_the_player_decided() -> void:
+	var state := _offer_due()
+	var shell := await _shell(state)
+	await _end_turn(shell)
+	shell._war_dialog.get_node("%OptionsBox").get_child(0).emit_signal("pressed")
+	assert_eq(state.province_graph.get_province("tracja").owner, SLAVS)
+	assert_string_contains(_own_text(shell), "Propozycja pokoju")
+	assert_false(_own_text(shell).contains("Tracisz prowincję w wojnie"), _own_text(shell))
+	assert_false(_own_text(shell).contains("Koniec wojny"), _own_text(shell))
+
+func test_game_over_and_defeat_show_no_summary() -> void:
+	for over: bool in [true, false]:
+		var state := _state(WEST)
+		var shell := await _shell(state)
+		state.record_event("war_declared", EAST, WEST)
+		if over:
+			state.game_outcome = GameOutcome.new()
+		else:
+			state.get_player_religion().defeated_at_turn = 1
+		shell._on_turn_ended()
+		assert_null(shell._summary_dialog)
+		assert_eq(shell.get_active_game_over_dialog_count(), 1)
+
+func test_open_summary_closes_when_the_game_ends_or_the_player_loses() -> void:
+	for over: bool in [true, false]:
+		var state := _conversion_due()
+		var shell := await _shell(state)
+		await _end_turn(shell)
+		assert_not_null(shell._summary_dialog)
+		if over:
+			state.game_outcome = GameOutcome.new()
+		else:
+			state.get_player_religion().defeated_at_turn = 1
+		shell.refresh()
+		assert_null(shell._summary_dialog)
+		assert_eq(shell.is_end_turn_disabled(), over)
+		# Pokonany gracz kończy tury dalej i podsumowań już nie dostaje.
+		if not over:
+			state.record_event("war_declared", EAST, WEST)
+			shell._on_turn_ended()
+			assert_null(shell._summary_dialog)
+
+func test_second_enter_does_not_close_the_summary_or_end_the_turn() -> void:
+	var state := _conversion_due()
+	var shell := await _shell(state)
+	var viewport := shell.get_viewport()
+	_end_turn_button(shell).grab_focus()
+	_key(viewport, KEY_ENTER)
+	assert_not_null(shell._summary_dialog)
+	_key(viewport, KEY_ENTER)
+	_key(viewport, KEY_SPACE)
+	assert_not_null(shell._summary_dialog)
+	await _wait_out_the_guard()
+	assert_eq(viewport.gui_get_focus_owner(), _close_button(shell))
+	_key(viewport, KEY_ENTER)
+	assert_null(shell._summary_dialog)
+	assert_eq(state.current_turn, 2)
+
+func test_double_click_on_end_turn_keeps_the_summary() -> void:
+	var state := _conversion_due()
+	var shell := await _shell(state)
+	var position := _end_turn_button(shell).get_global_rect().get_center()
+	_click(shell.get_viewport(), position)
+	_click(shell.get_viewport(), position)
+	assert_eq(state.current_turn, 2)
+	assert_not_null(shell._summary_dialog)
+
+func test_double_click_on_a_quiet_turn_ends_one_turn() -> void:
+	var state := _state(WEST)
+	var shell := await _shell(state)
+	var position := _end_turn_button(shell).get_global_rect().get_center()
+	_click(shell.get_viewport(), position)
+	_click(shell.get_viewport(), position)
+	assert_eq(state.current_turn, 2)
+	await _wait_out_the_guard()
+	_click(shell.get_viewport(), position)
+	assert_eq(state.current_turn, 3, "blokada mija")
+
+# Po cichej turze klawiatura wraca na przycisk, na którym była.
+func test_double_enter_on_a_quiet_turn_ends_one_turn() -> void:
+	var state := _state(WEST)
+	var shell := await _shell(state)
+	var viewport := shell.get_viewport()
+	_end_turn_button(shell).grab_focus()
+	_key(viewport, KEY_ENTER)
+	_key(viewport, KEY_ENTER)
+	assert_eq(state.current_turn, 2)
+	await _wait_out_the_guard()
+	assert_eq(viewport.gui_get_focus_owner(), _end_turn_button(shell))
+	_key(viewport, KEY_ENTER)
+	assert_eq(state.current_turn, 3)
+
+func test_double_click_on_a_war_decision_does_not_close_the_summary() -> void:
+	var state := _offer_due()
+	var shell := await _shell(state)
+	await _end_turn(shell)
+	await _wait_out_the_guard()
+	var option: Button = shell._war_dialog.get_node("%OptionsBox").get_child(1)
+	_click(shell.get_viewport(), option.get_global_rect().get_center())
+	assert_not_null(shell._summary_dialog)
+	await _settle_under_the_guard(shell)
+	_click(shell.get_viewport(), _close_button(shell).get_global_rect().get_center())
+	_key(shell.get_viewport(), KEY_ENTER)
+	assert_not_null(shell._summary_dialog)
+	await _wait_out_the_guard()
+	_click(shell.get_viewport(), _close_button(shell).get_global_rect().get_center())
+	assert_null(shell._summary_dialog, "blokada mija")
+
+func test_double_click_on_close_does_not_hit_what_is_underneath() -> void:
+	var state := _conversion_due()
+	var shell := await _shell(state)
+	shell.set_current_tab("map")
+	await _end_turn(shell)
+	await _wait_out_the_guard()
+	_click(shell.get_viewport(), _close_button(shell).get_global_rect().get_center())
+	assert_null(shell._summary_dialog)
+	var world_tab: Button = shell.get_node("%TabBar").get_node("%WorldButton")
+	_click(shell.get_viewport(), world_tab.get_global_rect().get_center())
+	_click(shell.get_viewport(), _end_turn_button(shell).get_global_rect().get_center())
+	assert_eq(shell.get_node("%TabBar").current_tab, "map")
+	assert_eq(state.current_turn, 2)
+	await _wait_out_the_guard()
+	_click(shell.get_viewport(), world_tab.get_global_rect().get_center())
+	assert_eq(shell.get_node("%TabBar").current_tab, "world", "blokada mija")
