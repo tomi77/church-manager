@@ -270,7 +270,7 @@ Kumulacja (AI bez uczonych i wojen, gracz przyjmuje dwie idee od uczonych i zwo�
 
 ## Etap 5a: żywy świat
 
-Zatwierdzone 25.12.2026, uzupełnione tego samego dnia o rozstrzygnięcia z planu. Liczby to wartości startowe, sprawdzone tylko na przybliżonym prototypie.
+Zatwierdzone 25.12.2026, uzupełnione tego samego dnia o rozstrzygnięcia z planu. Liczby to wartości startowe, bez strojenia; wynik po wdrożeniu jest w „Pomiar po wdrożeniu”.
 
 ### Kaznodzieje
 
@@ -332,6 +332,7 @@ Reakcja dotyczy najsilniejszej obcej presji. `Ignoruj` nie zużywa reakcji tury.
 - Gdy nic się nie wydarzyło, okienko się nie pojawia.
 - Okienka decyzji wojennych mają pierwszeństwo. Po końcu gry i po porażce gracza podsumowania nie ma.
 - Wymienia też koniec wojny, aneksję i wypędzenie kaznodziejów gracza, ale nie to, co gracz sam zrobił między turami.
+- Po każdym `Zakończ turę` kliknięcia i klawisze są ignorowane przez 0,4 s, także po turze bez okienka.
 
 ### Testy i pomiar
 
@@ -339,7 +340,7 @@ Reakcja dotyczy najsilniejszej obcej presji. `Ignoruj` nie zużywa reakcji tury.
 - Przed zmianami i po nich pomiar 7 religii na 200 turach: wyniki, liczba nawróceń, pierwsze wojny.
 - Okno 1280x720 jak w poprzednich etapach.
 
-### Pomiar po wdrożeniu (kod `45ec0b3`, 2026-12-25)
+### Pomiar po wdrożeniu (kod `a9a755e`, 2026-12-25; późniejsza zmiana `45ec0b3` dotyczy tylko UI)
 
 Bez okna, ziarna 1–10 na wiersz, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 5a. Bierny gracz nie robi nic. Bot „kaznodzieje” co turę tłumi zagrożenia w swoich prowincjach i utrzymuje dozwolone misje. **Żadna z 70 biernych partii nie kończy się przed turą 40** (najkrótsza: 48).
 
@@ -354,6 +355,7 @@ Bez okna, ziarna 1–10 na wiersz, limit 200 tur, bez strojenia. „Przed” to 
 | Słowianie | wschodnie, limit tur 10/10 | 200 | zoroastryzm 7, Koptowie 2, wschodnie 1 | 49–111 (80) |
 
 - **Bierny gracz po zmianach nie wygrywa ani razu** (przed: 11 z 70).
+- **Czym wygrywają NPC:** Słowianie przez „Ziemię Świętych Gajów” (`slavic_sacred_groves`, 40 z 60 biernych partii, w których są NPC), zoroastryzm przez `zoroastrianism_renaissance` (23 z 60), Koptowie i chrześcijaństwo wschodnie przez `holy_land`.
 - **Nawrócenia w biernych partiach:** 401 (przed: 0), czyli 5,7 na partię, pierwsze w turach 28–41. Tracą: chrześcijaństwo wschodnie 246, Koptowie 63, religie arabskie 40, islam 29, zoroastryzm 19, zachodnie 4, Słowianie 0.
 - **Pierwsze wojny w biernych partiach:** tury 29–104; w 16 z 70 partii nie ma żadnej (prototyp: 32–71 i 14).
 - **Bot „kaznodzieje”:** zdobywa prowincję w 52 z 70 partii (prototyp: 60; islam 0 z 10, pozostali 7–10). Pierwsza wojna przed turą 21 w 68 z 70 partii. Islam odpada w 10 z 10, w turach 20–24 (prototyp: 8). Religie arabskie odpadają w 5 z 10. Przed turą 40 kończy się 25 z 70 partii (prototyp: 22).
@@ -380,7 +382,6 @@ Czego pomiar nie pokazuje: balansu przy graczu, który prowadzi wojny, dialoguje
 - **Islam przy agresywnej grze od tury 1:** startuje z wysokim napięciem wobec sąsiadów i jedną prowincją; bot wysyłający kaznodziejów dostaje wojnę w turach 1–6 i odpada w 10 z 10 partii.
 - **Widoczność zagrożenia:** węzeł mapy barwi się dopiero od presji 61, a licznik na zakładce „Mapa” liczy już od presji powyżej 50.
 - **Przycisk kaznodziejów przy 1280x720:** po otwarciu panelu z ostrzeżeniem o utracie ochrony przycisk jest poza widokiem i wymaga przewinięcia.
-- **Blokada wejścia:** po każdym `Zakończ turę` kliknięcia i klawisze są ignorowane przez 0,4 s, także po turze bez okienka.
 - **Test zależny od liczby klatek:** `test_war_decision_dialog::test_keys_do_nothing_right_after_a_decision` (starszy niż etap 5a) padał przy `--max-fps 15`.
 
 ### Poza zakresem
@@ -389,7 +390,7 @@ Etap 5b, strojenie balansu, pozostałe progi presji ze spec 04 (kryzys prowincji
 
 ## Etap 5b: konflikt i balans
 
-- Hegemonia przez koszt uczonych NPC (przeniesione z decyzji otwartych etapu 4): bierna gra chrześcijaństwem wschodnim kończy się jego hegemonią przed limitem tur. Zmierzony wariant: koszt 0 dla wszystkich usuwa problem; wariantu „płaci tylko gracz” nie mierzono w seriach z uczonymi gracza.
+- Hegemonia przez koszt uczonych NPC (przeniesione z decyzji otwartych etapu 4): bierna gra chrześcijaństwem wschodnim kończy się jego hegemonią przed limitem tur. Zmierzony wariant: koszt 0 dla wszystkich usuwa problem; wariantu „płaci tylko gracz” nie mierzono w seriach z uczonymi gracza. Po etapie 5a `prestige_hegemony` nie występuje w żadnej ze 140 partii pomiaru, ale partie kończą się teraz wcześniej innymi warunkami, więc nie wiadomo, czy przyczyna zniknęła.
 - Interdykty NPC i Rewanż gracza (przeniesione z decyzji otwartych etapu 3b). Do tego czasu Rewanż jest dla gracza nieosiągalny: urazę dostaje tylko cel interdyktu (`DiplomacyManager.proclaim_interdict`), a jedyny wywołujący to `ActionPanel` z graczem jako źródłem. Razem z interdyktami NPC trzeba naprawić znane usterki Rewanżu w zakładce Świat:
   - przy każdej blokadzie (wyczerpanie, traktat, trwająca wojna, brak prestiżu, za mały Ekskluzywizm) przycisk znika bez powodu, a ramka nadal pisze, że Rewanż jest dostępny; ramka, przycisk i powód mają wynikać z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji;
   - „dostępne do tury N” zawyża ostatnią turę o 1, bo `interdict_grievance_until` jest granicą wyłączną;
