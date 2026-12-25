@@ -85,7 +85,7 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Jedna z tych dwóch akcji na turę. Przed kliknięciem widać skutek dla frakcji.
 - Każdy z 8 kierunków zmiany ma w każdej z 7 religii co najmniej jedną przeciwną frakcję (lista dodanych preferencji w planie etapu).
 - Poza zakresem: edykty i sobory NPC.
-- Postęp hegemonii prestiżu w nagłówku: dopóki niepokonana religia ma licznik > 0, widać „👑 Hegemonia: <nazwa> N/10” (ostrzegawczo) albo „👑 Twoja hegemonia: N/10”, z regułą w podpowiedzi. Stoi w jednym wierszu z ostrzeżeniem frakcji. Po końcu gry zostaje tylko przy wygranej przez hegemonię; przy innym końcu znika, bo niedokończony licznik wprowadzałby w błąd.
+- Postęp hegemonii prestiżu w nagłówku; od etapu 3c nagłówek pokazuje wszystkie liczniki zwycięstw (patrz niżej).
 - **Znany problem — Rozstrzygnięte (etap 3b: warunek jak u Słowian):** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
 - **Znany problem (nie tylko skrajny przypadek):** wydawanie prestiżu oddaje Chrześcijaństwu Wschodniemu zwycięstwo `prestige_hegemony`. Jako Chrześcijaństwo Zachodnie: 5–8 soborów na jednej osi wraz z koncesjami, które wywołują, kończy się tak w turach 57–68 (6 z 8 kierunków), 20 edyktów — w turze 57, a wszystkie 4 losowo rozgrywane partie Zachodem — w turach 49–57. Nagłówek pokazuje teraz postęp hegemonii (patrz wyżej); próg pozostaje bez zmian — decyzja użytkownika. Persepolis miało błędnie `is_holy_site: false`, przez co Zoroastryzm (druga religia w rankingu) nie zyskiwał prestiżu; po poprawce porażka w symulacjach prawie znika (0–3 na 25 partii zamiast 24–25), ale passy po 1/10 nadal zwykle nie da się przerwać.
 - **Znany problem:** teksty w zakładce Wiara obiecują darmowy sobór (`caesaropapism`) i sobory o połowę tańsze (`popular_council`); te efekty nie istnieją.
@@ -125,7 +125,7 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 
 ### Zauważone w UI etapu 3
 
-- Tekst o urazie (Rewanż) widać także wtedy, gdy przycisk jest ukryty.
+- Tekst o urazie (Rewanż) widać także wtedy, gdy przycisk jest ukryty. Przeniesione do etapu 5.
 - Sprawdzenie kosztu misji pomija zniżkę z osi B.
 - W zakładce Świat przyciski soboru ekumenicznego i misjonarzy potrafią nic nie zrobić bez komunikatu (wojna między parą; napięcie >85).
 - Pasek przewijania w panelu prowincji zasłania liczby presji i krawędzie przycisków.
@@ -180,8 +180,20 @@ Hodowanie klęsk: gracz co turę wypowiada każdą dozwoloną wojnę i odrzuca p
 
 ### Decyzje otwarte
 
-- Nowe liczniki 20 tur (tak jak dotychczasowe liczniki Cytadeli Pustelniczej, Ziemi Świętych Gajów i pozostałych) nie są widoczne w UI; nagłówek pokazuje tylko hegemonię prestiżu. Gracz nie widzi więc, że on albo NPC zbliża się do zwycięstwa.
-- **Rewanż wyczerpanego gracza** (`ActionPanel.gd`, zakładka Świat): przy aktywnym urazie po interdykcie przycisk Rewanż znika bez podania powodu, a ramka nadal pisze „CB Rewanż dostępne do tury N”. Blokada po klęsce trwa co najmniej 10 tur, a okno Rewanżu w praktyce 9, więc uraz może wygasnąć, zanim gracz go użyje.
+- **Rozstrzygnięte, wdrożone w etapie 3c.** Nowe liczniki 20 tur (tak jak dotychczasowe liczniki Cytadeli Pustelniczej, Ziemi Świętych Gajów i pozostałych) nie są widoczne w UI; nagłówek pokazuje tylko hegemonię prestiżu. Gracz nie widzi więc, że on albo NPC zbliża się do zwycięstwa.
+- **Przeniesione do etapu 5** (razem z interdyktami NPC). **Rewanż wyczerpanego gracza** (`ActionPanel.gd`, zakładka Świat): przy aktywnym urazie po interdykcie przycisk Rewanż znika bez podania powodu, a ramka nadal pisze „CB Rewanż dostępne do tury N”. Blokada po klęsce trwa co najmniej 10 tur, a okno Rewanżu w praktyce 9, więc uraz może wygasnąć, zanim gracz go użyje.
+
+## Etap 3c: widoczne liczniki zwycięstw
+
+- **Postęp do zwycięstwa:** nagłówek pokazuje najbliższą wygraną rywala („👑 Za 3 tury wygra: <nazwa>”, ostrzegawczo) i własną („👑 Za 12 tur wygrasz”). Podpowiedź wymienia wszystkie rozpoczęte liczniki z `N/M`, liczbą tur i warunkiem; kończy się zdaniami „Gra kończy się przy pierwszej wygranej.” i „Utrata warunku zeruje licznik.”. Warunek hegemonii brzmi: „co najmniej 2-krotność prestiżu drugiej religii w rankingu”. Religia w okresie łaski ma dopisek „(do tego czasu nie może wygrać: okres ochronny po schizmie)”.
+- Obejmuje wszystkie zwycięstwa z licznikiem: dominację (3 tury), hegemonię prestiżu (10), Przyjęcie Islamu (15), Świętą Ziemię, Renesans, Cytadelę i Gaje (po 20) oraz Dharmiczną Trwałość (50; Hinduizmu nie ma w grze). Źródłem jest `VictoryManager.victory_progress_list`; UI nie zna warunków ani progów.
+- Liczba tur to liczba kliknięć „Zakończ turę” do wygranej, jeśli warunek się utrzyma. Uwzględnia okres łaski po schizmie. Postęp znika od razu, gdy warunek zostanie złamany w trakcie tury, i po końcu gry. Pomijane są religie pokonane, religie, które odpadną przed wygraną, i odliczania dłuższe niż limit 200 tur.
+- Gdy gracz i najbliższy rywal mają wygrać w tej samej turze, nagłówek zapowiada tylko tego, który wygra naprawdę (niższe ID).
+
+### Decyzje otwarte
+
+- **Zwycięstwa bez licznika** nie mają zapowiedzi: Pełen Kalifat (islam), Pentarchia (chrześcijaństwo wschodnie) i Reformacja Apostolska (chrześcijaństwo zachodnie) padają w turze spełnienia warunku; tak samo Środkowa Droga Globalna (buddyzm, którego nie ma w grze).
+- **Liczniki porażki** (eliminacja 5 tur, totalna schizma 2, wasalstwo 20) nie są widoczne w UI.
 
 ## Etap 4: uczeni i idee
 
@@ -194,6 +206,10 @@ Hodowanie klęsk: gracz co turę wypowiada każdą dozwoloną wojnę i odrzuca p
 - Prowincję może nawrócić tylko presja od misjonarzy. Presja bierna zatrzymuje się na 50.
 - Po turze pojawia się podsumowanie zdarzeń.
 - Test z etapu 1 zmienia asercję na: żadna bierna partia nie kończy się przed turą 40.
+- Interdykty NPC i Rewanż gracza (przeniesione z etapu 3c). Do tego czasu Rewanż jest dla gracza nieosiągalny: urazę dostaje tylko cel interdyktu (`DiplomacyManager.proclaim_interdict`), a jedyny wywołujący to `ActionPanel` z graczem jako źródłem. Razem z interdyktami NPC trzeba naprawić znane usterki Rewanżu w zakładce Świat:
+  - przy każdej blokadzie (wyczerpanie, traktat, trwająca wojna, brak prestiżu, za mały Ekskluzywizm) przycisk znika bez powodu, a ramka nadal pisze, że Rewanż jest dostępny; ramka, przycisk i powód mają wynikać z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji;
+  - „dostępne do tury N” zawyża ostatnią turę o 1, bo `interdict_grievance_until` jest granicą wyłączną;
+  - okno Rewanżu trwa 9 tur, a blokada wyczerpania po klęsce co najmniej 10 (przy zmęczeniu 100: 20), więc uraza z chwili klęski zawsze przepada; tekst nie może sugerować, że wystarczy poczekać.
 
 ## Testy
 
@@ -201,7 +217,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`. Plany 4–5 powstają po wdrożeniu poprzednich.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`. Plany 4–5 powstają po wdrożeniu poprzednich.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
