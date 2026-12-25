@@ -1,18 +1,18 @@
-# Etap 3c: widoczne liczniki zwycięstw i czytelny Rewanż — plan wdrożenia
+# Etap 3c: widoczne liczniki zwycięstw — plan wdrożenia
 
 > **For Claude:** REQUIRED: Use superpowers:subagent-driven-development (if subagents available) or superpowers:executing-plans to implement this plan. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Gracz widzi w nagłówku, za ile tur wygra on albo najgroźniejszy rywal, a przy aktywnej urazie zawsze wie, czy i dlaczego Rewanż jest zablokowany.
+**Goal:** Gracz widzi w nagłówku, za ile tur wygra on albo najgroźniejszy rywal.
 
-**Architecture:** `VictoryManager.victory_progress_list` (tylko odczyt) zwraca posortowaną listę postępów z tabeli `VICTORY_COUNTERS`; nagłówek tylko ją wyświetla. W `ActionPanel` ramka, przycisk i powód Rewanżu wynikają z jednego wywołania `WarManager.declare_block_reason`, a teksty powodów są wspólne z `ProvinceActions`.
+**Architecture:** `VictoryManager.victory_progress_list` (tylko odczyt) zwraca posortowaną listę postępów z tabeli `VICTORY_COUNTERS`; nagłówek tylko ją wyświetla.
 
 **Tech Stack:** Godot 4.6 (lokalnie 4.8), GDScript 2.0, GUT.
 
-**Spec:** `docs/superpowers/specs/23-playable-core-design.md`, „Etap 3b”, podsekcja „Decyzje otwarte”. Sekcję „Etap 3c” dopisuje Task 4.
+**Spec:** `docs/superpowers/specs/23-playable-core-design.md`, „Etap 3b”, podsekcja „Decyzje otwarte”. Sekcję „Etap 3c” dopisuje Task 3.
 
 ## Zasady
 
-- Identyfikatory w kodzie po angielsku (bez polskich słów, także w transliteracji). Istniejących ID, np. `rewanz`, nie zmieniaj. Teksty UI i komentarze po polsku.
+- Identyfikatory w kodzie po angielsku (bez polskich słów, także w transliteracji). Istniejących ID nie zmieniaj. Teksty UI i komentarze po polsku.
 - Wcięcia tabulatorami. Węzły przez `%Name`.
 - Bloki `diff` są względem stanu po poprzednim zadaniu: `-` usuń, `+` dodaj, reszta to kontekst. Blok „nowy plik” to cała treść.
 - Komenda testów (poniżej `TEST`), około 25 s:
@@ -20,12 +20,12 @@
 - Po dodaniu nowego pliku `.gd` uruchom `godot --headless --path . --import` i commituj też jego `.uid`.
 - Plik testów, który się nie parsuje, GUT po cichu pomija i kończy z „All tests passed!”. Dlatego zawsze porównuj liczbę skryptów i testów, nie sam komunikat.
 - **Stan wyjściowy (sprawdzony uruchomieniem): 73 skrypty / 1032 testy, PASS.**
-- **Liczby po zadaniach są NIESPRAWDZONE**, wyliczone z liczby dodanych testów (skrypty / testy): Task 1: 74 / 1041 (+9), Task 2: 74 / 1043 (+12 −10), Task 3: 74 / 1049 (+6), Task 4 bez zmian. Kodu z tego planu nie uruchamiano. Gdy test nie przechodzi, najpierw sprawdź, czy błąd nie jest w teście z planu. Popraw go bez osłabiania asercji i zgłoś różnicę.
+- **Liczby po zadaniach są NIESPRAWDZONE**, wyliczone z liczby dodanych testów (skrypty / testy): Task 1: 74 / 1041 (+9), Task 2: 74 / 1043 (+12 −10), Task 3 bez zmian. Kodu z tego planu nie uruchamiano. Gdy test nie przechodzi, najpierw sprawdź, czy błąd nie jest w teście z planu. Popraw go bez osłabiania asercji i zgłoś różnicę.
 - `tests/engine/test_full_game.gd` ma przechodzić **bez zmian** po każdym zadaniu. Jeśli padnie, zatrzymaj się i zgłoś.
 - `cmux-assets/` jest nieśledzone: nigdy `git add -A`, pliki dodawaj po nazwie.
-- Polecenia na pierwszym planie giną po 120 s; skrypty okna (Task 4) uruchamiaj w tle z wyjściem do pliku.
+- Polecenia na pierwszym planie giną po 120 s; skrypty okna (Task 3) uruchamiaj w tle z wyjściem do pliku.
 - Do commitów dodawaj linię `Co-Authored-By` według instrukcji sesji, która je tworzy.
-- Poza zakresem: równoległe wojny, balans (także długość okna Rewanżu), puste miejsce w okienku klęski, liczniki porażki, interdykty NPC, postęp zwycięstw bez licznika.
+- Poza zakresem: Rewanż i interdykty NPC (etap 5), równoległe wojny, balans, puste miejsce w okienku klęski, liczniki porażki, postęp zwycięstw bez licznika.
 
 ## Liczniki zwycięstw (stan silnika)
 
@@ -58,8 +58,6 @@ Reguły odliczania:
 | `scripts/ui/Header.gd`, `scenes/ui/Header.tscn` | dwa napisy i podpowiedź; żadnych warunków ani progów |
 | `scripts/ui/UIConstants.gd` | odmiana „turę / tury / tur” |
 | `scripts/ui/dialogs/GameOverDialog.gd` | jedyne źródło nazw zwycięstw, dostęp bez dopisku w nawiasie |
-| `scripts/ui/map/ProvinceActions.gd` | wspólne teksty blokad wojny |
-| `scripts/ui/world/ActionPanel.gd`, `scenes/ui/world/ActionPanel.tscn` | ramka urazy, przycisk i powód Rewanżu |
 
 ---
 
@@ -754,331 +752,21 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 - [ ] **Step 4:** `grep -rn "HegemonyLabel\|_refresh_hegemony" scripts scenes tests` — brak trafień. `TEST` — oczekiwane PASS, 74 / 1043 (niesprawdzone).
 - [ ] **Step 5:** `git add scenes/ui/Header.tscn scripts/ui/Header.gd scripts/ui/UIConstants.gd scripts/ui/dialogs/GameOverDialog.gd tests/ui/test_header.gd`, commit `feat: postęp wszystkich zwycięstw w nagłówku (spec 23)`.
 
-## Chunk 2: Rewanż, okno, dokumentacja
+## Chunk 2: okno i dokumentacja
 
-### Task 3: Rewanż mówi, dlaczego jest zablokowany
-
-Dziś przycisk pokazuje się tylko wtedy, gdy Rewanż można wypowiedzieć, a ramka zależy od samej urazy. Po zmianie aktywna uraza pokazuje **oba**, a `WarManager.declare_block_reason(gracz, cel, "rewanz", stan)` decyduje o reszcie.
-
-Fakty z kodu:
-
-- `interdict_grievance_until` jest wyłączne: interdykt w turze T daje `T + 10`, a Rewanż działa w turach T+1…T+9 (9 tur). Ostatnia tura to `until − 1`; obecny tekst „do tury %d” zawyża ją o 1.
-- Klęska zostawia zmęczenie co najmniej 90, a blokada trwa od 81 w górę. Spadek to 1 na turę pokoju, więc blokada trwa co najmniej 10 tur (przy zmęczeniu 100: 20). Uraza powstała w chwili klęski w całości mieści się w blokadzie, dlatego ramka mówi, że wygaśnie mimo blokady.
-- Rewanż kosztuje 10 prestiżu, nie 20 (`declare_cost`).
-- `no_casus_belli` przy aktywnej urazie znaczy tylko jedno: Synkretyzm nie jest poniżej `GRIEVANCE_EKSKLUZYWIZM_THRESHOLD` (30). Dotyczy to też islamu na starcie, bo ma dokładnie 30.
-- `game_over` silnik zwraca zarówno po końcu gry, jak i po klęsce gracza, więc wtedy tekst daje `_closed_text()`. Pokazuje go już `%ClosedLabel`, dlatego osobny powód pod przyciskami jest ukryty.
-
-`_request_confirm` nie potrzebuje własnego strażnika: nieaktywny przycisk nie emituje kliknięcia, a `declare_war` sprawdza tę samą bramkę.
-
-**Files:**
-- Modify: `scenes/ui/world/ActionPanel.tscn`
-- Modify: `scripts/ui/world/ActionPanel.gd`
-- Modify: `scripts/ui/map/ProvinceActions.gd`
-- Test: `tests/ui/test_action_panel.gd`
-- Test: `tests/ui/test_world_tab_integration.gd`
-
-- [ ] **Step 1: testy**
-
-W `tests/ui/test_action_panel.gd` na końcu `test_rewanz_visible_when_grievance_active` dopisz:
-
-```gdscript
-	assert_false(p.get_node("%RewanzButton").disabled)
-```
-
-Na końcu tego samego pliku (5 testów):
-
-```gdscript
-# --- Rewanż: ramka, przycisk i powód z jednej bramki (spec 23 etap 3c) ---
-
-const RIVAL := "western_christianity"
-
-# Aktywna uraza i wszystkie warunki Rewanżu spełnione.
-func _grievance_state() -> Node:
-	var state := _make_state()
-	add_child_autofree(state)
-	var player: Religion = state.get_player_religion()
-	player.prestige = 100
-	player.axes["C"] = DiplomacyManager.GRIEVANCE_EKSKLUZYWIZM_THRESHOLD - 1.0
-	player.interdict_grievance_from_id = RIVAL
-	player.interdict_grievance_until = state.current_turn + 5
-	return state
-
-func _block_rewanz(state: Node, reason: String) -> void:
-	var player: Religion = state.get_player_religion()
-	match reason:
-		"attacker_exhausted":
-			player.war_weariness = WarManager.WEARINESS_FORCED_PEACE
-		"defender_exhausted":
-			state.get_religion(RIVAL).war_weariness = WarManager.WEARINESS_FORCED_PEACE
-		"alliance":
-			DiplomacyManager.new().get_or_create_relation(state, player.id, RIVAL).alliance_active = true
-		"vassal":
-			state.get_religion(RIVAL).suzerain_id = player.id
-		"coalition":
-			var coalition: Coalition = CoalitionScript.new()
-			coalition.target_id = "zoroastrianism"
-			coalition.members = [player.id, RIVAL]
-			state.active_coalitions.append(coalition)
-		"at_war":
-			var war := War.new()
-			war.attacker_id = RIVAL
-			war.defender_id = player.id
-			state.active_wars.append(war)
-		"prestige":
-			player.prestige = WarManager.new().declare_cost("rewanz") - 1
-		"no_casus_belli":
-			player.axes["C"] = DiplomacyManager.GRIEVANCE_EKSKLUZYWIZM_THRESHOLD
-
-func test_blocked_rewanz_shows_a_disabled_button_and_the_reason() -> void:
-	for reason: String in ["attacker_exhausted", "defender_exhausted", "alliance", "vassal", "coalition",
-			"at_war", "prestige", "no_casus_belli"]:
-		var state := _grievance_state()
-		_block_rewanz(state, reason)
-		assert_eq(WarManager.new().declare_block_reason("islam", RIVAL, "rewanz", state), reason, "test ma sens")
-		var p := await _instance(state, RIVAL)
-		var button: Button = p.get_node("%RewanzButton")
-		var label: Label = p.get_node("%RewanzReasonLabel")
-		assert_true(button.visible, reason)
-		assert_true(button.disabled, reason)
-		assert_true(label.visible, reason)
-		assert_eq(button.tooltip_text, label.text, reason)
-		if reason == "no_casus_belli":
-			var limit := int(DiplomacyManager.GRIEVANCE_EKSKLUZYWIZM_THRESHOLD)
-			assert_eq(label.text, "Rewanż wymaga Ekskluzywizmu powyżej %d (Synkretyzm poniżej %d)." % [100 - limit, limit])
-		else:
-			assert_eq(label.text, ProvinceActions.DECLARE_BLOCK_TEXTS.get(reason, "brak wspólnego tekstu"), reason)
-			assert_eq(label.text, ProvinceActions.declare_block_text(reason), reason)
-		var box: String = p.get_node("%GrievanceLabel").text
-		assert_true(p.get_node("%GrievanceBox").visible, reason)
-		assert_string_contains(box, "Rewanż jest zablokowany")
-		assert_string_contains(box, "Uraza wygasa po turze %d, nawet jeśli blokada potrwa dłużej." % (state.current_turn + 4))
-		assert_false(box.contains("jest dostępny"), reason)
-
-func test_rewanz_is_available_with_exactly_its_cost() -> void:
-	var state := _grievance_state()
-	state.get_player_religion().prestige = WarManager.new().declare_cost("rewanz")
-	var p := await _instance(state, RIVAL)
-	assert_true(p.get_node("%RewanzButton").visible)
-	assert_false(p.get_node("%RewanzButton").disabled)
-	assert_eq(p.get_node("%RewanzButton").tooltip_text, "")
-	assert_false(p.get_node("%RewanzReasonLabel").visible)
-	assert_string_contains(p.get_node("%GrievanceLabel").text,
-		"Rewanż jest dostępny. Ostatnia tura na Rewanż: %d." % (state.current_turn + 4))
-
-func test_rewanz_disappears_right_after_the_announced_last_turn() -> void:
-	var state := _grievance_state()
-	var last_turn: int = state.get_player_religion().interdict_grievance_until - 1
-	var p := await _instance(state, RIVAL)
-	state.current_turn = last_turn
-	p.refresh()
-	assert_false(p.get_node("%RewanzButton").disabled)
-	assert_string_contains(p.get_node("%GrievanceLabel").text, "Ostatnia tura na Rewanż: %d." % last_turn)
-	state.current_turn = last_turn + 1
-	p.refresh()
-	for node_name: String in ["%RewanzButton", "%GrievanceBox", "%RewanzReasonLabel"]:
-		assert_false(p.get_node(node_name).visible, node_name)
-
-# Klęska i interdykt w tej samej turze: blokada wyczerpania trwa dłużej niż całe okno Rewanżu.
-func test_exhaustion_after_a_defeat_outlasts_the_grievance() -> void:
-	var state := _grievance_state()
-	var player: Religion = state.get_player_religion()
-	player.war_weariness = WarManager.WEARINESS_FORCED_PEACE
-	state.get_religion(RIVAL).prestige = 100
-	assert_true(DiplomacyManager.new().proclaim_interdict(state, RIVAL, player.id))
-	var p := await _instance(state, RIVAL)
-	var turns := TurnManager.new()
-	var blocked_turns := 0
-	turns.process_turn(state)
-	p.refresh()
-	while p.get_node("%RewanzButton").visible and blocked_turns < 50:
-		assert_true(p.get_node("%RewanzButton").disabled, "tura %d" % state.current_turn)
-		blocked_turns += 1
-		turns.process_turn(state)
-		p.refresh()
-	assert_eq(blocked_turns, DiplomacyManager.GRIEVANCE_WINDOW_TURNS - 1)
-	assert_false(p.get_node("%GrievanceBox").visible)
-
-func test_closed_game_does_not_announce_rewanz() -> void:
-	for reason: String in ["defeated", "game_over"]:
-		var state := _grievance_state()
-		_close(state, reason)
-		var p := await _instance(state, RIVAL)
-		assert_true(p.get_node("%RewanzButton").disabled, reason)
-		assert_false(p.get_node("%RewanzReasonLabel").visible, reason + ": powód podaje już ClosedLabel")
-		assert_false(p.get_node("%GrievanceLabel").text.contains("jest dostępny"), reason)
-```
-
-Na końcu `tests/ui/test_world_tab_integration.gd` (1 test):
-
-```gdscript
-# Najdłuższy powód blokady i ramka zawijają się zamiast poszerzać panel.
-func test_blocked_rewanz_fits_the_panel_at_1280x720():
-	var state := _make_state()
-	add_child_autofree(state)
-	var shell := await _shell(state)
-	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	shell.size = Vector2(1280, 720)
-	var world: WorldTab = shell.get_node("%WorldTab")
-	world._on_religion_selected("western_christianity")
-	var panel: ActionPanel = world.get_node("%ActionPanel")
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var width := panel.size.x
-	var player: Religion = state.get_player_religion()
-	player.axes["C"] = 20.0
-	player.war_weariness = WarManager.WEARINESS_FORCED_PEACE
-	player.interdict_grievance_from_id = "western_christianity"
-	player.interdict_grievance_until = state.current_turn + 5
-	shell.refresh()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	# Mniej wolno: przy dłuższej treści może dojść pionowy pasek przewijania.
-	assert_lte(panel.size.x, width, "panel się nie poszerza")
-	for node_name: String in ["%RewanzReasonLabel", "%GrievanceBox", "%RewanzButton"]:
-		var control: Control = panel.get_node(node_name)
-		assert_true(control.is_visible_in_tree(), node_name)
-		assert_lte(control.get_global_rect().end.x, shell.global_position.x + 1280.0, node_name)
-```
-
-- [ ] **Step 2:** `TEST` — `tests/ui/test_action_panel.gd` się nie parsuje (brak `ProvinceActions.declare_block_text`), więc skryptów jest o 1 mniej, a nowy test integracyjny FAIL (`%RewanzReasonLabel` nie istnieje).
-- [ ] **Step 3: implementacja**
-
-`scripts/ui/map/ProvinceActions.gd`:
-
-```diff
- const DECLARE_BLOCK_TEXTS: Dictionary = {
-+	"at_war": "Już prowadzicie ze sobą wojnę.",
- 	"prestige": "Za mało prestiżu, by wypowiedzieć wojnę.",
-```
-
-Przed `_declare_block_text` wstaw:
-
-```gdscript
-# Powód z WarManager.declare_block_reason; wspólny z Rewanżem w zakładce Świat.
-static func declare_block_text(reason: String) -> String:
-	return "" if reason == "" else DECLARE_BLOCK_TEXTS.get(reason, "Niedostępne.")
-```
-
-W `_declare_block_text`:
-
-```diff
--	return DECLARE_BLOCK_TEXTS.get(
--		wm.declare_block_reason(player.id, target.id, WarManager.BORDER_DISPUTE_CB, state), "Niedostępne.")
-+	return declare_block_text(
-+		wm.declare_block_reason(player.id, target.id, WarManager.BORDER_DISPUTE_CB, state))
-```
-
-`scenes/ui/world/ActionPanel.tscn`:
-
-```diff
- [node name="GrievanceLabel" type="Label" parent="IndicatorsHBox/LeftCol/GrievanceBox"]
- unique_name_in_owner = true
--text = "Grievance"
-+autowrap_mode = 3
-+text = "Uraza"
-```
-
-```diff
- text = "⚔ Rewanż"
- 
-+[node name="RewanzReasonLabel" type="Label" parent="IndicatorsHBox/RightCol"]
-+unique_name_in_owner = true
-+visible = false
-+autowrap_mode = 3
-+theme_type_variation = &"Caption"
-+
- [node name="PickerContainer" type="VBoxContainer" parent="."]
-```
-
-`scripts/ui/world/ActionPanel.gd`:
-
-```diff
- @onready var _rewanz_btn: Button = %RewanzButton
-+@onready var _rewanz_reason: Label = %RewanzReasonLabel
-```
-
-W `refresh`:
-
-```diff
--	_refresh_grievance(player, target)
-+	_refresh_rewanz(player, target)
-```
-
-Całą funkcję `_refresh_grievance` zastąp:
-
-```gdscript
-# Uraza po interdykcie pokazuje ramkę i przycisk; resztę rozstrzyga WarManager.declare_block_reason.
-func _refresh_rewanz(player: Religion, target: Religion) -> void:
-	var active: bool = player.interdict_grievance_from_id == target.id \
-			and player.interdict_grievance_until > state.current_turn
-	var blocked := _rewanz_block_text(player, target) if active else ""
-	_grievance_box.visible = active
-	_rewanz_btn.visible = active
-	_rewanz_btn.disabled = blocked != ""
-	_rewanz_btn.tooltip_text = blocked
-	_rewanz_reason.text = blocked
-	# Po klęsce i końcu gry powód stoi już w %ClosedLabel.
-	_rewanz_reason.visible = blocked != "" and not _is_closed()
-	if not active:
-		return
-	var last_turn := player.interdict_grievance_until - 1	# granica jest wyłączna
-	# Blokada wyczerpania bywa dłuższa niż okno urazy, więc tekst nie obiecuje, że Rewanż wróci.
-	var status := "Rewanż jest dostępny. Ostatnia tura na Rewanż: %d." if blocked == "" \
-			else "Rewanż jest zablokowany. Uraza wygasa po turze %d, nawet jeśli blokada potrwa dłużej."
-	_grievance_label.text = "⚠ Uraza po interdykcie: %s\n%s" % [target.display_name, status % last_turn]
-
-# "" = Rewanż dostępny. Wołać tylko przy aktywnej urazie.
-func _rewanz_block_text(player: Religion, target: Religion) -> String:
-	var closed := _closed_text()
-	if closed != "":
-		return closed
-	var reason := WarManager.new().declare_block_reason(player.id, target.id, "rewanz", state)
-	# Uraza jest aktywna, więc brakuje tylko Ekskluzywizmu.
-	if reason == "no_casus_belli":
-		var limit := int(DiplomacyManager.GRIEVANCE_EKSKLUZYWIZM_THRESHOLD)
-		return "Rewanż wymaga Ekskluzywizmu powyżej %d (Synkretyzm poniżej %d)." % [100 - limit, limit]
-	return ProvinceActions.declare_block_text(reason)
-```
-
-W `_refresh_buttons` usuń trzy ostatnie linie, a potem całą funkcję `_rewanz_available`:
-
-```diff
--	_rewanz_btn.visible = _rewanz_available(player, target)
--	_rewanz_btn.disabled = false
--	_rewanz_btn.tooltip_text = ""
-```
-
-```diff
--func _rewanz_available(player: Religion, target: Religion) -> bool:
--	var wm := WarManager.new()
--	return "rewanz" in wm.declarable_casus_belli(player, target, state)
--
-```
-
-W `_hide_all`:
-
-```diff
- 	_grievance_box.visible = false
-+	_rewanz_reason.visible = false
- 	_coalition_box.visible = false
-```
-
-- [ ] **Step 4:** `grep -rn "Grievance:\|_rewanz_available\|_refresh_grievance" scripts tests` — brak trafień. `TEST` — oczekiwane PASS, 74 / 1049 (niesprawdzone).
-- [ ] **Step 5:** `git add scenes/ui/world/ActionPanel.tscn scripts/ui/world/ActionPanel.gd scripts/ui/map/ProvinceActions.gd tests/ui/test_action_panel.gd tests/ui/test_world_tab_integration.gd`, commit `fix: zablokowany Rewanż pokazuje powód (spec 23)`.
-
-### Task 4: prawdziwe okno i dokumentacja
+### Task 3: prawdziwe okno i dokumentacja
 
 **Files:**
 - Modify: `docs/superpowers/specs/23-playable-core-design.md`
 - Modify: `CLAUDE.md`
 
-- [ ] **Step 1:** `TEST` — PASS. Zapisz faktyczną liczbę skryptów i testów; oczekiwane 74 / 1049 (niesprawdzone).
+- [ ] **Step 1:** `TEST` — PASS. Zapisz faktyczną liczbę skryptów i testów; oczekiwane 74 / 1043 (niesprawdzone).
 - [ ] **Step 2: skrypt okna.** Zapisz jako `/tmp/s3c-window.gd`:
 
 ```gdscript
 extends SceneTree
 
-# Prawdziwe okno, etap 3c. Argumenty po "--": KATALOG_ZRZUTÓW header | win | rewanz.
+# Prawdziwe okno, etap 3c. Argumenty po "--": KATALOG_ZRZUTÓW header | win.
 var out := ""
 var scenario := ""
 var gs: Node
@@ -1106,9 +794,6 @@ func _run() -> void:
 		"win":
 			await _start("eastern_christianity")
 			await _win()
-		"rewanz":
-			await _start("islam")
-			await _rewanz()
 	print("KONIEC ", scenario, " doszedł=", finished, " błędy=", failures)
 	quit(0 if finished and failures == 0 else 1)
 
@@ -1242,71 +927,46 @@ func _win() -> void:
 	_expect(not _head("%OwnVictoryLabel").visible, "postęp znika po końcu gry")
 	await _shot("3-outcome")
 	finished = true
-
-# STAN WYMUSZONY: NPC nie rzuca dziś interdyktów, więc interdykt, Ekskluzywizm i zmęczenie są ustawione ręcznie.
-func _rewanz() -> void:
-	var player: Religion = gs.get_player_religion()
-	player.axes["C"] = 20.0
-	player.prestige = 100
-	player.war_weariness = WarManager.WEARINESS_FORCED_PEACE
-	gs.get_religion("western_christianity").prestige = 100
-	_expect(DiplomacyManager.new().proclaim_interdict(gs, "western_christianity", player.id), "interdykt")
-	await _click(shell.get_node("%TabBar").get_node("%WorldButton"))
-	shell.get_node("%WorldTab").preselect_religion("western_christianity")
-	shell.refresh()
-	await _frames()
-	var panel: Control = shell.get_node("%WorldTab").get_node("%ActionPanel")
-	var button: Button = panel.get_node("%RewanzButton")
-	_expect(button.is_visible_in_tree() and button.disabled, "Rewanż nieaktywny")
-	await _reveal(panel.get_node("%RewanzReasonLabel"))
-	_in_window(panel.get_node("%RewanzReasonLabel"), "powód: " + panel.get_node("%RewanzReasonLabel").text)
-	print(panel.get_node("%GrievanceLabel").text)
-	await _shot("1-blocked")
-	player.war_weariness = 0.0
-	shell.refresh()
-	await _frames()
-	_expect(not button.disabled and not panel.get_node("%RewanzReasonLabel").visible, "Rewanż dostępny")
-	print(panel.get_node("%GrievanceLabel").text)
-	await _shot("2-available")
-	await _click(button)
-	_expect(panel.get_node("%ConfirmDialog").visible, "okienko potwierdzenia")
-	await _shot("3-confirm")
-	finished = true
 ```
 
 - [ ] **Step 3: okno.** Uruchom kolejno w tle, z wyjściem do pliku, **bez** `--headless`:
   - `godot --path . -s /tmp/s3c-window.gd -- "$PWD/cmux-assets/spec-23-stage-3c" header`
   - `godot --path . -s /tmp/s3c-window.gd -- "$PWD/cmux-assets/spec-23-stage-3c" win`
-  - `godot --path . -s /tmp/s3c-window.gd -- "$PWD/cmux-assets/spec-23-stage-3c" rewanz`
 
   Oczekiwane: `okno=[P: (0.0, 0.0), S: (1280.0, 720.0)]`, `KONIEC … doszedł=true błędy=0`, brak `SCRIPT ERROR` i `WATCHDOG`. Skryptu nie uruchamiano; przy błędzie najpierw sprawdź sam skrypt.
 
-  Obejrzyj 8 zrzutów: `header-1-all-alerts`, `header-2-tooltip`, `win-1-countdown`, `win-2-last-turn`, `win-3-outcome`, `rewanz-1-blocked`, `rewanz-2-available`, `rewanz-3-confirm`. Sprawdź: trzy napisy w jednym wierszu, własny i rywala nieucięte, „Zakończ turę” w całości; podpowiedź widoczna i mieszcząca się w oknie (jeśli nie ma jej na zrzucie, sprawdź ją ręcznie i napisz to w raporcie); powód i ramka zawinięte. Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
+  Obejrzyj 5 zrzutów: `header-1-all-alerts`, `header-2-tooltip`, `win-1-countdown`, `win-2-last-turn`, `win-3-outcome`. Sprawdź: trzy napisy w jednym wierszu, własny i rywala nieucięte, „Zakończ turę” w całości; podpowiedź widoczna i mieszcząca się w oknie (jeśli nie ma jej na zrzucie, sprawdź ją ręcznie i napisz to w raporcie). Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
 - [ ] **Step 4: spec.** W `docs/superpowers/specs/23-playable-core-design.md`:
   1. W „Etap 2b” zastąp punkt „Postęp hegemonii prestiżu w nagłówku: …” zdaniem: „Postęp hegemonii prestiżu w nagłówku; od etapu 3c nagłówek pokazuje wszystkie liczniki zwycięstw (patrz niżej).”
-  2. W „Zauważone w UI etapu 3” usuń punkt „Tekst o urazie (Rewanż) widać także wtedy, gdy przycisk jest ukryty.”
-  3. W „Etap 3b”, „Decyzje otwarte”, na początku obu punktów (liczniki w UI, Rewanż wyczerpanego gracza) dopisz „**Rozstrzygnięte, wdrożone w etapie 3c.**”.
+  2. W „Zauważone w UI etapu 3” do punktu „Tekst o urazie (Rewanż) widać także wtedy, gdy przycisk jest ukryty.” dopisz „Przeniesione do etapu 5.”
+  3. W „Etap 3b”, „Decyzje otwarte”: na początku punktu o licznikach w UI dopisz „**Rozstrzygnięte, wdrożone w etapie 3c.**”, a na początku punktu „Rewanż wyczerpanego gracza” dopisz „**Przeniesione do etapu 5** (razem z interdyktami NPC).”
   4. Przed „## Etap 4” wstaw:
 
 ```markdown
-## Etap 3c: widoczne liczniki zwycięstw i Rewanż
+## Etap 3c: widoczne liczniki zwycięstw
 
 - **Postęp do zwycięstwa:** nagłówek pokazuje najbliższą wygraną rywala („👑 Za 3 tury wygra: <nazwa>”, ostrzegawczo) i własną („👑 Za 12 tur wygrasz”). Podpowiedź wymienia wszystkie rozpoczęte liczniki z `N/M`, liczbą tur i warunkiem.
 - Obejmuje wszystkie zwycięstwa z licznikiem: dominację (3 tury), hegemonię prestiżu (10), Przyjęcie Islamu (15), Świętą Ziemię, Renesans, Cytadelę i Gaje (po 20) oraz Dharmiczną Trwałość (50; Hinduizmu nie ma w grze). Źródłem jest `VictoryManager.victory_progress_list`; UI nie zna warunków ani progów.
 - Liczba tur to liczba kliknięć „Zakończ turę” do wygranej, jeśli warunek się utrzyma. Uwzględnia okres łaski po schizmie. Religie pokonane i odliczania dłuższe niż limit 200 tur są pomijane, a po końcu gry postęp znika.
-- **Rewanż:** aktywna uraza zawsze pokazuje ramkę i przycisk. Dostępność i powód wynikają z `WarManager.declare_block_reason`, a teksty są wspólne z panelem prowincji. Przy blokadzie przycisk jest nieaktywny z widocznym powodem, a ramka podaje ostatnią turę urazy i nie obiecuje, że Rewanż wróci.
 
 ### Decyzje otwarte
 
-- **Rewanż jest dziś nieosiągalny dla gracza:** urazę ustawia tylko `DiplomacyManager.proclaim_interdict`, a w grze woła go wyłącznie gracz (`ActionPanel`). NPC nie rzuca interdyktów.
-- **Okno Rewanżu a wyczerpanie:** okno trwa 9 tur, blokada po klęsce co najmniej 10 (do 20), więc uraza z chwili klęski zawsze przepada.
 - **Zwycięstwa bez licznika** nie mają zapowiedzi: Pełen Kalifat (islam), Pentarchia (chrześcijaństwo wschodnie) i Reformacja Apostolska (chrześcijaństwo zachodnie) padają w turze spełnienia warunku.
 - **Liczniki porażki** (eliminacja 5 tur, totalna schizma 2, wasalstwo 20) nie są widoczne w UI.
 ```
 
-  5. W „Plany” dopisz `dla 3c: docs/superpowers/plans/23-playable-core-stage-3c.md` (w odwrotnych apostrofach jak pozostałe).
+  5. Na końcu listy w „Etap 5: żywy świat” dopisz:
+
+```markdown
+- Interdykty NPC i Rewanż gracza (przeniesione z etapu 3c). Do tego czasu Rewanż jest dla gracza nieosiągalny: urazę dostaje tylko cel interdyktu (`DiplomacyManager.proclaim_interdict`), a jedyny wywołujący to `ActionPanel` z graczem jako źródłem. Razem z interdyktami NPC trzeba naprawić znane usterki Rewanżu w zakładce Świat:
+  - przy każdej blokadzie (wyczerpanie, traktat, trwająca wojna, brak prestiżu, za mały Ekskluzywizm) przycisk znika bez powodu, a ramka nadal pisze, że Rewanż jest dostępny; ramka, przycisk i powód mają wynikać z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji;
+  - „dostępne do tury N” zawyża ostatnią turę o 1, bo `interdict_grievance_until` jest granicą wyłączną;
+  - okno Rewanżu trwa 9 tur, a blokada wyczerpania po klęsce co najmniej 10 (przy zmęczeniu 100: 20), więc uraza z chwili klęski zawsze przepada; tekst nie może sugerować, że wystarczy poczekać.
+```
+
+  6. W „Plany” dopisz `dla 3c: docs/superpowers/plans/23-playable-core-stage-3c.md` (w odwrotnych apostrofach jak pozostałe).
 - [ ] **Step 5: `CLAUDE.md`.** Zmień `currently 1032 tests` na liczbę ze Stepu 1. Na końcu akapitu „Spec 23” dopisz:
 
-  > Etap 3c: postęp zwycięstw w nagłówku pochodzi z `VictoryManager.victory_progress_list` (tabela `VICTORY_COUNTERS`; nowy licznik trzeba do niej dopisać); teksty blokad wojny są wspólne w `ProvinceActions.declare_block_text`.
+  > Etap 3c: postęp zwycięstw w nagłówku pochodzi z `VictoryManager.victory_progress_list` (tabela `VICTORY_COUNTERS`; nowy licznik trzeba do niej dopisać).
 - [ ] **Step 6:** `TEST` — PASS, liczba jak w Stepie 1. `git add CLAUDE.md docs/superpowers/specs/23-playable-core-design.md`, commit `docs: etap 3c w specu i CLAUDE.md (spec 23)`.
-- [ ] **Step 7:** zgłoś użytkownikowi ścieżki zrzutów, faktyczną liczbę testów, odstępstwa od planu i cztery decyzje otwarte ze specu, zaczynając od nieosiągalnego Rewanżu.
+- [ ] **Step 7:** zgłoś użytkownikowi ścieżki zrzutów, faktyczną liczbę testów, odstępstwa od planu i dwie decyzje otwarte ze specu (zwycięstwa bez licznika, liczniki porażki).
