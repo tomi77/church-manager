@@ -118,15 +118,16 @@ func _npc_defend(state: Node, province: Province, ai: AIManager) -> void:
 
 # Bez losowania: gracz widzi, ile tur zostało. Nawraca tylko najsilniejsza religia.
 func _advance_conversion(state: Node, province: Province) -> void:
+	var last := is_last_province(state, province)
 	for id: String in province.pressure:
 		if province.get_pressure(id) > CONVERSION_PRESSURE:
 			province.ignored_threats.erase(id)	# ignorowanie obowiązuje tylko do przekroczenia progu
-		if id != province.owner and province.get_pressure(id) > CONVERSION_PRESSURE and _is_in_play(state, id):
-			province.conversion_turns[id] = province.conversion_turns.get(id, 0) + 1
-		else:
+		if id == province.owner or province.get_pressure(id) <= CONVERSION_PRESSURE or not _is_in_play(state, id):
 			province.conversion_turns.erase(id)
+		elif not last:	# ostatniej prowincji nie da się nawrócić, więc licznik stoi
+			province.conversion_turns[id] = province.conversion_turns.get(id, 0) + 1
 	var threat := top_threat(state, province)
-	if threat == "" or province.conversion_turns.get(threat, 0) < CONVERSION_TURNS or is_last_province(state, province):
+	if last or threat == "" or province.conversion_turns.get(threat, 0) < CONVERSION_TURNS:
 		return
 	state.preacher_missions.erase(mission_of(state, threat, province.id))
 	state.record_event("converted", province.owner, threat, province.id)

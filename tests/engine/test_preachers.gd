@@ -168,6 +168,23 @@ func test_last_province_is_never_converted() -> void:
 	_advance(gs)
 	assert_eq(_province(gs, "mezopotamia").owner, "islam")
 
+func test_counter_does_not_grow_while_the_province_is_the_last_one() -> void:
+	var gs := _state(EAST)
+	var mezopotamia := _province(gs, "mezopotamia")
+	mezopotamia.pressure[EAST] = 100.0
+	mezopotamia.ignored_threats[EAST] = true
+	for turn in PreacherManager.CONVERSION_TURNS + 1:
+		_advance(gs)
+	assert_eq(mezopotamia.conversion_turns.get(EAST, 0), 0)
+	assert_true(mezopotamia.ignored_threats.is_empty(), "próg 85 kasuje zignorowanie także tutaj")
+	# Po zdobyciu drugiej prowincji odliczanie rusza od początku.
+	_province(gs, "mekka").change_owner("islam")
+	for turn in PreacherManager.CONVERSION_TURNS - 1:
+		_advance(gs)
+		assert_eq(mezopotamia.owner, "islam")
+	_advance(gs)
+	assert_eq(mezopotamia.owner, EAST)
+
 func test_defeated_and_absent_religions_do_not_convert() -> void:
 	var gs := _state("islam")
 	_ripen(gs, "karthago", WEST)
