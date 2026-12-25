@@ -173,6 +173,12 @@ func test_many_counters_are_sorted_like_the_real_winner() -> void:
 		"zoroastrianism_renaissance_turns": VictoryManager.ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED - 1}}
 	assert_eq(_keys(_entries(gs)), ["zoroastrianism/zoroastrianism_renaissance/1", "zoroastrianism/domination/1",
 		"zoroastrianism/prestige_hegemony/1", "zoroastrianism/holy_land/1"])
+	# Prawdziwa tura potwierdza, że wygrywa pierwszy z listy.
+	_process_turn(gs)
+	assert_not_null(gs.game_outcome)
+	if gs.game_outcome != null:
+		assert_eq(gs.game_outcome.winner_id, "zoroastrianism")
+		assert_eq(gs.game_outcome.reason, "zoroastrianism_renaissance")
 
 func test_losing_the_condition_removes_the_entry() -> void:
 	var gs := _game()
@@ -313,6 +319,47 @@ func test_countdown_past_the_turn_limit_is_not_shown() -> void:
 	assert_eq(_keys(_entries(gs)), [EAST + "/prestige_hegemony/5"])
 	gs.victory_progress = {EAST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 6}}
 	assert_eq(_entries(gs).size(), 0)
+
+# Wygrana dokładnie w ostatniej turze wyprzedza limit tur.
+func test_countdown_ending_on_the_turn_limit_is_won_by_hegemony() -> void:
+	var gs := _hegemon(3)
+	gs.current_turn = VictoryManager.TURN_LIMIT - 3
+	assert_eq(_keys(_entries(gs)), [EAST + "/prestige_hegemony/3"])
+	for i in 2:
+		_process_turn(gs)
+		assert_null(gs.game_outcome, "tura %d" % gs.current_turn)
+	_process_turn(gs)
+	assert_not_null(gs.game_outcome)
+	if gs.game_outcome != null:
+		assert_eq(gs.game_outcome.winner_id, EAST)
+		assert_eq(gs.game_outcome.reason, "prestige_hegemony")
+		assert_eq(gs.game_outcome.end_turn, VictoryManager.TURN_LIMIT)
+
+# Licznik trwa dłużej niż okres łaski, więc łaska niczego nie opóźnia.
+func test_grace_shorter_than_the_counter_is_not_reported() -> void:
+	var gs := _game()
+	var east: Religion = gs.get_religion(EAST)
+	var faction: Faction = east.get_faction("cesarze_teologowie")
+	faction.influence = 0.4
+	var child := SchismManager.new().trigger_schism(faction, east, gs)
+	_level_prestige(gs)
+	child.prestige = 100000
+	gs.current_turn = child.birth_turn + 5
+	var grace_left: int = child.birth_turn + VictoryManager.SCHISM_GRACE_TURNS - gs.current_turn
+	gs.victory_progress = {child.id: {"prestige_hegemony_turns": 1}}
+	var entry := _entry(gs, child.id, "prestige_hegemony")
+	var left := VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 1
+	assert_gt(grace_left, 0, "religia wciąż w okresie łaski")
+	assert_gt(left, grace_left, "licznik trwa dłużej niż łaska")
+	assert_eq(entry.get("turns_left", -1), left)
+	assert_false(entry.get("in_grace", true))
+
+# Wygrana i porażka przez wasalstwo w tej samej turze: wpis zostaje.
+func test_vassal_tie_keeps_the_entry() -> void:
+	var gs := _hegemon(3)
+	gs.get_religion(EAST).suzerain_id = WEST
+	gs.defeat_progress = {EAST: {"vassalage_turns": VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED - 3}}
+	assert_eq(_keys(_entries(gs)), [EAST + "/prestige_hegemony/3"])
 
 func test_nothing_is_listed_after_the_game_ends() -> void:
 	var gs := _game()
