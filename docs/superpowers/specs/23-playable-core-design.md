@@ -190,7 +190,7 @@ Hodowanie klęsk: gracz co turę wypowiada każdą dozwoloną wojnę i odrzuca p
 - Liczba tur to liczba kliknięć „Zakończ turę” do wygranej, jeśli warunek się utrzyma. Uwzględnia okres ochronny po schizmie. Postęp znika po końcu gry. Pomijane są religie pokonane, religie, które odpadną przed wygraną, i odliczania, które skończyłyby się po turze 200 (limit partii). Totalna schizma celowo nie ukrywa wpisu.
 - **Warunek złamany w trakcie tury** nie usuwa wpisu, bo licznik zeruje się dopiero na koniec tury, a `process_turn` może wcześniej przywrócić warunek (np. stłumienie frakcji obniża prestiż hegemona, a święte miejsca go oddają). Napis brzmi wtedy „👑 Może za 3 tury wygra: `<nazwa>`” albo „👑 Może za 12 tur wygrasz”, a podpowiedź dodaje pod warunkiem: „warunek teraz niespełniony; licznik wyzeruje się na koniec tury, jeśli go nie odzyska” (dla gracza: „nie odzyskasz”). Liczba tur zakłada odzyskanie warunku w tej turze.
 - **Pierwszeństwo:** osobno dla rywala i dla gracza wpis ze spełnionym warunkiem wygrywa z niespełnionym, także gdy ten ma mniej tur. Niespełniony trafia do nagłówka tylko, gdy ta strona nie ma spełnionego; wszystkie są w podpowiedzi (spełnione najpierw).
-- Gdy gracz i najbliższy rywal mają wygrać w tej samej turze i oba warunki są w tym samym stanie, nagłówek zapowiada tylko tego, który wygrałby naprawdę (rozstrzyga alfabetyczna kolejność ID religii). Wpis spełniony i niespełniony są pokazywane oba.
+- Gdy gracz i najbliższy rywal mają wygrać w tej samej turze i oba warunki są spełnione, nagłówek zapowiada tylko tego, który wygra naprawdę (rozstrzyga alfabetyczna kolejność ID religii). W pozostałych przypadkach pokazuje oba wpisy, bo nie wiadomo, kto odzyska warunek.
 
 ### Decyzje otwarte
 

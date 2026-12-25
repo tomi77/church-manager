@@ -348,7 +348,7 @@ func test_header_prefers_a_met_own_victory_over_a_nearer_unmet_one() -> void:
 	var h := await _header_for(state)
 	assert_eq(h.get_node("%OwnVictoryLabel").text, "👑 Za 9 tur wygrasz")
 
-# Remis tłumi napis tylko między dwoma wpisami o tym samym stanie warunku.
+# Remis tłumi napis tylko między dwoma spełnionymi.
 func test_header_shows_both_on_a_tie_between_met_and_unmet() -> void:
 	var state := _make_state()
 	state.get_player_religion().prestige = 100000
@@ -361,15 +361,16 @@ func test_header_shows_both_on_a_tie_between_met_and_unmet() -> void:
 	assert_true(h.get_node("%RivalVictoryLabel").visible)
 	assert_false(h.get_node("%OwnVictoryLabel").tooltip_text.contains("wygra pierwszy z listy"))
 
-# Oba niespełnione: zostaje ten, który po odzyskaniu warunku wygrałby pierwszy.
-func test_header_promises_only_one_winner_on_an_unmet_tie() -> void:
-	var state := _make_state()
-	state.get_player_religion().prestige = 0
-	_set_left(state, "islam", "holy_land_turns", 2)
-	_set_left(state, EAST, "holy_land_turns", 2)
-	var h := await _header_for(state)
-	assert_true(h.get_node("%RivalVictoryLabel").visible)
-	assert_false(h.get_node("%OwnVictoryLabel").visible)
+# Oba niespełnione: wygra ten, kto odzyska warunek, więc żaden nie znika (ID rywala przed i po islamie).
+func test_header_shows_both_on_an_unmet_tie() -> void:
+	for rival_id: String in [EAST, "western_christianity"]:
+		var state := _make_state()
+		_set_left(state, "islam", "holy_land_turns", 2)
+		_set_left(state, rival_id, "holy_land_turns", 2)
+		var h := await _header_for(state)
+		assert_true(h.get_node("%RivalVictoryLabel").visible, rival_id)
+		assert_true(h.get_node("%OwnVictoryLabel").visible, rival_id)
+		assert_false(h.get_node("%OwnVictoryLabel").tooltip_text.contains("wygra pierwszy z listy"), rival_id)
 
 # W jednej turze wygra tylko mniejsze ID: eastern_christianity < islam < slavic_paganism.
 func test_header_promises_only_one_winner_on_a_tie() -> void:

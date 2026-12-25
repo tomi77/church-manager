@@ -72,10 +72,10 @@ func _refresh_victory_progress(player: Religion) -> void:
 				own = entry
 		elif rival.is_empty():
 			rival = entry
-	# W tej samej turze wygra tylko pierwszy z listy; nie zapowiadaj wygranej obu. Wpis spełniony
-	# i niespełniony zostają oba: żaden nie może zasłonić drugiego.
+	# W tej samej turze wygra tylko pierwszy z listy; nie zapowiadaj wygranej obu. Dotyczy to tylko
+	# dwóch spełnionych: inaczej nie wiadomo, kto odzyska warunek, więc zostają oba.
 	if not own.is_empty() and not rival.is_empty() and own["turns_left"] == rival["turns_left"] \
-			and own["condition_met"] == rival["condition_met"]:
+			and own["condition_met"] and rival["condition_met"]:
 		if entries.find(own) < entries.find(rival):
 			rival = {}
 		else:
@@ -109,9 +109,9 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 			lines.append("   Uwaga: warunek teraz niespełniony; licznik wyzeruje się na koniec tury, jeśli go nie %s."
 					% ("odzyskasz" if entry["religion_id"] == player.id else "odzyska"))
 	for entry: Dictionary in entries:
-		# Między grupami kolejność listy nie rozstrzyga remisu.
+		# Kolejność listy rozstrzyga remis tylko między spełnionymi.
 		if entry["turns_left"] == entries[0]["turns_left"] and entry["religion_id"] != entries[0]["religion_id"] \
-				and entry["condition_met"] == entries[0]["condition_met"]:
+				and entry["condition_met"] and entries[0]["condition_met"]:
 			lines.append("Przy tej samej liczbie tur wygra pierwszy z listy.")
 			break
 	lines.append("Gra kończy się przy pierwszej wygranej.")
