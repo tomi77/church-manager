@@ -84,8 +84,9 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 | `test_victory_progress.gd::QuietAI` | prestiż 1000 i tury bliskie 200: NPC wysyłałyby kaznodziejów | Task 7: AI bez kaznodziejów |
 | `test_coptic_citadel.gd` | bierni Koptowie straciliby cytadelę po turze 20 | Task 7: AI bez kaznodziejów |
 | `test_doctrine_reachability.gd::NoScholarAI` | 45 tur, gracz musi mieć 2 prowincje | Task 7: AI bez kaznodziejów |
+| `test_province_war_actions.gd::_double_click_in_picker` | nowy przycisk wydłuża panel, więc pod kursorem ląduje inny | Task 9: sprawdza też `PreachButton` |
 
-`test_war_reachability.gd` gra do 40 tur, ale kończy po pierwszej zdobyczy. Jeśli padnie po Tasku 7, wycisz w nim kaznodziejów tak samo i zgłoś to.
+`test_war_reachability.gd` gra do 40 tur, ale kończy po pierwszej zdobyczy. Gracz i AI dzielą w nim jeden generator losowy, a Task 2 zmienia kolejność losowań (przez 20 tur NPC nie losują wojen). Porażka po Tasku 2 oznacza więc inny ciąg losowy: zatrzymaj się i zgłoś. Jeśli padnie dopiero po Tasku 7, wycisz w nim kaznodziejów tak samo i zgłoś to.
 
 ## Pliki
 
@@ -1613,7 +1614,7 @@ func test_reset_clears_turn_events():
 
 **Files:**
 - Modify: `scripts/ui/map/ProvinceActions.gd`, `scenes/ui/map/ProvinceActions.tscn`, `scripts/ui/map/ProvinceDetailPanel.gd`, `scripts/ui/map/MapTab.gd`
-- Test: `tests/ui/test_province_actions.gd`
+- Test: `tests/ui/test_province_actions.gd`, `tests/ui/test_province_war_actions.gd`
 
 - [ ] **Step 1: testy.** W `tests/ui/test_province_actions.gd` dopisz (gracz: islam, sąsiad: Lewant):
 
@@ -1657,10 +1658,32 @@ func test_preach_button_hidden_on_own_province():
 	assert_false(pa.get_node("%PreachInfoLabel").visible)
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: brak `PREACH_BLOCK_TEXTS`, plik się nie parsuje.
-- [ ] **Step 3: kod.** `scenes/ui/map/ProvinceActions.tscn`, przed `DiplomacyButton`:
+W `tests/ui/test_province_war_actions.gd` rozszerz `_double_click_in_picker`. Dłuższy panel nie dosuwa się już po zamknięciu listy, więc pod kursorem ląduje (wyliczone) `DiplomacyButton` po wyborze CB i `PreachButton` po „Anuluj”:
+
+```diff
+-	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.8))
++	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.75))
+```
+
+```diff
+ 	var diplomacy: Button = actions.get_node("%DiplomacyButton")
+-	assert_true(mission.get_global_rect().has_point(position) or diplomacy.get_global_rect().has_point(position),
++	var preach: Button = actions.get_node("%PreachButton")
++	assert_true([mission, diplomacy, preach].any(
++		func(b: Button) -> bool: return b.get_global_rect().has_point(position)),
+ 		"test ma sens tylko, gdy pod kursorem jest przycisk akcji")
+```
+
+```diff
+ 	assert_signal_not_emitted(actions, "navigate_to_diplomacy")
++	assert_signal_not_emitted(actions, "preachers_sent")
+```
+
+- [ ] **Step 2:** `TEST` — FAIL: brak `PREACH_BLOCK_TEXTS`, plik się nie parsuje; dwa testy dwukliku padają na braku `%PreachButton`.
+- [ ] **Step 3: kod.** `scenes/ui/map/ProvinceActions.tscn`, na końcu pliku (po `DiplomacyButton`):
 
 ```
+
 [node name="PreachButton" type="Button" parent="."]
 unique_name_in_owner = true
 text = "📖 Wyślij kaznodziejów"
@@ -1669,7 +1692,6 @@ text = "📖 Wyślij kaznodziejów"
 unique_name_in_owner = true
 autowrap_mode = 3
 theme_type_variation = &"Caption"
-
 ```
 
 `scripts/ui/map/ProvinceActions.gd`:
@@ -1776,8 +1798,8 @@ func _on_preachers(province_id: String) -> void:
 +	_detail_panel.preachers_sent.connect(func(_province_id: String): emit_signal("state_changed"))
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 80 / 1134 (wyliczone).
-- [ ] **Step 5:** `git add scripts/ui/map/ProvinceActions.gd scenes/ui/map/ProvinceActions.tscn scripts/ui/map/ProvinceDetailPanel.gd scripts/ui/map/MapTab.gd tests/ui/test_province_actions.gd`, commit `feat: wysyłanie kaznodziejów z panelu prowincji (spec 23)`.
+- [ ] **Step 4:** `TEST` — PASS, 80 / 1134 (wyliczone). Jeśli test dwukliku padnie na „pod kursorem jest przycisk akcji”, popraw tylko punkt kliknięcia, nie asercję.
+- [ ] **Step 5:** `git add scripts/ui/map/ProvinceActions.gd scenes/ui/map/ProvinceActions.tscn scripts/ui/map/ProvinceDetailPanel.gd scripts/ui/map/MapTab.gd tests/ui/test_province_actions.gd tests/ui/test_province_war_actions.gd`, commit `feat: wysyłanie kaznodziejów z panelu prowincji (spec 23)`.
 
 ### Task 10: ostrzeżenie i obrona
 
@@ -1923,6 +1945,7 @@ script = ExtResource("1")
 [node name="InfoLabel" type="Label" parent="."]
 unique_name_in_owner = true
 autowrap_mode = 3
+theme_type_variation = &"Caption"
 
 [node name="SuppressButton" type="Button" parent="."]
 unique_name_in_owner = true
@@ -1960,9 +1983,10 @@ var province_id: String = ""
 @onready var _buttons := {"suppress": %SuppressButton, "dialog": %DialogButton, "ignore": %IgnoreButton}
 
 func _ready() -> void:
-	_buttons["suppress"].text = "Stłum: presja −%d (%d prestiżu)" % [
+	# Krótko: dłuższy tekst poszerzyłby panel i przeskalował mapę.
+	_buttons["suppress"].text = "Stłum: presja −%d (%d⚑)" % [
 		int(PreacherManager.SUPPRESS_PRESSURE), PreacherManager.REACTION_COSTS["suppress"]]
-	_buttons["dialog"].text = "Dialoguj: presja −%d (%d prestiżu)" % [
+	_buttons["dialog"].text = "Dialoguj: presja −%d (%d⚑)" % [
 		int(PreacherManager.DIALOG_PRESSURE), PreacherManager.REACTION_COSTS["dialog"]]
 	for reaction: String in _buttons:
 		_buttons[reaction].pressed.connect(_on_pressed.bind(reaction))
@@ -1985,7 +2009,8 @@ func refresh() -> void:
 	var threat := pm.top_threat(state, province)
 	var lines: Array[String] = []
 	for mission: PreacherMission in state.preacher_missions:
-		if mission.province_id == province_id:
+		# Własna misja może trwać w prowincji świeżo zdobytej traktatem.
+		if mission.province_id == province_id and mission.source_id != state.player_religion_id:
 			lines.append("Obcy kaznodzieje: %s, jeszcze przez %s." % [
 				state.get_religion(mission.source_id).display_name, UIConstants.turns_text(mission.turns_remaining)])
 	if threat != "":
@@ -2077,13 +2102,16 @@ static func angered_text(preview: Array[Dictionary]) -> String:
 +[ext_resource type="PackedScene" path="res://scenes/ui/map/DefenseActions.tscn" id="5"]
 ```
 
+Ostrzeżenie stoi zaraz pod nagłówkiem: pod paskami presji przyciski wypadłyby poza okno 720 px (wyliczone).
+
 ```diff
- text = "Dostępne akcje:"
+ [node name="Header" parent="Scroll/VBox" instance=ExtResource("2")]
+ unique_name_in_owner = true
  
 +[node name="Defense" parent="Scroll/VBox" instance=ExtResource("5")]
 +unique_name_in_owner = true
 +
- [node name="Actions" parent="Scroll/VBox" instance=ExtResource("4")]
+ [node name="Separator1" type="HSeparator" parent="Scroll/VBox"]
 ```
 
 `scripts/ui/map/ProvinceDetailPanel.gd`:
@@ -2359,7 +2387,7 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"war_ended": return "Koniec wojny: %s." % other
 		"annexed": return "Tracisz prowincję w wojnie: %s (przejmuje: %s)." % [province, other]
 		"converted": return "Tracisz prowincję przez nawrócenie: %s (przejmuje: %s)." % [province, other]
-		"schism": return "Schizma w Twojej religii: odłącza się %s.%s" % [other, _seceded(event["to_id"], state)]
+		"schism": return "Schizma w Twojej religii. Nowa religia: %s.%s" % [other, _seceded(event["to_id"], state)]
 		"peace_offer": return "Proponujesz pokój: %s." % other
 		"vassal_revolt": return "Zrywasz zależność wasalną, dawny patron: %s." % other
 		"preachers_sent": return "Wysyłasz kaznodziejów: %s." % province
@@ -2376,7 +2404,7 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"converted": return "Zdobywasz prowincję przez nawrócenie: %s (tracący: %s)." % [province, other]
 		"schism": return "Odłączasz się od: %s." % other
 		"peace_offer": return "Propozycja pokoju: %s." % other
-		"vassal_revolt": return "Bunt wasala: %s zrywa zależność od Ciebie." % other
+		"vassal_revolt": return "Bunt wasala, koniec zależności od Ciebie: %s." % other
 		"preachers_sent": return "Obcy kaznodzieje na Twojej ziemi: %s (wysyła: %s)." % [province, other]
 		"preachers_suppressed": return "Twoi kaznodzieje wypędzeni: %s (właściciel: %s)." % [province, other]
 	return _scholar_text(event, other)
@@ -2393,12 +2421,12 @@ static func _world_text(event: Dictionary, state: Node) -> String:
 		"war_declared": return "Nowa wojna: %s → %s." % [from_name, to_name]
 		"annexed": return "Aneksja, %s: %s → %s." % [_province(event, state), from_name, to_name]
 		"converted": return "Nawrócenie, %s: %s → %s." % [_province(event, state), from_name, to_name]
-	return "Schizma, %s: odłącza się %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
+	return "Schizma, %s. Nowa religia: %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
 
 static func _seceded(child_id: String, state: Node) -> String:
 	var ids: Array = state.province_graph.provinces_with_owner(child_id).map(
 		func(p: Province) -> String: return p.id)
-	return "" if ids.is_empty() else " Zabiera: %s." % UIConstants.province_names(ids, state)
+	return "" if ids.is_empty() else " Jej prowincje: %s." % UIConstants.province_names(ids, state)
 
 static func _religion(id: String, state: Node) -> String:
 	return state.get_religion(id).display_name
@@ -2739,6 +2767,7 @@ func _preach() -> void:
 	await _select("karthago")
 	var button: Button = _panel("%Actions").get_node("%PreachButton")
 	print(_panel("%Actions").get_node("%PreachInfoLabel").text)
+	await _reveal(_panel("%Actions").get_node("%PreachInfoLabel"))
 	await _shot("2-available")
 	var prestige: int = gs.get_player_religion().prestige
 	await _click(button)
