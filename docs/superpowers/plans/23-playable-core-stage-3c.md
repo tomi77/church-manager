@@ -20,7 +20,7 @@
 - Po dodaniu nowego pliku `.gd` uruchom `godot --headless --path . --import` i commituj też jego `.uid`.
 - Plik testów, który się nie parsuje, GUT po cichu pomija i kończy z „All tests passed!”. Dlatego zawsze porównuj liczbę skryptów i testów, nie sam komunikat.
 - **Stan wyjściowy (sprawdzony uruchomieniem): 73 skrypty / 1032 testy, PASS.**
-- **Liczby po zadaniach są NIESPRAWDZONE**, wyliczone z liczby dodanych testów (skrypty / testy): Task 1: 74 / 1041 (+9), Task 2: 74 / 1043 (+12 −10), Task 3 bez zmian. Kodu z tego planu nie uruchamiano. Gdy test nie przechodzi, najpierw sprawdź, czy błąd nie jest w teście z planu. Popraw go bez osłabiania asercji i zgłoś różnicę.
+- **Liczby po zadaniach są NIESPRAWDZONE**, wyliczone z liczby dodanych testów (skrypty / testy): Task 1: 74 / 1044 (+12), Task 2: 74 / 1049 (+15 −10), Task 3 bez zmian. Kodu z tego planu nie uruchamiano. Gdy test nie przechodzi, najpierw sprawdź, czy błąd nie jest w teście z planu. Popraw go bez osłabiania asercji i zgłoś różnicę.
 - `tests/engine/test_full_game.gd` ma przechodzić **bez zmian** po każdym zadaniu. Jeśli padnie, zatrzymaj się i zgłoś.
 - `cmux-assets/` jest nieśledzone: nigdy `git add -A`, pliki dodawaj po nazwie.
 - Polecenia na pierwszym planie giną po 120 s; skrypty okna (Task 3) uruchamiaj w tle z wyjściem do pliku.
@@ -48,13 +48,15 @@ Reguły odliczania:
 - **Schizma:** w okresie łaski licznik rośnie, tylko wygrana jest pomijana. Pierwsza możliwa tura to `birth_turn + SCHISM_GRACE_TURNS`, więc zostaje większa z dwóch liczb. Licznik może wtedy przekroczyć stałą.
 - **Limit tur:** wygrane są sprawdzane przed limitem, więc odliczanie kończące się dokładnie w turze 200 jest prawdziwe, a późniejsze nie; takich pozycji lista nie zwraca.
 - **Religia pokonana:** jej liczniki nie zerują się, tylko zamierają, więc trzeba ją pominąć.
-- **Remis w tej samej turze:** wygrywa mniejsze `id` religii, a w jednej religii warunek unikalny przed uniwersalnymi (dominacja, hegemonia, Święta Ziemia). Sortowanie jest takie samo.
+- **Religia, która odpadnie przed wygraną** (5 tur bez prowincji, 2 tury schizmy totalnej, 20 tur wasalstwa): pomijana. Przy równości zostaje, bo `check` ocenia wygrane przed porażkami.
+- **Warunek złamany w trakcie tury:** licznik zmienia się tylko w `check`, a nagłówek odświeża się po każdej akcji gracza i decyzji wojennej. Dlatego lista sprawdza warunek na bieżąco, tymi samymi predykatami co `update_counters`, i niczego nie zapisuje (także flagi `homeland_secured`).
+- **Remis w tej samej turze:** wygrywa mniejsze `id` religii, a w jednej religii warunek unikalny przed uniwersalnymi (dominacja, hegemonia, Święta Ziemia). Sortowanie jest takie samo, a nagłówek przy remisie gracza z rywalem zapowiada tylko pierwszego z listy.
 
 ## Pliki
 
 | Plik | Odpowiedzialność po zmianie |
 |---|---|
-| `scripts/engine/VictoryManager.gd` | tabela liczników, lista postępów, opis warunku z tych samych stałych |
+| `scripts/engine/VictoryManager.gd` | predykaty warunków wspólne dla liczników i listy postępów, tabele liczników, opis warunku z tych samych stałych |
 | `scripts/ui/Header.gd`, `scenes/ui/Header.tscn` | dwa napisy i podpowiedź; żadnych warunków ani progów |
 | `scripts/ui/UIConstants.gd` | odmiana „turę / tury / tur” |
 | `scripts/ui/dialogs/GameOverDialog.gd` | jedyne źródło nazw zwycięstw, dostęp bez dopisku w nawiasie |
@@ -227,6 +229,14 @@ func test_countdown_matches_the_real_winning_turn() -> void:
 
 func test_many_counters_are_sorted_like_the_real_winner() -> void:
 	var gs := _game()
+	# Warunki muszą być spełnione naprawdę: lista sprawdza je na bieżąco.
+	for province: Province in gs.province_graph.all_provinces():
+		if not province.id in ["persja", "persepolis", "armenia", "konstantynopol"] \
+				and not VictoryManager.SLAVIC_SACRED_GROVES_IDS.has(province.id):
+			province.owner = "islam"
+	_own(gs, "zoroastrianism", "armenia")
+	gs.get_religion(EAST).prestige = 100000
+	gs.get_religion("slavic_paganism").homeland_secured = true
 	gs.victory_progress = {
 		"zoroastrianism": {"zoroastrianism_renaissance_turns": VictoryManager.ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED - 15},
 		EAST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 3, "holy_land_turns": 0},
@@ -235,6 +245,10 @@ func test_many_counters_are_sorted_like_the_real_winner() -> void:
 	}
 	assert_eq(_keys(_entries(gs)), ["islam/domination/2", "slavic_paganism/slavic_sacred_groves/2",
 		EAST + "/prestige_hegemony/3", "zoroastrianism/zoroastrianism_renaissance/15"])
+	for province: Province in gs.province_graph.all_provinces():
+		province.owner = "zoroastrianism"
+	gs.get_religion(EAST).prestige = 1000
+	gs.get_religion("zoroastrianism").prestige = 100000
 	gs.victory_progress = {"zoroastrianism": {
 		"holy_land_turns": VictoryManager.HOLY_LAND_TURNS_REQUIRED - 1,
 		"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 1,
@@ -253,9 +267,99 @@ func test_losing_the_condition_removes_the_entry() -> void:
 	_process_turn(gs)
 	assert_eq(_entry(gs, WEST, "holy_land"), {})
 
+# Łamie warunek ustawiony w _prepare; osie z zapasem na dryf w process_turn.
+func _break(gs: Node, id: String, reason: String) -> void:
+	var religion: Religion = gs.get_religion(id)
+	match reason:
+		"domination":
+			_own(gs, EAST, "rzym")
+		"prestige_hegemony":
+			religion.prestige = 1000
+		"holy_land":
+			_own(gs, EAST, "konstantynopol")
+		"zoroastrianism_renaissance":
+			_own(gs, "islam", "mezopotamia")
+		"coptic_citadel":
+			_set_axes(religion, {"D": VictoryManager.COPTIC_AXIS_D_REQUIRED - 5.0})
+		"arabian_submission":
+			_set_axes(religion, {"A": VictoryManager.ARABIAN_AXIS_A_REQUIRED - 5.0})
+		"slavic_sacred_groves":
+			_set_axes(religion, {"A": VictoryManager.SLAVIC_AXIS_A_MAX + 5.0})
+
+# Nagłówek odświeża się po akcjach gracza, a licznik zmienia dopiero process_turn.
+func test_condition_broken_during_the_turn_removes_the_entry_at_once() -> void:
+	for counter: Dictionary in VictoryManager.VICTORY_COUNTERS:
+		var reason: String = counter["reason"]
+		if reason == "hindu_dharma":
+			continue
+		var gs := _game()
+		var id := _prepare(gs, reason)
+		_process_turn(gs)
+		assert_eq(_entry(gs, id, reason).get("turns", -1), 1, reason)
+		_break(gs, id, reason)
+		assert_eq(_entry(gs, id, reason), {}, reason)
+		assert_eq(gs.victory_progress[id][counter["counter"]], 1, reason + ": lista nie rusza licznika")
+		_process_turn(gs)
+		assert_eq(gs.victory_progress[id][counter["counter"]], 0, reason)
+
+# Zdobyta prowincja spełnia warunek od razu, ale trwałą flagę zapisuje dopiero update_counters.
+func test_list_is_read_only() -> void:
+	var gs := _game()
+	var slavs: Religion = gs.get_religion("slavic_paganism")
+	_own(gs, slavs.id, "tracja")
+	gs.victory_progress = {slavs.id: {"slavic_sacred_groves_turns": 5}}
+	var victory_before: Dictionary = gs.victory_progress.duplicate(true)
+	var defeat_before: Dictionary = gs.defeat_progress.duplicate(true)
+	assert_eq(_entry(gs, slavs.id, "slavic_sacred_groves").get("turns", -1), 5)
+	assert_false(slavs.homeland_secured)
+	assert_eq(gs.victory_progress, victory_before)
+	assert_eq(gs.defeat_progress, defeat_before)
+	VictoryManager.new().update_counters(gs)
+	assert_true(slavs.homeland_secured)
+
+func _hegemon(left: int) -> Node:
+	var gs := _game()
+	gs.get_religion(EAST).prestige = 100000
+	gs.victory_progress = {EAST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - left}}
+	return gs
+
+# Przy równości wygrana jest sprawdzana przed porażką.
+func test_religion_defeated_before_winning_is_skipped() -> void:
+	for left: int in [3, 4]:
+		var gs := _hegemon(left)
+		for province: Province in gs.province_graph.provinces_with_owner(EAST):
+			province.owner = "islam"
+		gs.defeat_progress = {EAST: {"zero_provinces_turns": VictoryManager.ELIMINATION_TURNS_REQUIRED - 3}}
+		assert_eq(_entry(gs, EAST, "prestige_hegemony").is_empty(), left == 4)
+		for i in 3:
+			_process_turn(gs)
+		if left == 3:
+			assert_not_null(gs.game_outcome)
+			if gs.game_outcome != null:
+				assert_eq(gs.game_outcome.winner_id, EAST)
+		else:
+			assert_null(gs.game_outcome)
+			assert_eq(gs.get_religion(EAST).defeated_reason, "elimination")
+
+	var vassal := _hegemon(4)
+	vassal.get_religion(EAST).suzerain_id = WEST
+	vassal.defeat_progress = {EAST: {"vassalage_turns": VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED - 3}}
+	assert_eq(_entries(vassal).size(), 0, "wasalstwo")
+
+	var split := _hegemon(4)
+	for faction: Faction in split.get_religion(EAST).factions:
+		faction.tension = SchismManager.PHASE3_THRESHOLD
+	assert_eq(_entries(split).size(), 0, "schizma totalna")
+
+	# Stary licznik porażki bez spełnionego warunku nie ukrywa wygranej.
+	var safe := _hegemon(4)
+	safe.defeat_progress = {EAST: {"zero_provinces_turns": VictoryManager.ELIMINATION_TURNS_REQUIRED - 1}}
+	assert_eq(_entries(safe).size(), 1, "odzyskana prowincja")
+
 # Liczniki pokonanej religii zamierają zamiast się wyzerować.
 func test_defeated_religion_is_skipped() -> void:
 	var gs := _game()
+	gs.get_religion(EAST).prestige = 100000
 	gs.victory_progress = {EAST: {"prestige_hegemony_turns": 7}}
 	assert_eq(_entries(gs).size(), 1)
 	gs.get_religion(EAST).defeated_at_turn = 1
@@ -287,15 +391,17 @@ func test_schism_grace_delays_the_countdown() -> void:
 func test_countdown_past_the_turn_limit_is_not_shown() -> void:
 	var gs := _game()
 	gs.current_turn = VictoryManager.TURN_LIMIT - 5
-	gs.victory_progress = {
-		EAST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 5},
-		WEST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 6},
-	}
+	gs.get_religion(EAST).prestige = 100000
+	gs.victory_progress = {EAST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 5}}
 	assert_eq(_keys(_entries(gs)), [EAST + "/prestige_hegemony/5"])
+	gs.victory_progress = {EAST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 6}}
+	assert_eq(_entries(gs).size(), 0)
 
 func test_nothing_is_listed_after_the_game_ends() -> void:
 	var gs := _game()
+	gs.get_religion(EAST).prestige = 100000
 	gs.victory_progress = {EAST: {"prestige_hegemony_turns": 7}}
+	assert_eq(_entries(gs).size(), 1)
 	gs.game_outcome = GameOutcome.new()
 	assert_eq(_entries(gs).size(), 0)
 ```
@@ -327,6 +433,12 @@ const VICTORY_COUNTERS: Array[Dictionary] = [
 	{"reason": "holy_land", "counter": "holy_land_turns",
 		"required": HOLY_LAND_TURNS_REQUIRED, "religion_id": ""},
 ]
+# Liczniki z defeat_progress; dotyczą każdej religii.
+const DEFEAT_COUNTERS: Array[Dictionary] = [
+	{"reason": "elimination", "counter": "zero_provinces_turns", "required": ELIMINATION_TURNS_REQUIRED},
+	{"reason": "total_schism", "counter": "total_schism_turns", "required": SCHISM_TOTAL_TURNS_REQUIRED},
+	{"reason": "long_vassalage", "counter": "vassalage_turns", "required": VASSAL_DEFEAT_TURNS_REQUIRED},
+]
 ```
 
 Po funkcji `check`:
@@ -342,21 +454,23 @@ func victory_progress_list(state: Node) -> Array[Dictionary]:
 		if religion.defeated_at_turn != -1:
 			continue
 		var progress: Dictionary = state.victory_progress.get(religion.id, {})
+		# Później skończy się gra albo religia odpadnie; przy równości wygrana jest sprawdzana pierwsza.
+		var last_chance := mini(TURN_LIMIT - state.current_turn, _turns_to_defeat(religion, state))
 		# W okresie łaski licznik rośnie, tylko wygrana jest niemożliwa.
 		var grace_left := 0
 		if _is_in_schism_grace(religion, state):
 			grace_left = religion.birth_turn + SCHISM_GRACE_TURNS - state.current_turn
 		for order in VICTORY_COUNTERS.size():
 			var counter: Dictionary = VICTORY_COUNTERS[order]
-			if counter["religion_id"] != "" and counter["religion_id"] != religion.id:
-				continue
 			var turns: int = progress.get(counter["counter"], 0)
-			if turns <= 0:
+			if turns <= 0 or not _counter_applies(counter, religion):
+				continue
+			# Licznik zmienia się dopiero w check, a warunek mógł paść w trakcie tury.
+			if not _condition_met(counter["reason"], religion, state):
 				continue
 			var required: int = counter["required"]
 			var turns_left := maxi(1, maxi(required - turns, grace_left))
-			# Wcześniej grę skończy limit tur.
-			if state.current_turn + turns_left > TURN_LIMIT:
+			if turns_left > last_chance:
 				continue
 			result.append({
 				"religion_id": religion.id,
@@ -375,6 +489,19 @@ func victory_progress_list(state: Node) -> Array[Dictionary]:
 			return a["religion_id"] < b["religion_id"]
 		return a["order"] < b["order"]
 	)
+	return result
+
+# Za ile tur evaluate_defeat pokona religię, jeśli nic się nie zmieni; TURN_LIMIT = nie grozi.
+func _turns_to_defeat(religion: Religion, state: Node) -> int:
+	var result := TURN_LIMIT
+	if not religion.ever_owned_province:
+		return result
+	var progress: Dictionary = state.defeat_progress.get(religion.id, {})
+	for counter: Dictionary in DEFEAT_COUNTERS:
+		if _defeat_condition_met(counter["reason"], religion, state):
+			var turns: int = progress.get(counter["counter"], 0)
+			var required: int = counter["required"]
+			result = mini(result, maxi(1, required - turns))
 	return result
 
 # Co trzeba utrzymać, z tych samych stałych co update_counters. Trwałej flagi homeland_secured
@@ -413,9 +540,137 @@ func _province_names(province_ids: Array, state: Node) -> String:
 	return ", ".join(names)
 ```
 
-`check`, `update_counters` i ewaluatory zostają bez zmian; zgodność tabeli pilnują dwa pierwsze testy.
+Całą funkcję `update_counters` zastąp (zachowanie bez zmian; istniejące testy w `tests/engine/test_victory_manager_flags.gd` mają przejść nietknięte):
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — oczekiwane PASS, 74 / 1041 (niesprawdzone).
+```gdscript
+func update_counters(state: Node) -> void:
+	# Spec §7: liczniki "przez N tur" — kumulatywne tylko po sobie, reset przy chwilowej utracie warunku.
+	# Iterujemy religie z defeated_at_turn == -1; pokonane są pomijane.
+	for religion: Religion in state.all_religions():
+		if religion.defeated_at_turn != -1:
+			continue
+		_ensure_progress_entry(state.victory_progress, religion.id, {"domination_turns": 0, "prestige_hegemony_turns": 0, "dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0, "slavic_sacred_groves_turns": 0, "holy_land_turns": 0, "zoroastrianism_renaissance_turns": 0})
+		_ensure_progress_entry(state.defeat_progress, religion.id, {"zero_provinces_turns": 0, "vassalage_turns": 0, "total_schism_turns": 0})
+		_update_homeland_secured(religion, state)
+		var victory: Dictionary = state.victory_progress[religion.id]
+		for counter: Dictionary in VICTORY_COUNTERS:
+			if _counter_applies(counter, religion):
+				_advance_counter(victory, counter["counter"], _condition_met(counter["reason"], religion, state))
+		var defeat: Dictionary = state.defeat_progress[religion.id]
+		for counter: Dictionary in DEFEAT_COUNTERS:
+			_advance_counter(defeat, counter["counter"], _defeat_condition_met(counter["reason"], religion, state))
+
+func _advance_counter(progress: Dictionary, counter: String, met: bool) -> void:
+	if met:
+		progress[counter] += 1
+	else:
+		progress[counter] = 0
+
+func _counter_applies(counter: Dictionary, religion: Religion) -> bool:
+	return counter["religion_id"] == "" or counter["religion_id"] == religion.id
+
+# Predykaty tylko do odczytu, wspólne dla liczników i victory_progress_list.
+func _condition_met(reason: String, religion: Religion, state: Node) -> bool:
+	match reason:
+		"domination":
+			var total: int = state.province_graph.all_provinces().size()
+			return float(_owned_count(religion, state)) >= DOMINATION_PROVINCE_SHARE * total
+		"prestige_hegemony":
+			# Prestiż > 0, inaczej warunek byłby trywialny przy samych zerach. Jedyna niepokonana
+			# religia spełnia go automatycznie (zamierzone).
+			return religion.prestige > 0 \
+					and religion.prestige >= PRESTIGE_HEGEMONY_RATIO * float(_second_highest_prestige(state))
+		"holy_land":
+			return _holds_holy_land(religion, state)
+		"zoroastrianism_renaissance":
+			return _holds_renaissance_lands(religion, state)
+		"hindu_dharma":
+			return _owned_count(religion, state) >= HINDU_PROVINCES_REQUIRED
+		"coptic_citadel":
+			return _holds_citadel(religion, state)
+		"arabian_submission":
+			return _holds_submission(religion, state)
+		"slavic_sacred_groves":
+			return _is_homeland_secured(religion, state) \
+					and _owns_all(religion, SLAVIC_SACRED_GROVES_IDS, state) \
+					and religion.get_axis("A") <= SLAVIC_AXIS_A_MAX \
+					and religion.get_axis("B") <= SLAVIC_AXIS_B_MAX
+	return false
+
+func _defeat_condition_met(reason: String, religion: Religion, state: Node) -> bool:
+	match reason:
+		"elimination":
+			return _owned_count(religion, state) == 0
+		"long_vassalage":
+			return religion.suzerain_id != ""
+		"total_schism":
+			# Plan 13 §4: religie po schizmie mają < 3 frakcji, więc nie podlegają.
+			return religion.factions.size() == 3 and religion.factions.all(
+				func(f: Faction) -> bool: return f.tension >= SchismManager.PHASE3_THRESHOLD)
+	return false
+
+func _owned_count(religion: Religion, state: Node) -> int:
+	return state.province_graph.provinces_with_owner(religion.id).size()
+
+# Bez pokonanych; 0, gdy została jedna religia.
+func _second_highest_prestige(state: Node) -> int:
+	var prestiges: Array[int] = []
+	for religion: Religion in state.all_religions():
+		if religion.defeated_at_turn == -1:
+			prestiges.append(religion.prestige)
+	prestiges.sort()
+	return prestiges[-2] if prestiges.size() >= 2 else 0
+
+# Plan 14 §5.5 + spec 23 (homeland_secured).
+func _holds_citadel(religion: Religion, state: Node) -> bool:
+	return _is_homeland_secured(religion, state) \
+			and _owns_all(religion, COPTIC_CITADEL_IDS, state) \
+			and religion.get_axis("D") >= COPTIC_AXIS_D_REQUIRED \
+			and religion.factions.size() >= 3 \
+			and religion.factions.all(func(f: Faction) -> bool: return f.tension < COPTIC_FACTION_TENSION_MAX)
+
+# Plan 16 §4.5: Mekka, osie islamskie, komplet frakcji. Null guard: mapa może nie mieć Mekki.
+func _holds_submission(religion: Religion, state: Node) -> bool:
+	var mekka: Province = state.province_graph.get_province(ARABIAN_MEKKA_ID)
+	return mekka != null and mekka.owner == religion.id \
+			and religion.get_axis("A") >= ARABIAN_AXIS_A_REQUIRED \
+			and religion.get_axis("B") >= ARABIAN_AXIS_B_REQUIRED \
+			and religion.get_axis("C") <= ARABIAN_AXIS_C_MAX \
+			and religion.get_axis("D") >= ARABIAN_AXIS_D_REQUIRED \
+			and religion.factions.size() >= ARABIAN_ACTIVE_FACTIONS_REQUIRED
+```
+
+Funkcję `_update_homeland_secured` z komentarzem nad nią zastąp (odczyt oddzielony od zapisu):
+
+```gdscript
+# Spec 23: flagę ustawia też record_war_result. Na starcie Słowianie i Koptowie mają dokładnie
+# swoje prowincje z listy, więc każda inna jest zdobyczą.
+func _homeland_ids(religion: Religion) -> Array[String]:
+	match religion.id:
+		"coptic_christianity":
+			return COPTIC_CITADEL_IDS
+		"slavic_paganism":
+			return SLAVIC_SACRED_GROVES_IDS
+	return []
+
+# Tylko odczyt: flaga albo świeżo zdobyta prowincja, której update_counters jeszcze nie zapisał.
+func _is_homeland_secured(religion: Religion, state: Node) -> bool:
+	if religion.homeland_secured:
+		return true
+	var homeland_ids := _homeland_ids(religion)
+	for province: Province in state.province_graph.provinces_with_owner(religion.id):
+		if not homeland_ids.has(province.id):
+			return true
+	return false
+
+func _update_homeland_secured(religion: Religion, state: Node) -> void:
+	if not _homeland_ids(religion).is_empty() and _is_homeland_secured(religion, state):
+		religion.homeland_secured = true
+```
+
+`check` i ewaluatory zostają bez zmian; zgodności tabeli z nimi pilnują dwa pierwsze testy.
+
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — oczekiwane PASS, 74 / 1044 (niesprawdzone).
 - [ ] **Step 5:** `git add scripts/engine/VictoryManager.gd tests/engine/test_victory_progress.gd tests/engine/test_victory_progress.gd.uid`, commit `feat: lista postępów zwycięstw z liczbą pozostałych tur (spec 23)`.
 
 ### Task 2: postęp zwycięstw w nagłówku
@@ -426,9 +681,13 @@ Jeden wiersz ostrzeżeń zostaje, bo nowy zabrałby wysokość mapie. Pomiar na 
 |---|---|
 | `👑 Za 19 tur wygrasz` | 157 px |
 | `👑 Za 19 tur wygra: Chrześcijaństwo Wschodnie` | 364 px |
+| `👑 Za 19 tur wygra: Papież Aleksandryjski (Schizma)` | 395 px |
+| `👑 Za 19 tur wygra: Plemienna Starszyzna (Schizma)` (najszerszy możliwy) | 397 px |
 | `⚠ Cesarze-Teologowie: schizma w następnej turze!` | 392 px |
 
 Własny napis ma ograniczoną długość, więc zachowuje naturalną szerokość. Ostrzeżenie frakcji i rywal dzielą resztę po około 434 px i przycinają się. Liczba tur stoi na początku, więc przycięcie jej nie zje. Nazwę zwycięstwa, `N/M`, warunek i pozostałe postępy pokazuje podpowiedź, taka sama na obu napisach.
+
+Remis gracza z rywalem: wygra tylko pierwszy z listy, więc nagłówek pokazuje tylko jego, a podpowiedź to wyjaśnia.
 
 Zmiana dotychczasowego zachowania: po końcu gry postęp znika zawsze, także po wygranej przez hegemonię (powód podaje okienko końca gry). Dotychczasowy test pilnował odwrotnej reguły i jest usuwany.
 
@@ -439,7 +698,7 @@ Zmiana dotychczasowego zachowania: po końcu gry postęp znika zawsze, także po
 - Modify: `scripts/ui/dialogs/GameOverDialog.gd`
 - Test: `tests/ui/test_header.gd`
 
-- [ ] **Step 1: testy.** W `tests/ui/test_header.gd` usuń wszystko od linii `# --- Postęp hegemonii prestiżu (spec 23) ---` do końca pliku (10 testów: 8 `test_header_hegemony_*` i 2 `test_header_fits_both_alerts_*`) i wstaw (12 testów):
+- [ ] **Step 1: testy.** W `tests/ui/test_header.gd` usuń wszystko od linii `# --- Postęp hegemonii prestiżu (spec 23) ---` do końca pliku (10 testów: 8 `test_header_hegemony_*` i 2 `test_header_fits_both_alerts_*`) i wstaw (15 testów):
 
 ```gdscript
 # --- Postęp do zwycięstwa (spec 23 etap 3c) ---
@@ -481,6 +740,7 @@ func test_header_victory_progress_hidden_without_counters() -> void:
 
 func test_header_shows_rival_progress_as_warning() -> void:
 	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
 	_set_left(state, EAST, "prestige_hegemony_turns", 3)
 	var h := await _header_for(state)
 	var label: Label = h.get_node("%RivalVictoryLabel")
@@ -492,18 +752,35 @@ func test_header_shows_rival_progress_as_warning() -> void:
 
 func test_header_shows_own_progress_without_warning() -> void:
 	var state := _make_state()
-	_set_left(state, "islam", "holy_land_turns", 12)
+	state.get_player_religion().prestige = 100000
+	_set_left(state, "islam", "prestige_hegemony_turns", 5)
 	var h := await _header_for(state)
 	var label: Label = h.get_node("%OwnVictoryLabel")
 	assert_true(label.visible)
-	assert_eq(label.text, "👑 Za 12 tur wygrasz")
+	assert_eq(label.text, "👑 Za 5 tur wygrasz")
 	assert_eq(label.theme_type_variation, &"")
 	assert_ne(label.mouse_filter, Control.MOUSE_FILTER_IGNORE, "tooltip musi działać")
 	assert_false(h.get_node("%RivalVictoryLabel").visible)
 
+# Lista pokazuje tylko warunki spełnione teraz, więc testy ustawiają też prowincje i prestiż.
+func _islam_owns_the_rest(state: Node) -> void:
+	for province: Province in state.province_graph.all_provinces():
+		if province.id != "konstantynopol" and not VictoryManager.SLAVIC_SACRED_GROVES_IDS.has(province.id):
+			province.owner = "islam"
+
+# Najszersza nazwa religii, jaka może powstać w grze: „Plemienna Starszyzna (Schizma)”.
+func _slavic_schism(state: Node, birth_turn: int) -> Religion:
+	var slavs: Religion = state.get_religion("slavic_paganism")
+	state.current_turn = birth_turn
+	var child := SchismManager.new().trigger_schism(slavs.get_faction("plemienna_starszyzna"), slavs, state)
+	child.prestige = 100000
+	return child
+
 func _many_counters_state() -> Node:
 	var state := _make_state()
-	_set_left(state, EAST, "holy_land_turns", 18)
+	_islam_owns_the_rest(state)
+	state.get_religion(EAST).prestige = 100000
+	state.get_religion("slavic_paganism").homeland_secured = true
 	_set_left(state, EAST, "prestige_hegemony_turns", 4)
 	_set_left(state, "slavic_paganism", "slavic_sacred_groves_turns", 1)
 	_set_left(state, "islam", "holy_land_turns", 15)
@@ -525,7 +802,6 @@ func test_header_tooltip_lists_every_progress_with_its_rule() -> void:
 	var east_name: String = state.get_religion(EAST).display_name
 	for expected: Array in [
 			[east_name + ": Hegemonia prestiżu", "prestige_hegemony_turns", 4],
-			[east_name + ": Święta Ziemia", "holy_land_turns", 18],
 			["Ziemia Świętych Gajów", "slavic_sacred_groves_turns", 1],
 			["Ty: Dominacja terytorialna", "domination_turns", 2],
 			["Ty: Święta Ziemia", "holy_land_turns", 15]]:
@@ -533,16 +809,20 @@ func test_header_tooltip_lists_every_progress_with_its_rule() -> void:
 		assert_string_contains(tooltip, "%s %d/%d, za %s" % [
 			expected[0], required - expected[2], required, UIConstants.turns_text(expected[2])])
 	var entries := VictoryManager.new().victory_progress_list(state)
-	assert_eq(entries.size(), 5)
+	assert_eq(entries.size(), 4)
 	for entry: Dictionary in entries:
 		assert_string_contains(tooltip, entry["rule"])
 	assert_string_ends_with(tooltip, "Utrata warunku zeruje licznik.")
 
 func test_header_victory_progress_follows_changes_and_disappears() -> void:
 	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
 	_set_counter(state, EAST, "prestige_hegemony_turns", 5)
 	var h := await _header_for(state)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	state.get_religion(EAST).prestige = 0
 	_set_counter(state, EAST, "prestige_hegemony_turns", 0)
+	state.get_player_religion().prestige = 100000
 	_set_left(state, "islam", "prestige_hegemony_turns", 9)
 	h.refresh()
 	assert_false(h.get_node("%RivalVictoryLabel").visible)
@@ -551,18 +831,59 @@ func test_header_victory_progress_follows_changes_and_disappears() -> void:
 	h.refresh()
 	assert_false(h.get_node("%OwnVictoryLabel").visible)
 
+# Akcje gracza i decyzje wojenne odświeżają nagłówek bez process_turn, więc licznik jeszcze stoi.
+func test_header_drops_progress_broken_during_the_turn() -> void:
+	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
+	_set_left(state, EAST, "prestige_hegemony_turns", 3)
+	var h := await _header_for(state)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	state.get_religion(EAST).prestige = 0
+	h.refresh()
+	assert_false(h.get_node("%RivalVictoryLabel").visible)
+
+# W jednej turze wygra tylko mniejsze ID: eastern_christianity < islam < slavic_paganism.
+func test_header_promises_only_one_winner_on_a_tie() -> void:
+	var state := _many_counters_state()
+	_set_left(state, "slavic_paganism", "slavic_sacred_groves_turns", 2)
+	var h := await _header_for(state)
+	assert_eq(h.get_node("%OwnVictoryLabel").text, "👑 Za 2 tury wygrasz")
+	assert_false(h.get_node("%RivalVictoryLabel").visible)
+	assert_string_contains(h.get_node("%OwnVictoryLabel").tooltip_text, "wygra pierwszy z listy")
+	_set_left(state, EAST, "prestige_hegemony_turns", 2)
+	h.refresh()
+	assert_eq(h.get_node("%RivalVictoryLabel").text, "👑 Za 2 tury wygra: %s" % state.get_religion(EAST).display_name)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	assert_false(h.get_node("%OwnVictoryLabel").visible)
+
+func test_header_tooltip_explains_the_schism_grace() -> void:
+	var state := _make_state()
+	var child := _slavic_schism(state, 1)
+	_set_left(state, child.id, "prestige_hegemony_turns", 5)
+	var h := await _header_for(state)
+	var label: Label = h.get_node("%RivalVictoryLabel")
+	var grace := UIConstants.turns_text(VictoryManager.SCHISM_GRACE_TURNS)
+	assert_eq(label.text, "👑 Za %s wygra: %s" % [grace, child.display_name])
+	assert_string_contains(label.tooltip_text, "za %s (okres ochronny po schizmie)" % grace)
+	state.current_turn = child.birth_turn + VictoryManager.SCHISM_GRACE_TURNS
+	h.refresh()
+	assert_eq(label.text, "👑 Za 5 tur wygra: %s" % child.display_name)
+	assert_false(label.tooltip_text.contains("okres ochronny"))
+
 func test_header_victory_progress_ignores_defeated_religion() -> void:
 	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
 	_set_counter(state, EAST, "prestige_hegemony_turns", 6)
-	state.get_religion(EAST).defeated_at_turn = 4
 	var h := await _header_for(state)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	state.get_religion(EAST).defeated_at_turn = 4
+	h.refresh()
 	assert_false(h.get_node("%RivalVictoryLabel").visible)
 
 func test_header_victory_progress_hidden_after_any_game_end() -> void:
 	for reason: String in ["prestige_hegemony", "islam_caliphate", "turn_limit"]:
-		var state := _make_state()
-		_set_counter(state, EAST, "prestige_hegemony_turns", 9)
-		_set_counter(state, "islam", "domination_turns", 2)
+		var state := _many_counters_state()
+		assert_eq(VictoryManager.new().victory_progress_list(state).size(), 4)
 		var outcome := GameOutcome.new()
 		outcome.winner_id = EAST
 		outcome.reason = reason
@@ -589,19 +910,21 @@ func test_header_countdown_matches_end_turn_clicks() -> void:
 	assert_false(label.visible)
 
 # Prawdziwy MainShell (marginesy 24 px) w 1280x720: ostrzeżenie frakcji, rywal i własny postęp naraz.
-func _assert_all_alerts_fit(faction_name: String, rival_name: String) -> Header:
+func _assert_all_alerts_fit(faction_name: String, rival_name: String = "") -> Header:
 	var state := _make_state()
 	add_child_autofree(state)
+	# Komplet świętych miejsc, a przy okazji dwie prowincje, których wymaga rozłam.
+	_islam_owns_the_rest(state)
+	var rival_religion := _slavic_schism(state, 100)
+	if rival_name != "":
+		rival_religion.display_name = rival_name
 	state.current_turn = 120
 	state.get_player_religion().prestige = 1170
 	var faction: Faction = state.get_player_religion().get_faction("sufis")
 	faction.display_name = faction_name
 	faction.tension = 90.0
 	faction.turns_in_phase3 = 1
-	state.get_religion(EAST).display_name = rival_name
-	# Rozłam wymaga dwóch prowincji, a islam startuje z jedną.
-	state.province_graph.get_province("persja").owner = "islam"
-	_set_left(state, EAST, "holy_land_turns", 19)
+	_set_left(state, rival_religion.id, "prestige_hegemony_turns", 9)
 	_set_left(state, "islam", "holy_land_turns", 19)
 	var shell: MainShell = load("res://scenes/ui/MainShell.tscn").instantiate()
 	add_child_autofree(shell)
@@ -631,7 +954,8 @@ func _text_width(label: Label) -> float:
 		label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 
 func test_header_fits_all_alerts_with_the_longest_real_names() -> void:
-	var h := await _assert_all_alerts_fit("Cesarze-Teologowie", "Chrześcijaństwo Wschodnie")
+	var h := await _assert_all_alerts_fit("Cesarze-Teologowie")
+	assert_eq(h.get_node("%RivalVictoryLabel").text, "👑 Za 9 tur wygra: Plemienna Starszyzna (Schizma)")
 	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Cesarze-Teologowie: schizma w następnej turze!")
 	for label_name: String in ["%FactionAlertLabel", "%RivalVictoryLabel", "%OwnVictoryLabel"]:
 		var label: Label = h.get_node(label_name)
@@ -639,8 +963,8 @@ func test_header_fits_all_alerts_with_the_longest_real_names() -> void:
 
 # Liczba tur stoi na początku, więc przycięcie długiej nazwy jej nie zasłoni.
 func test_header_fits_all_alerts_with_absurdly_long_names() -> void:
-	var h := await _assert_all_alerts_fit("Cesarze-Teologowie ".repeat(10), "Chrześcijaństwo Wschodnie ".repeat(10))
-	assert_string_starts_with(h.get_node("%RivalVictoryLabel").text, "👑 Za 19 tur wygra: ")
+	var h := await _assert_all_alerts_fit("Cesarze-Teologowie ".repeat(10), "Plemienna Starszyzna ".repeat(10))
+	assert_string_starts_with(h.get_node("%RivalVictoryLabel").text, "👑 Za 9 tur wygra: ")
 ```
 
 - [ ] **Step 2:** `TEST` — `tests/ui/test_header.gd` się nie parsuje (brak `UIConstants.turns_text`), więc liczba skryptów spada o 1 względem Tasku 1.
@@ -724,6 +1048,12 @@ func _refresh_victory_progress(player: Religion) -> void:
 				own = entry
 		elif rival.is_empty():
 			rival = entry
+	# W tej samej turze wygra tylko pierwszy z listy; nie zapowiadaj wygranej obu.
+	if not own.is_empty() and not rival.is_empty() and own["turns_left"] == rival["turns_left"]:
+		if entries[0]["religion_id"] == player.id:
+			rival = {}
+		else:
+			own = {}
 	_rival_victory.visible = not rival.is_empty()
 	if not rival.is_empty():
 		# Liczba na początku, bo długa nazwa jest przycinana od końca.
@@ -745,11 +1075,15 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 		lines.append("• %s: %s %d/%d, za %s%s" % [who, GameOverDialog.reason_name(entry["reason"]),
 			entry["turns"], entry["required"], UIConstants.turns_text(entry["turns_left"]), grace])
 		lines.append("   Warunek: %s." % entry["rule"])
+	for entry: Dictionary in entries:
+		if entry["turns_left"] == entries[0]["turns_left"] and entry["religion_id"] != entries[0]["religion_id"]:
+			lines.append("Przy tej samej liczbie tur wygra pierwszy z listy.")
+			break
 	lines.append("Utrata warunku zeruje licznik.")
 	return "\n".join(lines)
 ```
 
-- [ ] **Step 4:** `grep -rn "HegemonyLabel\|_refresh_hegemony" scripts scenes tests` — brak trafień. `TEST` — oczekiwane PASS, 74 / 1043 (niesprawdzone).
+- [ ] **Step 4:** `grep -rn "HegemonyLabel\|_refresh_hegemony" scripts scenes tests` — brak trafień. `TEST` — oczekiwane PASS, 74 / 1049 (niesprawdzone).
 - [ ] **Step 5:** `git add scenes/ui/Header.tscn scripts/ui/Header.gd scripts/ui/UIConstants.gd scripts/ui/dialogs/GameOverDialog.gd tests/ui/test_header.gd`, commit `feat: postęp wszystkich zwycięstw w nagłówku (spec 23)`.
 
 ## Chunk 2: okno i dokumentacja
@@ -760,7 +1094,7 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 - Modify: `docs/superpowers/specs/23-playable-core-design.md`
 - Modify: `CLAUDE.md`
 
-- [ ] **Step 1:** `TEST` — PASS. Zapisz faktyczną liczbę skryptów i testów; oczekiwane 74 / 1043 (niesprawdzone).
+- [ ] **Step 1:** `TEST` — PASS. Zapisz faktyczną liczbę skryptów i testów; oczekiwane 74 / 1049 (niesprawdzone).
 - [ ] **Step 2: skrypt okna.** Zapisz jako `/tmp/s3c-window.gd`:
 
 ```gdscript
@@ -880,7 +1214,7 @@ func _head(node_name: String) -> Control:
 func _in_window(control: Control, what: String) -> void:
 	_expect(control.is_visible_in_tree() and root.get_visible_rect().encloses(control.get_global_rect()), what)
 
-# STAN WYMUSZONY: napięcie frakcji, wojna i liczniki są ustawione ręcznie; klikanie jest prawdziwe.
+# STAN WYMUSZONY: schizma, prowincje, osie, napięcie, wojna i liczniki są ustawione ręcznie; klikanie jest prawdziwe.
 func _header() -> void:
 	var player: Religion = gs.get_player_religion()
 	var faction: Faction = player.get_faction("cesarze_teologowie")
@@ -888,15 +1222,33 @@ func _header() -> void:
 	faction.tension = 90.0
 	faction.turns_in_phase3 = 1
 	player.prestige = 1170
-	gs.current_turn = 120
-	_expect(WarManager.new().declare_war(player.id, "slavic_paganism", "border_dispute", gs) != null, "wojna")
+	var slavs: Religion = gs.get_religion("slavic_paganism")
+	gs.current_turn = 100
+	# Najszersza nazwa religii, jaka może powstać w grze.
+	var child := SchismManager.new().trigger_schism(slavs.get_faction("plemienna_starszyzna"), slavs, gs)
+	child.prestige = 100000
+	# Słowianie potrzebują kompletu gajów, a odłam jakiejś prowincji.
+	for id: String in VictoryManager.SLAVIC_SACRED_GROVES_IDS:
+		gs.province_graph.get_province(id).owner = slavs.id
+	gs.province_graph.get_province("libia").owner = child.id
+	slavs.homeland_secured = true
+	gs.province_graph.get_province("rzym").owner = player.id
+	var arabs: Religion = gs.get_religion("arabian_paganism")
+	arabs.axes.merge({
+		"A": VictoryManager.ARABIAN_AXIS_A_REQUIRED, "B": VictoryManager.ARABIAN_AXIS_B_REQUIRED,
+		"C": VictoryManager.ARABIAN_AXIS_C_MAX, "D": VictoryManager.ARABIAN_AXIS_D_REQUIRED}, true)
+	arabs.baseline_axes = arabs.axes.duplicate()
+	gs.current_turn = 120	# po okresie łaski odłamu
+	_expect(WarManager.new().declare_war(player.id, slavs.id, "border_dispute", gs) != null, "wojna")
 	gs.victory_progress = {
-		player.id: {"prestige_hegemony_turns": 3, "holy_land_turns": 1},
-		"western_christianity": {"holy_land_turns": 1},
-		"zoroastrianism": {"zoroastrianism_renaissance_turns": 1},
+		child.id: {"prestige_hegemony_turns": 1},
+		player.id: {"holy_land_turns": 8},
+		arabs.id: {"arabian_submission_turns": 1},
+		slavs.id: {"slavic_sacred_groves_turns": 3},
 	}
 	shell.refresh()
 	await _frames()
+	_expect(VictoryManager.new().victory_progress_list(gs).size() == 4, "4 pozycje w podpowiedzi")
 	for node_name: String in ["%FactionAlertLabel", "%RivalVictoryLabel", "%OwnVictoryLabel", "%EndTurnButton"]:
 		_in_window(_head(node_name), node_name + " w oknie")
 	print(_head("%FactionAlertLabel").text, " | ", _head("%RivalVictoryLabel").text, " | ", _head("%OwnVictoryLabel").text)
@@ -935,7 +1287,7 @@ func _win() -> void:
 
   Oczekiwane: `okno=[P: (0.0, 0.0), S: (1280.0, 720.0)]`, `KONIEC … doszedł=true błędy=0`, brak `SCRIPT ERROR` i `WATCHDOG`. Skryptu nie uruchamiano; przy błędzie najpierw sprawdź sam skrypt.
 
-  Obejrzyj 5 zrzutów: `header-1-all-alerts`, `header-2-tooltip`, `win-1-countdown`, `win-2-last-turn`, `win-3-outcome`. Sprawdź: trzy napisy w jednym wierszu, własny i rywala nieucięte, „Zakończ turę” w całości; podpowiedź widoczna i mieszcząca się w oknie (jeśli nie ma jej na zrzucie, sprawdź ją ręcznie i napisz to w raporcie). Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
+  Obejrzyj 5 zrzutów: `header-1-all-alerts`, `header-2-tooltip`, `win-1-countdown`, `win-2-last-turn`, `win-3-outcome`. Sprawdź: trzy napisy w jednym wierszu, własny i rywala („Plemienna Starszyzna (Schizma)”) nieucięte, „Zakończ turę” w całości; podpowiedź z 4 pozycjami, w tym długimi warunkami Słowian i Arabów, widoczna i mieszcząca się w oknie (jeśli nie ma jej na zrzucie, sprawdź ją ręcznie i napisz to w raporcie). Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
 - [ ] **Step 4: spec.** W `docs/superpowers/specs/23-playable-core-design.md`:
   1. W „Etap 2b” zastąp punkt „Postęp hegemonii prestiżu w nagłówku: …” zdaniem: „Postęp hegemonii prestiżu w nagłówku; od etapu 3c nagłówek pokazuje wszystkie liczniki zwycięstw (patrz niżej).”
   2. W „Zauważone w UI etapu 3” do punktu „Tekst o urazie (Rewanż) widać także wtedy, gdy przycisk jest ukryty.” dopisz „Przeniesione do etapu 5.”
@@ -947,7 +1299,8 @@ func _win() -> void:
 
 - **Postęp do zwycięstwa:** nagłówek pokazuje najbliższą wygraną rywala („👑 Za 3 tury wygra: <nazwa>”, ostrzegawczo) i własną („👑 Za 12 tur wygrasz”). Podpowiedź wymienia wszystkie rozpoczęte liczniki z `N/M`, liczbą tur i warunkiem.
 - Obejmuje wszystkie zwycięstwa z licznikiem: dominację (3 tury), hegemonię prestiżu (10), Przyjęcie Islamu (15), Świętą Ziemię, Renesans, Cytadelę i Gaje (po 20) oraz Dharmiczną Trwałość (50; Hinduizmu nie ma w grze). Źródłem jest `VictoryManager.victory_progress_list`; UI nie zna warunków ani progów.
-- Liczba tur to liczba kliknięć „Zakończ turę” do wygranej, jeśli warunek się utrzyma. Uwzględnia okres łaski po schizmie. Religie pokonane i odliczania dłuższe niż limit 200 tur są pomijane, a po końcu gry postęp znika.
+- Liczba tur to liczba kliknięć „Zakończ turę” do wygranej, jeśli warunek się utrzyma. Uwzględnia okres łaski po schizmie. Postęp znika od razu, gdy warunek zostanie złamany w trakcie tury, i po końcu gry. Pomijane są religie pokonane, religie, które odpadną przed wygraną, i odliczania dłuższe niż limit 200 tur.
+- Gdy gracz i rywal mają wygrać w tej samej turze, nagłówek zapowiada tylko tego, który wygra naprawdę (niższe ID).
 
 ### Decyzje otwarte
 
