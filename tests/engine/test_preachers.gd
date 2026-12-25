@@ -165,6 +165,8 @@ func test_three_consecutive_turns_above_85_convert_the_province() -> void:
 func test_last_province_is_never_converted() -> void:
 	var gs := _state(EAST)
 	_ripen(gs, "mezopotamia", EAST)
+	# Licznik mógł dojrzeć, zanim prowincja stała się ostatnią.
+	_province(gs, "mezopotamia").conversion_turns[EAST] = PreacherManager.CONVERSION_TURNS
 	_advance(gs)
 	assert_eq(_province(gs, "mezopotamia").owner, "islam")
 
