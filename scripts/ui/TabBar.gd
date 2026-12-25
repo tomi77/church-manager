@@ -47,6 +47,8 @@ func set_current_tab(tab_id: String) -> void:
 func refresh() -> void:
 	_refresh_active()
 	_refresh_dots()
+	var waiting := _waiting_ideas()
+	_buttons["faith"].text = LABELS["faith"] + (" (%d)" % waiting if waiting > 0 else "")
 
 func _refresh_active() -> void:
 	for tab_id: String in TABS:
@@ -64,7 +66,9 @@ func _should_alert(tab_id: String) -> bool:
 	var player: Religion = state.get_player_religion()
 	if player == null:
 		return false
-	if tab_id == "world":
+	if tab_id == "faith":
+		return _waiting_ideas() > 0
+	elif tab_id == "world":
 		# Alert gdy koalicja przeciw graczowi LUB grievance window aktywne
 		for c: Coalition in state.active_coalitions:
 			if c.target_id == player.id:
@@ -78,6 +82,9 @@ func _should_alert(tab_id: String) -> bool:
 		if worst != null and worst.tension > UIConstants.TENSION_ALERT_THRESHOLD:
 			return true
 	return false
+
+func _waiting_ideas() -> int:
+	return 0 if state == null else DoctrineManager.new().inbox_count(state, state.get_player_religion())
 
 func _on_tab_pressed(tab_id: String) -> void:
 	set_current_tab(tab_id)

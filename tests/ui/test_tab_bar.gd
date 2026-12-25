@@ -84,3 +84,32 @@ func test_frakcje_alert_dot_for_non_dominant_faction():
 	state.get_player_religion().get_faction("sufis").tension = 90.0
 	var tb := await _instance_tab_bar(state)
 	assert_true(tb.get_node("%FactionsDot").visible)
+
+func test_faith_tab_counts_waiting_ideas():
+	var state := _make_state()
+	add_child_autofree(state)
+	var tb := await _instance_tab_bar(state)
+	var button: Button = tb.get_node("%FaithButton")
+	assert_eq(button.text, UITabBar.LABELS["faith"])
+	var width := button.get_combined_minimum_size().x
+	var idea := DoctrineManager.new().generate_idea("islam", "western_christianity", state)
+	state.pending_ideas.append(idea)
+	state.fruitless_returns.append("zoroastrianism")
+	tb.refresh()
+	assert_eq(button.text, UITabBar.LABELS["faith"] + " (2)")
+	assert_eq(button.get_combined_minimum_size().x, width, "licznik nie poszerza przycisku")
+	assert_true(tb.get_node("%FaithDot").visible)
+	DoctrineManager.new().decide_idea(state, idea, false)
+	DoctrineManager.new().dismiss_fruitless_return(state, "zoroastrianism")
+	tb.refresh()
+	assert_eq(button.text, UITabBar.LABELS["faith"])
+	assert_false(tb.get_node("%FaithDot").visible)
+
+func test_faith_tab_is_quiet_for_a_defeated_player():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.pending_ideas.append(DoctrineManager.new().generate_idea("islam", "western_christianity", state))
+	state.get_player_religion().defeated_at_turn = 1
+	var tb := await _instance_tab_bar(state)
+	assert_eq(tb.get_node("%FaithButton").text, UITabBar.LABELS["faith"])
+	assert_false(tb.get_node("%FaithDot").visible)
