@@ -85,3 +85,28 @@ func test_preview_does_not_change_state() -> void:
 	DoctrineManager.new().preview(r, DoctrineManager.ACTION_COUNCIL, "B", -1)
 	assert_eq(r.axes, axes)
 	assert_eq(r.factions[0].tension, 20.0)
+
+func test_preview_shift_has_no_jolt_and_matches_the_real_outcome() -> void:
+	var gs := _state()
+	var r: Religion = gs.get_player_religion()
+	var preview := DoctrineManager.new().preview_shift(r, "B", -8.0)
+	assert_eq(preview.size(), r.factions.size())
+	r.shift_axis("B", -8.0)
+	for entry: Dictionary in preview:
+		var f: Faction = entry["faction"]
+		assert_almost_eq(float(entry["tension_after"]), f.tension, 0.001, f.id)
+		assert_almost_eq(TurnManager.next_tension(r, f) - f.tension, float(entry["per_turn"]), 0.001, f.id)
+
+func _angered(r: Religion, delta: float) -> Array:
+	return DoctrineManager.new().preview_shift(r, "B", delta) \
+		.filter(func(entry: Dictionary) -> bool: return entry["angered"]) \
+		.map(func(entry: Dictionary) -> String: return entry["faction"].id)
+
+# Zachód startuje z B 80: Papiestwo chce więcej Hierarchii, Reformatorzy mniej.
+func test_only_a_shift_away_from_the_baseline_angers() -> void:
+	var r: Religion = _state().get_player_religion()
+	assert_eq(_angered(r, -8.0), ["papiestwo"])
+	assert_eq(_angered(r, 8.0), ["reformatorzy"])
+	r.axes["B"] = 90.0
+	assert_eq(_angered(r, -8.0), [], "powrót w stronę punktu wyjścia")
+	assert_eq(_angered(r, -15.0), ["papiestwo"], "przejście na drugą stronę")

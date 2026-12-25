@@ -94,16 +94,26 @@ func perform(state: Node, religion: Religion, kind: String, axis: String, direct
 		religion.last_doctrine_action_turn = state.current_turn
 	return done
 
-# Skutek dla frakcji bez zmiany stanu: napięcie zaraz po akcji i zmiana na turę.
+# Skutek edyktu albo soboru dla frakcji, bez zmiany stanu.
 func preview(religion: Religion, kind: String, axis: String, direction: int) -> Array[Dictionary]:
+	return preview_shift(religion, axis, action_delta(kind) * direction,
+		FACTION_TENSION_FROM_SOBOR if kind == ACTION_COUNCIL else 0.0)
+
+# Skutek dowolnej zmiany osi: napięcie zaraz po niej, zmiana na turę i czy rozbieżność frakcji
+# wzrośnie (angered). jolt = jednorazowy skok napięcia.
+func preview_shift(religion: Religion, axis: String, delta: float, jolt: float = 0.0) -> Array[Dictionary]:
 	var shifted := religion.axes.duplicate()
-	shifted[axis] = clampf(religion.get_axis(axis) + action_delta(kind) * direction, 0.0, 100.0)
-	var jolt := FACTION_TENSION_FROM_SOBOR if kind == ACTION_COUNCIL else 0.0
+	shifted[axis] = clampf(religion.get_axis(axis) + delta, 0.0, 100.0)
 	var result: Array[Dictionary] = []
 	for faction: Faction in religion.factions:
 		var after := clampf(faction.tension + jolt, 0.0, 100.0)
-		var next := TurnManager.tension_step(after, religion.opposed_shift(faction, shifted))
-		result.append({"faction": faction, "tension_after": after, "per_turn": next - after})
+		var opposed := religion.opposed_shift(faction, shifted)
+		result.append({
+			"faction": faction,
+			"tension_after": after,
+			"per_turn": TurnManager.tension_step(after, opposed) - after,
+			"angered": opposed > religion.opposed_shift(faction) + 0.001,
+		})
 	return result
 
 # Trwająca wyprawa danej religii; {} = żadna.
