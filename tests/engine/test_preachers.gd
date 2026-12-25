@@ -74,6 +74,16 @@ func test_player_has_two_missions_and_an_npc_one() -> void:
 	gs.get_religion("coptic_christianity").prestige = 200
 	assert_true(pm.dispatch(gs, "coptic_christianity", "libia"))
 	assert_eq(pm.block_reason(gs, "coptic_christianity", "jemen"), "limit")
+	assert_eq(gs.provoked_by_player, {"coptic_christianity": true}, "wysłanie przez NPC nie prowokuje")
+	# Dwie misje kończą się w tej samej turze i obie dostają pełne +48.
+	# Niska presja startowa: bez limitu 100 i bez nawrócenia.
+	_province(gs, "egipt").pressure[EAST] = 0.0
+	_province(gs, "aleksandria").pressure[EAST] = 0.0
+	for turn in PreacherManager.MISSION_TURNS:
+		_advance(gs)
+	assert_eq(_province(gs, "egipt").get_pressure(EAST), 48.0)
+	assert_eq(_province(gs, "aleksandria").get_pressure(EAST), 48.0)
+	assert_eq(gs.preacher_missions.size(), 0)
 
 # === Presja ===
 
@@ -81,6 +91,11 @@ func test_mission_adds_8_for_6_turns_also_above_the_passive_cap() -> void:
 	var gs := _state(WEST)
 	assert_true(pm.dispatch(gs, WEST, "karthago"))
 	var karthago := _province(gs, "karthago")
+	# Wojna wypowiedziana po wysłaniu nie przerywa misji (bramka działa tylko przy wysyłaniu).
+	var war := War.new()
+	war.attacker_id = EAST
+	war.defender_id = WEST
+	gs.active_wars.append(war)
 	for turn in range(1, 7):
 		_advance(gs)
 		assert_eq(karthago.get_pressure(WEST), 20.0 + 8.0 * turn)
