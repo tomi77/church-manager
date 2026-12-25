@@ -217,6 +217,13 @@ static func province_names(province_ids: Array, state: Node) -> String:
 		names.append(state.province_graph.get_province(id).display_name)
 	return ", ".join(names)
 
+# Biernik: „za 1 turę”, „za 3 tury”, „za 12 tur”.
+static func turns_text(n: int) -> String:
+	if n == 1:
+		return "1 turę"
+	var teen: bool = n % 100 >= 12 and n % 100 <= 14
+	return "%d %s" % [n, "tury" if n % 10 >= 2 and n % 10 <= 4 and not teen else "tur"]
+
 # Wspólne tokeny oprawy i geometrii interfejsu.
 const COLOR_INK: Color = Color("171d1b")
 const COLOR_PARCHMENT: Color = Color("cbbb97")

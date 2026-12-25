@@ -53,13 +53,21 @@ text_overrun_behavior = 3
 mouse_filter = 1
 
 ; Obok ostrzeżenia frakcji, w tym samym wierszu; te same ustawienia przycinania.
-[node name="HegemonyLabel" type="Label" parent="Info/Alerts"]
+[node name="RivalVictoryLabel" type="Label" parent="Info/Alerts"]
 unique_name_in_owner = true
 visible = false
-text = "👑 Hegemonia"
+text = "👑 Rywal"
+theme_type_variation = &"Warning"
 size_flags_horizontal = 3
 clip_text = true
 text_overrun_behavior = 3
+mouse_filter = 1
+
+; Krótki napis o ograniczonej długości, więc bez przycinania.
+[node name="OwnVictoryLabel" type="Label" parent="Info/Alerts"]
+unique_name_in_owner = true
+visible = false
+text = "👑 Ty"
 mouse_filter = 1
 
 [node name="Spacer" type="Control" parent="Info/Alerts"]

@@ -45,6 +45,10 @@ const REASON_LABELS: Dictionary = {
 	"slavic_sacred_groves": "Ziemia Świętych Gajów (Religie Słowiańskie)",
 }
 
+# Nazwa zwycięstwa bez dopisku w nawiasie (nagłówek podaje religię osobno).
+static func reason_name(reason: String) -> String:
+	return str(REASON_LABELS.get(reason, reason)).get_slice(" (", 0)
+
 var _state: Node = null
 var _mode: String = ""	# "outcome" lub "player_defeat"
 var _pending_outcome: GameOutcome = null

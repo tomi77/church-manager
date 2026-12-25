@@ -11,7 +11,8 @@ signal turn_ended
 @onready var _food: Label = %FoodLabel
 @onready var _wars: Label = %WarsLabel
 @onready var _faction_alert: Label = %FactionAlertLabel
-@onready var _hegemony: Label = %HegemonyLabel
+@onready var _rival_victory: Label = %RivalVictoryLabel
+@onready var _own_victory: Label = %OwnVictoryLabel
 @onready var _end_turn_btn: Button = %EndTurnButton
 @onready var _spacer: Control = %Spacer
 
@@ -54,35 +55,55 @@ func refresh() -> void:
 	else:
 		_faction_alert.visible = false
 	_faction_alert.tooltip_text = _faction_alert.text
-	_refresh_hegemony(player)
-	# Widoczne ostrzeżenie samo wypełnia wolne miejsce zamiast odstępu.
-	_spacer.visible = not (_faction_alert.visible or _hegemony.visible)
+	_refresh_victory_progress(player)
+	# Ostrzeżenie frakcji i rywal same wypełniają wolne miejsce zamiast odstępu.
+	_spacer.visible = not (_faction_alert.visible or _rival_victory.visible)
 
-# Spec 23: postęp zwycięstwa przez hegemonię prestiżu, zanim gra się skończy.
-func _refresh_hegemony(player: Religion) -> void:
-	var leader: Religion = null
-	var turns := 0
-	for r: Religion in state.all_religions():
-		if r.defeated_at_turn != -1:
-			continue
-		var streak: int = state.victory_progress.get(r.id, {}).get("prestige_hegemony_turns", 0)
-		if streak > turns:
-			leader = r
-			turns = streak
-	# Po końcu gry z innego powodu niedokończony licznik wprowadzałby w błąd.
-	var outcome: GameOutcome = state.game_outcome
-	_hegemony.visible = leader != null and (outcome == null or outcome.reason == "prestige_hegemony")
-	if not _hegemony.visible:
-		return
-	var required := VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED
-	if leader == player:
-		_hegemony.text = "👑 Twoja hegemonia: %d/%d" % [turns, required]
-		_hegemony.theme_type_variation = &""
-	else:
-		_hegemony.text = "👑 Hegemonia: %s %d/%d" % [leader.display_name, turns, required]
-		_hegemony.theme_type_variation = &"Warning"
-	_hegemony.tooltip_text = "%s\nZwycięstwo: prestiż co najmniej %s× wyższy niż u drugiej religii w rankingu, przez %d tur z rzędu.\nPrzerwanie tej przewagi zeruje licznik." % [
-		_hegemony.text, String.num(VictoryManager.PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0"), required]
+# Spec 23 etap 3c: najbliższe zwycięstwo rywala i gracza; reszta w podpowiedzi.
+# Warunki i liczby pochodzą z VictoryManager.
+func _refresh_victory_progress(player: Religion) -> void:
+	var entries := VictoryManager.new().victory_progress_list(state)
+	var rival: Dictionary = {}
+	var own: Dictionary = {}
+	for entry: Dictionary in entries:	# od najbliższej wygranej
+		if entry["religion_id"] == player.id:
+			if own.is_empty():
+				own = entry
+		elif rival.is_empty():
+			rival = entry
+	# W tej samej turze wygra tylko pierwszy z listy; nie zapowiadaj wygranej obu.
+	if not own.is_empty() and not rival.is_empty() and own["turns_left"] == rival["turns_left"]:
+		if entries[0]["religion_id"] == player.id:
+			rival = {}
+		else:
+			own = {}
+	_rival_victory.visible = not rival.is_empty()
+	if not rival.is_empty():
+		# Liczba na początku, bo długa nazwa jest przycinana od końca.
+		_rival_victory.text = "👑 Za %s wygra: %s" % [
+			UIConstants.turns_text(rival["turns_left"]), state.get_religion(rival["religion_id"]).display_name]
+	_own_victory.visible = not own.is_empty()
+	if not own.is_empty():
+		_own_victory.text = "👑 Za %s wygrasz" % UIConstants.turns_text(own["turns_left"])
+	var tooltip := _victory_tooltip(entries, player)
+	_rival_victory.tooltip_text = tooltip
+	_own_victory.tooltip_text = tooltip
+
+func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
+	var lines: Array[String] = ["Kto wygra, jeśli utrzyma warunek:"]
+	for entry: Dictionary in entries:
+		var who: String = "Ty" if entry["religion_id"] == player.id \
+				else state.get_religion(entry["religion_id"]).display_name
+		var grace: String = " (okres ochronny po schizmie)" if entry["in_grace"] else ""
+		lines.append("• %s: %s %d/%d, za %s%s" % [who, GameOverDialog.reason_name(entry["reason"]),
+			entry["turns"], entry["required"], UIConstants.turns_text(entry["turns_left"]), grace])
+		lines.append("   Warunek: %s." % entry["rule"])
+	for entry: Dictionary in entries:
+		if entry["turns_left"] == entries[0]["turns_left"] and entry["religion_id"] != entries[0]["religion_id"]:
+			lines.append("Przy tej samej liczbie tur wygra pierwszy z listy.")
+			break
+	lines.append("Utrata warunku zeruje licznik.")
+	return "\n".join(lines)
 
 func _compute_income(player: Religion) -> int:
 	var income := DiplomacyManager.PASSIVE_INCOME_PER_TURN

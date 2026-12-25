@@ -169,102 +169,231 @@ func test_header_alert_picks_most_tense_faction():
 	var h := await _instance_header(state)
 	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Frakcja Sufici: napięcie 95")
 
-# --- Postęp hegemonii prestiżu (spec 23) ---
+# --- Postęp do zwycięstwa (spec 23 etap 3c) ---
 
-func _set_streak(state: Node, religion_id: String, turns: int) -> void:
-	state.victory_progress[religion_id] = {"prestige_hegemony_turns": turns}
+const EAST := "eastern_christianity"
 
-func _hegemony_label_for(state: Node) -> Label:
+func _set_counter(state: Node, religion_id: String, counter: String, turns: int) -> void:
+	if not state.victory_progress.has(religion_id):
+		state.victory_progress[religion_id] = {}
+	state.victory_progress[religion_id][counter] = turns
+
+func _required(counter: String) -> int:
+	for entry: Dictionary in VictoryManager.VICTORY_COUNTERS:
+		if entry["counter"] == counter:
+			return entry["required"]
+	return 0
+
+# Licznik, któremu brakuje `left` tur do wygranej, niezależnie od progu.
+func _set_left(state: Node, religion_id: String, counter: String, left: int) -> void:
+	_set_counter(state, religion_id, counter, _required(counter) - left)
+
+func _header_for(state: Node) -> Header:
 	add_child_autofree(state)
-	var h := await _instance_header(state)
-	return h.get_node("%HegemonyLabel")
+	return await _instance_header(state)
 
-func test_header_hegemony_hidden_without_streak():
-	var state := _make_state()
-	_set_streak(state, "eastern_christianity", 0)
-	var label := await _hegemony_label_for(state)
-	assert_false(label.visible)
+func test_turns_text_uses_polish_plural() -> void:
+	var expected := {1: "1 turę", 2: "2 tury", 4: "4 tury", 5: "5 tur", 11: "11 tur", 12: "12 tur",
+		14: "14 tur", 19: "19 tur", 21: "21 tur", 22: "22 tury", 49: "49 tur"}
+	for n: int in expected:
+		assert_eq(UIConstants.turns_text(n), expected[n])
 
-func test_header_hegemony_shows_rival_as_warning():
+func test_header_victory_progress_hidden_without_counters() -> void:
 	var state := _make_state()
-	_set_streak(state, "eastern_christianity", 7)
-	var label := await _hegemony_label_for(state)
-	var rival: Religion = state.get_religion("eastern_christianity")
+	_set_counter(state, EAST, "prestige_hegemony_turns", 0)
+	var h := await _header_for(state)
+	assert_false(h.get_node("%RivalVictoryLabel").visible)
+	assert_false(h.get_node("%OwnVictoryLabel").visible)
+	assert_true(h.get_node("%Spacer").visible)
+
+func test_header_shows_rival_progress_as_warning() -> void:
+	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
+	_set_left(state, EAST, "prestige_hegemony_turns", 3)
+	var h := await _header_for(state)
+	var label: Label = h.get_node("%RivalVictoryLabel")
 	assert_true(label.visible)
-	assert_eq(label.text, "👑 Hegemonia: %s 7/%d" % [rival.display_name, VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED])
+	assert_eq(label.text, "👑 Za 3 tury wygra: %s" % state.get_religion(EAST).display_name)
 	assert_eq(label.theme_type_variation, &"Warning")
 	assert_ne(label.mouse_filter, Control.MOUSE_FILTER_IGNORE, "tooltip musi działać")
+	assert_false(h.get_node("%OwnVictoryLabel").visible)
 
-func test_header_hegemony_shows_own_without_warning():
+func test_header_shows_own_progress_without_warning() -> void:
 	var state := _make_state()
-	_set_streak(state, "islam", 3)
-	var label := await _hegemony_label_for(state)
-	assert_eq(label.text, "👑 Twoja hegemonia: 3/%d" % VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED)
-	assert_eq(label.theme_type_variation, &"")
-
-func test_header_hegemony_tooltip_explains_rule():
-	var state := _make_state()
-	_set_streak(state, "islam", 3)
-	var label := await _hegemony_label_for(state)
-	assert_eq(label.tooltip_text, "%s\nZwycięstwo: prestiż co najmniej %s× wyższy niż u drugiej religii w rankingu, przez %d tur z rzędu.\nPrzerwanie tej przewagi zeruje licznik." % [
-		label.text, String.num(VictoryManager.PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0"), VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED])
-	assert_string_contains(label.tooltip_text, "2×")
-
-func test_header_hegemony_follows_leader_change_and_disappears():
-	var state := _make_state()
-	add_child_autofree(state)
-	_set_streak(state, "eastern_christianity", 5)
-	var h := await _instance_header(state)
-	var label: Label = h.get_node("%HegemonyLabel")
-	_set_streak(state, "eastern_christianity", 0)
-	_set_streak(state, "islam", 1)
-	h.refresh()
-	assert_eq(label.theme_type_variation, &"")
-	assert_string_starts_with(label.text, "👑 Twoja")
-	_set_streak(state, "islam", 0)
-	h.refresh()
-	assert_false(label.visible)
-
-func test_header_hegemony_ignores_defeated_religion():
-	var state := _make_state()
-	_set_streak(state, "eastern_christianity", 6)
-	state.get_religion("eastern_christianity").defeated_at_turn = 4
-	var label := await _hegemony_label_for(state)
-	assert_false(label.visible)
-
-func _end_game(state: Node, winner_id: String, reason: String) -> void:
-	var outcome := GameOutcome.new()
-	outcome.winner_id = winner_id
-	outcome.reason = reason
-	state.game_outcome = outcome
-
-func test_header_hegemony_keeps_final_count_after_hegemony_win():
-	var state := _make_state()
-	_set_streak(state, "eastern_christianity", 10)
-	_end_game(state, "eastern_christianity", "prestige_hegemony")
-	var label := await _hegemony_label_for(state)
+	state.get_player_religion().prestige = 100000
+	_set_left(state, "islam", "prestige_hegemony_turns", 5)
+	var h := await _header_for(state)
+	var label: Label = h.get_node("%OwnVictoryLabel")
 	assert_true(label.visible)
-	assert_string_ends_with(label.text, "10/10")
+	assert_eq(label.text, "👑 Za 5 tur wygrasz")
+	assert_eq(label.theme_type_variation, &"")
+	assert_ne(label.mouse_filter, Control.MOUSE_FILTER_IGNORE, "tooltip musi działać")
+	assert_false(h.get_node("%RivalVictoryLabel").visible)
 
-func test_header_hegemony_hidden_after_other_game_end():
+# Lista pokazuje tylko warunki spełnione teraz, więc testy ustawiają też prowincje i prestiż.
+func _islam_owns_the_rest(state: Node) -> void:
+	for province: Province in state.province_graph.all_provinces():
+		if province.id != "konstantynopol" and not VictoryManager.SLAVIC_SACRED_GROVES_IDS.has(province.id):
+			province.owner = "islam"
+
+# Najszersza nazwa religii, jaka może powstać w grze: „Plemienna Starszyzna (Schizma)”.
+func _slavic_schism(state: Node, birth_turn: int) -> Religion:
+	var slavs: Religion = state.get_religion("slavic_paganism")
+	state.current_turn = birth_turn
+	var child := SchismManager.new().trigger_schism(slavs.get_faction("plemienna_starszyzna"), slavs, state)
+	child.prestige = 100000
+	return child
+
+func _many_counters_state() -> Node:
 	var state := _make_state()
-	_set_streak(state, "eastern_christianity", 4)
-	_end_game(state, "islam", "islam_caliphate")
-	var label := await _hegemony_label_for(state)
+	_islam_owns_the_rest(state)
+	state.get_religion(EAST).prestige = 100000
+	state.get_religion("slavic_paganism").homeland_secured = true
+	_set_left(state, EAST, "prestige_hegemony_turns", 4)
+	_set_left(state, "slavic_paganism", "slavic_sacred_groves_turns", 1)
+	_set_left(state, "islam", "holy_land_turns", 15)
+	_set_left(state, "islam", "domination_turns", 2)
+	return state
+
+func test_header_picks_the_nearest_rival_and_the_nearest_own_victory() -> void:
+	var state := _many_counters_state()
+	var h := await _header_for(state)
+	assert_eq(h.get_node("%RivalVictoryLabel").text,
+		"👑 Za 1 turę wygra: %s" % state.get_religion("slavic_paganism").display_name)
+	assert_eq(h.get_node("%OwnVictoryLabel").text, "👑 Za 2 tury wygrasz")
+
+func test_header_tooltip_lists_every_progress_with_its_rule() -> void:
+	var state := _many_counters_state()
+	var h := await _header_for(state)
+	var tooltip: String = h.get_node("%RivalVictoryLabel").tooltip_text
+	assert_eq(h.get_node("%OwnVictoryLabel").tooltip_text, tooltip)
+	var east_name: String = state.get_religion(EAST).display_name
+	for expected: Array in [
+			[east_name + ": Hegemonia prestiżu", "prestige_hegemony_turns", 4],
+			["Ziemia Świętych Gajów", "slavic_sacred_groves_turns", 1],
+			["Ty: Dominacja terytorialna", "domination_turns", 2],
+			["Ty: Święta Ziemia", "holy_land_turns", 15]]:
+		var required := _required(expected[1])
+		assert_string_contains(tooltip, "%s %d/%d, za %s" % [
+			expected[0], required - expected[2], required, UIConstants.turns_text(expected[2])])
+	var entries := VictoryManager.new().victory_progress_list(state)
+	assert_eq(entries.size(), 4)
+	for entry: Dictionary in entries:
+		assert_string_contains(tooltip, entry["rule"])
+	assert_string_ends_with(tooltip, "Utrata warunku zeruje licznik.")
+
+func test_header_victory_progress_follows_changes_and_disappears() -> void:
+	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
+	_set_counter(state, EAST, "prestige_hegemony_turns", 5)
+	var h := await _header_for(state)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	state.get_religion(EAST).prestige = 0
+	_set_counter(state, EAST, "prestige_hegemony_turns", 0)
+	state.get_player_religion().prestige = 100000
+	_set_left(state, "islam", "prestige_hegemony_turns", 9)
+	h.refresh()
+	assert_false(h.get_node("%RivalVictoryLabel").visible)
+	assert_eq(h.get_node("%OwnVictoryLabel").text, "👑 Za 9 tur wygrasz")
+	_set_counter(state, "islam", "prestige_hegemony_turns", 0)
+	h.refresh()
+	assert_false(h.get_node("%OwnVictoryLabel").visible)
+
+# Akcje gracza i decyzje wojenne odświeżają nagłówek bez process_turn, więc licznik jeszcze stoi.
+func test_header_drops_progress_broken_during_the_turn() -> void:
+	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
+	_set_left(state, EAST, "prestige_hegemony_turns", 3)
+	var h := await _header_for(state)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	state.get_religion(EAST).prestige = 0
+	h.refresh()
+	assert_false(h.get_node("%RivalVictoryLabel").visible)
+
+# W jednej turze wygra tylko mniejsze ID: eastern_christianity < islam < slavic_paganism.
+func test_header_promises_only_one_winner_on_a_tie() -> void:
+	var state := _many_counters_state()
+	_set_left(state, "slavic_paganism", "slavic_sacred_groves_turns", 2)
+	var h := await _header_for(state)
+	assert_eq(h.get_node("%OwnVictoryLabel").text, "👑 Za 2 tury wygrasz")
+	assert_false(h.get_node("%RivalVictoryLabel").visible)
+	assert_string_contains(h.get_node("%OwnVictoryLabel").tooltip_text, "wygra pierwszy z listy")
+	_set_left(state, EAST, "prestige_hegemony_turns", 2)
+	h.refresh()
+	assert_eq(h.get_node("%RivalVictoryLabel").text, "👑 Za 2 tury wygra: %s" % state.get_religion(EAST).display_name)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	assert_false(h.get_node("%OwnVictoryLabel").visible)
+
+func test_header_tooltip_explains_the_schism_grace() -> void:
+	var state := _make_state()
+	var child := _slavic_schism(state, 1)
+	_set_left(state, child.id, "prestige_hegemony_turns", 5)
+	var h := await _header_for(state)
+	var label: Label = h.get_node("%RivalVictoryLabel")
+	var grace := UIConstants.turns_text(VictoryManager.SCHISM_GRACE_TURNS)
+	assert_eq(label.text, "👑 Za %s wygra: %s" % [grace, child.display_name])
+	assert_string_contains(label.tooltip_text, "za %s (okres ochronny po schizmie)" % grace)
+	state.current_turn = child.birth_turn + VictoryManager.SCHISM_GRACE_TURNS
+	h.refresh()
+	assert_eq(label.text, "👑 Za 5 tur wygra: %s" % child.display_name)
+	assert_false(label.tooltip_text.contains("okres ochronny"))
+
+func test_header_victory_progress_ignores_defeated_religion() -> void:
+	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
+	_set_counter(state, EAST, "prestige_hegemony_turns", 6)
+	var h := await _header_for(state)
+	assert_true(h.get_node("%RivalVictoryLabel").visible)
+	state.get_religion(EAST).defeated_at_turn = 4
+	h.refresh()
+	assert_false(h.get_node("%RivalVictoryLabel").visible)
+
+func test_header_victory_progress_hidden_after_any_game_end() -> void:
+	for reason: String in ["prestige_hegemony", "islam_caliphate", "turn_limit"]:
+		var state := _many_counters_state()
+		assert_eq(VictoryManager.new().victory_progress_list(state).size(), 4)
+		var outcome := GameOutcome.new()
+		outcome.winner_id = EAST
+		outcome.reason = reason
+		state.game_outcome = outcome
+		var h := await _header_for(state)
+		assert_false(h.get_node("%RivalVictoryLabel").visible, reason)
+		assert_false(h.get_node("%OwnVictoryLabel").visible, reason)
+
+# Liczba na ekranie = liczba kliknięć „Zakończ turę” do końca gry.
+func test_header_countdown_matches_end_turn_clicks() -> void:
+	var state := _make_state()
+	state.get_religion(EAST).prestige = 100000
+	var h := await _header_for(state)
+	var label: Label = h.get_node("%RivalVictoryLabel")
+	var button: Button = h.get_node("%EndTurnButton")
+	button.emit_signal("pressed")
+	for left in range(VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 1, 0, -1):
+		assert_null(state.game_outcome, "zostało %d" % left)
+		assert_string_starts_with(label.text, "👑 Za %s wygra: " % UIConstants.turns_text(left))
+		button.emit_signal("pressed")
+	assert_not_null(state.game_outcome)
+	if state.game_outcome != null:
+		assert_eq(state.game_outcome.winner_id, EAST)
 	assert_false(label.visible)
 
-# Prawdziwy MainShell (marginesy 24 px) w 1280x720: oba ostrzeżenia naraz.
-func _assert_both_alerts_fit(faction_name: String, rival_name: String) -> Header:
+# Prawdziwy MainShell (marginesy 24 px) w 1280x720: ostrzeżenie frakcji, rywal i własny postęp naraz.
+func _assert_all_alerts_fit(faction_name: String, rival_name: String = "") -> Header:
 	var state := _make_state()
 	add_child_autofree(state)
+	# Komplet świętych miejsc, a przy okazji dwie prowincje, których wymaga rozłam.
+	_islam_owns_the_rest(state)
+	var rival_religion := _slavic_schism(state, 100)
+	if rival_name != "":
+		rival_religion.display_name = rival_name
 	state.current_turn = 120
 	state.get_player_religion().prestige = 1170
 	var faction: Faction = state.get_player_religion().get_faction("sufis")
 	faction.display_name = faction_name
 	faction.tension = 90.0
 	faction.turns_in_phase3 = 1
-	state.get_religion("eastern_christianity").display_name = rival_name
-	_set_streak(state, "eastern_christianity", 9)
+	_set_left(state, rival_religion.id, "prestige_hegemony_turns", 9)
+	_set_left(state, "islam", "holy_land_turns", 19)
 	var shell: MainShell = load("res://scenes/ui/MainShell.tscn").instantiate()
 	add_child_autofree(shell)
 	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -274,22 +403,33 @@ func _assert_both_alerts_fit(faction_name: String, rival_name: String) -> Header
 	await get_tree().process_frame
 	var h: Header = shell.get_node("%Header")
 	var alert: Label = h.get_node("%FactionAlertLabel")
-	var hegemony: Label = h.get_node("%HegemonyLabel")
+	var rival: Label = h.get_node("%RivalVictoryLabel")
+	var own: Label = h.get_node("%OwnVictoryLabel")
 	var button: Button = h.get_node("%EndTurnButton")
-	assert_true(alert.visible)
-	assert_true(hegemony.visible)
+	for label: Label in [alert, rival, own]:
+		assert_true(label.visible, label.name)
 	assert_false(h.get_node("%Spacer").visible)
 	assert_lte(button.get_global_rect().end.x, shell.global_position.x + 1280.0, "przycisk w oknie")
 	assert_gt(alert.size.x, 300.0, "ostrzeżenie frakcji czytelne")
-	assert_gt(hegemony.size.x, 300.0, "hegemonia czytelna")
-	assert_lte(alert.get_global_rect().end.x, hegemony.global_position.x, "bez nakładania")
+	assert_gt(rival.size.x, 300.0, "rywal czytelny")
+	assert_lte(alert.get_global_rect().end.x, rival.global_position.x, "bez nakładania")
+	assert_lte(rival.get_global_rect().end.x, own.global_position.x, "bez nakładania")
+	assert_lte(own.get_global_rect().end.x, button.global_position.x, "własny postęp przed przyciskiem")
 	return h
 
-func test_header_fits_both_alerts_with_long_religion_names():
-	var h := await _assert_both_alerts_fit("Cesarze-Teologowie", "Chrześcijaństwo Wschodnie (Cesarze-Teologowie)")
-	var label: Label = h.get_node("%HegemonyLabel")
-	var width := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
-	assert_lte(width, label.size.x, "licznik N/10 nie jest przycięty")
+func _text_width(label: Label) -> float:
+	return label.get_theme_font("font").get_string_size(
+		label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 
-func test_header_fits_both_alerts_with_absurdly_long_names():
-	await _assert_both_alerts_fit("Cesarze-Teologowie ".repeat(10), "Chrześcijaństwo Wschodnie ".repeat(10))
+func test_header_fits_all_alerts_with_the_longest_real_names() -> void:
+	var h := await _assert_all_alerts_fit("Plemienna Starszyzna")
+	assert_eq(h.get_node("%RivalVictoryLabel").text, "👑 Za 9 tur wygra: Plemienna Starszyzna (Schizma)")
+	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Plemienna Starszyzna: schizma w następnej turze!")
+	for label_name: String in ["%FactionAlertLabel", "%RivalVictoryLabel", "%OwnVictoryLabel"]:
+		var label: Label = h.get_node(label_name)
+		assert_lte(_text_width(label), label.size.x, label_name + " nie jest przycięty")
+
+# Liczba tur stoi na początku, więc przycięcie długiej nazwy jej nie zasłoni.
+func test_header_fits_all_alerts_with_absurdly_long_names() -> void:
+	var h := await _assert_all_alerts_fit("Cesarze-Teologowie ".repeat(10), "Plemienna Starszyzna ".repeat(10))
+	assert_string_starts_with(h.get_node("%RivalVictoryLabel").text, "👑 Za 9 tur wygra: ")
