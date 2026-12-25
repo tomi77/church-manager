@@ -52,11 +52,12 @@ func _select(shell: MainShell, province_id: String) -> DefenseActions:
 	await _settle()
 	return _detail(shell).get_node("%Defense")
 
-# Blokada płatnych reakcji po otwarciu panelu.
+# Blokada reakcji po otwarciu panelu.
 func _wait_out_the_guard() -> void:
 	await get_tree().create_timer(ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC / 1000.0 + 0.1).timeout
 
-func _click_at(viewport: Viewport, position: Vector2) -> void:
+# frames: w czasie blokady jedna klatka, żeby seria kliknięć zmieściła się w niej także przy niskim FPS.
+func _click_at(viewport: Viewport, position: Vector2, frames: int = 4) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = position
 	viewport.push_input(motion, true)
@@ -66,7 +67,8 @@ func _click_at(viewport: Viewport, position: Vector2) -> void:
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = down
 		viewport.push_input(event, true)
-	await _settle()
+	for i in range(frames):
+		await get_tree().process_frame
 
 func _key(viewport: Viewport, keycode: Key) -> void:
 	for down in [true, false]:
@@ -174,6 +176,7 @@ func test_reaction_from_the_map_refreshes_the_shell_and_fits_1280x720() -> void:
 		assert_true(Rect2(0, 0, 1280, 720).encloses(rect), "%s: %s" % [button_name, rect])
 	var map_button: Button = shell.get_node("%TabBar").get_node("%MapButton")
 	assert_string_ends_with(map_button.text, "(1)")
+	await _wait_out_the_guard()
 	defense.get_node("%IgnoreButton").emit_signal("pressed")
 	assert_eq(map_button.text, UITabBar.LABELS["map"], "reakcja odświeża całą powłokę")
 
@@ -211,7 +214,7 @@ func test_selecting_a_province_scrolls_the_panel_to_the_top() -> void:
 
 # Pierwsze kliknięcie dwukliku w mapę otwiera panel; przy persji i persepolis płatna reakcja
 # ląduje wtedy pod kursorem.
-func test_paid_reaction_waits_after_the_panel_opens() -> void:
+func test_reaction_waits_after_the_panel_opens() -> void:
 	var state := _state(20.0)
 	state.player_religion_id = "zoroastrianism"
 	state.get_player_religion().prestige = 100
@@ -222,7 +225,8 @@ func test_paid_reaction_waits_after_the_panel_opens() -> void:
 			.get_node("%ClickArea").get_global_rect()
 	var defense: DefenseActions = _detail(shell).get_node("%Defense")
 	var position := area.get_center()
-	await _click_at(shell.get_viewport(), position)
+	# Dwie klatki na układ panelu, potem po jednej: całość musi się zmieścić w blokadzie.
+	await _click_at(shell.get_viewport(), position, 2)
 	# Punkt mapy, który po otwarciu panelu przykryła płatna reakcja.
 	for button_name: String in ["%SuppressButton", "%DialogButton"]:
 		var overlap := area.intersection(defense.get_node(button_name).get_global_rect())
@@ -232,9 +236,12 @@ func test_paid_reaction_waits_after_the_panel_opens() -> void:
 	assert_true(["%SuppressButton", "%DialogButton"].any(
 		func(n: String) -> bool: return defense.get_node(n).get_global_rect().has_point(position)),
 		"test ma sens tylko, gdy pod kursorem jest płatna reakcja")
-	await _click_at(shell.get_viewport(), position)
+	await _click_at(shell.get_viewport(), position, 1)
 	assert_eq(state.get_player_religion().prestige, 100)
 	assert_eq(province.last_reaction_turn, Province.new().last_reaction_turn)
+	# Darmowe Ignoruj też czeka: dwuklik nie może zgasić ostrzeżenia.
+	defense.get_node("%IgnoreButton").emit_signal("pressed")
+	assert_eq(province.ignored_threats.size(), 0)
 	await _wait_out_the_guard()
 	await _click_at(shell.get_viewport(), position)
 	assert_eq(province.last_reaction_turn, state.current_turn, "blokada mija")
@@ -252,16 +259,16 @@ func test_double_click_after_a_reaction_hits_nothing() -> void:
 		var defense := await _select(shell, "karthago")
 		await _wait_out_the_guard()
 		var position := _center(defense.get_node(row[0]))
-		await _click_at(shell.get_viewport(), position)
+		await _click_at(shell.get_viewport(), position, 1)
 		assert_eq(state.get_player_religion().prestige, row[2], row[0])
 		assert_eq(province.ignored_threats.size(), row[3], row[0])
-		await _click_at(shell.get_viewport(), position)
+		await _click_at(shell.get_viewport(), position, 1)
 		# Niezależnie od układu: także w przycisk, który mógłby wylądować pod kursorem.
 		for button_name: String in ["%SuppressButton", "%DialogButton", "%IgnoreButton"]:
 			var button: Button = defense.get_node(button_name)
 			if button.is_visible_in_tree():
-				await _click_at(shell.get_viewport(), _center(button))
-		await _click_at(shell.get_viewport(), _center(shell.get_node("%TabBar").get_node("%WorldButton")))
+				await _click_at(shell.get_viewport(), _center(button), 1)
+		await _click_at(shell.get_viewport(), _center(shell.get_node("%TabBar").get_node("%WorldButton")), 1)
 		assert_eq(state.get_player_religion().prestige, row[2], row[0])
 		assert_eq(province.ignored_threats.size(), row[3], row[0])
 		assert_eq(shell.get_node("%TabBar").current_tab, "map", row[0])

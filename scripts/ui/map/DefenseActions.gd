@@ -9,7 +9,7 @@ const NAMES: Dictionary = {"suppress": "Stłum", "dialog": "Dialoguj"}
 
 var state: Node = null
 var province_id: String = ""
-var _paid_guard_until_msec: int = 0
+var _guard_until_msec: int = 0
 
 @onready var _info: Label = %InfoLabel
 @onready var _reason: Label = %ReasonLabel
@@ -31,9 +31,10 @@ func bind(s: Node, pid: String) -> void:
 	if is_inside_tree():
 		refresh()
 
-# Otwarcie panelu podsuwa przyciski pod kursor nad mapą, więc drugi klik dwukliku nie może nic kosztować.
-func guard_paid_clicks() -> void:
-	_paid_guard_until_msec = Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC
+# Otwarcie panelu podsuwa przyciski pod kursor nad mapą, więc drugi klik dwukliku nie może
+# nic kosztować ani zgasić ostrzeżenia.
+func guard_clicks() -> void:
+	_guard_until_msec = Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC
 
 func refresh() -> void:
 	visible = false
@@ -97,7 +98,7 @@ func _reason_text(blocked: String, reaction: String) -> String:
 	return ""
 
 func _on_pressed(reaction: String) -> void:
-	if PreacherManager.REACTION_COSTS[reaction] > 0 and Time.get_ticks_msec() < _paid_guard_until_msec:
+	if Time.get_ticks_msec() < _guard_until_msec:
 		return
 	if PreacherManager.new().react(state, province_id, reaction):
 		emit_signal("reacted", province_id)
