@@ -29,8 +29,8 @@
 | 4 | 75 | 1078 (+6) |
 | 5 | 75 | 1080 (+2) |
 | 6 | 76 | 1086 (+6) |
-| 7 | 77 | 1095 (+9) |
-| 8 | 77 | 1097 (+2) |
+| 7 | 77 | 1097 (+11) |
+| 8 | 77 | 1099 (+2) |
 
 - Gdy test nie przechodzi, najpierw sprawdź, czy błąd nie jest w teście z planu. Popraw go bez osłabiania asercji i zgłoś różnicę.
 - `tests/engine/test_full_game.gd` ma przechodzić **bez zmian** po każdym zadaniu. Jeśli padnie, zatrzymaj się i zgłoś; nie zmieniaj ani testu, ani progów.
@@ -745,7 +745,15 @@ W `scripts/engine/TurnManager.gd`, `_npc_dispatch_scholars` — tylko komentarz;
  			dm.dispatch_scholar(state, religion.id, target_id)
 ```
 
-- [ ] **Step 4:** `TEST` **trzy razy z rzędu** — za każdym razem PASS, 75 / 1072 (wyliczone). Część starych testów gra tury z losowym AI, a uczeni NPC teraz kosztują. Test, który pada tylko czasem, uspokój przez `NoScholarAI` (nie osłabiaj asercji) i zgłoś. Jeśli padnie `test_full_game.gd`, zatrzymaj się i zgłoś.
+- [ ] **Step 4:** `TEST` — PASS, 75 / 1072 (wyliczone). Część starych testów gra tury z losowym AI, a uczeni NPC teraz kosztują, więc jeden zielony przebieg nie wystarczy. Uruchom zestaw 30 razy w tle (około 13 minut):
+
+  ```bash
+  for i in {1..30}; do godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit > /tmp/s4-suite-$i.log 2>&1; done
+  grep -hE "^(Scripts|Tests|Passing Tests|Failing Tests) " /tmp/s4-suite-*.log | sort | uniq -c
+  grep -l "^Failing Tests" /tmp/s4-suite-*.log
+  ```
+
+  Oczekiwane: 30 razy te same liczby i żadnego pliku z porażką. Test padający w 15% przebiegów przeszedłby trzy próby w 61% przypadków, a 30 prób w mniej niż 1%. Test padający w 2% przejdzie 30 prób w 55%, więc rzadszej niestabilności to nie wyklucza. Test, który pada tylko czasem, uspokój przez `NoScholarAI` (nie osłabiaj asercji) i zgłoś. Jeśli padnie `test_full_game.gd`, zatrzymaj się i zgłoś.
 - [ ] **Step 5:** `git add scripts/engine/DoctrineManager.gd scripts/engine/TurnManager.gd tests/engine/test_ideas.gd tests/engine/test_turn_manager.gd`, commit `feat: bramka i koszt wysłania uczonych (spec 23)`.
 
 ### Task 4: decyzja gracza, wygasanie i powrót bez idei
@@ -900,11 +908,16 @@ func decidable_ideas(state: Node, religion: Religion) -> Array[Idea]:
 			result.append(idea)
 	return result
 
-# Ile spraw czeka na gracza w skrzynce: idee i powroty bez idei.
+# Co czeka na gracza w skrzynce: idee (Idea), potem powroty bez idei (ID religii).
+func inbox_items(state: Node, player: Religion) -> Array:
+	var items: Array = []
+	if not _is_out(state, player):
+		items.append_array(decidable_ideas(state, player))
+		items.append_array(state.fruitless_returns)
+	return items
+
 func inbox_count(state: Node, player: Religion) -> int:
-	if _is_out(state, player):
-		return 0
-	return decidable_ideas(state, player).size() + state.fruitless_returns.size()
+	return inbox_items(state, player).size()
 
 # Decyzja ze skrzynki. Darmowa i niezależna od akcji doktrynalnej tury.
 func decide_idea(state: Node, idea: Idea, accepted: bool) -> bool:
@@ -1479,6 +1492,75 @@ func test_new_idea_scrolls_the_tab_to_the_top() -> void:
 	tab.refresh()
 	assert_eq(scroll.scroll_vertical, 0)
 
+class QuietAI extends AIManager:
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+	func should_declare_war(_attacker: Religion, _defender: Religion, _state: Node) -> bool:
+		return false
+
+func _turns(state: Node, count: int) -> void:
+	var tm := TurnManager.new()
+	tm.set_ai_override(QuietAI.new())
+	for i in count:
+		tm.process_turn(state)
+
+func _scroll_down(tab: FaithTab) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	tab.get_node("%Scroll").scroll_vertical = 200
+	assert_eq(tab.get_node("%Scroll").scroll_vertical, 200, "test wymaga przewinięcia")
+
+# Wyprawy z tur 1 i 6: na koniec tury 8 pierwsza idea przepada, a druga przychodzi.
+func test_replaced_item_scrolls_to_the_top_although_the_count_is_the_same() -> void:
+	var state := _state()
+	var dm := DoctrineManager.new()
+	var tab := await _tab(state)
+	assert_true(dm.dispatch_scholar(state, WEST, ISLAM))
+	_turns(state, 5)
+	assert_true(dm.dispatch_scholar(state, WEST, ISLAM))
+	_turns(state, 2)
+	assert_eq(state.current_turn, 8)
+	assert_eq(state.pending_ideas.size(), 1)
+	var first: Idea = state.pending_ideas[0]
+	tab.refresh()
+	await _scroll_down(tab)
+	_turns(state, 1)
+	assert_eq(state.pending_ideas.size(), 1)
+	assert_false(state.pending_ideas.has(first), "to już druga idea")
+	tab.refresh()
+	assert_eq(tab.get_node("%Scroll").scroll_vertical, 0, "idea za ideę")
+	await _scroll_down(tab)
+	state.pending_ideas.clear()
+	state.fruitless_returns.append(ISLAM)
+	tab.refresh()
+	assert_eq(tab.get_node("%Scroll").scroll_vertical, 0, "powrót bez idei za ideę")
+
+# Najwyższa kolumna: trzy idee i prognoza edyktu z soborem.
+func test_full_inbox_with_a_chosen_council_stays_reachable() -> void:
+	var state := _state()
+	_add_ideas(state, 3)
+	var shell := await _shell(state)
+	var tab: FaithTab = shell.get_node("%FaithTab")
+	var actions: Node = tab.get_node("%DoctrineActions")
+	_press(actions, "%DButton")
+	_press(actions, "%UpButton")
+	assert_false(actions.get_node("%CouncilButton").disabled)
+	assert_string_contains(actions.get_node("%PreviewLabel").text, "sobór")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll: ScrollContainer = tab.get_node("%Scroll")
+	var window := Rect2(shell.global_position, Vector2(1280, 720))
+	assert_true(window.encloses(scroll.get_global_rect()))
+	assert_true(window.encloses(shell.get_node("%Header").get_node("%EndTurnButton").get_global_rect()))
+	var controls: Array = _cards(tab)
+	controls.append_array([actions.get_node("%CouncilButton"), actions.get_node("%PreviewLabel"),
+		tab.get_node("%ScholarPanel").get_node("%SendButton")])
+	for control: Control in controls:
+		scroll.ensure_control_visible(control)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_true(scroll.get_global_rect().encloses(control.get_global_rect()), String(control.name))
+
 func test_shell_blocks_clicks_after_a_decision_and_fits_the_window() -> void:
 	var state := _state()
 	_add_ideas(state, 3)
@@ -1683,7 +1765,7 @@ signal state_changed
 signal idea_decided
 
 var state: Node = null
-var _seen_inbox_count: int = 0
+var _seen_items: Array = []	# zawartość skrzynki przy poprzednim odświeżeniu
 
 @onready var _axis_radar: AxisRadar = %AxisRadar
 @onready var _trait_card: TraitCard = %TraitCard
@@ -1731,10 +1813,13 @@ func refresh() -> void:
 	_scholar_panel.refresh()
 	_idea_inbox.refresh()
 	# Zakładka pamięta przewinięcie, a skrzynka jest na górze, więc nowa idea byłaby poza ekranem.
-	var count := DoctrineManager.new().inbox_count(state, state.get_player_religion())
-	if count > _seen_inbox_count:
-		_scroll.scroll_vertical = 0
-	_seen_inbox_count = count
+	# Sama liczba nie wystarczy: w jednej turze jedna idea może przepaść, a druga przyjść.
+	var items := DoctrineManager.new().inbox_items(state, state.get_player_religion())
+	for item: Variant in items:
+		if items.count(item) > _seen_items.count(item):
+			_scroll.scroll_vertical = 0
+			break
+	_seen_items = items
 ```
 
 `scripts/ui/MainShell.gd`, w `_ready`:
@@ -1745,7 +1830,7 @@ func refresh() -> void:
 +	_faith_tab.idea_decided.connect(_block_input_briefly)
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, `TEST` — PASS, 77 / 1095 (wyliczone). W logu nie może być nowych `ERROR` ani `SCRIPT ERROR` z `IdeaInbox`, `IdeaCard` lub `FaithTab`: karta jest usuwana w trakcie sygnału własnego przycisku.
+- [ ] **Step 4:** `godot --headless --path . --import`, `TEST` — PASS, 77 / 1097 (wyliczone). W logu nie może być nowych `ERROR` ani `SCRIPT ERROR` z `IdeaInbox`, `IdeaCard` lub `FaithTab`: karta jest usuwana w trakcie sygnału własnego przycisku.
 - [ ] **Step 5:** `git add scripts/ui/faith/IdeaCard.gd scripts/ui/faith/IdeaCard.gd.uid scenes/ui/faith/IdeaCard.tscn scripts/ui/faith/IdeaInbox.gd scripts/ui/faith/IdeaInbox.gd.uid scenes/ui/faith/IdeaInbox.tscn scripts/ui/faith/FaithTab.gd scenes/ui/faith/FaithTab.tscn scripts/ui/MainShell.gd tests/ui/test_idea_inbox.gd tests/ui/test_idea_inbox.gd.uid`, commit `feat: skrzynka idei w zakładce Wiara (spec 23)`.
 
 ### Task 8: sygnał poza zakładką Wiara
@@ -1771,7 +1856,7 @@ func test_faith_tab_counts_waiting_ideas():
 	state.fruitless_returns.append("zoroastrianism")
 	tb.refresh()
 	assert_eq(button.text, UITabBar.LABELS["faith"] + " (2)")
-	assert_eq(button.get_combined_minimum_size().x, width, "zakładki się nie przesuwają")
+	assert_eq(button.get_combined_minimum_size().x, width, "licznik nie poszerza przycisku")
 	assert_true(tb.get_node("%FaithDot").visible)
 	DoctrineManager.new().decide_idea(state, idea, false)
 	DoctrineManager.new().dismiss_fruitless_return(state, "zoroastrianism")
@@ -1820,7 +1905,7 @@ func _waiting_ideas() -> int:
 	return 0 if state == null else DoctrineManager.new().inbox_count(state, state.get_player_religion())
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 77 / 1097 (wyliczone).
+- [ ] **Step 4:** `TEST` — PASS, 77 / 1099 (wyliczone).
 - [ ] **Step 5:** `git add scripts/ui/TabBar.gd tests/ui/test_tab_bar.gd`, commit `feat: liczba czekających idei na przycisku zakładki Wiara (spec 23)`.
 
 ## Chunk 3: okno, pomiar i dokumentacja
@@ -1830,7 +1915,7 @@ func _waiting_ideas() -> int:
 **Files:**
 - Modify: `docs/superpowers/specs/23-playable-core-design.md`, `CLAUDE.md`
 
-- [ ] **Step 1:** `TEST` trzy razy — PASS. Zapisz faktyczną liczbę skryptów i testów.
+- [ ] **Step 1:** `TEST` — PASS, potem pętla 30 przebiegów z Tasku 3, Step 4: 30 razy te same liczby, bez porażek. Zapisz faktyczną liczbę skryptów i testów.
 - [ ] **Step 2: skrypt okna.** Zapisz jako `/tmp/s4-window.gd`:
 
 ```gdscript
