@@ -131,6 +131,26 @@ func test_preach_button_explains_every_refusal():
 	var defeated := await _instance(state, "lewant")
 	assert_eq(defeated.get_node("%PreachInfoLabel").text, ProvinceActions.DEFEATED_TEXT)
 
+func test_preach_info_keeps_the_mission_when_another_block_appears():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 50
+	var pa := await _instance(state, "lewant")
+	var info: Label = pa.get_node("%PreachInfoLabel")
+	assert_true(PreacherManager.new().dispatch(state, "islam", "lewant"))
+	var war := War.new()
+	war.attacker_id = "islam"
+	war.defender_id = "eastern_christianity"
+	state.active_wars.append(war)
+	pa.refresh()
+	assert_string_contains(info.text, "działają tu jeszcze przez 6 tur")
+	assert_false(info.text.contains("nie przejdą"), "nie zaprzecza trwającej misji")
+	assert_true(pa.get_node("%PreachButton").disabled)
+	# Po klęsce tury już nie biegną dla gracza, więc odliczanie byłoby nieprawdą.
+	state.get_player_religion().defeated_at_turn = 1
+	pa.refresh()
+	assert_eq(info.text, ProvinceActions.DEFEATED_TEXT)
+
 func test_preach_button_hidden_on_own_province():
 	var state := _make_state()
 	add_child_autofree(state)

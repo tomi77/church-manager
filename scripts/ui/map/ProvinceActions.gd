@@ -191,6 +191,13 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 	var pm := PreacherManager.new()
 	var reason := pm.block_reason(state, player.id, province_id)
 	_preach_btn.disabled = reason != ""
+	# Trwająca misja ma pierwszeństwo przed późniejszą blokadą (wojna, sojusz): bramka działa
+	# tylko przy wysyłaniu. Po klęsce i końcu gry tury już nie biegną.
+	var mission := pm.mission_of(state, player.id, province_id)
+	if mission != null and reason != "game_over":
+		_preach_info.text = "Twoi kaznodzieje działają tu jeszcze przez %s." % UIConstants.turns_text(
+			mission.turns_remaining)
+		return
 	match reason:
 		"":
 			_preach_info.text = "Koszt %d prestiżu. Presja +%d na turę przez %s, napięcie z właścicielem +%d. Prowincja przejdzie do Ciebie po %d turach z presją powyżej %d." % [
@@ -201,9 +208,6 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 			_preach_info.text = (_aggression_warning(target) + "\n" + _preach_info.text).strip_edges()
 		"game_over":
 			_preach_info.text = _closed_text(player)
-		"in_transit":
-			_preach_info.text = "Twoi kaznodzieje działają tu jeszcze przez %s." % UIConstants.turns_text(
-				pm.mission_of(state, player.id, province_id).turns_remaining)
 		_:
 			_preach_info.text = PREACH_BLOCK_TEXTS.get(reason, "Niedostępne.")
 
