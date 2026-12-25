@@ -286,7 +286,7 @@ Zatwierdzone 25.12.2026, uzupełnione tego samego dnia o rozstrzygnięcia z plan
 - Presja bierna zatrzymuje się na 50. Powyżej 50 podnoszą ją tylko kaznodzieje.
 - Presja powyżej 85 przez 3 kolejne tury zmienia właściciela prowincji. Bez losowania (świadome odstępstwo od spec 04), żeby wynik dało się przewidzieć.
 - Bez aktywnej misji presja powyżej 50 spada o 2 na turę.
-- Ostatniej prowincji religii nie da się nawrócić. Bramka odmawia też wysłania tam kaznodziejów i podaje powód.
+- Ostatniej prowincji religii nie da się nawrócić. Bramka odmawia też wysłania tam kaznodziejów i podaje powód. Dopóki prowincja jest ostatnia, licznik tur nawrócenia nie rośnie.
 - Nawrócona prowincja liczy się jako zdobyta, także dla Słowian i Cytadeli Pustelniczej.
 - Przy każdej zmianie właściciela (nawrócenie, aneksja, schizma) presja byłego właściciela spada do najwyżej 50, a liczniki nawrócenia się zerują.
 - Religie spoza gry i pokonane nie nawracają i nie są zagrożeniem.
@@ -358,7 +358,7 @@ Bez okna, ziarna 1–10 na wiersz, limit 200 tur, bez strojenia. „Przed” to 
 - **Czym wygrywają NPC:** Słowianie przez „Ziemię Świętych Gajów” (`slavic_sacred_groves`, 40 z 60 biernych partii, w których są NPC), zoroastryzm przez `zoroastrianism_renaissance` (23 z 60), Koptowie i chrześcijaństwo wschodnie przez `holy_land`.
 - **Nawrócenia w biernych partiach:** 401 (przed: 0), czyli 5,7 na partię, pierwsze w turach 28–41. Tracą: chrześcijaństwo wschodnie 246, Koptowie 63, religie arabskie 40, islam 29, zoroastryzm 19, zachodnie 4, Słowianie 0.
 - **Pierwsze wojny w biernych partiach:** tury 29–104; w 16 z 70 partii nie ma żadnej (prototyp: 32–71 i 14).
-- **Bot „kaznodzieje”:** zdobywa prowincję w 52 z 70 partii (prototyp: 60; islam 0 z 10, pozostali 7–10). Pierwsza wojna przed turą 21 w 68 z 70 partii. Islam odpada w 10 z 10, w turach 20–24 (prototyp: 8). Religie arabskie odpadają w 5 z 10. Przed turą 40 kończy się 25 z 70 partii (prototyp: 22).
+- **Bot „kaznodzieje”:** zdobywa prowincję w 52 z 70 partii (prototyp: 60); islam 0 z 10, pozostali 7–10. Pierwsza wojna przed turą 21 w 68 z 70 partii. Islam odpada w 10 z 10, w turach 20–24 (prototyp: 8). Religie arabskie odpadają w 5 z 10. Przed turą 40 kończy się 25 z 70 partii (prototyp: 22).
 - **Średni prestiż NPC w turze 41 biernych partii** (zakres między religiami gracza):
 
 | Religia jako NPC | Przed | Po |
@@ -383,6 +383,9 @@ Czego pomiar nie pokazuje: balansu przy graczu, który prowadzi wojny, dialoguje
 - **Widoczność zagrożenia:** węzeł mapy barwi się dopiero od presji 61, a licznik na zakładce „Mapa” liczy już od presji powyżej 50.
 - **Przycisk kaznodziejów przy 1280x720:** po otwarciu panelu z ostrzeżeniem o utracie ochrony przycisk jest poza widokiem i wymaga przewinięcia.
 - **Test zależny od liczby klatek:** `test_war_decision_dialog::test_keys_do_nothing_right_after_a_decision` (starszy niż etap 5a) padał przy `--max-fps 15`.
+- **Wasal i koalicjant:** bramka kaznodziejów nie sprawdza zależności wasalnej ani koalicji, więc wasal albo koalicjant może nawracać prowincje patrona lub partnera.
+- **Koniec misji bez nawrócenia:** nie daje żadnego zdarzenia.
+- **Dwie religie powyżej 85:** panel prowincji pokazuje tylko silniejszą.
 
 ### Poza zakresem
 
