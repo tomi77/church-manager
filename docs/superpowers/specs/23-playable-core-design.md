@@ -384,7 +384,7 @@ Czego pomiar nie pokazuje: balansu przy graczu, który prowadzi wojny, dialoguje
 - **Przycisk kaznodziejów przy 1280x720:** po otwarciu panelu z ostrzeżeniem o utracie ochrony przycisk jest poza widokiem i wymaga przewinięcia.
 - **Test zależny od liczby klatek:** `test_war_decision_dialog::test_keys_do_nothing_right_after_a_decision` (starszy niż etap 5a) padał przy `--max-fps 15`.
 - **Wasal i koalicjant:** bramka kaznodziejów nie sprawdza zależności wasalnej ani koalicji, więc wasal albo koalicjant może nawracać prowincje patrona lub partnera.
-- **Koniec misji bez nawrócenia:** nie daje żadnego zdarzenia.
+- **Koniec misji bez nawrócenia:** misja, której minął czas, nie daje żadnego zdarzenia (wypędzenie przez `Stłum` daje).
 - **Dwie religie powyżej 85:** panel prowincji pokazuje tylko silniejszą.
 
 ### Poza zakresem
