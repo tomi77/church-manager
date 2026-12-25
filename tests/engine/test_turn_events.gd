@@ -56,6 +56,8 @@ func test_events_addressed_to_the_player_are_recorded() -> void:
 	tm.set_ai_override(QuietAI.new())
 	for target_id: String in ["islam", EAST]:	# do samego siebie: brak różnicy, więc powrót bez idei
 		gs.scholar_missions.append({"from_religion_id": EAST, "to_religion_id": target_id, "turns_remaining": 1})
+	# Uczeni NPC wracający od gracza nie trafiają do podsumowania.
+	gs.scholar_missions.append({"from_religion_id": "islam", "to_religion_id": EAST, "turns_remaining": 1})
 	tm._process_scholar_missions(gs)
 	var client: Religion = gs.get_religion("islam")
 	client.suzerain_id = EAST
@@ -65,6 +67,9 @@ func test_events_addressed_to_the_player_are_recorded() -> void:
 	assert_true(pm.dispatch(gs, WEST, "karthago"))
 	gs.province_graph.get_province("karthago").pressure[WEST] = 60.0
 	assert_true(pm.react(gs, "karthago", "suppress"))
+	# Stłum bez misji w drodze nie ma kogo wypędzić, więc nic nie zapisuje.
+	gs.province_graph.get_province("tracja").pressure[WEST] = 60.0
+	assert_true(pm.react(gs, "tracja", "suppress"))
 	assert_eq(_events(gs), [
 		["peace_offer", SLAVS, EAST, ""],
 		["scholar_returned", "islam", EAST, ""],
