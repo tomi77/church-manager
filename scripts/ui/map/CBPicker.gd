@@ -7,14 +7,17 @@ signal cancelled
 var _defender_id: String = ""
 
 @onready var _list: VBoxContainer = %CBList
+@onready var _warning: Label = %WarningLabel
 @onready var _cancel: Button = %CancelButton
 
 func _ready() -> void:
 	visible = false
 	_cancel.pressed.connect(_on_cancel)
 
-func open(cbs: Array[String], defender_id: String, prestige: int) -> void:
+func open(cbs: Array[String], defender_id: String, prestige: int, warning: String = "") -> void:
 	_defender_id = defender_id
+	_warning.text = warning
+	_warning.visible = warning != ""
 	for c in _list.get_children():
 		c.queue_free()
 	for cb: String in cbs:

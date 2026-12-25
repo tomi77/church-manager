@@ -37,3 +37,12 @@ theme_type_variation = &"Caption"
 [node name="DiplomacyButton" type="Button" parent="."]
 unique_name_in_owner = true
 text = "🌍 → Dyplomacja"
+
+[node name="PreachButton" type="Button" parent="."]
+unique_name_in_owner = true
+text = "📖 Wyślij kaznodziejów"
+
+[node name="PreachInfoLabel" type="Label" parent="."]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Caption"

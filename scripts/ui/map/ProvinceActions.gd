@@ -5,6 +5,7 @@ signal navigate_to_diplomacy(religion_id: String)
 signal war_declared(defender_id: String, cb: String)
 signal province_attacked(province_id: String)
 signal missionaries_sent(target_id: String)
+signal preachers_sent(province_id: String)
 
 # Po zamknięciu listy CB przyciski pod nią przeskakują pod kursor, więc drugie
 # kliknięcie dwukliku nie może w nie trafić.
@@ -25,6 +26,15 @@ const ATTACK_BLOCK_TEXTS: Dictionary = {
 	"not_adjacent": "Żadna Twoja prowincja nie sąsiaduje z tą prowincją.",
 	"invalid_target": "Ta prowincja nie należy do przeciwnika.",
 }
+const PREACH_BLOCK_TEXTS: Dictionary = {
+	"not_adjacent": "Kaznodzieje dotrą tylko do prowincji sąsiadującej z Twoją.",
+	"at_war": "Trwa wojna z właścicielem: kaznodzieje nie przejdą.",
+	"alliance": "Łączy Was sojusz: nie możesz nawracać ziem sojusznika.",
+	"last_province": "To ostatnia prowincja tej religii: nie da się jej nawrócić.",
+	"limit": "Masz już %d misje w drodze." % PreacherManager.MAX_PLAYER_MISSIONS,
+	"prestige": "Za mało prestiżu: kaznodzieje kosztują %d." % PreacherManager.PRESTIGE_COST,
+}
+const AGGRESSION_WARNING: String = "⚠ Ten atak znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
 
 var state: Node = null
 var province_id: String = ""
@@ -37,12 +47,15 @@ var _guard_until_msec: int = 0
 @onready var _war_reason: Label = %WarReasonLabel
 @onready var _mission_btn: Button = %MissionButton
 @onready var _mission_reason: Label = %MissionReasonLabel
+@onready var _preach_btn: Button = %PreachButton
+@onready var _preach_info: Label = %PreachInfoLabel
 @onready var _diplomacy_btn: Button = %DiplomacyButton
 @onready var _cb_picker: CBPicker = %CBPicker
 
 func _ready() -> void:
 	_war_btn.pressed.connect(_on_war_pressed)
 	_mission_btn.pressed.connect(_on_mission_pressed)
+	_preach_btn.pressed.connect(_on_preach_pressed)
 	_diplomacy_btn.pressed.connect(_on_diplomacy_pressed)
 	_attack_btn.pressed.connect(_on_attack_pressed)
 	_cb_picker.cb_chosen.connect(_on_cb_chosen)
@@ -68,6 +81,8 @@ func refresh() -> void:
 	var owner_id := prov.owner
 	var is_player_owned := owner_id == player.id
 
+	_preach_btn.visible = not is_player_owned
+	_preach_info.visible = not is_player_owned
 	if is_player_owned:
 		_war_btn.visible = false
 		_attack_btn.visible = false
@@ -83,6 +98,7 @@ func refresh() -> void:
 	var target: Religion = state.get_religion(owner_id)
 	_refresh_war(player, target, prov)
 	_refresh_mission_button(player, target)
+	_refresh_preach_button(player, target)
 	_diplomacy_btn.disabled = false
 	_diplomacy_btn.tooltip_text = "Otwórz panel dyplomacji dla religii %s" % target.display_name
 
@@ -165,6 +181,32 @@ func _mission_block_text(player: Religion, target: Religion) -> String:
 		reasons.append("prestiż <%d" % cost)
 	return "" if reasons.is_empty() else "Misjonarz niedostępny: " + ", ".join(reasons)
 
+# "" = atak nic już nie zmienia: ochrona minęła albo ta religia została wcześniej zaatakowana.
+func _aggression_warning(target: Religion) -> String:
+	var protected: bool = state.current_turn <= TurnManager.NPC_GRACE_TURNS \
+			and not state.provoked_by_player.has(target.id)
+	return AGGRESSION_WARNING if protected else ""
+
+func _refresh_preach_button(player: Religion, target: Religion) -> void:
+	var pm := PreacherManager.new()
+	var reason := pm.block_reason(state, player.id, province_id)
+	_preach_btn.disabled = reason != ""
+	match reason:
+		"":
+			_preach_info.text = "Koszt %d prestiżu. Presja +%d na turę przez %s, napięcie z właścicielem +%d. Prowincja przejdzie do Ciebie po %d turach z presją powyżej %d." % [
+				PreacherManager.PRESTIGE_COST, int(PreacherManager.PRESSURE_PER_TURN),
+				UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION),
+				PreacherManager.CONVERSION_TURNS, int(PreacherManager.CONVERSION_PRESSURE)]
+			# Ostrzeżenie pierwsze, zaraz pod przyciskiem.
+			_preach_info.text = (_aggression_warning(target) + "\n" + _preach_info.text).strip_edges()
+		"game_over":
+			_preach_info.text = _closed_text(player)
+		"in_transit":
+			_preach_info.text = "Twoi kaznodzieje działają tu jeszcze przez %s." % UIConstants.turns_text(
+				pm.mission_of(state, player.id, province_id).turns_remaining)
+		_:
+			_preach_info.text = PREACH_BLOCK_TEXTS.get(reason, "Niedostępne.")
+
 func _on_war_pressed() -> void:
 	var prov: Province = state.province_graph.get_province(province_id)
 	var player: Religion = state.get_player_religion()
@@ -172,7 +214,9 @@ func _on_war_pressed() -> void:
 	if _closed_text(player) != "":
 		return
 	# Lista także przy jednym CB: pokazuje koszt przed wypowiedzeniem.
-	_cb_picker.open(WarManager.new().available_casus_belli(player, target, state), target.id, player.prestige)
+	_cb_picker.open(WarManager.new().available_casus_belli(player, target, state), target.id, player.prestige,
+		_aggression_warning(target))
+	await get_tree().process_frame
 	await get_tree().process_frame
 	_scroll_to_picker()
 
@@ -228,6 +272,13 @@ func _on_mission_pressed() -> void:
 	var dm := DiplomacyManager.new()
 	if dm.send_missionaries(state, state.get_player_religion().id, prov.owner):
 		emit_signal("missionaries_sent", prov.owner)
+		refresh()
+
+func _on_preach_pressed() -> void:
+	if _is_guarded():
+		return
+	if PreacherManager.new().dispatch(state, state.player_religion_id, province_id):
+		emit_signal("preachers_sent", province_id)
 		refresh()
 
 func _on_diplomacy_pressed() -> void:

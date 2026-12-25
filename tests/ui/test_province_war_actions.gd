@@ -71,25 +71,29 @@ func _center(control: Control) -> Vector2:
 	return control.get_global_transform() * (control.size * 0.5)
 
 # W niskim oknie panel jest przewinięty, więc po zamknięciu listy pod kursorem
-# ląduje przycisk misjonarza albo dyplomacji.
+# ląduje przycisk misjonarza, dyplomacji albo kaznodziejów.
 const SCROLLED_HEIGHT := 540
 func _double_click_in_picker(actions: ProvinceActions, target: Button) -> void:
 	# Dolna część przycisku: gracz nie celuje w środek.
-	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.8))
+	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.75))
 	await _click_at(actions.get_viewport(), position)
 	assert_false(actions.get_node("%CBPicker").visible, "pierwsze kliknięcie zamyka listę")
 	var mission: Button = actions.get_node("%MissionButton")
 	var diplomacy: Button = actions.get_node("%DiplomacyButton")
-	assert_true(mission.get_global_rect().has_point(position) or diplomacy.get_global_rect().has_point(position),
+	var preach: Button = actions.get_node("%PreachButton")
+	assert_true([mission, diplomacy, preach].any(
+		func(b: Button) -> bool: return not b.disabled and b.get_global_rect().has_point(position)),
 		"test ma sens tylko, gdy pod kursorem jest przycisk akcji")
 	assert_false(mission.disabled)
 	watch_signals(actions)
 	await _click_at(actions.get_viewport(), position)
 	assert_signal_not_emitted(actions, "missionaries_sent")
 	assert_signal_not_emitted(actions, "navigate_to_diplomacy")
+	assert_signal_not_emitted(actions, "preachers_sent")
 
 func test_double_click_on_a_casus_belli_does_not_hit_the_button_underneath() -> void:
 	var state := _state()
+	state.current_turn = TurnManager.NPC_GRACE_TURNS + 1
 	_open_mission(state)
 	var actions := await _select(await _viewport_shell(state, SCROLLED_HEIGHT), "tracja")
 	await _click_at(actions.get_viewport(), _center(actions.get_node("%WarButton")))
@@ -99,6 +103,7 @@ func test_double_click_on_a_casus_belli_does_not_hit_the_button_underneath() -> 
 
 func test_double_click_on_cancel_does_not_hit_the_button_underneath() -> void:
 	var state := _state()
+	state.current_turn = TurnManager.NPC_GRACE_TURNS + 1
 	_open_mission(state)
 	var actions := await _select(await _viewport_shell(state, SCROLLED_HEIGHT), "tracja")
 	await _click_at(actions.get_viewport(), _center(actions.get_node("%WarButton")))
@@ -224,8 +229,10 @@ func test_picker_closes_on_refresh() -> void:
 func test_picker_is_on_screen_at_1280x720() -> void:
 	var actions := await _select(await _shell(_state("coptic_christianity")), "jerozolima")
 	await _press(actions, "WarButton")
+	await _settle()
 	var picker: Control = actions.get_node("%CBPicker")
 	assert_true(picker.visible)
+	assert_true(picker.get_node("%WarningLabel").visible)
 	assert_gt(picker.size.y, 0.0)
 	assert_gte(picker.get_global_rect().position.y, 0.0)
 	assert_lte(picker.get_global_rect().end.y, 720.0)
@@ -354,3 +361,33 @@ func test_defeated_attacker_cannot_attack() -> void:
 	assert_string_contains(actions.get_node("%WarReasonLabel").text, "przegrała")
 	await _press(actions, "AttackButton")
 	assert_eq(war.battles_won + war.battles_lost, 0)
+
+func test_picker_warns_about_lost_protection_only_while_it_matters() -> void:
+	var state := _state()
+	var actions := await _select(await _shell(state), "tracja")
+	var warning: Label = actions.get_node("%CBPicker").get_node("%WarningLabel")
+	for row: Array in [[1, false, true], [TurnManager.NPC_GRACE_TURNS, false, true],
+			[TurnManager.NPC_GRACE_TURNS + 1, false, false], [1, true, false]]:
+		state.current_turn = row[0]
+		state.provoked_by_player = {"eastern_christianity": true} if row[1] else {}
+		actions.refresh()
+		await _press(actions, "WarButton")
+		assert_true(actions.get_node("%CBPicker").visible)
+		assert_eq(warning.visible, row[2], str(row))
+		if row[2]:
+			assert_eq(warning.text, ProvinceActions.AGGRESSION_WARNING)
+
+# Przycisk i ostrzeżenie widać razem, po przewinięciu panelu.
+func test_preach_warning_fits_the_panel_at_1280x720() -> void:
+	var shell := await _viewport_shell(_state())
+	var actions := await _select(shell, "tracja")
+	await _settle()
+	var info: Label = actions.get_node("%PreachInfoLabel")
+	assert_string_contains(info.text, ProvinceActions.AGGRESSION_WARNING)
+	var scroll: ScrollContainer = shell.get_node("%MapTab").get_node("%DetailPanel").get_node("Scroll")
+	scroll.ensure_control_visible(info)
+	await _settle()
+	var area := scroll.get_global_rect().grow(1.0)
+	assert_true(area.encloses(info.get_global_rect()), str(info.get_global_rect()))
+	assert_true(area.encloses(actions.get_node("%PreachButton").get_global_rect()))
+	assert_true(Rect2(0, 0, 1280, 720).encloses(info.get_global_rect()))

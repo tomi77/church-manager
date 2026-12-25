@@ -75,3 +75,56 @@ func test_cb_picker_cancel_refreshes_actions():
 	var btn: Button = pa.get_node("%WarButton")
 	assert_true(btn.visible)
 	assert_false(btn.disabled, "War button must remain enabled after cancel (CBs still available)")
+
+func test_preach_button_sends_and_shows_the_mission():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 50
+	var pa := await _instance(state, "lewant")
+	var btn: Button = pa.get_node("%PreachButton")
+	assert_true(btn.visible)
+	assert_false(btn.disabled, "zaufanie 0 nie przeszkadza")
+	assert_string_contains(pa.get_node("%PreachInfoLabel").text, "Koszt 20 prestiżu")
+	watch_signals(pa)
+	btn.emit_signal("pressed")
+	assert_signal_emitted_with_parameters(pa, "preachers_sent", ["lewant"])
+	assert_eq(state.get_player_religion().prestige, 30)
+	assert_true(btn.disabled)
+	assert_string_contains(pa.get_node("%PreachInfoLabel").text, "jeszcze przez 6 tur")
+
+func test_preach_button_explains_every_refusal():
+	var state := _make_state()
+	add_child_autofree(state)
+	var player: Religion = state.get_player_religion()
+	player.prestige = 0
+	for row: Array in [["lewant", "prestiżu"], ["persepolis", "sąsiad"]]:
+		var pa := await _instance(state, row[0])
+		assert_true(pa.get_node("%PreachButton").disabled, row[0])
+		assert_string_contains(pa.get_node("%PreachInfoLabel").text, row[1])
+	player.defeated_at_turn = 1
+	var defeated := await _instance(state, "lewant")
+	assert_eq(defeated.get_node("%PreachInfoLabel").text, ProvinceActions.DEFEATED_TEXT)
+	for reason: String in ["at_war", "alliance", "last_province", "limit"]:
+		assert_true(ProvinceActions.PREACH_BLOCK_TEXTS.has(reason), reason)
+
+func test_preach_button_hidden_on_own_province():
+	var state := _make_state()
+	add_child_autofree(state)
+	var pa := await _instance(state, "mezopotamia")
+	assert_false(pa.get_node("%PreachButton").visible)
+	assert_false(pa.get_node("%PreachInfoLabel").visible)
+
+func test_preach_warns_about_lost_protection_only_while_it_matters():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 100
+	var pa := await _instance(state, "lewant")
+	var info: Label = pa.get_node("%PreachInfoLabel")
+	# Tura, czy wschód był już atakowany → czy ostrzegać.
+	for row: Array in [[1, false, true], [TurnManager.NPC_GRACE_TURNS, false, true],
+			[TurnManager.NPC_GRACE_TURNS + 1, false, false], [1, true, false]]:
+		state.current_turn = row[0]
+		state.provoked_by_player = {"eastern_christianity": true} if row[1] else {}
+		pa.refresh()
+		assert_false(pa.get_node("%PreachButton").disabled)
+		assert_eq(info.text.contains(ProvinceActions.AGGRESSION_WARNING), row[2], str(row))

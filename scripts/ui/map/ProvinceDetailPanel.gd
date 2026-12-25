@@ -5,6 +5,7 @@ signal navigate_to_diplomacy(religion_id: String)
 signal war_declared(defender_id: String, cb: String)
 signal province_attacked(province_id: String)
 signal missionaries_sent(target_id: String)
+signal preachers_sent(province_id: String)
 
 var state: Node = null
 var current_province_id: String = ""
@@ -19,6 +20,7 @@ func _ready() -> void:
 	_actions.war_declared.connect(_on_war)
 	_actions.province_attacked.connect(_on_attack)
 	_actions.missionaries_sent.connect(_on_missionaries)
+	_actions.preachers_sent.connect(_on_preachers)
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -55,4 +57,8 @@ func _on_attack(province_id: String) -> void:
 
 func _on_missionaries(target_id: String) -> void:
 	emit_signal("missionaries_sent", target_id)
+	refresh()
+
+func _on_preachers(province_id: String) -> void:
+	emit_signal("preachers_sent", province_id)
 	refresh()

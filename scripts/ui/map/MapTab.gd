@@ -15,6 +15,7 @@ func _ready() -> void:
 	_detail_panel.war_declared.connect(func(_defender_id: String, _cb: String): emit_signal("state_changed"))
 	_detail_panel.province_attacked.connect(func(_province_id: String): emit_signal("state_changed"))
 	_detail_panel.missionaries_sent.connect(func(_target_id: String): emit_signal("state_changed"))
+	_detail_panel.preachers_sent.connect(func(_province_id: String): emit_signal("state_changed"))
 
 func bind_state(s: Node) -> void:
 	state = s
