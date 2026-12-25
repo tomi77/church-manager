@@ -519,7 +519,7 @@ W `test_integration_council_missionaries_coalition_lifecycle`:
 +	assert_eq(gs.pending_ideas.size(), 1, "idea od misjonarzy trafia do gracza")
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL w sześciu zmienionych i nowych testach poza `test_scholars_bring_…` (ta ścieżka działa już po Tasku 1); w `test_defeated_…` padają oba przypadki.
+- [ ] **Step 2:** `TEST` — 5 testów FAIL: trzy zmienione i dwa nowe. Trzeci nowy, `test_scholars_bring_…`, przechodzi od razu, bo ta ścieżka działa już po Tasku 1. W `test_defeated_…` padają oba przypadki.
 - [ ] **Step 3: implementacja.** W `scripts/engine/TurnManager.gd` zastąp funkcje `_process_scholar_missions` i `_resolve_idea`:
 
 ```gdscript
@@ -1019,7 +1019,7 @@ func preview_shift(religion: Religion, axis: String, delta: float, jolt: float =
 
 ## Chunk 2: UI
 
-Pomiar w oknie 1280x720 (sprawdzony na niezmienionym repo): kolumna treści ma 692 px. Siatka 2 kolumn przycisków, także z najszerszą nazwą „Plemienna Starszyzna (Schizma)”, wymaga 434 px. Akcje doktrynalne kończą się na y = 385, więc panel uczonych mieści się pod nimi bez przewijania. Przycisk „Wiara” z dopiskiem „(12)” zachowuje 132 px.
+Pomiar w oknie 1280x720 (sprawdzony na niezmienionym repo): kolumna treści ma 692 px. Makieta całego panelu (nagłówek, 6 religii w 2 kolumnach, w tym „Plemienna Starszyzna (Schizma)”, najdłuższy tekst z odmową, przycisk obok tekstu) kończy się na y = 662, a widoczny obszar na 680. Przycisk pod tekstem dawał 686, a 3 kolumny wymagały 775 px szerokości, więc zostają 2 kolumny i przycisk obok tekstu. Bez przewijania panel mieści się tylko wtedy, gdy skrzynka jest pusta i nie jest wybrany edykt ani sobór; w innych stanach kolumna się przewija. Przycisk „Wiara” z dopiskiem „(12)” zachowuje 132 px.
 
 ### Task 6: panel uczonych
 
@@ -1282,13 +1282,17 @@ theme_type_variation = &"Heading"
 unique_name_in_owner = true
 columns = 2
 
-[node name="SendButton" type="Button" parent="."]
-unique_name_in_owner = true
+[node name="Footer" type="HBoxContainer" parent="."]
 
-[node name="InfoLabel" type="Label" parent="."]
+[node name="InfoLabel" type="Label" parent="Footer"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 autowrap_mode = 3
 theme_type_variation = &"Caption"
+
+[node name="SendButton" type="Button" parent="Footer"]
+unique_name_in_owner = true
+size_flags_vertical = 0
 ```
 
 `scenes/ui/faith/FaithTab.tscn`:
