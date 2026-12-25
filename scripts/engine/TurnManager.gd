@@ -26,6 +26,7 @@ func process_turn(state: Node) -> void:
 	# — zostają w świecie (mogą mieć prestiż, frakcje, zasoby). VictoryManager.update_counters
 	# pomija je w drugim-najwyższym prestiżu i nie próbuje już ustawiać warunków wygranej.
 	state.pending_peace_offers.clear()	# zignorowana propozycja = odrzucona (spec 23)
+	_expire_ideas(state)
 	_apply_passive_pressure(state.province_graph)
 	_apply_holy_site_prestige(state)
 	_update_faction_tensions(state)
@@ -163,6 +164,12 @@ func _npc_declare_wars(state: Node) -> void:
 			continue
 		wm.declare_war(religion.id, target["defender_id"], target["cb"], state)
 
+# Na początku rozliczenia, przed nowymi ideami: kończy się tura current_turn.
+func _expire_ideas(state: Node) -> void:
+	for idea: Idea in state.pending_ideas.duplicate():
+		if idea.expires_turn <= state.current_turn:
+			state.pending_ideas.erase(idea)
+
 func _process_scholar_missions(state: Node) -> void:
 	var dm := DoctrineManager.new()
 	var ai := _get_ai()
@@ -180,11 +187,13 @@ func _process_scholar_missions(state: Node) -> void:
 
 # Jedna droga dla uczonych i misjonarzy: gracz decyduje w skrzynce, NPC od razu.
 # idea == null oznacza powrót bez idei.
-func _deliver_idea(idea: Idea, recipient_id: String, _source_id: String, state: Node, dm: DoctrineManager, ai: AIManager) -> void:
+func _deliver_idea(idea: Idea, recipient_id: String, source_id: String, state: Node, dm: DoctrineManager, ai: AIManager) -> void:
 	var recipient: Religion = state.get_religion(recipient_id)
 	if recipient == null or recipient.defeated_at_turn != -1:
 		return
 	if idea == null:
+		if recipient_id == state.player_religion_id:
+			state.fruitless_returns.append(source_id)
 		return
 	if recipient_id == state.player_religion_id:
 		state.pending_ideas.append(idea)

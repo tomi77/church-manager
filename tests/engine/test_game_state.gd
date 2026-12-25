@@ -102,6 +102,12 @@ func test_reset_clears_scholar_missions():
 	gs.reset()
 	assert_eq(gs.scholar_missions.size(), 0)
 
+func test_reset_clears_fruitless_returns():
+	var gs := _fresh_state()
+	gs.fruitless_returns.append("islam")
+	gs.reset()
+	assert_eq(gs.fruitless_returns.size(), 0)
+
 func test_reset_clears_active_wars():
 	var gs := _fresh_state()
 	gs.active_wars.append(War.new())

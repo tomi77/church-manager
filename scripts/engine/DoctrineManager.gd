@@ -11,6 +11,7 @@ const SCHOLAR_PRESTIGE_COST := 10
 const IDEA_MIN_AXIS_DIFF := 10.0
 const IDEA_DELTA_FACTOR := 0.3
 const IDEA_MAX_DELTA := 8.0
+const IDEA_LIFETIME_TURNS := 5	# tur gracza na decyzję
 const COUNCIL_MAX_DELTA := 10.0
 const ACTION_EDICT := "edict"
 const ACTION_COUNCIL := "council"
@@ -166,6 +167,8 @@ func generate_idea(recipient_id: String, source_id: String, state: Node) -> Idea
 	idea.from_religion_id = source_id
 	idea.axis = best_axis
 	idea.delta = clampf(best_diff * IDEA_DELTA_FACTOR, -IDEA_MAX_DELTA, IDEA_MAX_DELTA)
+	# Powstaje przed advance_turn(), więc gracz widzi ją od następnej tury.
+	idea.expires_turn = state.current_turn + IDEA_LIFETIME_TURNS
 	return idea
 
 func accept_idea(idea: Idea, religion: Religion, state: Node) -> void:
@@ -179,3 +182,45 @@ func accept_idea(idea: Idea, religion: Religion, state: Node) -> void:
 
 func reject_idea(idea: Idea, state: Node) -> void:
 	state.pending_ideas.erase(idea)
+
+# Ile razy można jeszcze zakończyć turę, zanim idea przepadnie; 1 = ostatnia tura na decyzję.
+func idea_turns_left(idea: Idea, state: Node) -> int:
+	return idea.expires_turn - state.current_turn + 1
+
+func _is_out(state: Node, religion: Religion) -> bool:
+	return religion == null or state.is_game_over() or religion.defeated_at_turn != -1
+
+# Idee, o których religia może teraz zdecydować.
+func decidable_ideas(state: Node, religion: Religion) -> Array[Idea]:
+	var result: Array[Idea] = []
+	if _is_out(state, religion):
+		return result
+	for idea: Idea in state.pending_ideas:
+		if idea.recipient_id == religion.id:
+			result.append(idea)
+	return result
+
+# Co czeka na gracza w skrzynce: idee (Idea), potem powroty bez idei (ID religii).
+func inbox_items(state: Node, player: Religion) -> Array:
+	var items: Array = []
+	if not _is_out(state, player):
+		items.append_array(decidable_ideas(state, player))
+		items.append_array(state.fruitless_returns)
+	return items
+
+func inbox_count(state: Node, player: Religion) -> int:
+	return inbox_items(state, player).size()
+
+# Decyzja ze skrzynki. Darmowa i niezależna od akcji doktrynalnej tury.
+func decide_idea(state: Node, idea: Idea, accepted: bool) -> bool:
+	var recipient: Religion = state.get_religion(idea.recipient_id)
+	if not decidable_ideas(state, recipient).has(idea):
+		return false
+	if accepted:
+		accept_idea(idea, recipient, state)
+	else:
+		reject_idea(idea, state)
+	return true
+
+func dismiss_fruitless_return(state: Node, source_id: String) -> void:
+	state.fruitless_returns.erase(source_id)

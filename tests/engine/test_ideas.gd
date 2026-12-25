@@ -191,3 +191,85 @@ func test_npc_does_not_pay_when_the_target_is_blocked() -> void:
 	tm._npc_dispatch_scholars(gs)
 	assert_eq(west.prestige, prestige)
 	assert_eq(gs.scholar_missions.size(), 0)
+
+# Prawdziwe tury: wysłanie w turze 1, idea w turach 4–8, w turze 9 już jej nie ma.
+func test_idea_waits_exactly_five_player_turns() -> void:
+	var gs := _game()
+	var dm := DoctrineManager.new()
+	assert_true(dm.dispatch_scholar(gs, ISLAM, WEST))
+	for i in DoctrineManager.SCHOLAR_MISSION_TURNS:
+		assert_eq(gs.pending_ideas.size(), 0, "tura %d" % gs.current_turn)
+		_turns(gs, 1)
+	assert_eq(gs.current_turn, 4)
+	for left in range(5, 0, -1):
+		assert_eq(gs.pending_ideas.size(), 1, "tura %d" % gs.current_turn)
+		if gs.pending_ideas.size() == 1:
+			assert_eq(dm.idea_turns_left(gs.pending_ideas[0], gs), left)
+		_turns(gs, 1)
+	assert_eq(gs.current_turn, 9)
+	assert_eq(gs.pending_ideas.size(), 0)
+	assert_eq(gs.get_player_religion().get_axis("A"), 50.0, "wygasła idea nic nie zmienia")
+
+func test_idea_can_be_accepted_on_its_last_turn() -> void:
+	var gs := _game()
+	var dm := DoctrineManager.new()
+	dm.dispatch_scholar(gs, ISLAM, WEST)
+	_turns(gs, DoctrineManager.SCHOLAR_MISSION_TURNS + DoctrineManager.IDEA_LIFETIME_TURNS - 1)
+	assert_eq(gs.current_turn, 8)
+	assert_eq(gs.pending_ideas.size(), 1)
+	if gs.pending_ideas.size() == 1:
+		assert_true(dm.decide_idea(gs, gs.pending_ideas[0], true))
+		assert_almost_eq(gs.get_player_religion().get_axis("A"), 58.0, 0.001)
+		assert_true(gs.get_player_religion().absorbed_idea_sources.has(WEST))
+
+func test_fruitless_return_is_reported_only_to_the_player() -> void:
+	var gs := _game()
+	var dm := DoctrineManager.new()
+	dm.dispatch_scholar(gs, ISLAM, WEST)
+	dm.dispatch_scholar(gs, WEST, ISLAM)
+	_set_a(gs.get_religion(WEST), 50.0)	# w trakcie wyprawy różnica zniknęła
+	_turns(gs, DoctrineManager.SCHOLAR_MISSION_TURNS)
+	assert_eq(gs.pending_ideas.size(), 0)
+	assert_eq(gs.fruitless_returns.size(), 1)
+	assert_true(gs.fruitless_returns.has(WEST))
+	assert_eq(dm.inbox_count(gs, gs.get_player_religion()), 1)
+	_turns(gs, 1)
+	assert_eq(gs.fruitless_returns.size(), 1, "czeka, aż gracz ją zamknie")
+	dm.dismiss_fruitless_return(gs, WEST)
+	assert_eq(dm.inbox_count(gs, gs.get_player_religion()), 0)
+
+func _add_idea(gs: Node) -> Idea:
+	var idea := DoctrineManager.new().generate_idea(ISLAM, WEST, gs)
+	gs.pending_ideas.append(idea)
+	return idea
+
+func test_accepting_is_free_and_keeps_the_doctrine_action() -> void:
+	var gs := _game()
+	var dm := DoctrineManager.new()
+	var player: Religion = gs.get_player_religion()
+	var prestige := player.prestige
+	var idea := _add_idea(gs)
+	assert_true(dm.decide_idea(gs, idea, true))
+	assert_almost_eq(player.get_axis("A"), 58.0, 0.001)
+	assert_eq(player.prestige, prestige)
+	assert_eq(dm.block_reason(gs, player, DoctrineManager.ACTION_EDICT, "B", 1), "")
+	assert_false(dm.decide_idea(gs, idea, true), "tej samej idei nie da się przyjąć dwa razy")
+	assert_almost_eq(player.get_axis("A"), 58.0, 0.001)
+	assert_true(dm.decide_idea(gs, _add_idea(gs), false))
+	assert_eq(gs.pending_ideas.size(), 0)
+	assert_almost_eq(player.get_axis("A"), 58.0, 0.001, "odrzucenie nic nie zmienia")
+
+func test_no_decisions_after_defeat_or_game_over() -> void:
+	for finished: bool in [true, false]:
+		var gs := _game()
+		var dm := DoctrineManager.new()
+		var player: Religion = gs.get_player_religion()
+		var idea := _add_idea(gs)
+		assert_eq(dm.inbox_count(gs, player), 1)
+		if finished:
+			gs.game_outcome = GameOutcome.new()
+		else:
+			player.defeated_at_turn = 1
+		assert_eq(dm.inbox_count(gs, player), 0)
+		assert_false(dm.decide_idea(gs, idea, true))
+		assert_eq(player.get_axis("A"), 50.0)

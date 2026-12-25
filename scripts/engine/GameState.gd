@@ -7,6 +7,7 @@ var province_graph: ProvinceGraph = null
 var _religions: Dictionary = {}
 var pending_ideas: Array[Idea] = []
 var scholar_missions: Array = []  # Untyped: Array[Dictionary] not supported as typed array in GDScript 2.0
+var fruitless_returns: Array[String] = []	# religie, od których gracz nie dostał idei; czekają na zamknięcie komunikatu
 var active_wars: Array[War] = []
 var pending_defeat_events: Array[DefeatEvent] = []
 var pending_peace_offers: Array[PeaceOffer] = []	# od NPC do gracza; ważne do najbliższego End Turn
@@ -70,6 +71,7 @@ func reset() -> void:
 	_religions.clear()
 	pending_ideas.clear()
 	scholar_missions.clear()
+	fruitless_returns.clear()
 	active_wars.clear()
 	pending_defeat_events.clear()
 	pending_peace_offers.clear()
