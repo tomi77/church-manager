@@ -1,0 +1,30 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/faith/IdeaCard.gd" id="1"]
+
+[node name="IdeaCard" type="PanelContainer"]
+script = ExtResource("1")
+theme_type_variation = &"ListItem"
+
+[node name="Box" type="VBoxContainer" parent="."]
+
+[node name="TitleLabel" type="Label" parent="Box"]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="BodyLabel" type="Label" parent="Box"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
+[node name="Buttons" type="HBoxContainer" parent="Box"]
+
+[node name="AcceptButton" type="Button" parent="Box/Buttons"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Przyjmij"
+
+[node name="RejectButton" type="Button" parent="Box/Buttons"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Odrzuć"

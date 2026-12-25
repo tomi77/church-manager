@@ -30,6 +30,8 @@ func _ready() -> void:
 	_map_tab.state_changed.connect(_on_world_state_changed)
 	_header.turn_ended.connect(_on_turn_ended)
 	_faith_tab.state_changed.connect(_on_world_state_changed)
+	# Pod kursorem ląduje następna idea, a decyzji nie da się cofnąć.
+	_faith_tab.idea_decided.connect(_block_input_briefly)
 	_factions_tab.state_changed.connect(_on_world_state_changed)
 	if _world_tab.has_signal("state_changed"):
 		_world_tab.state_changed.connect(_on_world_state_changed)
