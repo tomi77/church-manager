@@ -399,6 +399,53 @@ Etap 5b, strojenie balansu, pozostałe progi presji ze spec 04 (kryzys prowincji
   - „dostępne do tury N” zawyża ostatnią turę o 1, bo `interdict_grievance_until` jest granicą wyłączną;
   - okno Rewanżu trwa 9 tur, a blokada wyczerpania po klęsce co najmniej 10 (przy zmęczeniu 100: 20), więc uraza z chwili klęski zawsze przepada; tekst nie może sugerować, że wystarczy poczekać.
 
+## Strojenie balansu na końcu (decyzja z 2026-12-25)
+
+Progi i liczby stroimy raz, po zamknięciu listy mechanik niżej. Do tego czasu znany stan: bierne partie kończą się z medianą około tury 58, zwykle wygraną Słowian albo Zoroastryzmu. Cel strojenia: NPC wygrywa z biernym graczem około tury 100.
+
+Punkt wyjścia (70 biernych partii, 7 religii × 10 ziaren, symulacje bez zmian w repo, kod `a19c2fe`):
+
+| Wariant | Słowianie | Zoroastryzm | Pozostali | Mediana końca |
+|---|---|---|---|---|
+| obecny kod | 40 | 23 | 7 | 58 |
+| Słowianie bez kaznodziejów | 0 | 46 | 24 | 85 |
+| żaden NPC bez kaznodziejów | 0 | 0 | 70 (Chrześcijaństwo Wschodnie 69, z tego 60 limit tur) | 200 |
+| liczniki unikalne od tury 80 | 42 | 8 | 20 | 100 |
+
+Warunek „wojna lub prowincja” Słowianie spełnili w 53 partiach obecnego kodu, w tym w 50 przez nawrócenie Tracji (najwcześniej tura 28). Czy nawrócona prowincja ma spełniać ten warunek, rozstrzygamy przy strojeniu.
+
+Do strojenia trafia też hegemonia przez koszt uczonych (przeniesiona z etapu 5b).
+
+## Lista mechanik do decyzji (przegląd speców 01–23, 2026-12-25)
+
+Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził niezależnie Codex (tylko odczyt, analiza statyczna). Wielkość: M, Ś, D. Kolumna „Decyzja”: `przed strojeniem` albo `wypada`; pusta = nierozstrzygnięta.
+
+| # | Mechanika (spec) | Stan | Wielkość | Propozycja | Decyzja |
+|---|---|---|---|---|---|
+| 1 | Interdykty NPC i Rewanż gracza (03, 5b) | interdykt rzuca tylko gracz; gracz nie ma jak dostać urazy | Ś | przed strojeniem | |
+| 2 | Zerwanie sojuszu (03) | brak; sojusz wyklucza wojnę na zawsze | M | przed strojeniem | |
+| 3 | Dobrowolne wyjście z wasalstwa i zwolnienie wasala (04, 07) | tylko automatyczny bunt | M | przed strojeniem | |
+| 4 | Sojusz i koalicja, które bronią (02, 03) | tylko zakaz wojny i bonus w świętej wojnie | D | przed strojeniem | |
+| 5 | Kontratak obrońcy (02, 19, 20) | atakuje tylko strona, która wypowiedziała wojnę | Ś | przed strojeniem | |
+| 6 | Unikalne cechy 7 religii (05) | sam tekst na karcie | D | przed strojeniem | |
+| 7 | Zapowiedzi Kalifatu, Pentarchii, Reformacji, porażek i limitu tur (12, 23) | brak | M | przed strojeniem | |
+| 8 | NPC prowadzą dyplomację: sojusze, sobory, misje, patronat (03) | inicjuje tylko gracz | D | do decyzji | |
+| 9 | Zgoda drugiej strony na sojusz i wasalstwo (03) | klik gracza działa od razu | Ś | do decyzji (razem z 8) | |
+| 10 | Akcje progowe doktryn: Inkwizycja, Klątwa, Kanon, Sobór Ludowy i inne (01, 06) | lista w UI bez aktywacji | D | do decyzji | |
+| 11 | Gospodarka: zasoby, złoto, żywność, wzrost ludności, Sojusz Handlowy, trybut w pokoju (02, 03, 04) | zasoby płyną tylko w trybucie wasali; złoto i żywność są wyświetlane | D | do decyzji | |
+| 12 | Edykty i sobory NPC (23) | tylko gracz | Ś | do decyzji | |
+| 13 | Drobne reguły dyplomacji: wspólna granica, prestiż za wojnę i pokój, limit misji, pełny sobór ekumeniczny (03, 04, 05) | brak lub częściowo | Ś | do decyzji | |
+| 14 | Frakcje: żądania, reakcje na wojnę, ciągnięcie osi, weto soboru wobec wojny, wchłonięcie schizmy (01, 02, 06) | brak | Ś | wypada | |
+| 15 | Wielka Krucjata i Dżihad, obowiązkowe wojny, wymuszony sobór i unia w pokoju, odrębne zasady CB (02) | brak; zwykłe CB z bonusem | D | wypada | |
+| 16 | Zdarzenia losowe: kryzysy i objawienia (01) | brak | D | wypada | |
+| 17 | Mapa: neutralne prowincje, kryzys przy presji >70, dryf doktryny od sąsiadów, edykt izolacjonistyczny, mapa proceduralna (04) | brak | D | wypada | |
+| 18 | Układ mobilny (06, 09) | brak | D | wypada | |
+| 19 | Pięć religii spoza gry: cechy i zwycięstwa (05, 12, 13) | poza grą od etapu 1 | D | wypada | |
+
+Jeśli 6, 10 lub 11 wypadną, teksty w UI obiecujące te efekty i liczby bez znaczenia w nagłówku trzeba usunąć (mała praca).
+
+Pozycje nie zawierają otwartych decyzji o regułach zapisanych przy poszczególnych etapach (np. Sobór Pokojowy bez limitu na turę, dwie religie powyżej 85 w panelu); te rozstrzygamy przy strojeniu.
+
 ## Testy
 
 TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utrzymuje zielony pełny zestaw.
