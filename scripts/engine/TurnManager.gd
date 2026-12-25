@@ -298,7 +298,7 @@ func _process_missionaries(state: Node) -> void:
 		# send_missionaries tworzy symetryczną parę misji, więc każda religia jest sprawdzana
 		# jako target dokładnie raz.
 		var target: Religion = state.get_religion(mission.target_id)
-		var idea := doctm.generate_idea(mission.source_id, mission.target_id, state)
+		var idea := doctm.generate_idea(mission.target_id, mission.source_id, state)
 		if idea != null:
 			if target != null and target.get_axis("A") > DiplomacyManager.DOGMATYZM_RESISTANCE_THRESHOLD:
 				idea.delta *= DiplomacyManager.DOGMATYZM_IDEA_DELTA_MULTIPLIER

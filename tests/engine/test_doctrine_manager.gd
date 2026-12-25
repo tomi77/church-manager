@@ -21,14 +21,14 @@ func test_game_state_has_scholar_missions_array() -> void:
 
 func test_idea_has_correct_fields() -> void:
 	var idea := Idea.new()
+	idea.recipient_id = "western_christianity"
 	idea.from_religion_id = "islam"
 	idea.axis = "A"
 	idea.delta = 5.0
-	idea.description = "Nowa interpretacja"
+	assert_eq(idea.recipient_id, "western_christianity")
 	assert_eq(idea.from_religion_id, "islam")
 	assert_eq(idea.axis, "A")
 	assert_eq(idea.delta, 5.0)
-	assert_eq(idea.description, "Nowa interpretacja")
 
 const DoctrineManagerScript := preload("res://scripts/engine/DoctrineManager.gd")
 
@@ -165,7 +165,8 @@ func test_generate_idea_returns_idea_when_axes_differ() -> void:
 	chr.axes["D"] = 50.0
 	var idea: Idea = dm.generate_idea("islam", "western_christianity", gs)
 	assert_not_null(idea)
-	assert_eq(idea.from_religion_id, "islam")
+	assert_eq(idea.recipient_id, "islam")
+	assert_eq(idea.from_religion_id, "western_christianity")
 	assert_eq(idea.axis, "A")
 	assert_gt(idea.delta, 0.0)
 	assert_lte(idea.delta, DoctrineManagerScript.IDEA_MAX_DELTA)
