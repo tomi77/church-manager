@@ -3,8 +3,8 @@ extends Control
 
 # Modal pokazywany przez MainShell gdy gra się kończy (state.game_outcome != null,
 # tryb "outcome") lub gdy religia gracza została pokonana ale gra trwa
-# (tryb "player_defeat"). Wyświetla powód, tura zakończenia oraz finalny
-# ranking. Emituje sygnały dla "Nowa gra" i "Zamknij".
+# (tryb "player_defeat"). Wyświetla powód; turę zakończenia i końcowy ranking
+# tylko w trybie "outcome". Emituje sygnały dla "Nowa gra" i "Zamknij".
 
 signal new_game_pressed
 signal closed

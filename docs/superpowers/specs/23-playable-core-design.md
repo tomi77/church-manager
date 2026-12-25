@@ -181,6 +181,7 @@ Hodowanie klęsk: gracz co turę wypowiada każdą dozwoloną wojnę i odrzuca p
 ### Decyzje otwarte
 
 - Nowe liczniki 20 tur (tak jak dotychczasowe liczniki Cytadeli Pustelniczej, Ziemi Świętych Gajów i pozostałych) nie są widoczne w UI; nagłówek pokazuje tylko hegemonię prestiżu. Gracz nie widzi więc, że on albo NPC zbliża się do zwycięstwa.
+- **Rewanż wyczerpanego gracza** (`ActionPanel.gd`, zakładka Świat): przy aktywnym urazie po interdykcie przycisk Rewanż znika bez podania powodu, a ramka nadal pisze „CB Rewanż dostępne do tury N”. Blokada po klęsce trwa co najmniej 10 tur, a okno Rewanżu w praktyce 9, więc uraz może wygasnąć, zanim gracz go użyje.
 
 ## Etap 4: uczeni i idee
 

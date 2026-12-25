@@ -12,8 +12,8 @@ func _make_state() -> Node:
 func test_turn_manager_invokes_victory_check_after_advance_turn():
 	var gs := _make_state()
 	# Western_christianity — nie ma unique-victory, więc dominacja terytorialna zadziała.
-	# Czyścimy holy_sites + flagujemy provinces jako !is_holy_site, żeby uniknąć
-	# wcześniejszego triggeru "holy_land" (który zadziałałby już po 1 turze).
+	# Czyścimy holy_sites + flagujemy provinces jako !is_holy_site, żeby liczyła się
+	# tylko dominacja ("holy_land" wymaga dziś 20 tur, więc i tak by jej nie wyprzedziło).
 	for p in gs.province_graph.all_provinces():
 		p.owner = "western_christianity"
 		p.is_holy_site = false
