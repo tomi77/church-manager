@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/faith/FaithTab.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/AxisRadar.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/TraitCard.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/DoctrineList.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/DoctrineActions.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/ui/faith/ScholarPanel.tscn" id="6"]
 
 [node name="FaithTab" type="Control"]
 script = ExtResource("1")
@@ -43,6 +44,9 @@ text = "Tradycja i doktryny"
 theme_type_variation = &"Heading"
 
 [node name="DoctrineActions" parent="VBox/Scroll/Gutter/Manuscript" instance=ExtResource("5")]
+unique_name_in_owner = true
+
+[node name="ScholarPanel" parent="VBox/Scroll/Gutter/Manuscript" instance=ExtResource("6")]
 unique_name_in_owner = true
 
 [node name="TraitCard" parent="VBox/Scroll/Gutter/Manuscript" instance=ExtResource("3")]

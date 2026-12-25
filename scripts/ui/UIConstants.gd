@@ -224,6 +224,10 @@ static func turns_text(n: int) -> String:
 	var teen: bool = n % 100 >= 12 and n % 100 <= 14
 	return "%d %s" % [n, "tury" if n % 10 >= 2 and n % 10 <= 4 and not teen else "tur"]
 
+# „Transcendencja o 6.0”: biegun, w którego stronę idzie oś, i wielkość zmiany.
+static func axis_shift_text(axis: String, delta: float) -> String:
+	return "%s o %.1f" % [AXIS_POLE_NAMES[axis][1 if delta > 0.0 else -1], absf(delta)]
+
 # Wspólne tokeny oprawy i geometrii interfejsu.
 const COLOR_INK: Color = Color("171d1b")
 const COLOR_PARCHMENT: Color = Color("cbbb97")
