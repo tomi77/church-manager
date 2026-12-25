@@ -46,9 +46,13 @@ func _on_card_pressed(religion_id: String) -> void:
 func _on_start_pressed() -> void:
 	if _selected_id == "":
 		return
-	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
-	GameState.initialize(_selected_id, _load_playable(), graph)
+	_start_game(_selected_id)
 	get_tree().change_scene_to_file("res://scenes/ui/MainShell.tscn")
+
+func _start_game(religion_id: String) -> void:
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	GameState.initialize(religion_id, _load_playable(), graph)
+	RelationLoader.apply_from_file(GameState, "res://data/relations_historical.json")
 
 func _find_religion(id: String) -> Religion:
 	for r: Religion in _religions:

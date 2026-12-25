@@ -1,0 +1,21 @@
+{
+  "default": {"military_tension": 20, "theological_trust": 20, "economic_cooperation": 20},
+  "pairs": [
+    {"a": "islam", "b": "western_christianity", "military_tension": 70, "theological_trust": 10},
+    {"a": "islam", "b": "eastern_christianity", "military_tension": 65, "theological_trust": 15},
+    {"a": "islam", "b": "zoroastrianism", "military_tension": 80, "theological_trust": 5},
+    {"a": "islam", "b": "coptic_christianity", "military_tension": 40, "theological_trust": 20},
+    {"a": "islam", "b": "arabian_paganism", "military_tension": 75, "theological_trust": 5},
+    {"a": "western_christianity", "b": "eastern_christianity", "military_tension": 25, "theological_trust": 40},
+    {"a": "western_christianity", "b": "zoroastrianism", "military_tension": 30, "theological_trust": 15},
+    {"a": "western_christianity", "b": "coptic_christianity", "military_tension": 20, "theological_trust": 30},
+    {"a": "western_christianity", "b": "arabian_paganism", "military_tension": 25, "theological_trust": 10},
+    {"a": "eastern_christianity", "b": "zoroastrianism", "military_tension": 45, "theological_trust": 20},
+    {"a": "eastern_christianity", "b": "coptic_christianity", "military_tension": 30, "theological_trust": 20},
+    {"a": "eastern_christianity", "b": "arabian_paganism", "military_tension": 20, "theological_trust": 10},
+    {"a": "zoroastrianism", "b": "coptic_christianity", "military_tension": 15, "theological_trust": 15},
+    {"a": "zoroastrianism", "b": "arabian_paganism", "military_tension": 35, "theological_trust": 10},
+    {"a": "coptic_christianity", "b": "arabian_paganism", "military_tension": 15, "theological_trust": 15},
+    {"a": "slavic_paganism", "b": "eastern_christianity", "military_tension": 40, "theological_trust": 15}
+  ]
+}

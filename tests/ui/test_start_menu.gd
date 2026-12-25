@@ -48,3 +48,10 @@ func test_religion_selected_signal_carries_id():
 	var params = get_signal_parameters(m, "religion_selected", 0)
 	assert_typeof(params[0], TYPE_STRING)
 	assert_true(params[0].length() > 0)
+
+func test_new_game_starts_with_historical_relations():
+	var m := await _instance_menu()
+	m._start_game("islam")
+	assert_eq(GameState.player_religion_id, "islam")
+	assert_eq(DiplomacyManager.new().get_or_create_relation(GameState, "islam", "zoroastrianism").military_tension, 80.0)
+	GameState.reset()
