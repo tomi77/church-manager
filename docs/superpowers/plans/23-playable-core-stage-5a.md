@@ -30,6 +30,7 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 12. **Religie ze schizmy** zaczynają bez relacji (0/0/0), jak dziś. Wartości z pliku dostaje tylko 7 religii startowych.
 13. **Miejsce w turze:** misje, spadek presji, obrona NPC i nawrócenie idą zaraz po schizmach. Dzięki temu prognoza `SchismManager.will_split_next_turn` zostaje prawdziwa bez zmian; pilnuje tego test. Spadek o 2 nie działa w turze, w której misja dodała presję.
 14. **Podsumowanie** nie pojawia się po końcu gry ani po porażce gracza. Zawiera też koniec wojny, aneksję i wypędzenie kaznodziejów gracza. Nie wymienia tego, co gracz sam zrobił między turami.
+15. **Miejsce przycisku:** `Wyślij kaznodziejów` jest ostatni w panelu, pod `→ Dyplomacja`, bo wtedy test dwukliku nadal ma sens. Przy 1280x720 i kilku paskach presji jest ucięty albo wymaga przewinięcia (wyliczone, nie zmierzone). Alternatywa: nad `Wyślij misjonarza`, z nowym punktem kliknięcia w teście dwukliku.
 
 ## Zasady
 
