@@ -44,8 +44,14 @@ func test_passive_pressure_foreign_religion_increases_on_border_province() -> vo
 	tm.process_turn(gs)
 	assert_gt(persja.get_pressure("islam"), initial_islam)
 
+# Uczeni NPC kosztują prestiż i startują losowo.
+class NoScholarAI extends AIManager:
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+
 func test_holy_site_owner_gains_prestige() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(NoScholarAI.new())
 	var gs := _make_state()
 	var islam: Religion = gs.get_religion("arabian_paganism")
 	var initial_prestige := islam.prestige

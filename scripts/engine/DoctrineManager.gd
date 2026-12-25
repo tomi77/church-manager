@@ -7,6 +7,7 @@ const EDICT_PRESTIGE_COST := 15
 const EDICT_MAX_DELTA := 5.0
 const FACTION_TENSION_FROM_SOBOR := 8.0
 const SCHOLAR_MISSION_TURNS := 3
+const SCHOLAR_PRESTIGE_COST := 10
 const IDEA_MIN_AXIS_DIFF := 10.0
 const IDEA_DELTA_FACTOR := 0.3
 const IDEA_MAX_DELTA := 8.0
@@ -104,12 +105,45 @@ func preview(religion: Religion, kind: String, axis: String, direction: int) -> 
 		result.append({"faction": faction, "tension_after": after, "per_turn": next - after})
 	return result
 
-func dispatch_scholar(state: Node, from_religion_id: String, to_religion_id: String) -> void:
+# Trwająca wyprawa danej religii; {} = żadna.
+func scholar_mission_of(state: Node, religion_id: String) -> Dictionary:
+	for mission: Dictionary in state.scholar_missions:
+		if mission["from_religion_id"] == religion_id:
+			return mission
+	return {}
+
+# Wspólna bramka gracza i NPC. "" = można wysłać; inaczej "invalid" | "game_over" | "in_transit" |
+# "self" | "target_defeated" | "no_difference" | "prestige".
+func scholar_block_reason(state: Node, sender: Religion, target: Religion) -> String:
+	if sender == null:
+		return "invalid"
+	if state.is_game_over() or sender.defeated_at_turn != -1:
+		return "game_over"
+	if sender.id == state.player_religion_id and not scholar_mission_of(state, sender.id).is_empty():
+		return "in_transit"
+	if target == null:
+		return "invalid"
+	if target.id == sender.id:
+		return "self"
+	if target.defeated_at_turn != -1:
+		return "target_defeated"
+	if generate_idea(sender.id, target.id, state) == null:
+		return "no_difference"
+	if sender.prestige < SCHOLAR_PRESTIGE_COST:
+		return "prestige"
+	return ""
+
+func dispatch_scholar(state: Node, from_religion_id: String, to_religion_id: String) -> bool:
+	var sender: Religion = state.get_religion(from_religion_id)
+	if scholar_block_reason(state, sender, state.get_religion(to_religion_id)) != "":
+		return false
+	sender.add_prestige(-SCHOLAR_PRESTIGE_COST)
 	state.scholar_missions.append({
 		"from_religion_id": from_religion_id,
 		"to_religion_id": to_religion_id,
 		"turns_remaining": SCHOLAR_MISSION_TURNS,
 	})
+	return true
 
 # Idea przesuwa odbiorcę w stronę źródła na osi, na której różnią się najbardziej; null = za mała
 # różnica. Tylko czyta stan, więc UI używa jej też jako prognozy.

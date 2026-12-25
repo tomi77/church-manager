@@ -116,6 +116,7 @@ func _npc_dispatch_scholars(state: Node) -> void:
 			continue
 		var target_id: String = ai.choose_scholar_target(state, religion)
 		if target_id != "":
+			# Odmowa bramki nic nie kosztuje; w tej turze NPC nie szuka innego celu.
 			dm.dispatch_scholar(state, religion.id, target_id)
 
 func _npc_attack_wars(state: Node) -> void:

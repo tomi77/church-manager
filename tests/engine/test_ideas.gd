@@ -110,3 +110,84 @@ func test_defeated_recipient_gets_no_idea() -> void:
 		_turns(gs, 1)
 		assert_eq(gs.pending_ideas.size(), 0, recipient_id)
 		assert_eq(recipient.get_axis("A"), before, recipient_id)
+
+# NPC z WEST zawsze chce wysłać uczonych do islamu, pozostali nigdy.
+class EagerAI extends AIManager:
+	func should_dispatch_scholar(religion: Religion) -> bool:
+		return religion.id == "western_christianity"
+	func choose_scholar_target(_state: Node, _religion: Religion) -> String:
+		return "islam"
+
+func test_scholars_cost_prestige() -> void:
+	var gs := _game()
+	var player: Religion = gs.get_player_religion()
+	player.prestige = DoctrineManager.SCHOLAR_PRESTIGE_COST	# dokładnie tyle wystarcza
+	assert_true(DoctrineManager.new().dispatch_scholar(gs, ISLAM, WEST))
+	assert_eq(player.prestige, 0)
+	assert_eq(gs.scholar_missions.size(), 1)
+
+func test_every_refusal_has_a_reason_and_costs_nothing() -> void:
+	var dm := DoctrineManager.new()
+	var expected := {"no_target": "invalid", "own": "self", "fallen_target": "target_defeated",
+		"fallen_sender": "game_over", "finished": "game_over", "similar": "no_difference", "poor": "prestige"}
+	for case: String in expected:
+		var gs := _game()
+		var player: Religion = gs.get_player_religion()
+		var target_id := WEST
+		match case:
+			"no_target":
+				target_id = ""
+			"own":
+				target_id = ISLAM
+			"fallen_target":
+				gs.get_religion(WEST).defeated_at_turn = 1
+			"fallen_sender":
+				player.defeated_at_turn = 1
+			"finished":
+				gs.game_outcome = GameOutcome.new()
+			"similar":
+				_set_a(gs.get_religion(WEST), 50.0 + DoctrineManager.IDEA_MIN_AXIS_DIFF - 0.1)
+			"poor":
+				player.prestige = DoctrineManager.SCHOLAR_PRESTIGE_COST - 1
+		var prestige := player.prestige
+		assert_eq(dm.scholar_block_reason(gs, player, gs.get_religion(target_id)), expected[case], case)
+		assert_false(dm.dispatch_scholar(gs, ISLAM, target_id), case)
+		assert_eq(player.prestige, prestige, case)
+		assert_eq(gs.scholar_missions.size(), 0, case)
+	var edge := _game()
+	_set_a(edge.get_religion(WEST), 50.0 + DoctrineManager.IDEA_MIN_AXIS_DIFF)
+	assert_eq(dm.scholar_block_reason(edge, edge.get_player_religion(), edge.get_religion(WEST)), "", "próg włącznie")
+
+func test_only_the_player_is_limited_to_one_expedition() -> void:
+	var gs := _game()
+	var dm := DoctrineManager.new()
+	var player: Religion = gs.get_player_religion()
+	assert_true(dm.dispatch_scholar(gs, WEST, ISLAM))
+	assert_true(dm.dispatch_scholar(gs, WEST, ISLAM), "NPC bez limitu")
+	assert_true(dm.dispatch_scholar(gs, ISLAM, WEST), "cudze wyprawy nie blokują gracza")
+	var prestige := player.prestige
+	assert_eq(dm.scholar_block_reason(gs, player, gs.get_religion("slavic_paganism")), "in_transit")
+	assert_false(dm.dispatch_scholar(gs, ISLAM, "slavic_paganism"))
+	assert_eq(player.prestige, prestige)
+	assert_eq(dm.scholar_mission_of(gs, ISLAM)["to_religion_id"], WEST)
+
+func test_npc_pays_for_scholars() -> void:
+	var gs := _game()
+	var tm := TurnManager.new()
+	tm.set_ai_override(EagerAI.new())
+	var west: Religion = gs.get_religion(WEST)
+	var prestige := west.prestige
+	tm._npc_dispatch_scholars(gs)
+	assert_eq(west.prestige, prestige - DoctrineManager.SCHOLAR_PRESTIGE_COST)
+	assert_eq(gs.scholar_missions.size(), 1)
+
+func test_npc_does_not_pay_when_the_target_is_blocked() -> void:
+	var gs := _game()
+	var tm := TurnManager.new()
+	tm.set_ai_override(EagerAI.new())
+	var west: Religion = gs.get_religion(WEST)
+	_set_a(west, 50.0)
+	var prestige := west.prestige
+	tm._npc_dispatch_scholars(gs)
+	assert_eq(west.prestige, prestige)
+	assert_eq(gs.scholar_missions.size(), 0)
