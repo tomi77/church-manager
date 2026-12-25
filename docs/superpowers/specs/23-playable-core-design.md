@@ -224,10 +224,49 @@ Zakładka Wiara: wysłanie uczonych, skrzynka idei z przyjęciem i odrzuceniem. 
 - O nowej idei i o powrocie bez idei informuje poza zakładką kropka i liczba na przycisku „Wiara”.
 - Przyjęte źródło trafia do `absorbed_idea_sources`, teraz także u uczonych. Listę czytają tylko warunki zwycięstwa Manicheizmu i Buddyzmu, których nie ma w grze.
 
+### Pomiar po wdrożeniu (kod `6b8e17c`, 2026-12-25)
+
+Bez okna, ziarna 1–10 na wiersz, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 4. „Koszt 0” to kod po etapie 4 z tymczasowo wyzerowanym `SCHOLAR_PRESTIGE_COST` (zmiana cofnięta). Bierny gracz nie robi nic; w pozostałych trybach bot co turę daje koncesję frakcji o napięciu >40.
+
+| Pytanie | Przed | Po | Koszt 0 |
+|---|---|---|---|
+| Bierne chrześcijaństwo wschodnie | limit tur, wygrywa gracz (10/10) | **`prestige_hegemony` gracza, 10/10, tury 131–173** | jak przed |
+| Bierne chrześcijaństwo zachodnie | limit tur, wygrywa chrześcijaństwo wschodnie | limit tur, 9/10 wschodnie, 1/10 gracz | jak przed |
+| Pozostałe 5 biernych religii | limit tur, wygrywa chrześcijaństwo wschodnie | bez zmian | jak przed |
+| Najdłuższa hegemonia w biernych partiach | 0 tur | 10 (wschodnie), 1 (islam), 0 (reszta) | 0 |
+| Religie arabskie, osie „Przyjęcia Islamu” | sobory: nigdy | sobory, uczeni, uczeni z soborami: nigdy (po 10/10) | nigdy |
+| Religie arabskie, wynik partii | sobory: limit tur | sobory: limit tur; uczeni: 2/10 `prestige_hegemony` NPC wschodniego (tury 155 i 197); uczeni z soborami: 1/10 (tura 187) | zawsze limit tur |
+| Koptowie, oś D ≥ 85 | sobory: od tury 2 | sobory, także z uczonymi: od tury 2; sami uczeni: nigdy | jak po |
+| Słowianie, A i B ≤ 30 | od tury 1 | od tury 1 | od tury 1 |
+
+Średni prestiż NPC w turze 101 biernych partii (zakres między religiami gracza):
+
+| Religia jako NPC | Przed | Po |
+|---|---|---|
+| chrześcijaństwo wschodnie | 978–984 | 874–884 |
+| chrześcijaństwo zachodnie | 733–755 | 605–638 |
+| zoroastryzm | 595–616 | 483–525 |
+| Słowianie | 417 | 264 |
+| Koptowie | 322–344 | 184–216 |
+| religie arabskie | 305–333 | 155–180 |
+| islam | 284–300 | 146–161 |
+
+Prestiż biernego gracza się nie zmienia (chrześcijaństwo wschodnie: 1050 przed i po). Przy koszcie 0 wyniki i prestiż we wszystkich biernych partiach są identyczne jak przed etapem 4.
+
+Czego pomiar nie pokazuje:
+
+- **Koptowie i Słowianie:** bot wysyła uczonych tylko wtedy, gdy przewidywana idea zbliża do progu. U Koptów żaden cel tego nie dawał, a Słowianie spełniają osie od początku, więc bot nikogo nie wysłał. Wpływ uczonych na te dwa warunki nie jest zmierzony.
+- **Religie arabskie:** „nigdy” dotyczy tego bota. Przyjmuje on idee od razu, kończy prawie bez prestiżu i doprowadza do schizm, a „Przyjęcie Islamu” wymaga kompletu frakcji.
+
+Kumulacja (AI bez uczonych i wojen, gracz przyjmuje dwie idee od uczonych i zwołuje sobór w jednej turze, 40 z 42 par gracz–cel; chrześcijaństwo zachodnie i wschodnie są zbyt podobne, więc w żadną stronę idea nie powstaje): najwięcej **26,0** punktu na jednej osi, najmniej 16,0.
+
 ### Decyzje otwarte
 
-- **Kumulacja idei:** wyprawa trwa 3 tury, a idea czeka 5, więc gracz może przyjąć w jednej turze dwie idee od uczonych i zwołać sobór: do 8 + 8 + 10 = 26 punktów na jednej osi. Misjonarze nie mają limitu, więc każda ich para (10 prestiżu, 8 przy Hierarchii >60) dokłada do 8 punktów.
-- **Przestrzelenie źródła:** idee czekające razem liczą się od tych samych osi (każda najwyżej 0,3 różnicy), więc cztery przyjęte naraz, albo mniej razem z soborem, mogą przesunąć odbiorcę poza źródło.
+- **Hegemonia przez koszt uczonych NPC (niestrojone):** NPC płacą 10 prestiżu za każdą wyprawę, a bierny gracz nie płaci nic. Chrześcijaństwo wschodnie osiąga więc dwukrotność prestiżu drugiej religii bez żadnej akcji gracza i wygrywa przed limitem tur. Jako NPC też czasem tak wygrywa (3 z 20 partii religii arabskich z uczonymi). Przyczyna jest wyodrębniona pomiarem: przy koszcie 0 i reszcie etapu 4 bez zmian nie ma ani jednej tury hegemonii. Wcześniejszy prototyp tego nie wykrył, bo grał tylko 100 tur. Do decyzji: koszt dla NPC, częstość ich wypraw albo próg hegemonii.
+- **Kumulacja idei (limitu nie ma):** wyprawa trwa 3 tury, a idea czeka 5, więc gracz może przyjąć w jednej turze dwie idee od uczonych i zwołać sobór: do 8 + 8 + 10 = 26 punktów na jednej osi, co potwierdził pomiar. Misjonarze nie mają limitu, więc każda ich para (10 prestiżu, 8 przy Hierarchii >60) dokłada do 8 punktów; tego pomiar nie obejmuje.
+- **Przestrzelenie źródła:** idee czekające razem liczą się od tych samych osi (każda najwyżej 0,3 różnicy), więc cztery przyjęte naraz, albo mniej razem z soborem, mogą przesunąć odbiorcę poza źródło. Pomiar: islam i zoroastryzm różnią się na osi A o 10, a dwie idee z soborem przesuwają o 16 (3 + 3 + 10), czyli 6 punktów za źródło. Tak samo zoroastryzm i chrześcijaństwo wschodnie (oś C) oraz religie arabskie i Słowianie (oś C).
+- **Napięcie na karcie idei:** „Zdenerwuje: Reformatorzy (napięcie +1.2/turę)” to całe tempo wzrostu napięcia frakcji po zmianie, a nie przyrost wywołany ideą. Gdy frakcja już wcześniej się burzyła, liczba zawyża wpływ idei. Sprawdzone w kodzie: `per_turn` w `DoctrineManager.preview_shift`, wyświetlane w `IdeaCard._angered_text`; podgląd soborów i edyktów korzysta z tej samej wartości.
+- **Zaokrąglenie na karcie idei:** oś jest pokazana w liczbach całkowitych, a zmiana z dokładnością do 0,1, więc karta potrafi napisać „o 4.5 (oś B: 80 → 76)”. Widziane w prawdziwym oknie, w zwykłej partii.
 
 ## Etap 5: żywy świat
 
