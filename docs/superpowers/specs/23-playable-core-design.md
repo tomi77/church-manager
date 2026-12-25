@@ -391,13 +391,60 @@ Czego pomiar nie pokazuje: balansu przy graczu, który prowadzi wojny, dialoguje
 
 Etap 5b, strojenie balansu, pozostałe progi presji ze spec 04 (kryzys prowincji, ubytek ludności) i wskaźnik presji geograficznej.
 
-## Etap 5b: konflikt i balans
+## Etap 5b: interdykty, sojusz i wasalstwo
 
-- Hegemonia przez koszt uczonych NPC (przeniesione z decyzji otwartych etapu 4): bierna gra chrześcijaństwem wschodnim kończy się jego hegemonią przed limitem tur. Zmierzony wariant: koszt 0 dla wszystkich usuwa problem; wariantu „płaci tylko gracz” nie mierzono w seriach z uczonymi gracza. Po etapie 5a `prestige_hegemony` nie występuje w żadnej ze 140 partii pomiaru, ale partie kończą się teraz wcześniej innymi warunkami, więc nie wiadomo, czy przyczyna zniknęła.
-- Interdykty NPC i Rewanż gracza (przeniesione z decyzji otwartych etapu 3b). Do tego czasu Rewanż jest dla gracza nieosiągalny: urazę dostaje tylko cel interdyktu (`DiplomacyManager.proclaim_interdict`), a jedyny wywołujący to `ActionPanel` z graczem jako źródłem. Razem z interdyktami NPC trzeba naprawić znane usterki Rewanżu w zakładce Świat:
-  - przy każdej blokadzie (wyczerpanie, traktat, trwająca wojna, brak prestiżu, za mały Ekskluzywizm) przycisk znika bez powodu, a ramka nadal pisze, że Rewanż jest dostępny; ramka, przycisk i powód mają wynikać z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji;
-  - „dostępne do tury N” zawyża ostatnią turę o 1, bo `interdict_grievance_until` jest granicą wyłączną;
-  - okno Rewanżu trwa 9 tur, a blokada wyczerpania po klęsce co najmniej 10 (przy zmęczeniu 100: 20), więc uraza z chwili klęski zawsze przepada; tekst nie może sugerować, że wystarczy poczekać.
+Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby to wartości startowe, strojone na końcu. Hegemonia przez koszt uczonych przeszła do strojenia balansu.
+
+### Interdykty NPC
+
+- Powód: na ziemi NPC działają kaznodzieje danej religii albo NPC zakończył z nią wojnę w ostatnich 10 turach; do tego napięcie z nią co najmniej 50.
+- Mając powód i 15 prestiżu, NPC rzuca interdykt z szansą 25% na turę.
+- Tę samą religię NPC potępia ponownie najwcześniej po 10 turach.
+- Przez pierwsze 20 tur (`TurnManager.NPC_GRACE_TURNS`) NPC nie rzucają interdyktów, z wyjątkiem religii sprowokowanej przez gracza, i tylko przeciw niemu.
+
+### Skutki i przyłączanie
+
+- Napięcie +20 i zaufanie teologiczne −25, jak dotąd.
+- Wskaźnik zagrożenia potępionego +15 przez 10 tur.
+- „Dołącz do potępienia”: NPC z napięciem co najmniej 50 z potępionym dołącza sam, chyba że potępiony jest jego sojusznikiem, patronem albo wasalem. Gracz dostaje po turze propozycję `Dołącz` / `Nie`.
+- Dołączający zyskuje 5 prestiżu i +10 napięcia z potępionym.
+
+### Rewanż
+
+- Potępiony (gracz i NPC) ma przez 10 tur CB Rewanż przeciw autorowi interdyktu, bez warunku doktryny (odstępstwo od spec 03, który wymaga Ekskluzywizmu powyżej 70; żadna religia startowa go nie spełnia). Dołączający nie dają Rewanżu.
+- Nowy interdykt zastępuje poprzednią urazę.
+- Interdykt przeciw graczowi pokazuje podsumowanie tury.
+- Naprawa zakładki Świat:
+  - ramka, przycisk i powód blokady wynikają z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji (dziś przy blokadzie przycisk znika bez powodu, a ramka nadal pisze, że Rewanż jest dostępny);
+  - „dostępne do tury N” pokazuje faktyczną ostatnią turę (`interdict_grievance_until` jest granicą wyłączną);
+  - tekst nie sugeruje, że blokadę wyczerpania wystarczy przeczekać: trwa dłużej niż okno Rewanżu.
+
+### Zerwanie sojuszu
+
+- Przycisk w zakładce Świat, z potwierdzeniem.
+- Zrywający traci 10 prestiżu (nie poniżej zera), napięcie z byłym sojusznikiem +20.
+- Bez karencji: wojnę można wypowiedzieć w tej samej turze.
+
+### Wyjście z wasalstwa
+
+- Wasal: `Wypowiedz zwierzchnictwo`, −10 prestiżu (nie poniżej zera), napięcie z patronem +30, bez karencji. Licznik porażki od wasalstwa się zeruje.
+- Patron: `Zwolnij wasala`, bez kosztu, napięcie −10.
+- Obie akcje z potwierdzeniem. NPC nie zrywają sojuszy ani nie zwalniają wasali przed etapem 6.
+
+### Sprzątanie UI
+
+- Z zakładki Wiara znikają akcje progowe doktryn, których nie da się użyć.
+- Z nagłówka i panelu prowincji znikają złoto, żywność i zasoby; silnik je zachowuje.
+
+### Testy i sprawdzenie
+
+- Test biernej partii nadal wymaga, żeby żadna nie kończyła się przed turą 40.
+- Pomiar 70 partii przed zmianami i po nich, z liczbą interdyktów; bez strojenia progów.
+- Okno 1280x720.
+
+### Poza zakresem
+
+Dyplomacja NPC (etap 6), sojusze obronne i kontratak (etap 7), cechy religii (etap 8), zapowiedzi i strojenie (etap 9).
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
