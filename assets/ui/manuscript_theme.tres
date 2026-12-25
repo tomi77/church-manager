@@ -1,4 +1,8 @@
-[gd_resource type="Theme" load_steps=19 format=3]
+[gd_resource type="Theme" load_steps=24 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/Gelasio.ttf" id="gelasio"]
+[ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="symbols"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoEmoji.ttf" id="emoji"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 bg_color = Color(0.1, 0.1, 0.1, 1)
@@ -181,8 +185,12 @@ corner_radius_top_right = 3
 corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
 
-[sub_resource type="SystemFont" id="heading_font"]
-font_names = PackedStringArray("Georgia", "Noto Serif", "DejaVu Serif")
+[sub_resource type="FontVariation" id="heading_font"]
+base_font = ExtResource("gelasio")
+fallbacks = Array[Font]([ExtResource("symbols"), ExtResource("emoji")])
+
+[sub_resource type="FontVariation" id="body_font"]
+fallbacks = Array[Font]([ExtResource("symbols"), ExtResource("emoji")])
 
 [sub_resource type="StyleBoxFlat" id="scroll_track"]
 bg_color = Color(0.21, 0.19, 0.16, 1)
@@ -212,6 +220,7 @@ border_color = Color(0.83, 0.72, 0.46, 1)
 [sub_resource type="StyleBoxEmpty" id="empty"]
 
 [resource]
+default_font = SubResource("body_font")
 default_font_size = 16
 Label/colors/font_color = Color(0.93725, 0.8902, 0.78824, 1)
 Button/colors/font_color = Color(0.93725, 0.8902, 0.78824, 1)

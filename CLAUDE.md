@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**religion-manager** — turn-based strategy game about the evolution of 12 religions in the 7th century. Doctrine axes (Dogmatism/Hierarchy/Syncretism/Transcendence), diplomacy (alliances, councils, interdicts, missionaries, vassalage, coalitions), war (casus belli, crusades/jihads), factions, schisms. Built in **Godot 4.6** with **GDScript 2.0**.
+**religion-manager** — turn-based strategy game about the evolution of 12 religions in the 7th century. Doctrine axes (Dogmatism/Hierarchy/Syncretism/Transcendence), diplomacy (alliances, councils, interdicts, missionaries, vassalage, coalitions), war (casus belli, crusades/jihads), factions, schisms. Built in **Godot 4.8** with **GDScript 2.0**.
 
 User-facing text, comments, commit messages, and specs are in **Polish**. Code identifiers are English.
 
