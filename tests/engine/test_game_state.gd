@@ -206,3 +206,9 @@ func test_reset_clears_preacher_missions():
 	gs.preacher_missions.append(PreacherMission.new())
 	gs.reset()
 	assert_eq(gs.preacher_missions.size(), 0)
+
+func test_reset_clears_turn_events():
+	var gs := _fresh_state()
+	gs.record_event("schism", "islam", "x")
+	gs.reset()
+	assert_eq(gs.turn_events.size(), 0)

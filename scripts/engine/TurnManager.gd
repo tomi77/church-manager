@@ -27,6 +27,7 @@ func process_turn(state: Node) -> void:
 	# — zostają w świecie (mogą mieć prestiż, frakcje, zasoby). VictoryManager.update_counters
 	# pomija je w drugim-najwyższym prestiżu i nie próbuje już ustawiać warunków wygranej.
 	state.pending_peace_offers.clear()	# zignorowana propozycja = odrzucona (spec 23)
+	state.turn_events.clear()
 	_expire_ideas(state)
 	_apply_passive_pressure(state.province_graph)
 	_apply_holy_site_prestige(state)
@@ -208,7 +209,10 @@ func _process_scholar_missions(state: Node) -> void:
 		# W misji from_religion_id to wysyłający, czyli odbiorca idei; źródłem jest cel wyprawy.
 		var recipient_id: String = mission["from_religion_id"]
 		var source_id: String = mission["to_religion_id"]
-		_deliver_idea(dm.generate_idea(recipient_id, source_id, state), recipient_id, source_id, state, dm, ai)
+		var idea := dm.generate_idea(recipient_id, source_id, state)
+		if recipient_id == state.player_religion_id:
+			state.record_event("scholar_fruitless" if idea == null else "scholar_returned", source_id, recipient_id)
+		_deliver_idea(idea, recipient_id, source_id, state, dm, ai)
 	state.scholar_missions = still_active
 
 # Jedna droga dla uczonych i misjonarzy: gracz decyduje w skrzynce, NPC od razu.
@@ -383,3 +387,4 @@ func _process_vassal_revolts(state: Node) -> void:
 		var rel := dm.get_or_create_relation(state, client.id, patron_id)
 		rel.military_tension = clampf(rel.military_tension + DiplomacyManager.REVOLT_TENSION_INCREASE, 0.0, 100.0)
 		dom.add_tension(-DiplomacyManager.REVOLT_TENSION_RELIEF)
+		state.record_event("vassal_revolt", client.id, patron_id)

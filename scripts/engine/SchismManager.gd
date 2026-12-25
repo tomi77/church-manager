@@ -144,6 +144,7 @@ func trigger_schism(faction: Faction, religion: Religion, state: Node) -> Religi
 	faction.turns_in_phase3 = 0
 	# Prowincje dzielone według wpływu frakcji sprzed przeskalowania.
 	_transfer_provinces(religion, new_rel, faction.influence, state)
+	state.record_event("schism", religion.id, new_rel.id)
 	faction.influence = 1.0
 	var total := 0.0
 	for f: Faction in religion.factions:

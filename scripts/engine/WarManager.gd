@@ -207,6 +207,7 @@ func declare_war(attacker_id: String, defender_id: String, cb: String, state: No
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(state, attacker_id, defender_id)
 	rel.military_tension = clampf(rel.military_tension + DiplomacyManager.DECLARE_WAR_TENSION_INCREASE, 0.0, 100.0)
+	state.record_event("war_declared", attacker_id, defender_id)
 	return war
 
 func compute_army_strength(religion: Religion, target_province: Province, war: War, state: Node) -> float:
@@ -282,6 +283,7 @@ func propose_peace(war: War, proposer_id: String, terms: Dictionary, state: Node
 	offer.terms = terms
 	war.next_peace_offer_turn = state.current_turn + PEACE_OFFER_COOLDOWN_TURNS
 	state.pending_peace_offers.append(offer)
+	state.record_event("peace_offer", proposer_id, other_id)
 	return true
 
 # Propozycja traci ważność, gdy wojna się skończyła albo żadna z żądanych prowincji nie jest już okupowana.
@@ -340,6 +342,7 @@ func _end_war(war: War, outcome: String, state: Node) -> void:
 	for offer: PeaceOffer in state.pending_peace_offers.duplicate():
 		if offer.war == war:
 			state.pending_peace_offers.erase(offer)
+	state.record_event("war_ended", war.attacker_id, war.defender_id)
 
 func _apply_annexation(war: War, province_ids: Array, policy: String, state: Node) -> int:
 	var attacker: Religion = state.get_religion(war.attacker_id)
@@ -350,6 +353,7 @@ func _apply_annexation(war: War, province_ids: Array, policy: String, state: Nod
 			continue  # tylko okupowane i nadal należące do obrońcy
 		var province: Province = state.province_graph.get_province(province_id)
 		province.change_owner(war.attacker_id)
+		state.record_event("annexed", war.defender_id, war.attacker_id, province_id)
 		taken += 1
 		match policy:
 			"wypedz":

@@ -70,6 +70,7 @@ func dispatch(state: Node, source_id: String, province_id: String) -> bool:
 	mission.turns_remaining = MISSION_TURNS
 	state.preacher_missions.append(mission)
 	_raise_tension(state, source_id, province.owner, SEND_TENSION)
+	state.record_event("preachers_sent", source_id, province.owner, province_id)
 	if source_id == state.player_religion_id:
 		state.provoked_by_player[province.owner] = true
 	return true
@@ -128,6 +129,7 @@ func _advance_conversion(state: Node, province: Province) -> void:
 	if threat == "" or province.conversion_turns.get(threat, 0) < CONVERSION_TURNS or is_last_province(state, province):
 		return
 	state.preacher_missions.erase(mission_of(state, threat, province.id))
+	state.record_event("converted", province.owner, threat, province.id)
 	province.change_owner(threat)
 
 # Ile razy trzeba zakończyć turę, zanim prowincja zmieni właściciela, jeśli presja się utrzyma.
@@ -191,6 +193,7 @@ func react(state: Node, province_id: String, reaction: String) -> bool:
 	var mission := mission_of(state, threat, province_id)
 	if mission != null:
 		state.preacher_missions.erase(mission)
+		state.record_event("preachers_suppressed", owner.id, threat, province_id)
 	return true
 
 # Czy ostrzegać właściciela; zignorowane zagrożenie wraca powyżej progu nawrócenia.
