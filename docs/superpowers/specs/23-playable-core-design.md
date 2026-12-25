@@ -97,7 +97,7 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Nie można wypowiedzieć wojny sojusznikowi, patronowi, wasalowi ani partnerowi z tej samej koalicji. Ta sama reguła dla gracza i NPC; gracz widzi powód.
 - Nikt, ani gracz, ani NPC, nie może wypowiedzieć wojny wyczerpanemu obrońcy, czyli takiemu, który padłby najpóźniej w turze po mobilizacji, po co najwyżej jednej turze walk (zmęczenie + 3 × (tury mobilizacji + 1) ≥ 90, dziś zmęczenie ≥81). Gracz widzi powód.
 - Religia, która nie prowadzi żadnej wojny, traci 1 zmęczenia na turę, najniżej do 0 (spec 02 §4). Po klęsce przy 90 można ją więc znów zaatakować po 10 turach pokoju. Szybciej obniża zmęczenie tylko Sobór Pokojowy; w UI jest dostępny wyłącznie podczas wojny, a NPC go nie zwołuje.
-- NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy sam nie jest tak wyczerpany. Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji.
+- NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy sam nie jest tak wyczerpany (od etapu 3b także gracz). Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji.
 - Atak: jeden na wojnę na turę, tylko na prowincje sąsiadujące z atakującym. Ta sama zasada dla NPC.
   - Liczą się prowincje posiadane, nie okupowane, więc jedna wojna sięga tylko prowincji przy granicy.
   - Prowincji już okupowanej nie atakuje się ponownie. NPC bez celu przy granicy nie atakuje.
