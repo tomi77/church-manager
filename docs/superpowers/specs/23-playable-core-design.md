@@ -441,6 +441,15 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 | 17 | Mapa: neutralne prowincje, kryzys przy presji >70, dryf doktryny od sąsiadów, edykt izolacjonistyczny, mapa proceduralna (04) | brak | D | wypada | wypada |
 | 18 | Układ mobilny (06, 09) | brak | D | wypada | wypada |
 | 19 | Pięć religii spoza gry: cechy i zwycięstwa (05, 12, 13) | poza grą od etapu 1 | D | wypada | wypada |
+| 20 | „Dołącz do potępienia” (03, 07, 08) | brak | M | z interdyktami | przed strojeniem (etap 5b) |
+| 21 | Bunt wasala jako nowa schizma (03) | brak | M | wypada | wypada |
+| 22 | Status „Zależna” na mapie (04) | brak | M | wypada | wypada |
+| 23 | „Teologia utraty” po nawróceniu prowincji (04) | brak | M | wypada | wypada |
+| 24 | Trwałe elementy doktrynalne z idei (01) | idea tylko przesuwa oś | Ś | wypada | wypada |
+| 25 | Ciągłe bonusy osi (01) | tylko progi | M | wypada | wypada |
+| 26 | „Rośnie / słabnie” na karcie frakcji (11) | brak | M | wypada | wypada |
+
+„Wypada” znaczy: poza pierwszą wersją. Te pozycje wracają do rozważenia po strojeniu; dodanie którejś może wymagać częściowego ponownego strojenia.
 
 Decyzja użytkownika (2026-12-25): przed strojeniem robimy 1–9 i 13, pozostałe wypadają z pierwszej wersji. Skoro 10 i 11 wypadają, teksty w UI obiecujące akcje progowe i liczby zasobów bez znaczenia w nagłówku trzeba usunąć (mała praca, przed strojeniem).
 
