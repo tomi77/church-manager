@@ -146,6 +146,8 @@ func test_three_consecutive_turns_above_85_convert_the_province() -> void:
 	_advance(gs)
 	assert_true(karthago.conversion_turns.is_empty(), "przerwa zeruje licznik")
 	karthago.pressure[WEST] = 80.0
+	# Pełna misja: ma ją zakończyć nawrócenie, a nie upływ czasu.
+	pm.mission_of(gs, WEST, "karthago").turns_remaining = PreacherManager.MISSION_TURNS
 	for turns_left: int in [2, 1]:
 		_advance(gs)
 		assert_eq(karthago.owner, EAST)
@@ -169,6 +171,16 @@ func test_defeated_and_absent_religions_do_not_convert() -> void:
 	_advance(gs)
 	assert_eq(_province(gs, "karthago").owner, EAST)
 	assert_eq(_province(gs, "jerozolima").owner, EAST)
+	# Dojrzały licznik słabszej religii nie wystarcza, gdy silniejsza dopiero przekroczyła 85.
+	var rivals := _state("islam")
+	var contested := _province(rivals, "karthago")
+	_ripen(rivals, "karthago", WEST)
+	contested.pressure[WEST] = 90.0
+	contested.pressure["coptic_christianity"] = 100.0
+	_advance(rivals)
+	assert_eq(contested.owner, EAST)
+	assert_eq(contested.conversion_turns[WEST], PreacherManager.CONVERSION_TURNS)
+	assert_eq(contested.conversion_turns["coptic_christianity"], 1)
 
 func test_converted_province_counts_as_a_conquest() -> void:
 	for row: Array in [["slavic_paganism", "tracja"], ["coptic_christianity", "libia"]]:
