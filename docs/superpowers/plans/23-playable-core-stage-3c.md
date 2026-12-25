@@ -48,7 +48,7 @@ Reguły odliczania:
 - **Schizma:** w okresie łaski licznik rośnie, tylko wygrana jest pomijana. Pierwsza możliwa tura to `birth_turn + SCHISM_GRACE_TURNS`, więc zostaje większa z dwóch liczb. Licznik może wtedy przekroczyć stałą.
 - **Limit tur:** wygrane są sprawdzane przed limitem, więc odliczanie kończące się dokładnie w turze 200 jest prawdziwe, a późniejsze nie; takich pozycji lista nie zwraca.
 - **Religia pokonana:** jej liczniki nie zerują się, tylko zamierają, więc trzeba ją pominąć.
-- **Religia, która odpadnie przed wygraną** (5 tur bez prowincji, 2 tury schizmy totalnej, 20 tur wasalstwa): pomijana. Przy równości zostaje, bo `check` ocenia wygrane przed porażkami.
+- **Religia, która odpadnie przed wygraną** (5 tur bez prowincji, 20 tur wasalstwa): pomijana. Przy równości zostaje, bo `check` ocenia wygrane przed porażkami. Schizma totalna nie ukrywa wpisu: `process_turn` zwykle rozładowuje napięcie przed `check`, więc filtr schowałby prawdziwe zagrożenie.
 - **Warunek złamany w trakcie tury:** licznik zmienia się tylko w `check`, a nagłówek odświeża się po każdej akcji gracza i decyzji wojennej. Dlatego lista sprawdza warunek na bieżąco, tymi samymi predykatami co `update_counters`, i niczego nie zapisuje (także flagi `homeland_secured`).
 - **Remis w tej samej turze:** wygrywa mniejsze `id` religii, a w jednej religii warunek unikalny przed uniwersalnymi (dominacja, hegemonia, Święta Ziemia). Sortowanie jest takie samo, a nagłówek przy remisie gracza z rywalem zapowiada tylko pierwszego z listy.
 
@@ -349,7 +349,7 @@ func test_religion_defeated_before_winning_is_skipped() -> void:
 	var split := _hegemon(4)
 	for faction: Faction in split.get_religion(EAST).factions:
 		faction.tension = SchismManager.PHASE3_THRESHOLD
-	assert_eq(_entries(split).size(), 0, "schizma totalna")
+	assert_eq(_entries(split).size(), 1, "schizma totalna zwykle się rozładowuje, wpis zostaje")
 
 	# Stary licznik porażki bez spełnionego warunku nie ukrywa wygranej.
 	var safe := _hegemon(4)
@@ -492,13 +492,15 @@ func victory_progress_list(state: Node) -> Array[Dictionary]:
 	return result
 
 # Za ile tur evaluate_defeat pokona religię, jeśli nic się nie zmieni; TURN_LIMIT = nie grozi.
+# Bez total_schism: process_turn zwykle rozładowuje napięcie przed check, więc ta porażka jest
+# niepewna, a filtr ukryłby prawdziwe zagrożenie.
 func _turns_to_defeat(religion: Religion, state: Node) -> int:
 	var result := TURN_LIMIT
 	if not religion.ever_owned_province:
 		return result
 	var progress: Dictionary = state.defeat_progress.get(religion.id, {})
 	for counter: Dictionary in DEFEAT_COUNTERS:
-		if _defeat_condition_met(counter["reason"], religion, state):
+		if counter["reason"] != "total_schism" and _defeat_condition_met(counter["reason"], religion, state):
 			var turns: int = progress.get(counter["counter"], 0)
 			var required: int = counter["required"]
 			result = mini(result, maxi(1, required - turns))
@@ -570,6 +572,7 @@ func _counter_applies(counter: Dictionary, religion: Religion) -> bool:
 	return counter["religion_id"] == "" or counter["religion_id"] == religion.id
 
 # Predykaty tylko do odczytu, wspólne dla liczników i victory_progress_list.
+# Zmieniasz warunek? Popraw też jego opis w victory_rule.
 func _condition_met(reason: String, religion: Religion, state: Node) -> bool:
 	match reason:
 		"domination":
@@ -684,6 +687,7 @@ Jeden wiersz ostrzeżeń zostaje, bo nowy zabrałby wysokość mapie. Pomiar na 
 | `👑 Za 19 tur wygra: Papież Aleksandryjski (Schizma)` | 395 px |
 | `👑 Za 19 tur wygra: Plemienna Starszyzna (Schizma)` (najszerszy możliwy) | 397 px |
 | `⚠ Cesarze-Teologowie: schizma w następnej turze!` | 392 px |
+| `⚠ Plemienna Starszyzna: schizma w następnej turze!` | 407 px |
 
 Własny napis ma ograniczoną długość, więc zachowuje naturalną szerokość. Ostrzeżenie frakcji i rywal dzielą resztę po około 434 px i przycinają się. Liczba tur stoi na początku, więc przycięcie jej nie zje. Nazwę zwycięstwa, `N/M`, warunek i pozostałe postępy pokazuje podpowiedź, taka sama na obu napisach.
 
@@ -954,9 +958,9 @@ func _text_width(label: Label) -> float:
 		label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 
 func test_header_fits_all_alerts_with_the_longest_real_names() -> void:
-	var h := await _assert_all_alerts_fit("Cesarze-Teologowie")
+	var h := await _assert_all_alerts_fit("Plemienna Starszyzna")
 	assert_eq(h.get_node("%RivalVictoryLabel").text, "👑 Za 9 tur wygra: Plemienna Starszyzna (Schizma)")
-	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Cesarze-Teologowie: schizma w następnej turze!")
+	assert_eq(h.get_node("%FactionAlertLabel").text, "⚠ Plemienna Starszyzna: schizma w następnej turze!")
 	for label_name: String in ["%FactionAlertLabel", "%RivalVictoryLabel", "%OwnVictoryLabel"]:
 		var label: Label = h.get_node(label_name)
 		assert_lte(_text_width(label), label.size.x, label_name + " nie jest przycięty")
