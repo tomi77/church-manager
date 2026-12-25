@@ -76,6 +76,34 @@ const SLAVIC_AXIS_A_MAX := 30.0							# anti-dogmatism preserved (start 20, pró
 const SLAVIC_AXIS_B_MAX := 30.0							# anti-hierarchy preserved (start 25, próg 30)
 const SLAVIC_SACRED_GROVES_TURNS_REQUIRED := 20			# trwałość 9 warunków przez 20 tur
 
+# === Spec 23 etap 3c: liczniki utrzymania ===
+# Wszystkie liczniki z victory_progress; religion_id == "" oznacza każdą religię.
+# Kolejność jak w check: warunki unikalne przed uniwersalnymi. Nowy licznik dopisz też tutaj.
+const VICTORY_COUNTERS: Array[Dictionary] = [
+	{"reason": "zoroastrianism_renaissance", "counter": "zoroastrianism_renaissance_turns",
+		"required": ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED, "religion_id": "zoroastrianism"},
+	{"reason": "hindu_dharma", "counter": "dharma_turns",
+		"required": HINDU_DHARMA_TURNS_REQUIRED, "religion_id": "hinduism"},
+	{"reason": "coptic_citadel", "counter": "coptic_citadel_turns",
+		"required": COPTIC_CITADEL_TURNS_REQUIRED, "religion_id": "coptic_christianity"},
+	{"reason": "arabian_submission", "counter": "arabian_submission_turns",
+		"required": ARABIAN_SUBMISSION_TURNS_REQUIRED, "religion_id": "arabian_paganism"},
+	{"reason": "slavic_sacred_groves", "counter": "slavic_sacred_groves_turns",
+		"required": SLAVIC_SACRED_GROVES_TURNS_REQUIRED, "religion_id": "slavic_paganism"},
+	{"reason": "domination", "counter": "domination_turns",
+		"required": DOMINATION_TURNS_REQUIRED, "religion_id": ""},
+	{"reason": "prestige_hegemony", "counter": "prestige_hegemony_turns",
+		"required": PRESTIGE_HEGEMONY_TURNS_REQUIRED, "religion_id": ""},
+	{"reason": "holy_land", "counter": "holy_land_turns",
+		"required": HOLY_LAND_TURNS_REQUIRED, "religion_id": ""},
+]
+# Liczniki z defeat_progress; dotyczą każdej religii.
+const DEFEAT_COUNTERS: Array[Dictionary] = [
+	{"reason": "elimination", "counter": "zero_provinces_turns", "required": ELIMINATION_TURNS_REQUIRED},
+	{"reason": "total_schism", "counter": "total_schism_turns", "required": SCHISM_TOTAL_TURNS_REQUIRED},
+	{"reason": "long_vassalage", "counter": "vassalage_turns", "required": VASSAL_DEFEAT_TURNS_REQUIRED},
+]
+
 # === Public API (implementacja w kolejnych taskach) ===
 
 func check(state: Node) -> void:
@@ -115,6 +143,103 @@ func check(state: Node) -> void:
 		var ranking := compute_ranking(state, true)
 		var winner_id: String = ranking[0]["religion_id"] if ranking.size() > 0 else ""
 		_set_outcome(state, winner_id, "turn_limit")
+
+# Tylko odczyt, dla UI: rozpoczęte liczniki od najbliższej wygranej, w kolejności rozstrzygania remisów.
+# turns_left = ile razy trzeba zakończyć turę, jeśli warunek się utrzyma.
+func victory_progress_list(state: Node) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if state.is_game_over():
+		return result
+	for religion: Religion in state.all_religions():
+		if religion.defeated_at_turn != -1:
+			continue
+		var progress: Dictionary = state.victory_progress.get(religion.id, {})
+		# Później skończy się gra albo religia odpadnie; przy równości wygrana jest sprawdzana pierwsza.
+		var last_chance := mini(TURN_LIMIT - state.current_turn, _turns_to_defeat(religion, state))
+		# W okresie łaski licznik rośnie, tylko wygrana jest niemożliwa.
+		var grace_left := 0
+		if _is_in_schism_grace(religion, state):
+			grace_left = religion.birth_turn + SCHISM_GRACE_TURNS - state.current_turn
+		for order in VICTORY_COUNTERS.size():
+			var counter: Dictionary = VICTORY_COUNTERS[order]
+			var turns: int = progress.get(counter["counter"], 0)
+			if turns <= 0 or not _counter_applies(counter, religion):
+				continue
+			# Licznik zmienia się dopiero w check, a warunek mógł paść w trakcie tury.
+			if not _condition_met(counter["reason"], religion, state):
+				continue
+			var required: int = counter["required"]
+			var turns_left := maxi(1, maxi(required - turns, grace_left))
+			if turns_left > last_chance:
+				continue
+			result.append({
+				"religion_id": religion.id,
+				"reason": counter["reason"],
+				"turns": mini(turns, required),
+				"required": required,
+				"turns_left": turns_left,
+				"in_grace": grace_left > required - turns,
+				"rule": victory_rule(counter["reason"], state),
+				"order": order,
+			})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["turns_left"] != b["turns_left"]:
+			return a["turns_left"] < b["turns_left"]
+		if a["religion_id"] != b["religion_id"]:
+			return a["religion_id"] < b["religion_id"]
+		return a["order"] < b["order"]
+	)
+	return result
+
+# Za ile tur evaluate_defeat pokona religię, jeśli nic się nie zmieni; TURN_LIMIT = nie grozi.
+# Bez total_schism: process_turn zwykle rozładowuje napięcie przed check, więc ta porażka jest
+# niepewna, a filtr ukryłby prawdziwe zagrożenie.
+func _turns_to_defeat(religion: Religion, state: Node) -> int:
+	var result := TURN_LIMIT
+	if not religion.ever_owned_province:
+		return result
+	var progress: Dictionary = state.defeat_progress.get(religion.id, {})
+	for counter: Dictionary in DEFEAT_COUNTERS:
+		if counter["reason"] != "total_schism" and _defeat_condition_met(counter["reason"], religion, state):
+			var turns: int = progress.get(counter["counter"], 0)
+			var required: int = counter["required"]
+			result = mini(result, maxi(1, required - turns))
+	return result
+
+# Co trzeba utrzymać, z tych samych stałych co update_counters. Trwałej flagi homeland_secured
+# nie da się stracić, a bez niej licznik nie rusza, więc opis jej nie wymienia.
+func victory_rule(reason: String, state: Node) -> String:
+	match reason:
+		"domination":
+			return "co najmniej %d%% wszystkich prowincji" % roundi(DOMINATION_PROVINCE_SHARE * 100.0)
+		"prestige_hegemony":
+			return "prestiż co najmniej %s× wyższy niż u drugiej religii w rankingu" \
+					% String.num(PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0")
+		"holy_land":
+			return "wszystkie własne święte miejsca i co najmniej jedno cudze"
+		"zoroastrianism_renaissance":
+			return "%s i liczba prowincji co najmniej %d" % [
+				_province_names([ZOROASTRIANISM_PERSEPOLIS_ID], state), ZOROASTRIANISM_PROVINCES_REQUIRED]
+		"hindu_dharma":
+			return "liczba prowincji co najmniej %d" % HINDU_PROVINCES_REQUIRED
+		"coptic_citadel":
+			return "%s; Transcendencja ≥%d; komplet frakcji, każda z napięciem <%d" % [
+				_province_names(COPTIC_CITADEL_IDS, state), int(COPTIC_AXIS_D_REQUIRED), int(COPTIC_FACTION_TENSION_MAX)]
+		"arabian_submission":
+			return "%s; Dogmatyzm ≥%d, Hierarchia ≥%d, Synkretyzm ≤%d, Transcendencja ≥%d; liczba frakcji co najmniej %d" % [
+				_province_names([ARABIAN_MEKKA_ID], state), int(ARABIAN_AXIS_A_REQUIRED), int(ARABIAN_AXIS_B_REQUIRED),
+				int(ARABIAN_AXIS_C_MAX), int(ARABIAN_AXIS_D_REQUIRED), ARABIAN_ACTIVE_FACTIONS_REQUIRED]
+		"slavic_sacred_groves":
+			return "%s; Dogmatyzm ≤%d, Hierarchia ≤%d" % [
+				_province_names(SLAVIC_SACRED_GROVES_IDS, state), int(SLAVIC_AXIS_A_MAX), int(SLAVIC_AXIS_B_MAX)]
+	return ""
+
+func _province_names(province_ids: Array, state: Node) -> String:
+	var names: Array[String] = []
+	for id: String in province_ids:
+		var province: Province = state.province_graph.get_province(id)
+		names.append(id if province == null else province.display_name)
+	return ", ".join(names)
 
 # Spec 23: wygrana wojna. loser_id == "" przy pokoju bez wymuszonej porażki.
 # Bez bitwy nie liczy się ani obrona, ani wymuszona porażka obrońcy.
@@ -163,151 +288,123 @@ func update_flags(state: Node) -> void:
 func update_counters(state: Node) -> void:
 	# Spec §7: liczniki "przez N tur" — kumulatywne tylko po sobie, reset przy chwilowej utracie warunku.
 	# Iterujemy religie z defeated_at_turn == -1; pokonane są pomijane.
-	var total_provinces: int = state.province_graph.all_provinces().size()
-	var domination_threshold: float = DOMINATION_PROVINCE_SHARE * total_provinces
-
-	# Drugi najwyższy prestiż (potrzebny do warunku Hegemonia Prestiżu).
-	# Pomijamy pokonane religie ze second_highest.
-	var prestiges: Array = []
-	for r: Religion in state.all_religions():
-		if r.defeated_at_turn == -1:
-			prestiges.append(r.prestige)
-	prestiges.sort()
-	prestiges.reverse()
-	var second_highest: int = prestiges[1] if prestiges.size() >= 2 else 0
-
 	for religion: Religion in state.all_religions():
 		if religion.defeated_at_turn != -1:
 			continue
 		_ensure_progress_entry(state.victory_progress, religion.id, {"domination_turns": 0, "prestige_hegemony_turns": 0, "dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0, "slavic_sacred_groves_turns": 0, "holy_land_turns": 0, "zoroastrianism_renaissance_turns": 0})
 		_ensure_progress_entry(state.defeat_progress, religion.id, {"zero_provinces_turns": 0, "vassalage_turns": 0, "total_schism_turns": 0})
+		_update_homeland_secured(religion, state)
+		var victory: Dictionary = state.victory_progress[religion.id]
+		for counter: Dictionary in VICTORY_COUNTERS:
+			if _counter_applies(counter, religion):
+				_advance_counter(victory, counter["counter"], _condition_met(counter["reason"], religion, state))
+		var defeat: Dictionary = state.defeat_progress[religion.id]
+		for counter: Dictionary in DEFEAT_COUNTERS:
+			_advance_counter(defeat, counter["counter"], _defeat_condition_met(counter["reason"], religion, state))
 
-		# Dominacja
-		var owned: int = state.province_graph.provinces_with_owner(religion.id).size()
-		if float(owned) >= domination_threshold:
-			state.victory_progress[religion.id]["domination_turns"] += 1
-		else:
-			state.victory_progress[religion.id]["domination_turns"] = 0
+func _advance_counter(progress: Dictionary, counter: String, met: bool) -> void:
+	if met:
+		progress[counter] += 1
+	else:
+		progress[counter] = 0
 
-		# Hegemonia prestiżu
-		var has_hegemony: bool = religion.prestige >= PRESTIGE_HEGEMONY_RATIO * float(second_highest)
-		# Edge case: jedna religia w grze → second_highest = 0, każda > 0 spełnia automatycznie.
-		# To jest zamierzone — gdy zostaje tylko jedna religia, wygrywa hegemonią natychmiast.
-		# Dodatkowy guard: hegemonia wymaga prestiżu > 0 (inaczej trywialnie spełnione przy wszystkich 0).
-		if has_hegemony and religion.prestige > 0:
-			state.victory_progress[religion.id]["prestige_hegemony_turns"] += 1
-		else:
-			state.victory_progress[religion.id]["prestige_hegemony_turns"] = 0
+func _counter_applies(counter: Dictionary, religion: Religion) -> bool:
+	return counter["religion_id"] == "" or counter["religion_id"] == religion.id
 
-		# Spec 23: Święta Ziemia — komplet własnych świętych miejsc + co najmniej jedno cudze.
-		if _holds_holy_land(religion, state):
-			state.victory_progress[religion.id]["holy_land_turns"] += 1
-		else:
-			state.victory_progress[religion.id]["holy_land_turns"] = 0
+# Predykaty tylko do odczytu, wspólne dla liczników i victory_progress_list.
+# Zmieniasz warunek? Popraw też jego opis w victory_rule.
+func _condition_met(reason: String, religion: Religion, state: Node) -> bool:
+	match reason:
+		"domination":
+			var total: int = state.province_graph.all_provinces().size()
+			return float(_owned_count(religion, state)) >= DOMINATION_PROVINCE_SHARE * total
+		"prestige_hegemony":
+			# Prestiż > 0, inaczej warunek byłby trywialny przy samych zerach. Jedyna niepokonana
+			# religia spełnia go automatycznie (zamierzone).
+			return religion.prestige > 0 \
+					and religion.prestige >= PRESTIGE_HEGEMONY_RATIO * float(_second_highest_prestige(state))
+		"holy_land":
+			return _holds_holy_land(religion, state)
+		"zoroastrianism_renaissance":
+			return _holds_renaissance_lands(religion, state)
+		"hindu_dharma":
+			return _owned_count(religion, state) >= HINDU_PROVINCES_REQUIRED
+		"coptic_citadel":
+			return _holds_citadel(religion, state)
+		"arabian_submission":
+			return _holds_submission(religion, state)
+		"slavic_sacred_groves":
+			return _is_homeland_secured(religion, state) \
+					and _owns_all(religion, SLAVIC_SACRED_GROVES_IDS, state) \
+					and religion.get_axis("A") <= SLAVIC_AXIS_A_MAX \
+					and religion.get_axis("B") <= SLAVIC_AXIS_B_MAX
+	return false
 
-		# Spec 23: Renesans Saszański — Persepolis + ≥ ZOROASTRIANISM_PROVINCES_REQUIRED prowincji.
-		if religion.id == "zoroastrianism":
-			if _holds_renaissance_lands(religion, state):
-				state.victory_progress[religion.id]["zoroastrianism_renaissance_turns"] += 1
-			else:
-				state.victory_progress[religion.id]["zoroastrianism_renaissance_turns"] = 0
+func _defeat_condition_met(reason: String, religion: Religion, state: Node) -> bool:
+	match reason:
+		"elimination":
+			return _owned_count(religion, state) == 0
+		"long_vassalage":
+			return religion.suzerain_id != ""
+		"total_schism":
+			# Plan 13 §4: religie po schizmie mają < 3 frakcji, więc nie podlegają.
+			return religion.factions.size() == 3 and religion.factions.all(
+				func(f: Faction) -> bool: return f.tension >= SchismManager.PHASE3_THRESHOLD)
+	return false
 
-		# Plan 13 §5.2: hindu dharma — kontrola ≥ HINDU_PROVINCES_REQUIRED prowincji.
-		# Tylko Hinduizm — inne religie mają default 0 i nie podlegają.
-		if religion.id == "hinduism":
-			if owned >= HINDU_PROVINCES_REQUIRED:
-				state.victory_progress[religion.id]["dharma_turns"] += 1
-			else:
-				state.victory_progress[religion.id]["dharma_turns"] = 0
+func _owned_count(religion: Religion, state: Node) -> int:
+	return state.province_graph.provinces_with_owner(religion.id).size()
 
-		# Plan 14 §5.5: coptic_citadel_turns — kontrola 3 prowincji + axis D + faction unity; spec 23: + homeland_secured.
-		if religion.id == "coptic_christianity":
-			var citadel_active: bool = _update_homeland_secured(religion, COPTIC_CITADEL_IDS, state) \
-					and _owns_all(religion, COPTIC_CITADEL_IDS, state)
-			if religion.get_axis("D") < COPTIC_AXIS_D_REQUIRED:
-				citadel_active = false
-			elif religion.factions.size() < 3:
-				citadel_active = false
-			else:
-				for f: Faction in religion.factions:
-					if f.tension >= COPTIC_FACTION_TENSION_MAX:
-						citadel_active = false
-						break
-			if citadel_active:
-				state.victory_progress[religion.id]["coptic_citadel_turns"] += 1
-			else:
-				state.victory_progress[religion.id]["coptic_citadel_turns"] = 0
+# Bez pokonanych; 0, gdy została jedna religia.
+func _second_highest_prestige(state: Node) -> int:
+	var prestiges: Array[int] = []
+	for religion: Religion in state.all_religions():
+		if religion.defeated_at_turn == -1:
+			prestiges.append(religion.prestige)
+	prestiges.sort()
+	return prestiges[-2] if prestiges.size() >= 2 else 0
 
-		# Plan 16 §4.5: arabian_submission_turns — kontrola mekki + axes islamskie + faction survival.
-		if religion.id == "arabian_paganism":
-			var submission_active: bool = true
-			# Warunek 1: kontrola mekki (null guard).
-			var mekka: Province = state.province_graph.get_province(ARABIAN_MEKKA_ID)
-			if mekka == null or mekka.owner != religion.id:
-				submission_active = false
-			# Warunki 2-5: osie islamskie.
-			elif religion.get_axis("A") < ARABIAN_AXIS_A_REQUIRED:
-				submission_active = false
-			elif religion.get_axis("B") < ARABIAN_AXIS_B_REQUIRED:
-				submission_active = false
-			elif religion.get_axis("C") > ARABIAN_AXIS_C_MAX:
-				submission_active = false
-			elif religion.get_axis("D") < ARABIAN_AXIS_D_REQUIRED:
-				submission_active = false
-			# Warunek 6: faction survival.
-			elif religion.factions.size() < ARABIAN_ACTIVE_FACTIONS_REQUIRED:
-				submission_active = false
-			if submission_active:
-				state.victory_progress[religion.id]["arabian_submission_turns"] += 1
-			else:
-				state.victory_progress[religion.id]["arabian_submission_turns"] = 0
+# Plan 14 §5.5 + spec 23 (homeland_secured).
+func _holds_citadel(religion: Religion, state: Node) -> bool:
+	return _is_homeland_secured(religion, state) \
+			and _owns_all(religion, COPTIC_CITADEL_IDS, state) \
+			and religion.get_axis("D") >= COPTIC_AXIS_D_REQUIRED \
+			and religion.factions.size() >= 3 \
+			and religion.factions.all(func(f: Faction) -> bool: return f.tension < COPTIC_FACTION_TENSION_MAX)
 
-		# Plan 17 §5.5: slavic_sacred_groves_turns — kontrola 7 prowincji + osie preserved.
-		if religion.id == "slavic_paganism":
-			# Warunek 1: kontrola wszystkich 7 prowincji.
-			var groves_active: bool = _update_homeland_secured(religion, SLAVIC_SACRED_GROVES_IDS, state) \
-					and _owns_all(religion, SLAVIC_SACRED_GROVES_IDS, state)
-			# Warunki 2-3: osie A i B preserved (tylko jeśli groves_active wciąż true).
-			if groves_active and religion.get_axis("A") > SLAVIC_AXIS_A_MAX:
-				groves_active = false
-			if groves_active and religion.get_axis("B") > SLAVIC_AXIS_B_MAX:
-				groves_active = false
-			if groves_active:
-				state.victory_progress[religion.id]["slavic_sacred_groves_turns"] += 1
-			else:
-				state.victory_progress[religion.id]["slavic_sacred_groves_turns"] = 0
-
-		# Defeat counters
-		if owned == 0:
-			state.defeat_progress[religion.id]["zero_provinces_turns"] += 1
-		else:
-			state.defeat_progress[religion.id]["zero_provinces_turns"] = 0
-
-		if religion.suzerain_id != "":
-			state.defeat_progress[religion.id]["vassalage_turns"] += 1
-		else:
-			state.defeat_progress[religion.id]["vassalage_turns"] = 0
-
-		# Plan 13 §4: total_schism — wszystkie 3 frakcje w fazie 3 (tension >= PHASE3_THRESHOLD).
-		# Religie ze schism mają < 3 frakcji (utracona została do nowej religii) — wtedy guard fail.
-		var all_phase_3: bool = religion.factions.size() == 3
-		if all_phase_3:
-			for f: Faction in religion.factions:
-				if f.tension < SchismManager.PHASE3_THRESHOLD:
-					all_phase_3 = false
-					break
-		if all_phase_3:
-			state.defeat_progress[religion.id]["total_schism_turns"] += 1
-		else:
-			state.defeat_progress[religion.id]["total_schism_turns"] = 0
+# Plan 16 §4.5: Mekka, osie islamskie, komplet frakcji. Null guard: mapa może nie mieć Mekki.
+func _holds_submission(religion: Religion, state: Node) -> bool:
+	var mekka: Province = state.province_graph.get_province(ARABIAN_MEKKA_ID)
+	return mekka != null and mekka.owner == religion.id \
+			and religion.get_axis("A") >= ARABIAN_AXIS_A_REQUIRED \
+			and religion.get_axis("B") >= ARABIAN_AXIS_B_REQUIRED \
+			and religion.get_axis("C") <= ARABIAN_AXIS_C_MAX \
+			and religion.get_axis("D") >= ARABIAN_AXIS_D_REQUIRED \
+			and religion.factions.size() >= ARABIAN_ACTIVE_FACTIONS_REQUIRED
 
 # Spec 23: flagę ustawia też record_war_result. Na starcie Słowianie i Koptowie mają dokładnie
 # swoje prowincje z listy, więc każda inna jest zdobyczą.
-func _update_homeland_secured(religion: Religion, homeland_ids: Array[String], state: Node) -> bool:
+func _homeland_ids(religion: Religion) -> Array[String]:
+	match religion.id:
+		"coptic_christianity":
+			return COPTIC_CITADEL_IDS
+		"slavic_paganism":
+			return SLAVIC_SACRED_GROVES_IDS
+	return []
+
+# Tylko odczyt: flaga albo świeżo zdobyta prowincja, której update_counters jeszcze nie zapisał.
+func _is_homeland_secured(religion: Religion, state: Node) -> bool:
+	if religion.homeland_secured:
+		return true
+	var homeland_ids := _homeland_ids(religion)
 	for province: Province in state.province_graph.provinces_with_owner(religion.id):
 		if not homeland_ids.has(province.id):
-			religion.homeland_secured = true
-	return religion.homeland_secured
+			return true
+	return false
+
+func _update_homeland_secured(religion: Religion, state: Node) -> void:
+	if not _homeland_ids(religion).is_empty() and _is_homeland_secured(religion, state):
+		religion.homeland_secured = true
 
 # Null guard: custom mapy mogą nie zawierać którejś prowincji — wtedy warunek niespełniony.
 func _owns_all(religion: Religion, province_ids: Array[String], state: Node) -> bool:
