@@ -16,6 +16,8 @@ var current_province_id: String = ""
 @onready var _actions: ProvinceActions = %Actions
 @onready var _defense: DefenseActions = %Defense
 @onready var _scroll: ScrollContainer = %Scroll
+@onready var _actions_separator: HSeparator = %ActionsSeparator
+@onready var _actions_title: Label = %ActionsTitle
 
 func _ready() -> void:
 	visible = false
@@ -37,6 +39,7 @@ func set_province(province_id: String) -> void:
 	_pressure.bind(state, province_id)
 	_actions.bind(state, province_id)
 	_defense.bind(state, province_id)
+	_refresh_actions_heading()
 	# Przewinięcie z poprzedniej prowincji mogłoby ukryć ostrzeżenie.
 	_scroll.scroll_vertical = 0
 	if not visible:
@@ -53,6 +56,14 @@ func refresh() -> void:
 		_pressure.refresh()
 		_actions.refresh()
 		_defense.refresh()
+		_refresh_actions_heading()
+
+# We własnej prowincji ProvinceActions chowa wszystkie przyciski.
+func _refresh_actions_heading() -> void:
+	var province: Province = state.province_graph.get_province(current_province_id)
+	var has_actions: bool = province != null and province.owner != state.player_religion_id
+	_actions_separator.visible = has_actions
+	_actions_title.visible = has_actions
 
 func _on_navigate(religion_id: String) -> void:
 	emit_signal("navigate_to_diplomacy", religion_id)

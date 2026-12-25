@@ -70,6 +70,25 @@ func test_panel_relays_missionaries_sent_signal():
 	actions.emit_signal("missionaries_sent", "eastern_christianity")
 	assert_signal_emitted_with_parameters(p, "missionaries_sent", ["eastern_christianity"])
 
+# Własna prowincja nie ma akcji, więc sam nagłówek „Dostępne akcje:” wisiałby nad pustką.
+func test_actions_heading_hidden_for_own_province():
+	var state := _make_state()
+	add_child_autofree(state)
+	var p := await _instance(state)
+	var title: Label = p.get_node("%ActionsTitle")
+	var separator: HSeparator = p.get_node("%ActionsSeparator")
+	p.set_province("mezopotamia")
+	assert_false(title.visible, "własna prowincja")
+	assert_false(separator.visible, "własna prowincja")
+	p.set_province("lewant")
+	assert_true(title.visible, "cudza prowincja")
+	assert_true(separator.visible, "cudza prowincja")
+	# Prowincja może zmienić właściciela przy otwartym panelu (nawrócenie, aneksja).
+	state.province_graph.get_province("lewant").change_owner("islam")
+	p.refresh()
+	assert_false(title.visible, "po przejęciu")
+	assert_false(separator.visible, "po przejęciu")
+
 func test_panel_refresh_noop_when_no_province():
 	var state := _make_state()
 	add_child_autofree(state)

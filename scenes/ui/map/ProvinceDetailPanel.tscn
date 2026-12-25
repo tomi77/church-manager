@@ -35,9 +35,11 @@ text = "Presja religijna:"
 [node name="Pressure" parent="Scroll/VBox" instance=ExtResource("3")]
 unique_name_in_owner = true
 
-[node name="Separator2" type="HSeparator" parent="Scroll/VBox"]
+[node name="ActionsSeparator" type="HSeparator" parent="Scroll/VBox"]
+unique_name_in_owner = true
 
 [node name="ActionsTitle" type="Label" parent="Scroll/VBox"]
+unique_name_in_owner = true
 text = "Dostępne akcje:"
 
 [node name="Actions" parent="Scroll/VBox" instance=ExtResource("4")]
