@@ -94,7 +94,7 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 	for entry: Dictionary in entries:
 		var who: String = "Ty" if entry["religion_id"] == player.id \
 				else state.get_religion(entry["religion_id"]).display_name
-		var grace: String = " (okres ochronny po schizmie)" if entry["in_grace"] else ""
+		var grace: String = " (do tego czasu nie może wygrać: okres ochronny po schizmie)" if entry["in_grace"] else ""
 		lines.append("• %s: %s %d/%d, za %s%s" % [who, GameOverDialog.reason_name(entry["reason"]),
 			entry["turns"], entry["required"], UIConstants.turns_text(entry["turns_left"]), grace])
 		lines.append("   Warunek: %s." % entry["rule"])
@@ -102,6 +102,7 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 		if entry["turns_left"] == entries[0]["turns_left"] and entry["religion_id"] != entries[0]["religion_id"]:
 			lines.append("Przy tej samej liczbie tur wygra pierwszy z listy.")
 			break
+	lines.append("Gra kończy się przy pierwszej wygranej.")
 	lines.append("Utrata warunku zeruje licznik.")
 	return "\n".join(lines)
 

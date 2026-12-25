@@ -227,6 +227,7 @@ func test_header_shows_own_progress_without_warning() -> void:
 	assert_true(label.visible)
 	assert_eq(label.text, "👑 Za 5 tur wygrasz")
 	assert_eq(label.theme_type_variation, &"")
+	assert_true(h.get_node("%Spacer").visible, "sam własny postęp nie wypełnia wiersza")
 	assert_ne(label.mouse_filter, Control.MOUSE_FILTER_IGNORE, "tooltip musi działać")
 	assert_false(h.get_node("%RivalVictoryLabel").visible)
 
@@ -270,7 +271,7 @@ func test_header_tooltip_lists_every_progress_with_its_rule() -> void:
 	var east_name: String = state.get_religion(EAST).display_name
 	for expected: Array in [
 			[east_name + ": Hegemonia prestiżu", "prestige_hegemony_turns", 4],
-			["Ziemia Świętych Gajów", "slavic_sacred_groves_turns", 1],
+			[state.get_religion("slavic_paganism").display_name + ": Ziemia Świętych Gajów", "slavic_sacred_groves_turns", 1],
 			["Ty: Dominacja terytorialna", "domination_turns", 2],
 			["Ty: Święta Ziemia", "holy_land_turns", 15]]:
 		var required := _required(expected[1])
@@ -280,6 +281,8 @@ func test_header_tooltip_lists_every_progress_with_its_rule() -> void:
 	assert_eq(entries.size(), 4)
 	for entry: Dictionary in entries:
 		assert_string_contains(tooltip, entry["rule"])
+	assert_false(tooltip.contains("wygra pierwszy z listy"), "bez remisu")
+	assert_string_contains(tooltip, "Gra kończy się przy pierwszej wygranej.")
 	assert_string_ends_with(tooltip, "Utrata warunku zeruje licznik.")
 
 func test_header_victory_progress_follows_changes_and_disappears() -> void:
@@ -332,7 +335,7 @@ func test_header_tooltip_explains_the_schism_grace() -> void:
 	var label: Label = h.get_node("%RivalVictoryLabel")
 	var grace := UIConstants.turns_text(VictoryManager.SCHISM_GRACE_TURNS)
 	assert_eq(label.text, "👑 Za %s wygra: %s" % [grace, child.display_name])
-	assert_string_contains(label.tooltip_text, "za %s (okres ochronny po schizmie)" % grace)
+	assert_string_contains(label.tooltip_text, "za %s (do tego czasu nie może wygrać: okres ochronny po schizmie)" % grace)
 	state.current_turn = child.birth_turn + VictoryManager.SCHISM_GRACE_TURNS
 	h.refresh()
 	assert_eq(label.text, "👑 Za 5 tur wygra: %s" % child.display_name)

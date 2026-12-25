@@ -213,7 +213,7 @@ func victory_rule(reason: String, state: Node) -> String:
 		"domination":
 			return "co najmniej %d%% wszystkich prowincji" % roundi(DOMINATION_PROVINCE_SHARE * 100.0)
 		"prestige_hegemony":
-			return "prestiż co najmniej %s× wyższy niż u drugiej religii w rankingu" \
+			return "co najmniej %s-krotność prestiżu drugiej religii w rankingu" \
 					% String.num(PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0")
 		"holy_land":
 			return "wszystkie własne święte miejsca i co najmniej jedno cudze"

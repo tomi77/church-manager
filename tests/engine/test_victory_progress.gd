@@ -88,6 +88,24 @@ func test_table_matches_the_evaluators() -> void:
 		gs.victory_progress.erase(id)
 		assert_ne(vm.victory_rule(reason, gs), "", reason + ": opis warunku")
 
+# Dosłowne teksty: pilnują liczb, znaków ≥/≤ i kolejności argumentów; zgodne z _condition_met.
+func test_victory_rules_read_exactly() -> void:
+	var gs := _game()
+	var expected := {
+		"domination": "co najmniej 50% wszystkich prowincji",
+		"prestige_hegemony": "co najmniej 2-krotność prestiżu drugiej religii w rankingu",
+		"holy_land": "wszystkie własne święte miejsca i co najmniej jedno cudze",
+		"zoroastrianism_renaissance": "Persepolis i liczba prowincji co najmniej 3",
+		"hindu_dharma": "liczba prowincji co najmniej 2",
+		"coptic_citadel": "Aleksandria, Egipt, Abisynia; Transcendencja ≥85; komplet frakcji, każda z napięciem <50",
+		"arabian_submission": "Mekka; Dogmatyzm ≥65, Hierarchia ≥60, Synkretyzm ≤35, Transcendencja ≥70; liczba frakcji co najmniej 3",
+		"slavic_sacred_groves": "Arkona, Gniezno, Morawy, Panonia, Gardariki, Nowogród, Kijów; Dogmatyzm ≤30, Hierarchia ≤30",
+	}
+	assert_eq(expected.size(), VictoryManager.VICTORY_COUNTERS.size())
+	for counter: Dictionary in VictoryManager.VICTORY_COUNTERS:
+		var reason: String = counter["reason"]
+		assert_eq(VictoryManager.new().victory_rule(reason, gs), expected.get(reason, ""), reason)
+
 func _prepare(gs: Node, reason: String) -> String:
 	match reason:
 		"domination":
