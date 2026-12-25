@@ -264,6 +264,14 @@ func test_exhausted_defender_refusal_is_visible_text() -> void:
 	assert_true(actions.get_node("%WarReasonLabel").visible)
 	assert_string_contains(actions.get_node("%WarReasonLabel").text, "wyczerpany")
 
+func test_exhausted_player_refusal_is_visible_text() -> void:
+	var state := _state()
+	state.get_player_religion().war_weariness = WarManager.WEARINESS_FORCED_PEACE
+	var actions := await _select(await _shell(state), "tracja")
+	assert_true(actions.get_node("%WarButton").disabled)
+	assert_true(actions.get_node("%WarReasonLabel").visible)
+	assert_string_contains(actions.get_node("%WarReasonLabel").text, "Twoja religia jest zbyt wyczerpana")
+
 func test_attack_result_disappears_with_the_war() -> void:
 	var state := _state()
 	var wm := WarManager.new()

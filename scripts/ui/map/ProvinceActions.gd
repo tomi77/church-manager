@@ -13,6 +13,7 @@ const DEFEATED_TEXT: String = "Twoja religia przegrała: nie możesz już dział
 const GAME_OVER_TEXT: String = "Gra jest rozstrzygnięta."
 const DECLARE_BLOCK_TEXTS: Dictionary = {
 	"prestige": "Za mało prestiżu, by wypowiedzieć wojnę.",
+	"attacker_exhausted": "Twoja religia jest zbyt wyczerpana, by zacząć wojnę. Zmęczenie spada co turę, gdy nie prowadzisz żadnej wojny.",
 	"defender_exhausted": "Przeciwnik jest zbyt wyczerpany wojną, żeby z nim walczyć.",
 	"alliance": "Łączy Was sojusz: nie możesz wypowiedzieć wojny sojusznikowi.",
 	"vassal": "Łączy Was zależność wasalna: wojna między patronem a wasalem jest niemożliwa.",

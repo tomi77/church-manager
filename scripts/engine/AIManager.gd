@@ -96,9 +96,6 @@ func should_declare_war(attacker: Religion, defender: Religion, state: Node) -> 
 	if attacker.defeated_at_turn != -1 or defender.defeated_at_turn != -1:
 		return false
 	var wm := WarManager.new()
-	# Wyczerpany NPC sam nie zaczyna wojny; wyczerpanego obrońcę odrzuca wspólna bramka (spec 23).
-	if wm.is_exhausted(attacker):
-		return false
 	# Bez wspólnej granicy nie ma czego atakować (spec 23).
 	if not wm.shares_border(attacker.id, defender.id, state):
 		return false
@@ -106,7 +103,7 @@ func should_declare_war(attacker: Religion, defender: Religion, state: Node) -> 
 	# Tension threshold (próg ostry >=).
 	if rel.military_tension < AI_WAR_TENSION_THRESHOLD:
 		return false
-	# Traktaty, CB, prestiż na jego koszt i brak trwającej wojny tej pary — wspólna bramka z UI.
+	# Wyczerpanie obu stron, traktaty, CB, prestiż na jego koszt i brak trwającej wojny tej pary — wspólna bramka z UI.
 	return not wm.declarable_casus_belli(attacker, defender, state).is_empty()
 
 func choose_war_target(state: Node, attacker: Religion) -> Dictionary:

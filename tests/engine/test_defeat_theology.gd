@@ -10,6 +10,11 @@ func _state(player_id: String) -> Node:
 	autofree(gs)
 	return gs
 
+# Najniższe zmęczenie, przy którym religia jest wyczerpana (WarManager.is_exhausted).
+func _exhaustion_limit() -> float:
+	return WarManager.WEARINESS_FORCED_PEACE \
+			- WarManager.WEARINESS_PER_TURN * (WarManager.MOBILIZATION_TURNS + 1)
+
 # Atakujący dochodzi do progu klęski w najbliższej turze.
 func _collapsing_attacker(gs: Node, attacker_id: String, defender_id: String) -> void:
 	var war := War.new()
@@ -23,8 +28,7 @@ func test_npc_does_not_declare_a_war_it_would_lose_by_exhaustion() -> void:
 	var slavs: Religion = gs.get_religion("slavic_paganism")
 	var east: Religion = gs.get_religion("eastern_christianity")
 	DiplomacyManager.new().get_or_create_relation(gs, slavs.id, east.id).military_tension = 80.0
-	var limit := WarManager.WEARINESS_FORCED_PEACE \
-			- WarManager.WEARINESS_PER_TURN * (WarManager.MOBILIZATION_TURNS + 1)
+	var limit := _exhaustion_limit()
 	slavs.war_weariness = limit
 	assert_false(AIManager.new().should_declare_war(slavs, east, gs))
 	slavs.war_weariness = limit - 1.0
@@ -36,8 +40,7 @@ func test_nobody_declares_war_on_an_exhausted_defender() -> void:
 	var slavs: Religion = gs.get_religion("slavic_paganism")
 	var east: Religion = gs.get_religion("eastern_christianity")
 	DiplomacyManager.new().get_or_create_relation(gs, slavs.id, east.id).military_tension = 80.0
-	var limit := WarManager.WEARINESS_FORCED_PEACE \
-			- WarManager.WEARINESS_PER_TURN * (WarManager.MOBILIZATION_TURNS + 1)
+	var limit := _exhaustion_limit()
 	var prestige := slavs.prestige
 	east.war_weariness = limit
 	assert_eq(wm.declare_block_reason(slavs.id, east.id, "border_dispute", gs), "defender_exhausted")
@@ -47,6 +50,42 @@ func test_nobody_declares_war_on_an_exhausted_defender() -> void:
 	east.war_weariness = limit - 1.0
 	assert_true(AIManager.new().should_declare_war(slavs, east, gs))
 	assert_not_null(wm.declare_war(slavs.id, east.id, "border_dispute", gs))
+
+# Cała pętla przez silnik tury: wojna, klęska, teologia klęski, próba następnej wojny.
+func test_player_cannot_farm_defeats_one_after_another() -> void:
+	var gs := _state("islam")
+	var wm := WarManager.new()
+	var player: Religion = gs.get_player_religion()
+	var turns := TurnManager.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	turns.set_ai_override(AIManager.new(rng))
+	player.war_weariness = _exhaustion_limit() - 1.0
+	assert_not_null(wm.declare_war("islam", "zoroastrianism", "border_dispute", gs), "tuż pod progiem wolno")
+	for _i in range(WarManager.MOBILIZATION_TURNS + 2):
+		turns.process_turn(gs)
+	assert_eq(gs.pending_defeat_events.size(), 1)
+	assert_eq(gs.pending_defeat_events[0].religion_id, "islam")
+	var dogmatism := player.get_axis("A")
+	wm.resolve_defeat(gs.pending_defeat_events[0], 1, gs)
+	assert_eq(player.get_axis("A"), dogmatism - 8.0)
+
+	# Klęska kończy wszystkie wojny gracza, więc UI nie da mu Soboru Pokojowego (-30 zmęczenia).
+	assert_eq(gs.active_wars.size(), 0)
+	assert_gte(player.war_weariness, WarManager.WEARINESS_FORCED_PEACE, "klęska nie obniża zmęczenia")
+	var prestige := player.prestige
+	for neighbor_id: String in ["zoroastrianism", "eastern_christianity", "arabian_paganism"]:
+		assert_true(wm.shares_border("islam", neighbor_id, gs), neighbor_id)
+		assert_eq(wm.declare_block_reason("islam", neighbor_id, "border_dispute", gs), "attacker_exhausted")
+		assert_null(wm.declare_war("islam", neighbor_id, "border_dispute", gs))
+	assert_eq(player.prestige, prestige)
+
+	var rest := 0
+	while wm.is_exhausted(player) and rest < 50:
+		turns.process_turn(gs)
+		rest += 1
+	assert_eq(rest, 12, "92 -> 80 po 1 na turę pokoju")
+	assert_eq(wm.declare_block_reason("islam", "arabian_paganism", "border_dispute", gs), "")
 
 func test_weariness_decays_only_without_any_war() -> void:
 	var gs := _state("islam")
