@@ -72,3 +72,41 @@ func test_missionary_idea_moves_the_player_toward_the_partner() -> void:
 	if ideas.size() == 1:
 		assert_eq(ideas[0].from_religion_id, WEST)
 		assert_almost_eq(ideas[0].delta, 8.0, 0.001)
+
+func test_npc_rejects_a_missionary_idea_against_its_factions() -> void:
+	var gs := _game()
+	var west: Religion = gs.get_religion(WEST)
+	_only_faction(west, "A", 1)
+	_send_missionaries(gs)
+	_turns(gs, DiplomacyManager.MISSIONARIES_TURNS)
+	assert_eq(west.get_axis("A"), 80.0)
+	assert_eq(west.absorbed_idea_sources.size(), 0)
+	assert_eq(gs.pending_ideas.size(), 1, "w skrzynce tylko idea gracza")
+
+func test_scholars_bring_the_npc_an_idea_from_the_visited_religion() -> void:
+	var gs := _game()
+	var west: Religion = gs.get_religion(WEST)
+	_only_faction(west, "A", -1)
+	gs.scholar_missions.append({"from_religion_id": WEST, "to_religion_id": ISLAM, "turns_remaining": 1})
+	_turns(gs, 1)
+	assert_almost_eq(west.get_axis("A"), 72.0, 0.001, "uczonych nie osłabia Dogmatyzm")
+	assert_true(west.absorbed_idea_sources.has(ISLAM))
+	assert_eq(gs.pending_ideas.size(), 0)
+
+func test_defeated_recipient_gets_no_idea() -> void:
+	for recipient_id: String in [ISLAM, WEST]:
+		var gs := _game()
+		var other_id: String = WEST if recipient_id == ISLAM else ISLAM
+		var recipient: Religion = gs.get_religion(recipient_id)
+		_only_faction(recipient, "A", 1 if recipient_id == ISLAM else -1)	# żywy NPC by przyjął
+		recipient.defeated_at_turn = 1
+		gs.scholar_missions.append({"from_religion_id": recipient_id, "to_religion_id": other_id, "turns_remaining": 1})
+		var mission := MissionaryMission.new()
+		mission.source_id = other_id
+		mission.target_id = recipient_id
+		mission.turns_remaining = 1
+		gs.missionary_missions.append(mission)
+		var before := recipient.get_axis("A")
+		_turns(gs, 1)
+		assert_eq(gs.pending_ideas.size(), 0, recipient_id)
+		assert_eq(recipient.get_axis("A"), before, recipient_id)

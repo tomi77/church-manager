@@ -842,40 +842,41 @@ func test_missionary_returns_after_three_turns_spawns_ideas() -> void:
 	tm.process_turn(gs)
 	# Misje powinny już zniknąć
 	assert_eq(gs.missionary_missions.size(), 0)
-	# 2 idee powinny pojawić się w pending_ideas
-	assert_eq(gs.pending_ideas.size(), 2)
+	# W skrzynce jest tylko idea gracza; NPC rozstrzyga swoją od razu (spec 23 etap 4)
+	assert_eq(gs.pending_ideas.size(), 1)
+	assert_eq(gs.pending_ideas[0].recipient_id, "islam")
+	assert_eq(gs.pending_ideas[0].from_religion_id, "western_christianity")
 
+# Obie idee powstają z tych samych osi: decyzja NPC nie może osłabić idei gracza.
 func test_missionary_dogmatyzm_reduces_idea_delta() -> void:
 	var gs := _make_state()
 	var tm := TurnManagerScript.new()
+	# Bez uczonych NPC, którzy mogliby zmienić osie w trakcie misji.
+	for r: Religion in gs.all_religions():
+		if r.id != gs.player_religion_id:
+			r.prestige = 0
 	var src: Religion = gs.get_religion("islam")
 	src.prestige = 30
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)	# A=50
+	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
 	var dst: Religion = gs.get_religion("western_christianity")
-	_pin_axes(dst, 80.0, 50.0, 50.0, 50.0)	# A=80 → Dogmatyzm 80 (>70), diff=30
+	_pin_axes(dst, 80.0, 50.0, 50.0, 50.0)	# Dogmatyzm 80 (>70)
+	# Jedyna frakcja popiera spadek Dogmatyzmu, więc NPC przyjmie ideę.
+	var mystics := Faction.new()
+	mystics.id = "test_mystics"
+	mystics.influence = 1.0
+	mystics.axis_preferences = [{"axis": "A", "direction": -1}]
+	dst.factions = [mystics]
 	var dm := DiplomacyManager.new()
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	dm.get_or_create_relation(gs, "islam", "western_christianity").theological_trust = 40.0
 	dm.send_missionaries(gs, "islam", "western_christianity")
-	tm.process_turn(gs)
-	tm.process_turn(gs)
-	tm.process_turn(gs)
-	# Idea wracająca DO western_christianity (target=western_christianity) ma 50% delta
-	# Idea wracająca DO islam (target=islam, A=50, nie Dogmatyzm) ma 100% delta
-	# Idea pochodząca od islam: best_axis=A (diff 30), delta = min(30*0.3, 8) = 8.0
-	# Idea pochodząca od western_christianity: też axis A, delta = 8.0
-	var idea_to_islam: Idea = null
-	var idea_to_chr: Idea = null
-	for idea: Idea in gs.pending_ideas:
-		if idea.from_religion_id == "western_christianity":
-			idea_to_islam = idea  # idea od western_christianity wraca do islam
-		else:
-			idea_to_chr = idea
-	assert_not_null(idea_to_islam)
-	assert_not_null(idea_to_chr)
-	# delta absolutna dla idei wracającej do islam = 8.0 (pełna), do chr = 4.0 (50%)
-	assert_almost_eq(absf(idea_to_islam.delta), 8.0, 0.001)
-	assert_almost_eq(absf(idea_to_chr.delta), 4.0, 0.001)
+	for i in DiplomacyManager.MISSIONARIES_TURNS:
+		tm.process_turn(gs)
+	# Różnica 30 × 0,3 = 9, obcięte do 8; u odbiorcy z wysokim Dogmatyzmem połowa.
+	assert_almost_eq(dst.get_axis("A"), 76.0, 0.001)
+	assert_eq(gs.pending_ideas.size(), 1)
+	if gs.pending_ideas.size() == 1:
+		assert_eq(gs.pending_ideas[0].recipient_id, "islam")
+		assert_almost_eq(gs.pending_ideas[0].delta, 8.0, 0.001, "z osi sprzed decyzji NPC, nie 7,8")
 
 func test_missionary_exclusivity_bumps_faction_tension() -> void:
 	var gs := _make_state()
@@ -1054,8 +1055,8 @@ func test_integration_council_missionaries_coalition_lifecycle() -> void:
 
 	# 7a. Misjonarze wrócili
 	assert_eq(gs.missionary_missions.size(), 0, "misje powinny się zakończyć po 3 turach")
-	# 7b. 2 Idee zwrotne w pending_ideas (diff A=15 ≥ IDEA_MIN_AXIS_DIFF=10)
-	assert_eq(gs.pending_ideas.size(), 2, "2 idee powinny powstać z misjonarzy wymiennych")
+	# 7b. Idea gracza w pending_ideas (diff A=15 ≥ IDEA_MIN_AXIS_DIFF=10); NPC rozstrzyga swoją od razu
+	assert_eq(gs.pending_ideas.size(), 1, "idea od misjonarzy trafia do gracza")
 	# 7c. Koalicja przeciw islam istnieje
 	assert_eq(gs.active_coalitions.size(), 1, "koalicja powinna powstać przy threat=60")
 	var coalition: Coalition = gs.active_coalitions[0]

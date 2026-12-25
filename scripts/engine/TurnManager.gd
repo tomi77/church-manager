@@ -168,26 +168,27 @@ func _process_scholar_missions(state: Node) -> void:
 	var still_active: Array = []
 	for mission: Dictionary in state.scholar_missions:
 		mission["turns_remaining"] -= 1
-		if mission["turns_remaining"] <= 0:
-			var idea := dm.generate_idea(mission["from_religion_id"], mission["to_religion_id"], state)
-			if idea != null:
-				_resolve_idea(idea, mission["from_religion_id"], state, dm, ai)
-		else:
+		if mission["turns_remaining"] > 0:
 			still_active.append(mission)
+			continue
+		# W misji from_religion_id to wysyłający, czyli odbiorca idei; źródłem jest cel wyprawy.
+		var recipient_id: String = mission["from_religion_id"]
+		var source_id: String = mission["to_religion_id"]
+		_deliver_idea(dm.generate_idea(recipient_id, source_id, state), recipient_id, source_id, state, dm, ai)
 	state.scholar_missions = still_active
 
-func _resolve_idea(idea: Idea, dispatcher_id: String, state: Node, dm: DoctrineManager, ai: AIManager) -> void:
-	# Plan 18 §6.2: rozróżnij player vs NPC.
-	if dispatcher_id == state.player_religion_id:
-		state.pending_ideas.append(idea)
+# Jedna droga dla uczonych i misjonarzy: gracz decyduje w skrzynce, NPC od razu.
+# idea == null oznacza powrót bez idei.
+func _deliver_idea(idea: Idea, recipient_id: String, _source_id: String, state: Node, dm: DoctrineManager, ai: AIManager) -> void:
+	var recipient: Religion = state.get_religion(recipient_id)
+	if recipient == null or recipient.defeated_at_turn != -1:
 		return
-	var dispatcher: Religion = state.get_religion(dispatcher_id)
-	if dispatcher == null or dispatcher.defeated_at_turn != -1:
-		return  # NPC defeated mid-mission — drop idea.
-	if ai.decide_accept_idea(dispatcher, idea):
-		dm.accept_idea(idea, dispatcher, state)
-	else:
-		dm.reject_idea(idea, state)
+	if idea == null:
+		return
+	if recipient_id == state.player_religion_id:
+		state.pending_ideas.append(idea)
+	elif ai.decide_accept_idea(recipient, idea):
+		dm.accept_idea(idea, recipient, state)
 
 func _apply_believer_exodus(state: Node) -> void:
 	var sm := SchismManager.new()
@@ -286,28 +287,31 @@ func _pair_in_active_war(state: Node, a: String, b: String) -> bool:
 
 func _process_missionaries(state: Node) -> void:
 	var doctm := DoctrineManager.new()
+	var ai := _get_ai()
 	var still_active: Array[MissionaryMission] = []
+	var returns: Array[Dictionary] = []
 	for mission: MissionaryMission in state.missionary_missions:
 		mission.turns_remaining -= 1
 		if mission.turns_remaining > 0:
 			still_active.append(mission)
 			continue
-		# Spec sec.2 "Misjonarze Wymienni" — przy powrocie misjonarza, target to religia
-		# przyjmująca obcą ideę; jej Dogmatyzm zmniejsza skuteczność, jej Ekskluzywizm
-		# generuje napięcie u własnej dominującej frakcji ("własna frakcja konserwatywna").
-		# send_missionaries tworzy symetryczną parę misji, więc każda religia jest sprawdzana
-		# jako target dokładnie raz.
+		# Spec 03 sek. 2 „Misjonarze Wymienni”: cel misji to odbiorca obcej idei; jego Dogmatyzm
+		# zmniejsza skuteczność, a Ekskluzywizm generuje napięcie u własnej dominującej frakcji.
+		# send_missionaries tworzy symetryczną parę misji, więc każda strona jest celem dokładnie raz.
 		var target: Religion = state.get_religion(mission.target_id)
 		var idea := doctm.generate_idea(mission.target_id, mission.source_id, state)
-		if idea != null:
-			if target != null and target.get_axis("A") > DiplomacyManager.DOGMATYZM_RESISTANCE_THRESHOLD:
-				idea.delta *= DiplomacyManager.DOGMATYZM_IDEA_DELTA_MULTIPLIER
-			state.pending_ideas.append(idea)
+		if idea != null and target.get_axis("A") > DiplomacyManager.DOGMATYZM_RESISTANCE_THRESHOLD:
+			idea.delta *= DiplomacyManager.DOGMATYZM_IDEA_DELTA_MULTIPLIER
+		returns.append({"idea": idea, "recipient_id": mission.target_id, "source_id": mission.source_id})
 		if target != null and target.get_axis("C") < DiplomacyManager.EKSKLUZYWIZM_FACTION_THRESHOLD:
 			var dom := target.dominant_faction()
 			if dom != null:
 				dom.add_tension(DiplomacyManager.EKSKLUZYWIZM_FACTION_TENSION_BUMP)
 	state.missionary_missions = still_active
+	# Dopiero gdy powstały wszystkie idee: NPC przyjmuje swoją od razu, a to zmienia osie,
+	# z których liczy się idea drugiej strony.
+	for entry: Dictionary in returns:
+		_deliver_idea(entry["idea"], entry["recipient_id"], entry["source_id"], state, doctm, ai)
 
 func _process_resources(state: Node) -> void:
 	# Najpierw passive income wszystkim, potem trybut klient → patron.
