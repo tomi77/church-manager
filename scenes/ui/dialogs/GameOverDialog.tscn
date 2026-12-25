@@ -50,9 +50,11 @@ autowrap_mode = 3
 [node name="HSeparator2" type="HSeparator" parent="PanelContainer/MarginContainer/MainBox"]
 
 [node name="RankingHeaderLabel" type="Label" parent="PanelContainer/MarginContainer/MainBox"]
+unique_name_in_owner = true
 text = "Ranking końcowy:"
 
 [node name="RankingScroll" type="ScrollContainer" parent="PanelContainer/MarginContainer/MainBox"]
+unique_name_in_owner = true
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 

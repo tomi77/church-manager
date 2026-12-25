@@ -12,6 +12,8 @@ signal closed
 @onready var _title_label: Label = %TitleLabel
 @onready var _reason_label: Label = %ReasonLabel
 @onready var _turn_label: Label = %TurnLabel
+@onready var _ranking_header: Label = %RankingHeaderLabel
+@onready var _ranking_scroll: ScrollContainer = %RankingScroll
 @onready var _ranking_list: VBoxContainer = %RankingList
 @onready var _new_game_btn: Button = %NewGameButton
 @onready var _close_btn: Button = %CloseButton
@@ -103,6 +105,9 @@ func _religion_display_name(rid: String) -> String:
 	return rid.capitalize()
 
 func _populate_ranking(ranking: Array) -> void:
+	# Po klęsce gracza gra trwa, więc rankingu końcowego jeszcze nie ma.
+	_ranking_header.visible = not ranking.is_empty()
+	_ranking_scroll.visible = not ranking.is_empty()
 	for child in _ranking_list.get_children():
 		child.queue_free()
 	for i in range(ranking.size()):

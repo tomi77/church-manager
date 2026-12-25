@@ -104,6 +104,20 @@ func test_dialog_player_defeat_mode_shows_defeat_message():
 	var text: String = dialog.get_title_text()
 	assert_true(text.contains("Przegrałeś") or text.contains("Pokonany"))
 
+func _assert_ranking_visible(dialog: Control, expected: bool, label: String) -> void:
+	assert_eq(dialog.get_node("%RankingHeaderLabel").visible, expected, label + ": nagłówek")
+	assert_eq(dialog.get_node("%RankingScroll").visible, expected, label + ": lista")
+
+func test_ranking_is_hidden_on_player_defeat_and_visible_at_the_end_of_the_game():
+	var dialog := _instantiate()
+	for reason: String in ["domination", "turn_limit"]:
+		dialog.show_outcome(_make_outcome("islam", reason))
+		_assert_ranking_visible(dialog, true, reason)
+	dialog.show_player_defeat("islam", "elimination")
+	_assert_ranking_visible(dialog, false, "klęska gracza")
+	dialog.show_outcome(_make_outcome())
+	_assert_ranking_visible(dialog, true, "wynik po klęsce")
+
 func test_dialog_player_defeat_mode_emits_close_signal():
 	var dialog := _instantiate()
 	dialog.show_player_defeat("islam", "elimination")
