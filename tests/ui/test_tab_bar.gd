@@ -105,6 +105,23 @@ func test_faith_tab_counts_waiting_ideas():
 	assert_eq(button.text, UITabBar.LABELS["faith"])
 	assert_false(tb.get_node("%FaithDot").visible)
 
+func test_map_tab_counts_threatened_provinces():
+	var state := _make_state()
+	add_child_autofree(state)
+	var tb := await _instance_tab_bar(state)
+	var button: Button = tb.get_node("%MapButton")
+	var width := button.get_combined_minimum_size().x
+	assert_eq(button.text, UITabBar.LABELS["map"])
+	state.province_graph.get_province("mezopotamia").pressure["zoroastrianism"] = 60.0
+	tb.refresh()
+	assert_eq(button.text, UITabBar.LABELS["map"] + " (1)")
+	assert_eq(button.get_combined_minimum_size().x, width, "licznik nie poszerza przycisku")
+	assert_true(tb.get_node("%MapDot").visible)
+	state.get_player_religion().defeated_at_turn = 1
+	tb.refresh()
+	assert_eq(button.text, UITabBar.LABELS["map"])
+	assert_false(tb.get_node("%MapDot").visible)
+
 func test_faith_tab_is_quiet_for_a_defeated_player():
 	var state := _make_state()
 	add_child_autofree(state)

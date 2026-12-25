@@ -28,6 +28,8 @@ func _ready() -> void:
 	_tab_bar.tab_changed.connect(_on_tab_changed)
 	_map_tab.navigate_to_diplomacy.connect(_on_navigate_to_diplomacy)
 	_map_tab.state_changed.connect(_on_world_state_changed)
+	# Po reakcji przyciski przeskakują, a obok płatnych leży darmowe Ignoruj.
+	_map_tab.province_defended.connect(_block_input_briefly)
 	_header.turn_ended.connect(_on_turn_ended)
 	_faith_tab.state_changed.connect(_on_world_state_changed)
 	# Pod kursorem ląduje następna idea, a decyzji nie da się cofnąć.

@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/map/ProvinceDetailPanel.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/ProvinceDetailHeader.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/PressureBars.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/ProvinceActions.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/map/DefenseActions.tscn" id="5"]
 
 [node name="ProvinceDetailPanel" type="PanelContainer"]
 custom_minimum_size = Vector2(330, 0)
@@ -11,6 +12,7 @@ visible = false
 script = ExtResource("1")
 
 [node name="Scroll" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 4
 size_flags_horizontal = 3
@@ -20,6 +22,9 @@ size_flags_vertical = 3
 size_flags_horizontal = 3
 
 [node name="Header" parent="Scroll/VBox" instance=ExtResource("2")]
+unique_name_in_owner = true
+
+[node name="Defense" parent="Scroll/VBox" instance=ExtResource("5")]
 unique_name_in_owner = true
 
 [node name="Separator1" type="HSeparator" parent="Scroll/VBox"]

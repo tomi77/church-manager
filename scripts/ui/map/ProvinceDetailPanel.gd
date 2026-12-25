@@ -6,6 +6,7 @@ signal war_declared(defender_id: String, cb: String)
 signal province_attacked(province_id: String)
 signal missionaries_sent(target_id: String)
 signal preachers_sent(province_id: String)
+signal province_defended(province_id: String)
 
 var state: Node = null
 var current_province_id: String = ""
@@ -13,6 +14,8 @@ var current_province_id: String = ""
 @onready var _header: ProvinceDetailHeader = %Header
 @onready var _pressure: PressureBars = %Pressure
 @onready var _actions: ProvinceActions = %Actions
+@onready var _defense: DefenseActions = %Defense
+@onready var _scroll: ScrollContainer = %Scroll
 
 func _ready() -> void:
 	visible = false
@@ -21,6 +24,7 @@ func _ready() -> void:
 	_actions.province_attacked.connect(_on_attack)
 	_actions.missionaries_sent.connect(_on_missionaries)
 	_actions.preachers_sent.connect(_on_preachers)
+	_defense.reacted.connect(_on_defended)
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -32,6 +36,9 @@ func set_province(province_id: String) -> void:
 	_header.bind(state, province_id)
 	_pressure.bind(state, province_id)
 	_actions.bind(state, province_id)
+	_defense.bind(state, province_id)
+	# Przewinięcie z poprzedniej prowincji mogłoby ukryć ostrzeżenie.
+	_scroll.scroll_vertical = 0
 	visible = true
 
 func clear() -> void:
@@ -43,6 +50,7 @@ func refresh() -> void:
 		_header.refresh()
 		_pressure.refresh()
 		_actions.refresh()
+		_defense.refresh()
 
 func _on_navigate(religion_id: String) -> void:
 	emit_signal("navigate_to_diplomacy", religion_id)
@@ -61,4 +69,8 @@ func _on_missionaries(target_id: String) -> void:
 
 func _on_preachers(province_id: String) -> void:
 	emit_signal("preachers_sent", province_id)
+	refresh()
+
+func _on_defended(province_id: String) -> void:
+	emit_signal("province_defended", province_id)
 	refresh()

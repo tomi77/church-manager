@@ -228,6 +228,14 @@ static func turns_text(n: int) -> String:
 static func axis_shift_text(axis: String, delta: float) -> String:
 	return "%s o %.1f" % [AXIS_POLE_NAMES[axis][1 if delta > 0.0 else -1], absf(delta)]
 
+# Skutek zmiany osi dla frakcji; preview z DoctrineManager.preview_shift.
+static func angered_text(preview: Array[Dictionary]) -> String:
+	var names: Array[String] = []
+	for entry: Dictionary in preview:
+		if entry["angered"]:
+			names.append("%s (napięcie %+.1f/turę)" % [entry["faction"].display_name, entry["per_turn"]])
+	return "Żadna frakcja się nie zdenerwuje." if names.is_empty() else "Zdenerwuje: %s." % ", ".join(names)
+
 # Wspólne tokeny oprawy i geometrii interfejsu.
 const COLOR_INK: Color = Color("171d1b")
 const COLOR_PARCHMENT: Color = Color("cbbb97")

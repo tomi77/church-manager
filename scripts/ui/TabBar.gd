@@ -47,8 +47,11 @@ func set_current_tab(tab_id: String) -> void:
 func refresh() -> void:
 	_refresh_active()
 	_refresh_dots()
-	var waiting := _waiting_ideas()
-	_buttons["faith"].text = LABELS["faith"] + (" (%d)" % waiting if waiting > 0 else "")
+	_show_count("faith", _waiting_ideas())
+	_show_count("map", _threatened_provinces())
+
+func _show_count(tab_id: String, count: int) -> void:
+	_buttons[tab_id].text = LABELS[tab_id] + (" (%d)" % count if count > 0 else "")
 
 func _refresh_active() -> void:
 	for tab_id: String in TABS:
@@ -68,6 +71,8 @@ func _should_alert(tab_id: String) -> bool:
 		return false
 	if tab_id == "faith":
 		return _waiting_ideas() > 0
+	elif tab_id == "map":
+		return _threatened_provinces() > 0
 	elif tab_id == "world":
 		# Alert gdy koalicja przeciw graczowi LUB grievance window aktywne
 		for c: Coalition in state.active_coalitions:
@@ -85,6 +90,9 @@ func _should_alert(tab_id: String) -> bool:
 
 func _waiting_ideas() -> int:
 	return 0 if state == null else DoctrineManager.new().inbox_count(state, state.get_player_religion())
+
+func _threatened_provinces() -> int:
+	return 0 if state == null else PreacherManager.new().warnings(state, state.get_player_religion()).size()
 
 func _on_tab_pressed(tab_id: String) -> void:
 	set_current_tab(tab_id)
