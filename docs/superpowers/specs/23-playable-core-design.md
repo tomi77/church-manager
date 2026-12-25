@@ -399,7 +399,7 @@ Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby
 
 - Powód: na ziemi NPC działają kaznodzieje danej religii albo NPC zakończył z nią wojnę w ostatnich 10 turach; do tego napięcie z nią co najmniej 50.
 - Mając powód i 15 prestiżu, NPC rzuca interdykt z szansą 25% na turę.
-- Tę samą religię NPC potępia ponownie najwcześniej po 10 turach.
+- Tę samą religię ten sam autor, gracz i NPC, potępia ponownie najwcześniej po 10 turach: po interdykcie w turze T od tury T+10. Przycisk gracza jest do tego czasu nieaktywny i podaje pierwszą dozwoloną turę. Innych celów limit nie dotyczy.
 - NPC nie potępia własnego sojusznika, patrona ani wasala, ani religii, z którą właśnie prowadzi wojnę. Gracza to nie wiąże.
 - Religii, która już przegrała, nie może potępić nikt, także gracz; UI podaje powód.
 - Przez pierwsze 20 tur (`TurnManager.NPC_GRACE_TURNS`) NPC nie rzucają interdyktów, z wyjątkiem religii sprowokowanej przez gracza, i tylko przeciw niemu.
