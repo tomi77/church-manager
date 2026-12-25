@@ -270,7 +270,7 @@ Kumulacja (AI bez uczonych i wojen, gracz przyjmuje dwie idee od uczonych i zwo�
 
 ## Etap 5a: żywy świat
 
-Zatwierdzone 25.12.2026. Liczby to wartości startowe, niemierzone.
+Zatwierdzone 25.12.2026, uzupełnione tego samego dnia o rozstrzygnięcia z planu. Liczby to wartości startowe, sprawdzone tylko na przybliżonym prototypie.
 
 ### Kaznodzieje
 
@@ -278,14 +278,19 @@ Zatwierdzone 25.12.2026. Liczby to wartości startowe, niemierzone.
 - Misja trwa 6 tur i dodaje 8 presji na turę. Najwyżej 2 misje gracza w drodze i najwyżej jedna na prowincję z jednej religii.
 - Zablokowana wobec religii, z którą trwa wojna albo sojusz.
 - Wysłanie podnosi napięcie militarne z właścicielem prowincji o 10.
+- Bramka działa przy wysyłaniu: późniejsza wojna albo sojusz nie przerywa misji w drodze. Misja kończy się wcześniej, gdy wysyłający został pokonany albo sam przejął prowincję.
+- Przycisk jest ostatni w panelu prowincji, pod `→ Dyplomacja`.
 
 ### Nawrócenie
 
 - Presja bierna zatrzymuje się na 50. Powyżej 50 podnoszą ją tylko kaznodzieje.
 - Presja powyżej 85 przez 3 kolejne tury zmienia właściciela prowincji. Bez losowania (świadome odstępstwo od spec 04), żeby wynik dało się przewidzieć.
 - Bez aktywnej misji presja powyżej 50 spada o 2 na turę.
-- Ostatniej prowincji religii nie da się nawrócić.
+- Ostatniej prowincji religii nie da się nawrócić. Bramka odmawia też wysłania tam kaznodziejów i podaje powód.
 - Nawrócona prowincja liczy się jako zdobyta, także dla Słowian i Cytadeli Pustelniczej.
+- Przy każdej zmianie właściciela (nawrócenie, aneksja, schizma) presja byłego właściciela spada do najwyżej 50, a liczniki nawrócenia się zerują.
+- Religie spoza gry i pokonane nie nawracają i nie są zagrożeniem.
+- Misje, spadek presji, obrona NPC i nawrócenie są rozliczane zaraz po schizmach, żeby prognoza schizmy pozostała prawdziwa.
 
 ### Obrona
 
@@ -297,14 +302,26 @@ Dostępna dla właściciela, gdy obca presja przekracza 50. Jedna reakcja na pro
 | `Dialoguj` | 5 prestiżu | presja −10, oś C obrońcy o 2 w stronę Synkretyzmu (może zdenerwować frakcję) |
 | `Ignoruj` | brak | zamyka ostrzeżenie do czasu, gdy presja przekroczy 85 |
 
+Reakcja dotyczy najsilniejszej obcej presji. `Ignoruj` nie zużywa reakcji tury.
+
 ### NPC
 
-Te same zasady i koszty co gracz. Najwyżej 1 misja w drodze. Bronią się od presji 70: `Stłum`, jeśli ich stać, inaczej `Dialoguj`.
+- Te same zasady i koszty co gracz. Najwyżej 1 misja w drodze.
+- Wysyłają z szansą 15% na turę przy prestiżu co najmniej 50, do dozwolonej prowincji, w której mają już największą presję. Pokonane nie wysyłają i nie bronią się.
+- Bronią się od presji 70, ale reagują tylko z **szansą 25% na turę** (osobno dla każdej zagrożonej prowincji): `Stłum`, jeśli ich stać, inaczej `Dialoguj`. Przy reakcji co turę prawie nie dało się ich nawrócić. Gracza ta szansa nie dotyczy.
+
+### Pierwsze 20 tur
+
+- NPC nie wypowiadają wojen i nie wysyłają kaznodziejów. Gracz może jedno i drugie.
+- **Agresja gracza zdejmuje tę ochronę, ale tylko dla zaatakowanej religii.** Gdy gracz wypowie wojnę religii X albo wyśle kaznodziejów do jej prowincji, X może od tej chwili wysyłać kaznodziejów do gracza i wypowiedzieć mu wojnę. Wojna nadal wymaga progu napięcia i pozostałych bramek.
+- X nie dostaje swobody wobec nikogo innego, a żadna inna religia nie dostaje jej wcale.
+- Zgoda zostaje po końcu wojny i misji, a znika dopiero z nową grą. Religia powstała ze schizmy X jej nie dziedziczy.
+- Liczy się tylko udane działanie. Reakcje obronne gracza (`Stłum`, `Dialoguj`) nie są agresją.
 
 ### Relacje startowe
 
 - Napięcie militarne, zaufanie teologiczne i współpraca ekonomiczna ze spec 05 §4 w pliku w `data/`, dla 7 grywalnych religii. Pary bez wartości dostają 20/20/20.
-- Przez pierwsze 20 tur NPC nie wypowiadają wojen. Gracz może.
+- Wartości startowe zostają bez strojenia. Religie powstałe ze schizmy zaczynają bez relacji (0/0/0).
 - Dotychczasowe mechanizmy relacji działają bez zmian.
 
 ### Podsumowanie tury
@@ -312,7 +329,8 @@ Te same zasady i koszty co gracz. Najwyżej 1 misja w drodze. Bronią się od pr
 - Po `Zakończ turę` jedno okienko z tym, co dotyczy gracza: kaznodzieje na jego ziemi, nawrócenia, wojny i propozycje pokoju, schizmy, powroty uczonych, bunty wasali.
 - Osobna krótka sekcja świata: kto komu wypowiedział wojnę, która prowincja zmieniła właściciela, kto się rozpadł.
 - Gdy nic się nie wydarzyło, okienko się nie pojawia.
-- Okienka decyzji wojennych i koniec gry mają pierwszeństwo.
+- Okienka decyzji wojennych mają pierwszeństwo. Po końcu gry i po porażce gracza podsumowania nie ma.
+- Wymienia też koniec wojny, aneksję i wypędzenie kaznodziejów gracza, ale nie to, co gracz sam zrobił między turami.
 
 ### Testy i pomiar
 

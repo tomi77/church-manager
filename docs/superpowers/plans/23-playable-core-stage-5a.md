@@ -10,16 +10,16 @@
 
 **Spec:** `docs/superpowers/specs/23-playable-core-design.md`, „Etap 5a: żywy świat”; relacje startowe: `docs/superpowers/specs/05-religion-profiles-design.md` §4.
 
-## Rozstrzygnięcia do potwierdzenia
+## Rozstrzygnięcia
 
-Punkty 1–3 zmieniają zatwierdzony projekt albo pokazują, że nie zadziała tak, jak się zakłada. **Potwierdź je przed Taskiem 7.** Pozostałe to najprostsze wypełnienie luk.
+Punkty 1–3, 5–15 i 16 są potwierdzone (25.12.2026) i wpisane do specu; punkt 4 to skutek uboczny do etapu 5b.
 
 Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na religię, limit 200 tur). Prototyp to przybliżenie, nie kod z tego planu.
 
-1. **Zatwierdzone liczby łamią warunek „nie przed turą 40”.** Bierne chrześcijaństwo wschodnie kończy w turach 31–43 (8 z 10 partii przed 40), zachodnie raz w turze 38. NPC nawracają jego prowincje od tury 11, a Słowianie i zoroastryzm wygrywają potem swoimi licznikami. **Przyjęte: NPC nie wysyłają kaznodziejów przez pierwsze 20 tur**, tak jak nie wypowiadają wojen (jedna stała `NPC_GRACE_TURNS`; gracz może od razu). Po zmianie żadna z 70 biernych partii nie kończy się przed turą 48 (najkrótsze: wschodnie 48–53, pozostałe od 62).
-2. **NPC, którego stać na obronę, praktycznie nie da się nawrócić.** Reaguje co turę od presji 70: `Stłum` −25 i koniec misji, a `Dialoguj` −10 przebija +8 kaznodziejów. Bot gracza, który stale trzyma dwie misje, zdobył prowincję w 9 z 70 partii. **Przyjęte: reguła bez zmian**, w jednej metodzie `AIManager.choose_province_reaction`. Alternatywa: NPC reaguje z szansą p na turę. Od presji 70 ma 5 okazji do reakcji, więc misja się udaje z szansą (1−p)⁵, czyli 24% przy p = 0,25 i 3% przy p = 0,5 (wyliczone, nie zmierzone).
-3. **Napięcia startowe same nie wywołają wojny NPC.** Najwyższe to 80, spada o 1 na turę, więc w turze 21 zostaje 60, a próg to 70. Wojny biorą się z +10 za kaznodziejów i `Stłum`. W pomiarze pierwsze wojny wypadają w turach 26–54 (dwie partie bez wojny). Przyjęte: bez zmian.
-4. **Partie robią się krótkie.** Bierna gra kończy się zwykle w turach 48–110, a przed zmianami trwała do limitu 200 (chrześcijaństwo wschodnie: 131–173). Partie islamu grane botem z punktu 2 kończą się w turach 38–55, w 8 z 10 eliminacją gracza (prawdopodobnie przez wojny: islam ma jedną prowincję, a wysyłanie podnosi napięcie). Test dotyczy tylko biernych partii, więc przechodzi. Przyjęte: raport, strojenie w etapie 5b.
+1. **NPC nie wysyłają kaznodziejów przez pierwsze 20 tur**, tak jak nie wypowiadają wojen (jedna stała `NPC_GRACE_TURNS`; gracz może od razu; wyjątek w punkcie 16). Bez tego bierne chrześcijaństwo wschodnie kończyło w turach 31–43 (8 z 10 partii przed 40). Z ochroną i regułą z punktu 2 żadna z 70 biernych partii nie kończy się przed turą 48.
+2. **NPC reaguje na kaznodziejów z szansą 25% na turę** (`AI_REACT_CHANCE`, osobny los na każdą zagrożoną prowincję, od presji 70); wybór reakcji i koszty bez zmian. Gracza to nie dotyczy. Przy reakcji co turę bot gracza, który stale trzyma dwie misje, zdobywał prowincję w 9 z 70 partii; przy 25% w 69 z 70, a razem z punktem 16 w 60 z 70.
+3. **Napięcia startowe zostają bez zmian.** Same nie wywołają wojny NPC z NPC: najwyższe to 80, spada o 1 na turę, więc w turze 21 zostaje 60, a próg to 70. Te wojny biorą się z +10 za kaznodziejów i `Stłum`. W biernych partiach prototypu pierwsza wypada w turach 32–71, a w 14 z 70 nie ma jej wcale.
+4. **Partie robią się krótkie (do etapu 5b).** Bierna gra kończy się w prototypie w turach 48–181, najczęściej 50–90, a przed zmianami trwała do limitu 200 (chrześcijaństwo wschodnie: 131–173). Z botem z punktu 2 przed turą 40 kończy się 22 z 70 partii; test z etapu 1 dotyczy tylko biernych.
 5. **Kiedy NPC wysyła (spec nie mówi):** jak uczonych, 15% szansy na turę przy prestiżu co najmniej 50; cel to dozwolona prowincja z największą już presją tej religii, przy remisie pierwsza na liście prowincji.
 6. **Ostatnia prowincja:** bramka od razu odmawia wysłania i pokazuje powód. Reguła jest też sprawdzana w chwili nawrócenia, bo prowincja może stać się ostatnią w trakcie misji. Islam startuje z jedną prowincją, więc na początku nie da się go nawracać.
 7. **Presja po zmianie właściciela:** presja byłego właściciela spada do najwyżej 50, a liczniki nawrócenia i zignorowane ostrzeżenia się zerują. Bez tego prowincja z własną presją 85 wracałaby do poprzedniego właściciela. Dotyczy nawrócenia, aneksji i schizmy.
@@ -30,7 +30,12 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 12. **Religie ze schizmy** zaczynają bez relacji (0/0/0), jak dziś. Wartości z pliku dostaje tylko 7 religii startowych.
 13. **Miejsce w turze:** misje, spadek presji, obrona NPC i nawrócenie idą zaraz po schizmach. Dzięki temu prognoza `SchismManager.will_split_next_turn` zostaje prawdziwa bez zmian; pilnuje tego test. Spadek o 2 nie działa w turze, w której misja dodała presję.
 14. **Podsumowanie** nie pojawia się po końcu gry ani po porażce gracza. Zawiera też koniec wojny, aneksję i wypędzenie kaznodziejów gracza. Nie wymienia tego, co gracz sam zrobił między turami.
-15. **Miejsce przycisku:** `Wyślij kaznodziejów` jest ostatni w panelu, pod `→ Dyplomacja`, bo wtedy test dwukliku nadal ma sens. Przy 1280x720 i kilku paskach presji jest ucięty albo wymaga przewinięcia (wyliczone, nie zmierzone). Alternatywa: nad `Wyślij misjonarza`, z nowym punktem kliknięcia w teście dwukliku.
+15. **Miejsce przycisku:** `Wyślij kaznodziejów` jest ostatni w panelu, pod `→ Dyplomacja`, bo wtedy test dwukliku nadal ma sens. Przy 1280x720 i kilku paskach presji jest ucięty albo wymaga przewinięcia (wyliczone, nie zmierzone).
+16. **Agresja gracza zdejmuje 20-turową ochronę, ale tylko dla zaatakowanej religii i tylko wobec gracza.** Gdy gracz wypowie wojnę religii X albo wyśle kaznodziejów do jej prowincji, X może od razu wysyłać kaznodziejów do gracza i wypowiedzieć mu wojnę (próg napięcia 70 i reszta bramek bez zmian).
+    - Zostaje na stałe: także po pokoju, po końcu misji i po zmianie właściciela prowincji. Czyści ją tylko `GameState.reset()`. Od tury 21 nie ma już znaczenia.
+    - Nie liczy się próba odrzucona przez bramkę, wojna wypowiedziana przez NPC, `Stłum` ani `Dialoguj`.
+    - Religia powstała ze schizmy X nie dziedziczy zgody. Misja gracza, która była już w jej prowincji, też jej nie daje; dopiero nowy atak gracza.
+    - **Skutek dla islamu:** startuje z napięciem 65–80 wobec czterech religii i jedną prowincją. W prototypie bot, który od tury 1 wysyła kaznodziejów, dostaje wojnę w turach 1–4 i odpada w 8 z 10 partii, najczęściej w turach 20–25. Bez tego punktu odpadał w 6 z 10, od tury 39.
 
 ## Zasady
 
@@ -46,16 +51,16 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 | Po zadaniu | Skrypty | Testy |
 |---|---|---|
 | 1 | 78 | 1102 (+3) |
-| 2 | 78 | 1103 (+1) |
-| 3 | 78 | 1106 (+3) |
-| 4 | 79 | 1113 (+7) |
-| 5 | 79 | 1119 (+6) |
-| 6 | 79 | 1124 (+5) |
-| 7 | 79 | 1127 (+3) |
-| 8 | 80 | 1131 (+4) |
-| 9 | 80 | 1134 (+3) |
-| 10 | 81 | 1141 (+7) |
-| 11 | 82 | 1148 (+7) |
+| 2 | 78 | 1106 (+4) |
+| 3 | 78 | 1109 (+3) |
+| 4 | 79 | 1116 (+7) |
+| 5 | 79 | 1122 (+6) |
+| 6 | 79 | 1127 (+5) |
+| 7 | 79 | 1132 (+5) |
+| 8 | 80 | 1136 (+4) |
+| 9 | 80 | 1139 (+3) |
+| 10 | 81 | 1146 (+7) |
+| 11 | 82 | 1153 (+7) |
 
 - Gdy test nie przechodzi, najpierw sprawdź, czy błąd nie jest w teście z planu. Popraw go bez osłabiania asercji i zgłoś różnicę.
 - `tests/engine/test_full_game.gd` przechodzi **bez zmian** do Tasku 6 włącznie. Zmienia go tylko Task 7. Jeśli po Tasku 7 bierna partia kończy się przed turą 40, zatrzymaj się i zgłoś; nie zmieniaj progów.
@@ -81,6 +86,7 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 | Test | Dlaczego | Zmiana |
 |---|---|---|
 | `test_turn_manager.gd::test_npc_declares_war_when_tension_high` | gra w turze 1 | Task 2: tura 21 |
+| `test_peace_offers.gd` (atrapa AI) | `choose_war_target` ma nowy parametr | Task 2: nowa sygnatura |
 | `test_full_game.gd` (oba testy) | wymaga nierozstrzygniętej partii i braku schizm | Task 7: „nie przed turą 40”, relacje startowe |
 | `test_victory_progress.gd::QuietAI` | prestiż 1000 i tury bliskie 200: NPC wysyłałyby kaznodziejów | Task 7: AI bez kaznodziejów |
 | `test_coptic_citadel.gd` | bierni Koptowie straciliby cytadelę po turze 20 | Task 7: AI bez kaznodziejów |
@@ -100,8 +106,8 @@ Liczby pochodzą z prototypu poza repo (`/tmp/s5a-proto/proto.gd`, 10 ziaren na 
 | `scripts/engine/Province.gd` | licznik nawrócenia, ignorowane ostrzeżenia, ostatnia reakcja, `change_owner` |
 | `scripts/engine/AIManager.gd` | czy i gdzie NPC wysyła, jak się broni |
 | `scripts/engine/TurnManager.gd` | limit presji biernej, 20 spokojnych tur, nowe kroki, zdarzenia |
-| `scripts/engine/GameState.gd` | `preacher_missions`, `turn_events`, `record_event` |
-| `scripts/engine/WarManager.gd`, `SchismManager.gd` | `change_owner` i zdarzenia |
+| `scripts/engine/GameState.gd` | `provoked_by_player`, `preacher_missions`, `turn_events`, `record_event` |
+| `scripts/engine/WarManager.gd`, `SchismManager.gd` | `change_owner` i zdarzenia; `WarManager` zapisuje też agresję gracza |
 | `scripts/ui/map/ProvinceActions.gd` + scena | przycisk `Wyślij kaznodziejów` |
 | `scripts/ui/map/DefenseActions.gd` + scena (nowe) | ostrzeżenie i reakcje we własnej prowincji |
 | `scripts/ui/map/ProvinceDetailPanel.gd` + scena, `MapTab.gd` | podpięcie |
@@ -370,13 +376,15 @@ static func _apply(state: Node, a: String, b: String, values: Dictionary) -> voi
 - [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 78 / 1102 (wyliczone).
 - [ ] **Step 5:** `git add data/relations_historical.json scripts/engine/RelationLoader.gd scripts/engine/RelationLoader.gd.uid scripts/ui/StartMenu.gd tests/engine/test_relation_loader.gd tests/engine/test_relation_loader.gd.uid tests/ui/test_start_menu.gd`, commit `feat: relacje startowe ze spec 05 (spec 23)`.
 
-### Task 2: 20 tur bez wojen NPC
+### Task 2: 20 tur bez wojen NPC, chyba że gracz zaatakował
 
 **Files:**
-- Modify: `scripts/engine/TurnManager.gd`
-- Test: `tests/engine/test_turn_manager.gd`
+- Modify: `scripts/engine/TurnManager.gd`, `scripts/engine/AIManager.gd`, `scripts/engine/WarManager.gd`, `scripts/engine/GameState.gd`
+- Test: `tests/engine/test_turn_manager.gd`, `tests/engine/test_game_state.gd`, `tests/engine/test_peace_offers.gd` (sygnatura w atrapie AI)
 
 Bramka jest w `TurnManager`, nie w `AIManager.should_declare_war`, bo dotyczy momentu gry, a nie oceny pary religii. Testy jednostkowe AI w turze 1 zostają bez zmian.
+
+Agresję gracza pamięta `GameState.provoked_by_player`. Wpis dodaje tylko udane działanie gracza (tu wypowiedzenie wojny, w Tasku 4 wysłanie kaznodziejów), a usuwa go tylko `reset()`. Zaatakowany NPC wybiera w czasie ochrony cel wyłącznie spośród jednej religii: gracza. Filtr musi być w samym wyborze, bo cel o największym napięciu mógłby być kimś innym i odwet by przepadł.
 
 - [ ] **Step 1: testy.** W `tests/engine/test_turn_manager.gd`, `test_npc_declares_war_when_tension_high`:
 
@@ -393,7 +401,7 @@ Dopisz:
 # === Spec 23 etap 5a ===
 
 class WarlikeAI extends AIManager:
-	func choose_war_target(state: Node, attacker: Religion) -> Dictionary:
+	func choose_war_target(_state: Node, attacker: Religion, _only_id: String = "") -> Dictionary:
 		return {"defender_id": "eastern_christianity", "cb": "border_dispute"} \
 				if attacker.id == "slavic_paganism" else {}
 
@@ -408,10 +416,96 @@ func test_npcs_declare_no_wars_for_the_first_20_turns() -> void:
 	gs.current_turn = 21
 	tm._npc_declare_wars(gs)
 	assert_eq(gs.active_wars.size(), 1)
+
+# Gracz: islam. Zoroastryzm graniczy z nim i ze wschodem, religie arabskie graniczą z islamem.
+func test_player_aggression_lets_only_the_attacked_religion_strike_back_early() -> void:
+	var gs := _make_state()
+	for religion: Religion in gs.all_religions():
+		religion.prestige = 100
+	var wm := WarManager.new()
+	var war := wm.declare_war("islam", "zoroastrianism", WarManager.BORDER_DISPUTE_CB, gs)
+	assert_true(wm.conclude_peace(war, {}, gs), "zgoda na odwet przeżywa koniec wojny")
+	var dm := DiplomacyManager.new()
+	dm.get_or_create_relation(gs, "zoroastrianism", "islam").military_tension = 80.0
+	dm.get_or_create_relation(gs, "zoroastrianism", "eastern_christianity").military_tension = 100.0
+	dm.get_or_create_relation(gs, "arabian_paganism", "islam").military_tension = 100.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var tm := TurnManager.new()
+	tm.set_ai_override(AIManager.new(rng))
+	for i in 100:	# szansa 20% na próbę
+		tm._npc_declare_wars(gs)
+	assert_eq(gs.current_turn, 1)
+	assert_eq(gs.active_wars.size(), 1)
+	assert_eq(gs.active_wars[0].attacker_id, "zoroastrianism")
+	assert_eq(gs.active_wars[0].defender_id, "islam")
+
+func test_only_successful_aggression_of_the_player_counts() -> void:
+	var gs := _make_state()
+	var wm := WarManager.new()
+	gs.get_player_religion().prestige = 0
+	assert_null(wm.declare_war("islam", "zoroastrianism", WarManager.BORDER_DISPUTE_CB, gs))
+	gs.get_religion("zoroastrianism").prestige = 100
+	assert_not_null(wm.declare_war("zoroastrianism", "islam", WarManager.BORDER_DISPUTE_CB, gs))
+	assert_true(gs.provoked_by_player.is_empty())
 ```
 
-- [ ] **Step 2:** `TEST` — FAIL: plik się nie parsuje (brak `NPC_GRACE_TURNS`), liczba skryptów spada do 77.
-- [ ] **Step 3: kod.** `scripts/engine/TurnManager.gd`:
+W `tests/engine/test_game_state.gd` dopisz:
+
+```gdscript
+func test_reset_clears_provoked_by_player():
+	var gs := _fresh_state()
+	gs.provoked_by_player["islam"] = true
+	gs.reset()
+	assert_eq(gs.provoked_by_player.size(), 0)
+```
+
+`tests/engine/test_peace_offers.gd` — nadpisana metoda musi mieć nową sygnaturę, inaczej plik się nie parsuje:
+
+```diff
+-	func choose_war_target(_state: Node, _attacker: Religion) -> Dictionary:
++	func choose_war_target(_state: Node, _attacker: Religion, _only_id: String = "") -> Dictionary:
+```
+
+- [ ] **Step 2:** `TEST` — FAIL: brak `NPC_GRACE_TURNS` i `provoked_by_player`; `test_turn_manager.gd` i `test_peace_offers.gd` mogą się nie parsować, więc liczba skryptów spadnie poniżej 78.
+- [ ] **Step 3: kod.** `scripts/engine/GameState.gd`:
+
+```diff
+ var missionary_missions: Array[MissionaryMission] = []
++var provoked_by_player: Dictionary = {}	# religia → true: gracz ją zaatakował, więc nie wiąże jej wobec niego NPC_GRACE_TURNS
+```
+
+```diff
+ 	missionary_missions.clear()
++	provoked_by_player.clear()
+ 	game_outcome = null
+```
+
+`scripts/engine/WarManager.gd`, `declare_war`:
+
+```diff
+ 	state.active_wars.append(war)
++	if attacker_id == state.player_religion_id:
++		state.provoked_by_player[defender_id] = true
+ 	# Plan 07: Rewanż jest jednorazowy — wyzeruj grievance po deklaracji.
+```
+
+`scripts/engine/AIManager.gd`:
+
+```diff
+-func choose_war_target(state: Node, attacker: Religion) -> Dictionary:
++# only_id != "" zawęża wybór do jednej religii.
++func choose_war_target(state: Node, attacker: Religion, only_id: String = "") -> Dictionary:
+```
+
+```diff
+ 	for defender: Religion in state.all_religions():
++		if only_id != "" and defender.id != only_id:
++			continue
+ 		if not should_declare_war(attacker, defender, state):
+```
+
+`scripts/engine/TurnManager.gd`:
 
 ```diff
  const BELIEVER_EXODUS_PER_TURN := 5
@@ -419,15 +513,29 @@ func test_npcs_declare_no_wars_for_the_first_20_turns() -> void:
 ```
 
 ```diff
- func _npc_declare_wars(state: Node) -> void:
- 	# Plan 20 §5.2: NPC declarations per turn.
-+	if state.current_turn <= NPC_GRACE_TURNS:
-+		return
- 	var ai := _get_ai()
+ 		if religion.defeated_at_turn != -1:
+ 			continue
+-		var target := ai.choose_war_target(state, religion)
++		if _is_held_back(state, religion):
++			continue
++		var target := ai.choose_war_target(state, religion, _only_target(state))
+ 		if target.is_empty():
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 78 / 1103 (wyliczone).
-- [ ] **Step 5:** `git add scripts/engine/TurnManager.gd tests/engine/test_turn_manager.gd`, commit `feat: przez 20 tur NPC nie wypowiadają wojen (spec 23)`.
+Po `_npc_declare_wars`:
+
+```gdscript
+# Przez NPC_GRACE_TURNS tur NPC niczego nie zaczyna, chyba że gracz zaatakował go pierwszy…
+func _is_held_back(state: Node, religion: Religion) -> bool:
+	return state.current_turn <= NPC_GRACE_TURNS and not state.provoked_by_player.has(religion.id)
+
+# …a wtedy wolno mu działać tylko przeciw graczowi. "" = przeciw każdemu.
+func _only_target(state: Node) -> String:
+	return state.player_religion_id if state.current_turn <= NPC_GRACE_TURNS else ""
+```
+
+- [ ] **Step 4:** `TEST` — PASS, 78 / 1106 (wyliczone).
+- [ ] **Step 5:** `git add scripts/engine/TurnManager.gd scripts/engine/AIManager.gd scripts/engine/WarManager.gd scripts/engine/GameState.gd tests/engine/test_turn_manager.gd tests/engine/test_game_state.gd tests/engine/test_peace_offers.gd`, commit `feat: przez 20 tur NPC nie wypowiadają wojen, chyba że gracz zaatakował (spec 23)`.
 
 ### Task 3: limit presji biernej i zmiana właściciela
 
@@ -539,7 +647,7 @@ func change_owner(new_owner: String) -> void:
 +		owned[i].change_owner(child.id)
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 78 / 1106 (wyliczone).
+- [ ] **Step 4:** `TEST` — PASS, 78 / 1109 (wyliczone).
 - [ ] **Step 5:** `git add scripts/engine/Province.gd scripts/engine/TurnManager.gd scripts/engine/WarManager.gd scripts/engine/SchismManager.gd tests/engine/test_province.gd tests/engine/test_turn_manager.gd`, commit `feat: presja bierna do 50, wspólna zmiana właściciela prowincji (spec 23)`.
 
 ### Task 4: misje kaznodziejów
@@ -592,6 +700,7 @@ func test_dispatch_costs_prestige_and_raises_tension() -> void:
 	assert_eq(_tension(gs, WEST, EAST), 10.0)
 	var mission := pm.mission_of(gs, WEST, "karthago")
 	assert_eq(mission.turns_remaining, 6)
+	assert_eq(gs.provoked_by_player, {EAST: true}, "właściciel może odpowiedzieć przed turą 21")
 	assert_false(pm.dispatch(gs, WEST, "karthago"), "druga misja w tej samej prowincji")
 	assert_eq(player.prestige, 30, "odmowa nic nie kosztuje")
 
@@ -755,6 +864,8 @@ func dispatch(state: Node, source_id: String, province_id: String) -> bool:
 	mission.turns_remaining = MISSION_TURNS
 	state.preacher_missions.append(mission)
 	_raise_tension(state, source_id, province.owner, SEND_TENSION)
+	if source_id == state.player_religion_id:
+		state.provoked_by_player[province.owner] = true
 	return true
 
 # === Rozliczenie tury ===
@@ -812,7 +923,7 @@ func _raise_tension(state: Node, a: String, b: String, amount: float) -> void:
 ```diff
  	missionary_missions.clear()
 +	preacher_missions.clear()
- 	game_outcome = null
+ 	provoked_by_player.clear()
 ```
 
 `scripts/engine/TurnManager.gd`, `process_turn`:
@@ -823,7 +934,7 @@ func _raise_tension(state: Node, a: String, b: String, amount: float) -> void:
  	_npc_dispatch_scholars(state)
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 79 / 1113 (wyliczone).
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 79 / 1116 (wyliczone).
 - [ ] **Step 5:** `git add scripts/engine/PreacherMission.gd scripts/engine/PreacherMission.gd.uid scripts/engine/PreacherManager.gd scripts/engine/PreacherManager.gd.uid scripts/engine/GameState.gd scripts/engine/TurnManager.gd tests/engine/test_preachers.gd tests/engine/test_preachers.gd.uid tests/engine/test_game_state.gd`, commit `feat: misje kaznodziejów i spadek presji powyżej 50 (spec 23)`.
 
 ## Chunk 2: nawrócenie, obrona, NPC i zdarzenia
@@ -971,7 +1082,7 @@ func top_threat(state: Node, province: Province) -> String:
 
 `erase(null)` na liście misji nic nie robi, więc brak misji nie wymaga osobnej gałęzi.
 
-- [ ] **Step 4:** `TEST` — PASS, 79 / 1119 (wyliczone).
+- [ ] **Step 4:** `TEST` — PASS, 79 / 1122 (wyliczone).
 - [ ] **Step 5:** `git add scripts/engine/PreacherManager.gd tests/engine/test_preachers.gd`, commit `feat: nawrócenie prowincji po 3 turach presji powyżej 85 (spec 23)`.
 
 ### Task 6: obrona
@@ -1151,12 +1262,10 @@ func warnings(state: Node, religion: Religion) -> Array[Province]:
 	return result
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 79 / 1124 (wyliczone).
+- [ ] **Step 4:** `TEST` — PASS, 79 / 1127 (wyliczone).
 - [ ] **Step 5:** `git add scripts/engine/PreacherManager.gd tests/engine/test_preachers.gd`, commit `feat: obrona prowincji przed nawróceniem (spec 23)`.
 
 ### Task 7: NPC wysyłają i bronią się
-
-**Wymaga potwierdzenia rozstrzygnięć 1–3.**
 
 **Files:**
 - Modify: `scripts/engine/AIManager.gd`, `scripts/engine/PreacherManager.gd`, `scripts/engine/TurnManager.gd`
@@ -1180,15 +1289,35 @@ W tym samym pliku dopisz:
 ```gdscript
 # === NPC ===
 
+# Reaguje zawsze, więc test widzi samą regułę wyboru, bez losowania.
+class AlertAI extends AIManager:
+	func should_react() -> bool:
+		return true
+
 func test_npc_defends_from_70() -> void:
 	# Presja po spadku o 2, prestiż przed → presja i prestiż po.
 	for row: Array in [[71.0, 100, 69.0, 100], [72.0, 100, 45.0, 85], [80.0, 15, 53.0, 0], [80.0, 14, 68.0, 9], [80.0, 4, 78.0, 4]]:
 		var gs := _state("islam")
 		_province(gs, "karthago").pressure[WEST] = row[0]
 		gs.get_religion(EAST).prestige = row[1]
-		pm.process(gs, AIManager.new())
+		pm.process(gs, AlertAI.new())
 		assert_eq(_province(gs, "karthago").get_pressure(WEST), row[2], str(row))
 		assert_eq(gs.get_religion(EAST).prestige, row[3], str(row))
+
+func test_npc_reacts_with_a_25_percent_chance() -> void:
+	var east: Religion = _state("islam").get_religion(EAST)
+	east.prestige = 100
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var reference := RandomNumberGenerator.new()
+	reference.seed = 1
+	var ai := AIManager.new(rng)
+	var reactions := 0
+	for i in 100:
+		var expected := "suppress" if reference.randf() < 0.25 else ""
+		assert_eq(ai.choose_province_reaction(east, 80.0), expected)
+		reactions += int(expected != "")
+	assert_between(reactions, 1, 99, "próba obejmuje oba wyniki")
 
 class EagerPreacherAI extends AIManager:
 	func should_preach(_religion: Religion) -> bool:
@@ -1208,6 +1337,18 @@ func test_npcs_send_preachers_only_after_the_grace_turns() -> void:
 	sources.sort()
 	assert_eq(sources, ["arabian_paganism", "coptic_christianity", EAST, "slavic_paganism", WEST, "zoroastrianism"],
 		"po jednej misji na NPC, bez gracza")
+
+func test_npc_attacked_by_the_player_sends_early_but_only_to_the_player() -> void:
+	var gs := _state(WEST)
+	assert_true(pm.dispatch(gs, WEST, "karthago"))
+	_province(gs, "egipt").pressure[EAST] = 90.0	# najlepszy cel, ale nie u gracza
+	var tm := TurnManager.new()
+	tm.set_ai_override(EagerPreacherAI.new())
+	tm._npc_dispatch_preachers(gs)
+	assert_eq(gs.current_turn, 1)
+	assert_eq(gs.preacher_missions.size(), 2, "misja gracza i odpowiedź wschodu, nikt inny")
+	assert_eq(gs.preacher_missions[1].source_id, EAST)
+	assert_eq(_province(gs, gs.preacher_missions[1].province_id).owner, WEST)
 
 func test_npc_aims_where_its_pressure_is_highest() -> void:
 	var gs := _state("islam")
@@ -1311,6 +1452,7 @@ AI bez kaznodziejów w testach, które mierzą co innego. `tests/engine/test_vic
 +const AI_PREACH_MIN_PRESTIGE := 50
 +const AI_PREACH_CHANCE := 0.15
 +const AI_DEFEND_PRESSURE := 70.0
++const AI_REACT_CHANCE := 0.25	# na zagrożoną prowincję i turę
 ```
 
 Na końcu pliku:
@@ -1320,18 +1462,25 @@ func should_preach(religion: Religion) -> bool:
 	return religion.prestige >= AI_PREACH_MIN_PRESTIGE and rng.randf() < AI_PREACH_CHANCE
 
 # Dozwolona prowincja, w której religia ma już największą presję; "" = żadna.
-func choose_preach_target(state: Node, religion: Religion) -> String:
+# only_owner_id != "" zawęża wybór do prowincji jednej religii.
+func choose_preach_target(state: Node, religion: Religion, only_owner_id: String = "") -> String:
 	var pm := PreacherManager.new()
 	var best: Province = null
 	for province: Province in state.province_graph.all_provinces():
+		if only_owner_id != "" and province.owner != only_owner_id:
+			continue
 		if pm.block_reason(state, religion.id, province.id) == "" \
 				and (best == null or province.get_pressure(religion.id) > best.get_pressure(religion.id)):
 			best = province
 	return "" if best == null else best.id
 
+# Osobno, żeby testy mogły wyłączyć los.
+func should_react() -> bool:
+	return rng.randf() < AI_REACT_CHANCE
+
 # "" = bez reakcji. Gdy nie stać na wybraną, PreacherManager.react odmówi.
 func choose_province_reaction(religion: Religion, pressure: float) -> String:
-	if pressure < AI_DEFEND_PRESSURE:
+	if pressure < AI_DEFEND_PRESSURE or not should_react():
 		return ""
 	return "suppress" if religion.prestige >= PreacherManager.REACTION_COSTS["suppress"] else "dialog"
 ```
@@ -1374,19 +1523,19 @@ Po `_npc_dispatch_scholars`:
 
 ```gdscript
 func _npc_dispatch_preachers(state: Node) -> void:
-	if state.current_turn <= NPC_GRACE_TURNS:
-		return
 	var ai := _get_ai()
 	var pm := PreacherManager.new()
 	for religion: Religion in state.all_religions():
-		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1 or not ai.should_preach(religion):
+		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1:
 			continue
-		var target_id := ai.choose_preach_target(state, religion)
+		if _is_held_back(state, religion) or not ai.should_preach(religion):
+			continue
+		var target_id := ai.choose_preach_target(state, religion, _only_target(state))
 		if target_id != "":
 			pm.dispatch(state, religion.id, target_id)
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 79 / 1127 (wyliczone). Losowe AI bez ziarna działa w części testów, więc puść `TEST` 5 razy i zgłoś każdą porażkę.
+- [ ] **Step 4:** `TEST` — PASS, 79 / 1132 (wyliczone). Losowe AI bez ziarna działa w części testów, więc puść `TEST` 5 razy i zgłoś każdą porażkę.
 - [ ] **Step 5:** `git add scripts/engine/AIManager.gd scripts/engine/PreacherManager.gd scripts/engine/TurnManager.gd tests/engine/test_preachers.gd tests/engine/test_full_game.gd tests/engine/test_victory_progress.gd tests/engine/test_coptic_citadel.gd tests/engine/test_doctrine_reachability.gd`, commit `feat: NPC wysyłają kaznodziejów i bronią prowincji (spec 23)`.
 
 ### Task 8: zdarzenia tury
@@ -1526,7 +1675,7 @@ func test_reset_clears_turn_events():
 ```diff
  	preacher_missions.clear()
 +	turn_events.clear()
- 	game_outcome = null
+ 	provoked_by_player.clear()
 ```
 
 `scripts/engine/TurnManager.gd`:
@@ -1590,7 +1739,7 @@ func test_reset_clears_turn_events():
 ```diff
  	_raise_tension(state, source_id, province.owner, SEND_TENSION)
 +	state.record_event("preachers_sent", source_id, province.owner, province_id)
- 	return true
+ 	if source_id == state.player_religion_id:
 ```
 
 ```diff
@@ -1606,7 +1755,7 @@ func test_reset_clears_turn_events():
  	return true
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 80 / 1131 (wyliczone).
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 80 / 1136 (wyliczone).
 - [ ] **Step 5:** `git add scripts/engine/GameState.gd scripts/engine/TurnManager.gd scripts/engine/WarManager.gd scripts/engine/SchismManager.gd scripts/engine/PreacherManager.gd tests/engine/test_turn_events.gd tests/engine/test_turn_events.gd.uid tests/engine/test_game_state.gd`, commit `feat: lista zdarzeń tury dla podsumowania (spec 23)`.
 
 ## Chunk 3: UI
@@ -1799,7 +1948,7 @@ func _on_preachers(province_id: String) -> void:
 +	_detail_panel.preachers_sent.connect(func(_province_id: String): emit_signal("state_changed"))
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 80 / 1134 (wyliczone). Jeśli test dwukliku padnie na „pod kursorem jest przycisk akcji”, popraw tylko punkt kliknięcia, nie asercję.
+- [ ] **Step 4:** `TEST` — PASS, 80 / 1139 (wyliczone). Jeśli test dwukliku padnie na „pod kursorem jest przycisk akcji”, popraw tylko punkt kliknięcia, nie asercję.
 - [ ] **Step 5:** `git add scripts/ui/map/ProvinceActions.gd scenes/ui/map/ProvinceActions.tscn scripts/ui/map/ProvinceDetailPanel.gd scripts/ui/map/MapTab.gd tests/ui/test_province_actions.gd tests/ui/test_province_war_actions.gd`, commit `feat: wysyłanie kaznodziejów z panelu prowincji (spec 23)`.
 
 ### Task 10: ostrzeżenie i obrona
@@ -2186,7 +2335,7 @@ func _threatened_provinces() -> int:
 	return 0 if state == null else PreacherManager.new().warnings(state, state.get_player_religion()).size()
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 81 / 1141 (wyliczone).
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 81 / 1146 (wyliczone).
 - [ ] **Step 5:** `git add scripts/ui/map/DefenseActions.gd scripts/ui/map/DefenseActions.gd.uid scenes/ui/map/DefenseActions.tscn scripts/ui/map/ProvinceDetailPanel.gd scenes/ui/map/ProvinceDetailPanel.tscn scripts/ui/map/MapTab.gd scripts/ui/TabBar.gd scripts/ui/UIConstants.gd scripts/ui/faith/IdeaCard.gd tests/ui/test_defense_actions.gd tests/ui/test_defense_actions.gd.uid tests/ui/test_tab_bar.gd`, commit `feat: ostrzeżenie o nawróceniu i reakcje w panelu prowincji (spec 23)`.
 
 ### Task 11: podsumowanie tury
@@ -2607,7 +2756,7 @@ func _on_summary_closed() -> void:
  		_block_input_briefly()
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 82 / 1148 (wyliczone).
+- [ ] **Step 4:** `godot --headless --path . --import`, potem `TEST` — PASS, 82 / 1153 (wyliczone).
 - [ ] **Step 5:** `git add scripts/ui/TurnSummary.gd scripts/ui/TurnSummary.gd.uid scripts/ui/dialogs/TurnSummaryDialog.gd scripts/ui/dialogs/TurnSummaryDialog.gd.uid scenes/ui/dialogs/TurnSummaryDialog.tscn scripts/ui/MainShell.gd tests/ui/test_turn_summary.gd tests/ui/test_turn_summary.gd.uid`, commit `feat: podsumowanie tury (spec 23)`.
 
 ## Chunk 4: okno, pomiar i dokumentacja
@@ -2776,7 +2925,8 @@ func _preach() -> void:
 	_expect(button.disabled, "druga misja zablokowana")
 	await _shot("3-in-transit")
 	await _end_turn()
-	_expect(gs.preacher_missions.size() == 1, "misja trwa")
+	# Zaatakowany wschód może już odpowiedzieć własną misją, więc nie liczymy wszystkich.
+	_expect(PreacherManager.new().mission_of(gs, "western_christianity", "karthago") != null, "misja trwa")
 	# STAN WYMUSZONY: presja tuż przed nawróceniem i obrońca bez prestiżu. Resztę robi tura.
 	var karthago: Province = gs.province_graph.get_province("karthago")
 	karthago.pressure["western_christianity"] = 100.0
@@ -2825,12 +2975,12 @@ func _defend() -> void:
 - [ ] **Step 4: pomiar po zmianach.** `godot --headless --path . -s /tmp/s5a-measure.gd > /tmp/s5a-measure-after.log 2>&1`, potem porównaj z `/tmp/s5a-measure-before.log`. **Tylko raport, bez strojenia.** Odpowiedz na pytania:
   1. Czy któraś z 70 biernych partii kończy się przed turą 40. Jeśli tak, zgłoś to na początku raportu i nie zamykaj etapu.
   2. Wyniki i tury końca przed i po, dla 7 religii.
-  3. Nawrócenia: ile, od której tury, kto traci. Ile zdobywa bot `preach` (prototyp: 9 z 70 partii).
-  4. Pierwsze wojny (prototyp: tury 26–54 w biernych partiach).
+  3. Nawrócenia: ile, od której tury, kto traci. Ile zdobywa bot `preach` (prototyp: prowincja w 60 z 70 partii).
+  4. Pierwsze wojny (prototyp: tury 32–71 w biernych partiach). Przy bocie `preach` także przed turą 21: islam odpada w 8 z 10 partii, zwykle w turach 20–25.
   5. Prestiż w turze 41 przed i po: czy NPC wydają wszystko na misje i tłumienie.
-- [ ] **Step 5: spec.** W „Etap 5a” przed „### Poza zakresem” wstaw `### Pomiar po wdrożeniu` z tabelą przed/po (10 ziaren na wiersz) i `### Decyzje otwarte` z rozstrzygnięciami 2–4, jeśli nadal aktualne. Do „Kaznodzieje” i „NPC” dopisz potwierdzone rozstrzygnięcia 1 i 5–11. W „Uwagi z wdrożenia etapów 1–2” oznacz jako załatwione: presję religii spoza gry i prognozę schizmy.
+- [ ] **Step 5: spec.** W „Etap 5a” przed „### Poza zakresem” wstaw `### Pomiar po wdrożeniu` z tabelą przed/po (10 ziaren na wiersz) i `### Decyzje otwarte` z rozstrzygnięciem 4 i skutkiem dla islamu z 16, jeśli nadal aktualne. Potwierdzone rozstrzygnięcia są już w specu; popraw tylko to, co wyszło inaczej. W „Uwagi z wdrożenia etapów 1–2” oznacz jako załatwione: presję religii spoza gry i prognozę schizmy.
 - [ ] **Step 6: `CLAUDE.md`.** Liczbę w `# Full suite (currently … tests)` zmień na faktyczną ze Stepu 1. W opisie `TurnManager.process_turn` po „schisms” dopisz „→ preachers (missions, pressure decay, NPC defence, conversion)”, a po „NPC scholar dispatch” dopisz „→ NPC preacher dispatch”. Na końcu akapitu „Spec 23” dopisz:
 
-  > Etap 5a: `PreacherManager` trzyma reguły kaznodziejów, nawrócenia i obrony, wspólne dla gracza i NPC (`block_reason`, `react_block_reason`). Rozliczenie idzie po schizmach, żeby prognoza `will_split_next_turn` była prawdziwa. Właściciela prowincji w trakcie gry zmienia tylko `Province.change_owner`. Relacje startowe wczytuje `RelationLoader` ze `StartMenu`; `GameState.initialize` ich nie tworzy. Przez `TurnManager.NPC_GRACE_TURNS` tur NPC nie zaczynają wojen ani misji. Nowe zdarzenie w podsumowaniu tury: `GameState.record_event` plus tekst w `TurnSummary`.
+  > Etap 5a: `PreacherManager` trzyma reguły kaznodziejów, nawrócenia i obrony, wspólne dla gracza i NPC (`block_reason`, `react_block_reason`). Rozliczenie idzie po schizmach, żeby prognoza `will_split_next_turn` była prawdziwa. Właściciela prowincji w trakcie gry zmienia tylko `Province.change_owner`. Relacje startowe wczytuje `RelationLoader` ze `StartMenu`; `GameState.initialize` ich nie tworzy. Przez `TurnManager.NPC_GRACE_TURNS` tur NPC nie zaczynają wojen ani misji; religia zaatakowana przez gracza (`GameState.provoked_by_player`) może, ale tylko przeciw niemu. NPC broni zagrożonej prowincji z szansą `AIManager.AI_REACT_CHANCE` na turę. Nowe zdarzenie w podsumowaniu tury: `GameState.record_event` plus tekst w `TurnSummary`.
 - [ ] **Step 7:** `TEST` — PASS, liczba jak w Stepie 1. `git add CLAUDE.md docs/superpowers/specs/23-playable-core-design.md`, commit `docs: etap 5a w specu i CLAUDE.md (spec 23)`.
 - [ ] **Step 8:** zgłoś użytkownikowi ścieżki zrzutów, faktyczną liczbę testów, wyniki pomiaru, odstępstwa od planu i decyzje otwarte.
