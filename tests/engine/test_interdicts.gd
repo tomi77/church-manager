@@ -36,6 +36,11 @@ func test_interdict_gate_names_the_reason() -> void:
 	assert_eq(dm.interdict_block_reason(gs, WEST, EAST), "")
 	assert_eq(dm.interdict_block_reason(gs, WEST, WEST), "invalid")
 	assert_eq(dm.interdict_block_reason(gs, WEST, "nobody"), "invalid")
+	gs.get_religion(EAST).interdict_immunity_until = gs.current_turn
+	assert_eq(dm.interdict_block_reason(gs, WEST, EAST), "", "odporność do bieżącej tury już nie chroni")
+	gs.game_outcome = GameOutcome.new()
+	assert_eq(dm.interdict_block_reason(gs, WEST, EAST), "game_over")
+	gs.game_outcome = null
 	gs.get_religion(WEST).prestige = DiplomacyManager.INTERDICT_PRESTIGE_COST - 1
 	assert_eq(dm.interdict_block_reason(gs, WEST, EAST), "prestige")
 	gs.get_religion(EAST).interdict_immunity_until = gs.current_turn + 1

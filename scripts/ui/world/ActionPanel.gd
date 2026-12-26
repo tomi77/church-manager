@@ -94,7 +94,7 @@ func _closed_text() -> String:
 		return ProvinceActions.DEFEATED_TEXT
 	return ProvinceActions.GAME_OVER_TEXT if state.is_game_over() else ""
 
-# Silnik nie sprawdza klęski ani końca gry, więc pilnuje tego każdy handler.
+# Nie każda akcja silnika sprawdza klęskę i koniec gry, więc pilnuje tego każdy handler.
 func _is_closed() -> bool:
 	return state == null or _closed_text() != ""
 

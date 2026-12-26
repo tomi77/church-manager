@@ -284,6 +284,12 @@ func test_interdict_on_a_defeated_religion_is_blocked_with_a_reason():
 	state.get_player_religion().prestige = 100
 	var p := await _instance(state, "western_christianity")
 	assert_false(p.get_node("%InterdictButton").disabled)
+	var target: Religion = state.get_religion("western_christianity")
+	target.interdict_immunity_until = state.current_turn + 3
+	p.refresh()
+	assert_eq(p.get_node("%InterdictButton").tooltip_text,
+		"Religia odporna na interdykt do tury %d" % (state.current_turn + 2))
+	target.interdict_immunity_until = 0
 	state.get_religion("western_christianity").defeated_at_turn = 1
 	p.refresh()
 	assert_true(p.get_node("%InterdictButton").disabled)
