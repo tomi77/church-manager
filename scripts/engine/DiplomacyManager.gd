@@ -92,10 +92,9 @@ const PEOPLE_COUNCIL_PRESTIGE_COST := 15
 const PEOPLE_COUNCIL_IMMUNITY_TURNS := 5   # uwaga: proclaim_interdict używa `>` (nie `<=` jak vassal cooldown) → immunity wygasa DOKŁADNIE na turze T+5 (efektywnie 4 tury blokady)
 
 # --- Stałe Grievance po Interdykcie (Plan 07) ---
-# Operator `>` (strict) — analogicznie do interdict_immunity_until z Plan 06.
-# Skutek: jeśli grievance_until = T+10, CB Rewanż dostępne w turach T+1..T+9 (efektywnie 9 tur okna).
+# Pełne tury po turze interdyktu T: Rewanż działa do T+10 włącznie. interdict_grievance_until = T+11
+# jest granicą wyłączną, więc ostatnia tura to wartość minus 1.
 const GRIEVANCE_WINDOW_TURNS := 10
-const GRIEVANCE_EKSKLUZYWIZM_THRESHOLD := 30.0	 # C<30 (Ekskluzywizm>70) — konsumowane przez WarManager.available_casus_belli
 
 
 # --- Stałe trust bootstrap (Plan 21) ---
@@ -185,7 +184,7 @@ func proclaim_interdict(state: Node, source_id: String, target_id: String) -> bo
 	# Wykonywane przed `return true`, więc tylko gdy wszystkie wcześniejsze guardy przeszły.
 	if target != null:
 		target.interdict_grievance_from_id = source_id
-		target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS
+		target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS + 1
 	return true
 
 func evaluate_coalitions(state: Node) -> void:

@@ -1648,7 +1648,7 @@ func test_proclaim_interdict_records_grievance_on_target() -> void:
 	var ok := dm.proclaim_interdict(gs, "islam", "judaism")
 	assert_true(ok, "Interdykt przeszedł")
 	assert_eq(target.interdict_grievance_from_id, "islam", "grievance ustawione na sprawcę")
-	assert_eq(target.interdict_grievance_until, t_before + DiplomacyManager.GRIEVANCE_WINDOW_TURNS)
+	assert_eq(target.interdict_grievance_until, t_before + DiplomacyManager.GRIEVANCE_WINDOW_TURNS + 1)
 
 func test_proclaim_interdict_overwrites_previous_grievance() -> void:
 	var gs := _make_state()
@@ -1661,7 +1661,7 @@ func test_proclaim_interdict_overwrites_previous_grievance() -> void:
 	src.prestige = 100
 	assert_true(dm.proclaim_interdict(gs, "islam", "judaism"), "nowy Interdykt przechodzi")
 	assert_eq(target.interdict_grievance_from_id, "islam", "nowy źródło nadpisuje stary")
-	assert_eq(target.interdict_grievance_until, gs.current_turn + DiplomacyManager.GRIEVANCE_WINDOW_TURNS, "okno zresetowane")
+	assert_eq(target.interdict_grievance_until, gs.current_turn + DiplomacyManager.GRIEVANCE_WINDOW_TURNS + 1, "okno zresetowane")
 
 func test_proclaim_interdict_does_not_set_grievance_on_immunity_block() -> void:
 	# Spec sek.3: grievance jest zapisywane PRZED 'return true' — czyli tylko gdy akcja przeszła.

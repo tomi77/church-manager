@@ -97,8 +97,7 @@ func available_casus_belli(attacker: Religion, defender: Religion, state: Node) 
 	   and attacker.id != defender.id \
 	   and attacker.interdict_grievance_from_id != "" \
 	   and attacker.interdict_grievance_from_id == defender.id \
-	   and attacker.interdict_grievance_until > state.current_turn \
-	   and attacker.get_axis("C") < DiplomacyManager.GRIEVANCE_EKSKLUZYWIZM_THRESHOLD:
+	   and attacker.interdict_grievance_until > state.current_turn:
 		result.append("rewanz")
 	# Zawsze ostatni: AI bierze pierwszy dostępny, a ten jest najdroższy i bez bonusu (spec 23).
 	if state != null and attacker.id != defender.id and shares_border(attacker.id, defender.id, state):

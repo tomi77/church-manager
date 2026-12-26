@@ -685,7 +685,7 @@ func test_declare_war_increases_military_tension() -> void:
 
 # --- CB Rewanż za zniewagę (Plan 07) ---
 
-func test_cb_rewanz_unlocked_when_grievance_active_and_exclusivism_high() -> void:
+func test_cb_rewanz_unlocked_when_grievance_active() -> void:
 	var gs := _make_state()
 	var wm := WarManager.new()
 	var att: Religion = gs.get_religion("islam")
@@ -694,18 +694,29 @@ func test_cb_rewanz_unlocked_when_grievance_active_and_exclusivism_high() -> voi
 	att.interdict_grievance_from_id = "western_christianity"
 	att.interdict_grievance_until = gs.current_turn + 5
 	var cbs := wm.available_casus_belli(att, def, gs)
-	assert_true("rewanz" in cbs, "Rewanż dostępny przy C<30 + grievance aktywne")
+	assert_true("rewanz" in cbs, "Rewanż dostępny przy aktywnej urazie")
 
-func test_cb_rewanz_blocked_when_exclusivism_too_low() -> void:
+func test_rewanz_lasts_ten_full_turns_after_the_interdict() -> void:
+	var gs := _make_state()
+	var wm := WarManager.new()
+	gs.current_turn = 30
+	gs.get_religion("islam").prestige = 100
+	assert_true(DiplomacyManager.new().proclaim_interdict(gs, "islam", "judaism"))
+	for row: Array in [[31, true], [40, true], [41, false]]:
+		gs.current_turn = row[0]
+		assert_eq("rewanz" in wm.available_casus_belli(gs.get_religion("judaism"), gs.get_religion("islam"), gs),
+			row[1], "tura %d" % row[0])
+
+func test_cb_rewanz_does_not_depend_on_doctrine() -> void:
 	var gs := _make_state()
 	var wm := WarManager.new()
 	var att: Religion = gs.get_religion("islam")
 	var def: Religion = gs.get_religion("western_christianity")
-	_pin_axes(att, 50.0, 50.0, 50.0, 50.0)	# C=50 → tolerancyjny
 	att.interdict_grievance_from_id = "western_christianity"
 	att.interdict_grievance_until = gs.current_turn + 5
-	var cbs := wm.available_casus_belli(att, def, gs)
-	assert_false("rewanz" in cbs, "Rewanż NIE dostępny przy C>=30")
+	for c: float in [0.0, 50.0, 100.0]:
+		_pin_axes(att, 50.0, 50.0, c, 50.0)
+		assert_true("rewanz" in wm.available_casus_belli(att, def, gs), "C=%s" % c)
 
 func test_cb_rewanz_blocked_when_grievance_expired() -> void:
 	var gs := _make_state()
@@ -961,7 +972,7 @@ func test_integration_interdict_to_rewanz_cycle() -> void:
 	assert_true(dm.proclaim_interdict(gs, "islam", "judaism"))
 	var grievance_turn: int = victim.interdict_grievance_until
 	assert_eq(victim.interdict_grievance_from_id, "islam")
-	assert_eq(grievance_turn, gs.current_turn + DiplomacyManager.GRIEVANCE_WINDOW_TURNS)
+	assert_eq(grievance_turn, gs.current_turn + DiplomacyManager.GRIEVANCE_WINDOW_TURNS + 1)
 
 	# 2. Po 5 turach grievance nadal aktywne (10 - 5 = 5 tur do końca)
 	for _t in range(5):
