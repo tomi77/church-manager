@@ -143,7 +143,7 @@ func _pair_key(a: String, b: String) -> Array:
 	pair.sort()
 	return pair
 
-# Sam odczyt; null = pary jeszcze nic nie łączy. Sprawdzanie warunków nie może zakładać relacji, bo ruszyłby ich dryf.
+# Sam odczyt; null = pary jeszcze nic nie łączy. Do przeglądania osób trzecich: samo sprawdzenie nie może zakładać im relacji, bo ruszyłby ich dryf.
 func _find_relation(state: Node, a: String, b: String) -> RelationState:
 	var key := _pair_key(a, b)
 	for rel: RelationState in state.relations:

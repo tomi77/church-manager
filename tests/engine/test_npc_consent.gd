@@ -93,8 +93,9 @@ func test_a_defeated_religion_is_nobodys_common_enemy() -> void:
 	gs.get_religion(COPTS).defeated_at_turn = 1
 	assert_eq(dm.common_enemy(gs, ISLAM, EAST), "")
 
-	# Sprawdzanie warunków tylko czyta: brakująca relacja nie powstaje i nie zaczyna dryfować.
-	gs = _state()
+func test_checking_conditions_creates_no_third_party_relations() -> void:
+	# Sprawdzanie warunków nie zakłada relacji z osobami trzecimi, więc nie zaczynają dryfować.
+	var gs := _state()
 	_rel(gs, ISLAM, EAST, 40.0)
 	_rel(gs, COPTS, EAST, 40.1)
 	var before: int = gs.relations.size()
