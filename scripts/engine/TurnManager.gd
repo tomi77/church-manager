@@ -7,7 +7,7 @@ const TENSION_MAX_GROWTH := 4.0
 const TENSION_REST := 20.0
 const TENSION_DECAY := 1.0
 const BELIEVER_EXODUS_PER_TURN := 5
-const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen ani misji (spec 23)
+const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, misji ani interdyktów (spec 23)
 
 # Plan 18: AI override dla test isolation.
 # Produkcja: _get_ai zwraca świeży AIManager (jak inne managery — per-step).
@@ -45,6 +45,7 @@ func process_turn(state: Node) -> void:
 	_npc_attack_wars(state)
 	_npc_offer_peace(state)
 	_npc_declare_wars(state)
+	_npc_proclaim_interdicts(state)
 	_process_missionaries(state)
 	_process_diplomacy(state)
 	_process_resources(state)
@@ -182,6 +183,16 @@ func _npc_declare_wars(state: Node) -> void:
 		if target.is_empty():
 			continue
 		wm.declare_war(religion.id, target["defender_id"], target["cb"], state)
+
+func _npc_proclaim_interdicts(state: Node) -> void:
+	var ai := _get_ai()
+	var dm := DiplomacyManager.new()
+	for religion: Religion in state.all_religions():
+		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1 or _is_held_back(state, religion):
+			continue
+		var target_id := ai.choose_interdict_target(state, religion, _only_target(state))
+		if target_id != "" and ai.should_interdict():
+			dm.proclaim_interdict(state, religion.id, target_id)
 
 # Przez NPC_GRACE_TURNS tur NPC niczego nie zaczyna, chyba że gracz zaatakował go pierwszy…
 func _is_held_back(state: Node, religion: Religion) -> bool:

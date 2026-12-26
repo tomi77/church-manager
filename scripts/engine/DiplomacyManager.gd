@@ -197,6 +197,8 @@ func proclaim_interdict(state: Node, source_id: String, target_id: String) -> bo
 	var rel := get_or_create_relation(state, source_id, target_id)
 	source.add_prestige(-INTERDICT_PRESTIGE_COST)
 	source.last_interdicts[target_id] = state.current_turn
+	if source_id == state.player_religion_id:
+		state.provoked_by_player[target_id] = true	# jak wojna i kaznodzieje
 	rel.military_tension = clampf(rel.military_tension + INTERDICT_TENSION_INCREASE, 0.0, 100.0)
 	rel.theological_trust = clampf(rel.theological_trust - INTERDICT_TRUST_DECREASE, 0.0, 100.0)
 	# Nowa uraza zastępuje poprzednią; daje CB Rewanż przeciw autorowi.
@@ -204,6 +206,12 @@ func proclaim_interdict(state: Node, source_id: String, target_id: String) -> bo
 	target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS + 1
 	target.condemned_until = state.current_turn + CONDEMNATION_TURNS
 	return true
+
+# Sojusz albo wasalstwo w dowolną stronę. Obie religie muszą istnieć.
+func has_bond(state: Node, a_id: String, b_id: String) -> bool:
+	if state.get_religion(a_id).suzerain_id == b_id or state.get_religion(b_id).suzerain_id == a_id:
+		return true
+	return get_or_create_relation(state, a_id, b_id).alliance_active
 
 func evaluate_coalitions(state: Node) -> void:
 	var aggressors: Dictionary = {}	 # agresor_id -> Array[String] (ofiary)

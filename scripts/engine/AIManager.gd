@@ -20,6 +20,11 @@ const AI_PREACH_CHANCE := 0.15
 const AI_DEFEND_PRESSURE := 70.0
 const AI_REACT_CHANCE := 0.25	# na zagrożoną prowincję i turę
 
+# === Spec 23 etap 5b: interdykty ===
+const AI_INTERDICT_TENSION := 50.0
+const AI_INTERDICT_CHANCE := 0.25	# na turę, gdy jest kogo potępić
+const AI_INTERDICT_WAR_MEMORY_TURNS := 10
+
 var rng: RandomNumberGenerator
 
 func _init(injected_rng: RandomNumberGenerator = null) -> void:
@@ -187,3 +192,37 @@ func choose_province_reaction(religion: Religion, pressure: float) -> String:
 	if pressure < AI_DEFEND_PRESSURE or not should_react():
 		return ""
 	return "suppress" if religion.prestige >= PreacherManager.REACTION_COSTS["suppress"] else "dialog"
+
+# Osobno, żeby testy mogły wyłączyć los.
+func should_interdict() -> bool:
+	return rng.randf() < AI_INTERDICT_CHANCE
+
+# Kaznodzieje tej religii na naszej ziemi albo niedawno zakończona z nią wojna.
+func has_interdict_reason(state: Node, religion: Religion, target: Religion) -> bool:
+	var rel := DiplomacyManager.new().get_or_create_relation(state, religion.id, target.id)
+	if rel.military_tension < AI_INTERDICT_TENSION:
+		return false
+	if rel.war_ended_turn != -1 and state.current_turn - rel.war_ended_turn <= AI_INTERDICT_WAR_MEMORY_TURNS:
+		return true
+	return state.preacher_missions.any(func(mission: PreacherMission) -> bool:
+		return mission.source_id == target.id \
+				and state.province_graph.get_province(mission.province_id).owner == religion.id)
+
+# Dozwolony cel z największym napięciem; "" = żaden. only_id != "" zawęża wybór do jednej religii.
+func choose_interdict_target(state: Node, religion: Religion, only_id: String = "") -> String:
+	var dm := DiplomacyManager.new()
+	var best := ""
+	var best_tension := -1.0
+	for target: Religion in state.all_religions():
+		if target.id == religion.id or (only_id != "" and target.id != only_id):
+			continue
+		if dm.interdict_block_reason(state, religion.id, target.id) != "" \
+				or dm.has_bond(state, religion.id, target.id) \
+				or WarManager.new().find_war(religion.id, target.id, state) != null \
+				or not has_interdict_reason(state, religion, target):
+			continue
+		var tension := dm.get_or_create_relation(state, religion.id, target.id).military_tension
+		if tension > best_tension:
+			best = target.id
+			best_tension = tension
+	return best

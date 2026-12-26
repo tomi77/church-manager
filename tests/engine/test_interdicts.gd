@@ -95,3 +95,161 @@ func test_every_end_of_a_war_is_remembered() -> void:
 		else:
 			WarManager.new().conclude_peace(war, {}, gs)
 		assert_eq(rel.war_ended_turn, 25, "klęska: %s" % by_defeat)
+
+# === Interdykty NPC ===
+
+class EagerInterdictAI extends AIManager:
+	func should_interdict() -> bool:
+		return true
+
+func _add_mission(gs: Node, source_id: String, province_id: String) -> void:
+	var mission := PreacherMission.new()
+	mission.source_id = source_id
+	mission.province_id = province_id
+	mission.turns_remaining = PreacherManager.MISSION_TURNS
+	gs.preacher_missions.append(mission)
+
+func _target(gs: Node, npc_id: String) -> String:
+	return AIManager.new().choose_interdict_target(gs, gs.get_religion(npc_id))
+
+func _turn_manager() -> TurnManager:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var tm := TurnManager.new()
+	tm.set_ai_override(EagerInterdictAI.new(rng))
+	return tm
+
+func test_preachers_on_own_land_are_a_reason_from_tension_50() -> void:
+	var gs := _state()
+	var rel := _tension(gs, EAST, WEST, 50.0)
+	assert_eq(_target(gs, EAST), "", "samo napięcie to za mało")
+	_add_mission(gs, WEST, "tracja")
+	assert_eq(_target(gs, EAST), WEST)
+	assert_eq(_target(gs, WEST), "", "powód ma tylko właściciel ziemi")
+	rel.military_tension = 49.9
+	assert_eq(_target(gs, EAST), "")
+
+func test_a_war_is_a_reason_for_ten_turns_after_it_ends() -> void:
+	var gs := _state()
+	gs.current_turn = 40
+	var rel := _tension(gs, EAST, WEST, 60.0)
+	for row: Array in [[40, WEST], [30, WEST], [29, ""], [-1, ""]]:
+		rel.war_ended_turn = row[0]
+		assert_eq(_target(gs, EAST), row[1], "koniec wojny w turze %d" % row[0])
+
+func test_the_same_religion_is_condemned_again_after_ten_turns() -> void:
+	var gs := _state()
+	gs.current_turn = 30
+	_tension(gs, EAST, WEST, 60.0)
+	_add_mission(gs, WEST, "tracja")
+	assert_true(dm.proclaim_interdict(gs, EAST, WEST))
+	gs.current_turn = 39
+	assert_eq(_target(gs, EAST), "")
+	gs.current_turn = 40
+	assert_eq(_target(gs, EAST), WEST)
+
+func test_npc_condemns_the_most_hated_target_it_may() -> void:
+	var gs := _state()
+	_tension(gs, EAST, WEST, 60.0)
+	_tension(gs, EAST, SLAVS, 80.0)
+	_add_mission(gs, WEST, "karthago")
+	_add_mission(gs, SLAVS, "tracja")
+	assert_eq(_target(gs, EAST), SLAVS)
+	gs.get_religion(SLAVS).defeated_at_turn = 1
+	assert_eq(_target(gs, EAST), WEST)
+	gs.get_religion(EAST).prestige = DiplomacyManager.INTERDICT_PRESTIGE_COST - 1
+	assert_eq(_target(gs, EAST), "")
+
+func test_npc_condemns_with_a_25_percent_chance() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var reference := RandomNumberGenerator.new()
+	reference.seed = 1
+	var ai := AIManager.new(rng)
+	var cast := 0
+	for i in 100:
+		var expected := reference.randf() < 0.25
+		assert_eq(ai.should_interdict(), expected)
+		cast += int(expected)
+	assert_between(cast, 1, 99, "próba obejmuje oba wyniki")
+
+func test_grace_turns_allow_only_an_answer_to_the_player() -> void:
+	var gs := _state(WEST)
+	_tension(gs, EAST, WEST, 60.0)
+	_tension(gs, EAST, SLAVS, 90.0)
+	_add_mission(gs, WEST, "karthago")
+	_add_mission(gs, SLAVS, "tracja")
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS
+	_turn_manager()._npc_proclaim_interdicts(gs)
+	assert_eq(gs.get_religion(WEST).interdict_grievance_from_id, "", "bez prowokacji")
+	assert_eq(gs.get_religion(SLAVS).interdict_grievance_from_id, "")
+	gs.provoked_by_player[EAST] = true
+	_turn_manager()._npc_proclaim_interdicts(gs)
+	assert_eq(gs.get_religion(WEST).interdict_grievance_from_id, EAST)
+	assert_eq(gs.get_religion(SLAVS).interdict_grievance_from_id, "", "tylko przeciw graczowi")
+	gs.current_turn += 1
+	_turn_manager()._npc_proclaim_interdicts(gs)
+	assert_eq(gs.get_religion(SLAVS).interdict_grievance_from_id, EAST, "po ochronie przeciw każdemu")
+
+func test_the_turn_runs_npc_interdicts() -> void:
+	var gs := _state()
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1
+	_tension(gs, EAST, WEST, 60.0)
+	_add_mission(gs, WEST, "karthago")
+	_turn_manager().process_turn(gs)
+	assert_eq(gs.get_religion(WEST).interdict_grievance_from_id, EAST)
+
+func test_npc_never_condemns_its_ally_patron_or_vassal() -> void:
+	for bond: String in ["none", "alliance", "patron", "vassal"]:
+		var gs := _state()
+		var rel := _tension(gs, EAST, WEST, 60.0)
+		_add_mission(gs, WEST, "karthago")
+		match bond:
+			"alliance": rel.alliance_active = true
+			"patron": gs.get_religion(EAST).suzerain_id = WEST
+			"vassal": gs.get_religion(WEST).suzerain_id = EAST
+		assert_eq(_target(gs, EAST), WEST if bond == "none" else "", bond)
+
+func test_npc_does_not_condemn_a_religion_it_is_at_war_with() -> void:
+	var gs := _state()
+	var rel := _tension(gs, EAST, WEST, 60.0)
+	_add_mission(gs, WEST, "karthago")
+	var war := War.new()
+	war.attacker_id = WEST
+	war.defender_id = EAST
+	gs.active_wars.append(war)
+	assert_eq(_target(gs, EAST), "")
+	WarManager.new().conclude_peace(war, {}, gs)
+	rel.military_tension = 60.0
+	assert_eq(_target(gs, EAST), WEST, "po wojnie znowu wolno")
+
+# === Interdykt gracza a ochrona pierwszych tur ===
+
+func test_only_a_successful_interdict_of_the_player_provokes() -> void:
+	var gs := _state()
+	gs.get_religion(ISLAM).prestige = 0
+	assert_false(dm.proclaim_interdict(gs, ISLAM, EAST))
+	assert_true(dm.proclaim_interdict(gs, WEST, ISLAM))
+	assert_true(gs.provoked_by_player.is_empty())
+	gs.get_religion(ISLAM).prestige = 1000
+	assert_true(dm.proclaim_interdict(gs, ISLAM, EAST))
+	assert_eq(gs.provoked_by_player, {EAST: true})
+
+# Bizancjum graniczy z islamem i nie ma CB z osi, więc pierwszy na jego liście jest Rewanż.
+func test_condemned_neighbour_answers_the_player_with_rewanz_in_the_grace_turns() -> void:
+	var gs := _state()
+	var rel := _tension(gs, EAST, ISLAM, 100.0)
+	var tm := _turn_manager()
+	for i in 100:	# szansa 20% na próbę
+		tm._npc_declare_wars(gs)
+	assert_eq(gs.active_wars.size(), 0, "bez interdyktu działa ochrona")
+	rel.military_tension = 50.0
+	assert_true(dm.proclaim_interdict(gs, ISLAM, EAST))
+	assert_eq(rel.military_tension, 70.0)
+	for i in 100:
+		tm._npc_declare_wars(gs)
+	assert_eq(gs.current_turn, 1)
+	assert_eq(gs.active_wars.size(), 1)
+	assert_eq(gs.active_wars[0].attacker_id, EAST)
+	assert_eq(gs.active_wars[0].defender_id, ISLAM)
+	assert_eq(gs.active_wars[0].casus_belli, "rewanz")

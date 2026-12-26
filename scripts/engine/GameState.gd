@@ -16,7 +16,7 @@ var active_coalitions: Array[Coalition] = []
 var missionary_missions: Array[MissionaryMission] = []
 var preacher_missions: Array[PreacherMission] = []
 var turn_events: Array[Dictionary] = []	# ostatnie rozliczenie tury: {kind, from_id, to_id, province_id}
-var provoked_by_player: Dictionary = {}	# religia → true: gracz ją zaatakował, więc nie wiąże jej wobec niego NPC_GRACE_TURNS
+var provoked_by_player: Dictionary = {}	# religia → true: gracz ją zaatakował (wojna, kaznodzieje, interdykt), więc nie wiąże jej wobec niego NPC_GRACE_TURNS
 
 var game_outcome: GameOutcome = null
 var victory_progress: Dictionary = {}	# religion_id → {nazwa licznika: int}; lista liczników w VictoryManager.VICTORY_COUNTERS (porażki: DEFEAT_COUNTERS)
