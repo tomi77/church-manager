@@ -196,8 +196,10 @@ func test_the_turn_runs_npc_interdicts() -> void:
 	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1
 	_tension(gs, EAST, WEST, 60.0)
 	_add_mission(gs, WEST, "karthago")
+	_tension(gs, ISLAM, WEST, 60.0)
 	_turn_manager().process_turn(gs)
 	assert_eq(gs.get_religion(WEST).interdict_grievance_from_id, EAST)
+	assert_eq(gs.pending_condemnations, [{"from_id": EAST, "target_id": WEST}] as Array[Dictionary], "propozycja czeka na gracza")
 
 func test_npc_never_condemns_its_ally_patron_or_vassal() -> void:
 	for bond: String in ["none", "alliance", "patron", "vassal"]:
@@ -316,13 +318,15 @@ func test_the_player_gets_a_proposal_valid_for_one_turn() -> void:
 	assert_eq(gs.pending_condemnations.size(), 0)
 
 func test_answering_the_proposal() -> void:
-	for case: String in ["join", "refuse", "allied_since"]:
+	for case: String in ["join", "refuse", "allied_since", "defeated_since"]:
 		var gs := _state()
 		var rel := _tension(gs, ISLAM, EAST, 50.0)
 		assert_true(dm.proclaim_interdict(gs, WEST, EAST))
 		var offer: Dictionary = gs.pending_condemnations[0]
 		rel.military_tension = 49.0	# spadek na koniec tury nie unieważnia propozycji
 		rel.alliance_active = case == "allied_since"
+		if case == "defeated_since":
+			gs.get_religion(EAST).defeated_at_turn = 1
 		var joined := case == "join"
 		assert_eq(dm.answer_condemnation(gs, offer, case != "refuse"), joined, case)
 		assert_eq(_prestige(gs, ISLAM), 1005 if joined else 1000, case)
