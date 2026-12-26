@@ -32,6 +32,8 @@ func process_turn(state: Node) -> void:
 	# pomija je w drugim-najwyższym prestiżu i nie próbuje już ustawiać warunków wygranej.
 	state.pending_peace_offers.clear()	# zignorowana propozycja = odrzucona (spec 23)
 	state.pending_condemnations.clear()
+	# Bez odpowiedzi zostają tylko propozycje, których warunki zniknęły, zanim gracz je zobaczył: to nie odmowa.
+	state.pending_proposals.clear()
 	_clear_turn_events(state)
 	_expire_ideas(state)
 	_apply_passive_pressure(state.province_graph)
