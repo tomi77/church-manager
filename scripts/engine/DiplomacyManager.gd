@@ -563,7 +563,7 @@ func _renewal_wait(state: Node, granted_turn: int) -> int:
 		return 0
 	return maxi(0, granted_turn + SUZERAINTY_BONUS_RENEWAL_TURNS - state.current_turn)
 
-# Wasal zrywa sam: płaci prestiżem i napięciem, bez karencji (spec 23).
+# Wasal zrywa sam: płaci prestiżem i napięciem. Bez karencji: wasalstwo od razu przestaje blokować wojnę; inne bramki działają dalej (spec 23).
 func renounce_suzerainty(state: Node, client_id: String) -> bool:
 	var client: Religion = state.get_religion(client_id)
 	if client == null or client.suzerain_id == "" or state.is_game_over() or client.defeated_at_turn != -1:

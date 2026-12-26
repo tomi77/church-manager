@@ -434,3 +434,45 @@ func test_suzerainty_bonuses_renew_ten_turns_after_they_were_granted() -> void:
 		assert_eq(_prestige(gs, ISLAM), 1000 + granted * DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, what)
 		assert_eq(rel.economic_cooperation, granted * DiplomacyManager.SUZERAINTY_ECON_GAIN, what)
 		assert_eq(rel.military_tension, 50.0 - granted * DiplomacyManager.RELEASE_TENSION_DROP, what)
+
+func test_vassalage_cannot_be_ended_after_defeat_or_game_over() -> void:
+	for reason: String in ["defeated", "game_over"]:
+		for action: String in ["renounce", "release"]:
+			var what := "%s, %s" % [action, reason]
+			var gs := _state()
+			var client_id := ISLAM if action == "renounce" else COPTS
+			var patron_id := COPTS if action == "renounce" else ISLAM
+			gs.get_religion(client_id).suzerain_id = patron_id
+			gs.defeat_progress[client_id] = {"zero_provinces_turns": 0, "vassalage_turns": 7, "total_schism_turns": 0}
+			var rel := _tension(gs, ISLAM, COPTS, 40.0)
+			if reason == "defeated":
+				gs.get_religion(ISLAM).defeated_at_turn = 1
+			else:
+				gs.game_outcome = GameOutcome.new()
+			var done: bool = dm.renounce_suzerainty(gs, ISLAM) if action == "renounce" else dm.release_vassal(gs, ISLAM, COPTS)
+			assert_false(done, what)
+			assert_eq(gs.get_religion(client_id).suzerain_id, patron_id, what)
+			assert_eq(gs.defeat_progress[client_id]["vassalage_turns"], 7, what)
+			assert_eq(rel.military_tension, 40.0, what)
+			assert_eq(rel.release_relief_turn, -1, what)
+			assert_eq(_prestige(gs, ISLAM), 1000, what)
+
+# Liczy się para: zamiana ról patrona i wasala nie daje drugiej premii ani drugiego spadku napięcia.
+func test_swapping_patron_and_vassal_does_not_renew_the_bonuses() -> void:
+	var gs := _state()
+	var rel := _trusting_pair(gs)
+	gs.get_religion(ISLAM).axes["A"] = 50.0
+	var gain := DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN
+	# [tura, patron, wasal, prestiż islamu, prestiż Koptów, ile razy przyznano bonusy pary]
+	for row: Array in [
+			[1, ISLAM, COPTS, 1000 + gain, 1000, 1],
+			[1, COPTS, ISLAM, 1000 + gain, 1000, 1],
+			[1 + DiplomacyManager.SUZERAINTY_BONUS_RENEWAL_TURNS, COPTS, ISLAM, 1000 + gain, 1000 + gain, 2]]:
+		var what := "tura %d, patron %s" % [row[0], row[1]]
+		gs.current_turn = row[0]
+		assert_true(dm.recognize_suzerainty(gs, row[2], row[1]), what)
+		assert_true(dm.release_vassal(gs, row[1], row[2]), what)
+		assert_eq(_prestige(gs, ISLAM), row[3], what)
+		assert_eq(_prestige(gs, COPTS), row[4], what)
+		assert_eq(rel.economic_cooperation, row[5] * DiplomacyManager.SUZERAINTY_ECON_GAIN, what)
+		assert_eq(rel.military_tension, 50.0 - row[5] * DiplomacyManager.RELEASE_TENSION_DROP, what)
