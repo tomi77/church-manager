@@ -257,7 +257,8 @@ func choose_diplomatic_action(state: Node, religion: Religion) -> Dictionary:
 			return action
 	return {}
 
-# Najwięcej prowincji, potem prestiż. Czy NPC jest dość słaby i zagrożony, sprawdza bramka.
+# Najwięcej prowincji, potem prestiż. Czy NPC jest dość słaby i zagrożony, sprawdza bramka; napięcie sprawdza ona
+# tylko w imieniu patrona NPC, więc żeby NPC nie prosił wrogiego gracza, pilnuje tego ten wybór.
 func choose_patron(state: Node, client: Religion) -> String:
 	var dm := DiplomacyManager.new()
 	var pm := ProposalManager.new()
@@ -265,8 +266,11 @@ func choose_patron(state: Node, client: Religion) -> String:
 	var best: Religion = null
 	var best_size := 0
 	for patron: Religion in state.all_religions():
+		if patron.id == client.id:
+			continue
 		# Bramka zakłada relację, więc pyta się ją tylko o pary, które już coś łączy.
-		if patron.id == client.id or dm.find_relation(state, client.id, patron.id) == null \
+		var rel := dm.find_relation(state, client.id, patron.id)
+		if rel == null or rel.military_tension >= AI_DIPLOMACY_TENSION \
 				or dm.suzerainty_block_reason(state, client.id, patron.id) != "" \
 				or not pm.is_open(state, client.id, patron.id):
 			continue

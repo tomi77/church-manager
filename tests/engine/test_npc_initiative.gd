@@ -336,6 +336,15 @@ func test_a_hostile_alliance_is_broken_also_with_the_player() -> void:
 		assert_false(dm.find_relation(gs, EAST, WEST).alliance_active)
 		assert_eq(_kinds(gs), [["alliance_broken", row[1], row[2]]])
 
+# Bramka nie pyta o napięcie z graczem w roli patrona, bo o swoją stronę dba on sam; pilnuje tego wybór NPC.
+func test_an_npc_does_not_ask_a_hostile_ally_for_patronage() -> void:
+	var gs := _threatened_copts(EAST)
+	_rel(gs, COPTS, EAST, 60.0, 50.0).alliance_active = true
+	_only(gs, COPTS)
+	_turns()._npc_diplomacy(gs)
+	assert_eq(gs.pending_proposals, [])
+	assert_eq(_kinds(gs), [["alliance_broken", COPTS, EAST], ["vassalage_accepted", COPTS, SLAVS]])
+
 func test_a_schism_religion_without_relations_does_nothing() -> void:
 	var gs := _state()
 	_faction(gs.get_religion(EAST), "A", 1, 0.5)
