@@ -605,6 +605,19 @@ Odstępstwa od planu:
 - Misjonarze NPC nie wymagają zgody; o przyjęciu idei gracz decyduje jak dotąd.
 - Podsumowanie tury pokazuje sojusze, sobory, patronaty i zerwania, także między NPC.
 
+#### Uwagi z recenzji 6a do rozstrzygnięcia w planie 6b
+
+- Wymiana misjonarzy zajmuje miejsce obu stronom (`missionary_exchanges`), więc trzy NPC mogą zająć wszystkie miejsca gracza.
+- NPC, który wypowiada patronat 5 tur przed porażką i nadal jest zagrożony, może od razu prosić znowu: licznik się zeruje, a patron dostaje kolejne +20 po odnowieniu premii. Potrzebna karencja pary.
+- Pokonani wasale liczą się do Pentarchii i Reformacji (`VictoryManager`).
+- `_clear_turn_events` przepuszcza tylko świeże `war_prestige`; nowe zdarzenia z tury gracza trzeba dopisać do filtra i `TurnSummary` (między NPC także `WORLD_KINDS`).
+- Bramka soboru nie pyta o frakcje zwołującego NPC, więc oś musi wybrać `AIManager`.
+- Prognozę soboru w propozycji liczyć na bieżąco, a przy odpowiedzi ponownie sprawdzić bramkę.
+- Bramki zakładają relację badanej pary: do przeglądu partnerów używać `_find_relation` i nie wołać bramek w pętli po `state.relations`.
+- Silnik pozwala graczowi z patronem przyjąć wasala, UI nie: wybrać jedną regułę.
+- Nowe pola `GameState` dopisać do `reset()` i do czyszczenia w `process_turn`.
+- Okienko decyzji o pokoju nie pokazuje zmiany prestiżu (−15 / +20) przed kliknięciem.
+
 ### Testy i sprawdzenie
 
 - Test biernej partii nadal wymaga, żeby żadna nie kończyła się przed turą 40.
@@ -640,6 +653,8 @@ Uwagi z etapu 6a do etapu 9:
 
 - **Wasale a zwycięstwa:** próg „patron ma co najmniej 2 razy więcej prowincji” (`VASSAL_PROVINCE_RATIO`) utrudnia zwycięstwa liczone wasalami. Na starcie Chrześcijaństwo Zachodnie (2 prowincje) spełnia go tylko wobec islamu (1 prowincja), a Reformacja Apostolska wymaga 4 wasali. Sprawdzić, czy ta droga jest osiągalna.
 - **`Wasal: klient` bez potwierdzenia:** przycisk działa od jednego kliknięcia, choć wyjście ze zwierzchnictwa kosztuje 10 prestiżu (i podnosi napięcie o 30). Rozważyć okno potwierdzenia.
+- **Krótkie wojny o jedną prowincję dają więcej prestiżu niż jedna duża.** Przy koszcie wypowiedzenia 10: 4 wojny w 8 tur to +80 netto dla atakującego i −60 dla obrońcy, a jedna o 4 prowincje to +40 i −15, bo po pokoju nie ma rozejmu. Możliwości: rozejm albo premia +20 raz na parę na N tur.
+- **Premia pokojowa podnosi średni prestiż NPC z 255 do 338:** zmierzyć ponownie hegemonię i próg 600 (`WESTERN_PRESTIGE_REQUIRED`) przy aktywnym graczu.
 
 ## Lista mechanik do decyzji (przegląd speców 01–23, 2026-12-25)
 

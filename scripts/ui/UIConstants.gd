@@ -186,6 +186,7 @@ static func turns_text(n: int) -> String:
 static func format_number(value: float) -> String:
 	var tenths := floori(value * 10.0 + 1e-9)
 	return str(roundi(tenths / 10.0)) if tenths % 10 == 0 else "%.1f" % (tenths / 10.0)
+
 # „Transcendencja o 6.0”: biegun, w którego stronę idzie oś, i wielkość zmiany.
 static func axis_shift_text(axis: String, delta: float) -> String:
 	return "%s o %.1f" % [AXIS_POLE_NAMES[axis][1 if delta > 0.0 else -1], absf(delta)]

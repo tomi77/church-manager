@@ -243,6 +243,7 @@ Gdy `state.all_religions().size() == 1` (tylko gracz, edge case testowy): Relati
 
 ### Specyfikacja akcji
 
+Progi, koszty i wybór osi soboru zastępuje spec 23, etap 6a (`CouncilAxisPicker`).
 | # | Akcja | Engine call | Warunki włączenia | Confirm | Tooltip gdy disabled |
 |---|---|---|---|---|---|
 | 1 | **Sojusz** 🔗 | `DiplomacyManager.declare_alliance(state, player_id, target_id)` | prestiż ≥ 20 · brak aktywnej wojny · `rel.trust > 50` OR `rel.economy > 60` · NIE (player.C<20 AND target.C>60) | nie | "Wymaga zaufania >50 lub ekonomii >60" · "Brak prestiżu (20⚑)" · "Zablokowane przez Ekskluzywizm" |
@@ -261,7 +262,7 @@ Gdy `state.all_religions().size() == 1` (tylko gracz, edge case testowy): Relati
 
 ### AxisDeltaPicker
 
-Widoczny tylko gdy klik "Sobór ekum." lub "Sobór wasalski":
+Widoczny tylko gdy klik "Sobór ekum." lub "Sobór wasalski" (od spec 23, etap 6a, nie dotyczy już soboru ekumenicznego: ma on `CouncilAxisPicker`):
 - 4 przyciski osi (A/B/C/D), single-select
 - 4 przyciski delty (−8, −5, +5, +8), single-select. Wartości pasują do `COUNCIL_MIN_AXIS_DELTA=3` i `COUNCIL_MAX_AXIS_DELTA=8` z `DiplomacyManager`.
 - Przycisk "Wykonaj" — disabled dopóki nie wybrane oś AND delta
