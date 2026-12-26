@@ -13,6 +13,7 @@ const LAYOUT_SHIFT_GUARD_MSEC: int = 400
 const DEFEATED_TEXT: String = "Twoja religia przegrała: nie możesz już działać."
 const GAME_OVER_TEXT: String = "Gra jest rozstrzygnięta."
 const DECLARE_BLOCK_TEXTS: Dictionary = {
+	"target_defeated": UIConstants.TARGET_DEFEATED_TEXT,
 	"at_war": "Już prowadzicie ze sobą wojnę.",
 	"prestige": "Za mało prestiżu, by wypowiedzieć wojnę.",
 	"attacker_exhausted": "Twoja religia jest zbyt wyczerpana, by zacząć wojnę. Zmęczenie spada co turę, gdy nie prowadzisz żadnej wojny.",

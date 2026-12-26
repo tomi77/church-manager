@@ -53,6 +53,32 @@ func test_declare_refusal_reasons_cost_nothing() -> void:
 	gs.game_outcome = GameOutcome.new()
 	assert_eq(wm.declare_block_reason("slavic_paganism", "eastern_christianity", "border_dispute", gs), "game_over")
 
+func test_a_defeated_religion_cannot_be_attacked_by_anyone() -> void:
+	var gs := _state()
+	var wm := WarManager.new()
+	var slavs: Religion = gs.get_religion("slavic_paganism")
+	var east: Religion = gs.get_religion("eastern_christianity")
+	assert_eq(wm.declare_block_reason(slavs.id, east.id, "border_dispute", gs), "")
+	slavs.interdict_grievance_from_id = east.id
+	slavs.interdict_grievance_until = gs.current_turn + 5
+	east.defeated_at_turn = 1
+	for cb: String in ["border_dispute", "rewanz"]:
+		assert_eq(wm.declare_block_reason(slavs.id, east.id, cb, gs), "target_defeated", cb)
+		assert_null(wm.declare_war(slavs.id, east.id, cb, gs), cb)
+	assert_true(wm.declarable_casus_belli(slavs, east, gs).is_empty())
+	assert_eq(wm.declare_block_reason("islam", east.id, "border_dispute", gs), "target_defeated", "NPC")
+	assert_eq(slavs.interdict_grievance_from_id, east.id, "odmowa nie zużywa Rewanżu")
+
+# Trwającą wojnę z religią, która w międzyczasie przegrała, da się zakończyć pokojem.
+func test_a_war_with_a_defeated_religion_can_still_end() -> void:
+	var gs := _state()
+	var wm := WarManager.new()
+	var war := wm.declare_war("slavic_paganism", "eastern_christianity", "border_dispute", gs)
+	gs.get_religion("eastern_christianity").defeated_at_turn = 1
+	gs.get_religion("eastern_christianity").war_weariness = WarManager.ACCEPT_WHITE_PEACE_WEARINESS + 1.0
+	assert_true(wm.propose_peace(war, "slavic_paganism", {}, gs))
+	assert_eq(gs.active_wars.size(), 0)
+
 func test_second_war_between_the_same_pair_is_refused_both_ways() -> void:
 	var gs := _state()
 	var wm := WarManager.new()

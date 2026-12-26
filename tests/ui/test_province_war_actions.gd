@@ -346,6 +346,13 @@ func test_mission_refusal_is_visible_text() -> void:
 	assert_true(actions.get_node("%MissionReasonLabel").visible)
 	assert_string_contains(actions.get_node("%MissionReasonLabel").text, "zaufanie")
 
+func test_war_on_a_defeated_religion_is_refused_with_a_reason() -> void:
+	var state := _state()
+	state.get_religion("eastern_christianity").defeated_at_turn = 1
+	var actions := await _select(await _shell(state), "tracja")
+	assert_true(actions.get_node("%WarButton").disabled)
+	assert_eq(actions.get_node("%WarReasonLabel").text, UIConstants.TARGET_DEFEATED_TEXT)
+
 func test_defeated_player_cannot_act() -> void:
 	var state := _state()
 	_open_mission(state)

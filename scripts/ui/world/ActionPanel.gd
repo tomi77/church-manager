@@ -142,8 +142,11 @@ func _refresh_grievance(player: Religion, target: Religion) -> void:
 	var blocked := _rewanz_block_text(player, target)
 	var status := "Casus belli Rewanż dostępne do tury %d (jeszcze przez %s)." % [
 		last_turn, UIConstants.turns_text(player.interdict_grievance_until - state.current_turn)]
+	var reason := _rewanz_block_reason(player, target)
+	if reason == "target_defeated":
+		status = blocked	# to się już nie zmieni, więc termin nie ma znaczenia
 	# Przy wyczerpaniu termin jest już w powodzie.
-	if _rewanz_block_reason(player, target) in ["attacker_exhausted", "defender_exhausted"]:
+	elif reason in ["attacker_exhausted", "defender_exhausted"]:
 		status = "Casus belli Rewanż jest teraz zablokowane: %s" % blocked
 	elif blocked != "":
 		status = "Casus belli Rewanż przepada po turze %d, a teraz jest zablokowane: %s" % [last_turn, blocked]

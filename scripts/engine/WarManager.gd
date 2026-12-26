@@ -144,7 +144,7 @@ func treaty_block_reason(attacker: Religion, defender: Religion, state: Node) ->
 func is_exhausted(religion: Religion) -> bool:
 	return religion.war_weariness + WEARINESS_PER_TURN * (MOBILIZATION_TURNS + 1) >= WEARINESS_FORCED_PEACE
 
-# "" = można wypowiedzieć; inaczej "invalid" | "game_over" | "at_war" | powód z treaty_block_reason
+# "" = można wypowiedzieć; inaczej "invalid" | "game_over" | "target_defeated" | "at_war" | powód z treaty_block_reason
 # | "attacker_exhausted" | "defender_exhausted" | "no_casus_belli" | "prestige".
 func declare_block_reason(attacker_id: String, defender_id: String, cb: String, state: Node) -> String:
 	var attacker: Religion = state.get_religion(attacker_id)
@@ -153,6 +153,8 @@ func declare_block_reason(attacker_id: String, defender_id: String, cb: String, 
 		return "invalid"
 	if state.is_game_over() or attacker.defeated_at_turn != -1:
 		return "game_over"
+	if defender.defeated_at_turn != -1:
+		return "target_defeated"
 	if find_war(attacker_id, defender_id, state) != null:
 		return "at_war"
 	var treaty := treaty_block_reason(attacker, defender, state)

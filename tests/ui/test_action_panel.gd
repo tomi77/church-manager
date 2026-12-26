@@ -427,6 +427,16 @@ func test_blocked_rewanz_stays_visible_with_the_shared_reason():
 		assert_false(box.contains("dostępne do tury"), reason)
 		assert_eq(box.count("po turze 14"), 1, "termin podany raz: " + reason)
 
+func test_rewanz_against_a_defeated_religion_shows_only_the_reason():
+	var state := _grieved_state()
+	var west: Religion = state.get_religion("western_christianity")
+	west.defeated_at_turn = 5
+	var p := await _instance(state, west.id)
+	assert_true(p.get_node("%RewanzButton").disabled)
+	assert_eq(p.get_node("%RewanzButton").tooltip_text, UIConstants.TARGET_DEFEATED_TEXT)
+	assert_eq(p.get_node("%GrievanceLabel").text,
+		"⚠ Interdykt przeciw Tobie, autor: %s.\n%s" % [west.display_name, UIConstants.TARGET_DEFEATED_TEXT])
+
 func test_exhaustion_text_does_not_suggest_waiting():
 	var state := _grieved_state()
 	state.get_player_religion().war_weariness = 85.0
