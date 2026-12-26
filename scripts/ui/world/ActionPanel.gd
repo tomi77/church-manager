@@ -19,6 +19,7 @@ var _pending_action: String = ""
 @onready var _coalition_box: PanelContainer = %CoalitionBox
 @onready var _coalition_label: Label = %CoalitionLabel
 @onready var _alliance_btn: Button = %AllianceButton
+@onready var _break_alliance_btn: Button = %BreakAllianceButton
 @onready var _interdict_btn: Button = %InterdictButton
 @onready var _missionaries_btn: Button = %MissionariesButton
 @onready var _ecu_council_btn: Button = %EcuCouncilButton
@@ -40,6 +41,7 @@ func _ready() -> void:
 	_picker_container.visible = false
 
 	_alliance_btn.pressed.connect(_invoke_alliance)
+	_break_alliance_btn.pressed.connect(_request_confirm.bind("break_alliance"))
 	_interdict_btn.pressed.connect(_request_confirm.bind("interdykt"))
 	_missionaries_btn.pressed.connect(_invoke_missionaries)
 	_ecu_council_btn.pressed.connect(_show_picker.bind("sobor_ekum"))
@@ -104,7 +106,7 @@ func _cancel_pending() -> void:
 	_confirm_dialog.hide()
 
 func _disable_buttons(reason: String) -> void:
-	for button: Button in [_alliance_btn, _interdict_btn, _missionaries_btn, _ecu_council_btn,
+	for button: Button in [_alliance_btn, _break_alliance_btn, _interdict_btn, _missionaries_btn, _ecu_council_btn,
 			_vassal_patron_btn, _vassal_client_btn, _vassal_council_btn, _rewanz_btn]:
 		button.disabled = true
 		button.tooltip_text = reason
@@ -168,6 +170,10 @@ func _refresh_coalition(player: Religion) -> void:
 		_coalition_label.text = "🔻 Koalicja przeciw nam\nCzłonkowie (%d): %s" % [c.members.size(), ", ".join(member_names)]
 
 func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) -> void:
+	_alliance_btn.visible = not rel.alliance_active
+	_break_alliance_btn.visible = rel.alliance_active
+	_break_alliance_btn.disabled = false
+	_break_alliance_btn.tooltip_text = "Wymaga potwierdzenia"
 	_alliance_btn.disabled = not _alliance_available(player, target, rel)
 	_alliance_btn.tooltip_text = _alliance_tooltip(player, target, rel)
 	_interdict_btn.disabled = DiplomacyManager.new().interdict_block_reason(state, player.id, target.id) != ""
@@ -386,6 +392,9 @@ func _request_confirm(kind: String) -> void:
 		_confirm_dialog.dialog_text = "Wypowiedzieć wojnę %s z CB Rewanż? Akcja jednorazowa." % name
 		if not WarManager.new().shares_border(state.player_religion_id, target_id, state):
 			_confirm_dialog.dialog_text += "\nUwaga: nie macie wspólnej granicy, więc nie zaatakujesz żadnej prowincji."
+	elif kind == "break_alliance":
+		_confirm_dialog.dialog_text = "Zerwać sojusz? Sojusznik: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d." % [
+			name, DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)]
 	_confirm_dialog.reset_size()
 	_confirm_dialog.popup_centered()
 
@@ -400,6 +409,8 @@ func _on_confirmed() -> void:
 	elif action == "rewanz":
 		var wm := WarManager.new()
 		var _war := wm.declare_war(state.player_religion_id, target_id, "rewanz", state)
+	elif action == "break_alliance":
+		DiplomacyManager.new().break_alliance(state, state.player_religion_id, target_id)
 	emit_signal("state_changed")
 	refresh()
 

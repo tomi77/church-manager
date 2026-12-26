@@ -333,3 +333,27 @@ func test_answering_the_proposal() -> void:
 		assert_eq(rel.military_tension, 59.0 if joined else 49.0, case)
 		assert_false(dm.answer_condemnation(gs, offer, true), "odpowiada się raz")
 		assert_true(gs.provoked_by_player.is_empty(), "dołączenie nie zdejmuje ochrony")
+
+# === Zerwanie sojuszu ===
+
+func test_breaking_an_alliance_costs_prestige_and_allows_war_at_once() -> void:
+	var gs := _state(SLAVS)
+	var rel := _tension(gs, SLAVS, EAST, 40.0)
+	rel.alliance_active = true
+	var wm := WarManager.new()
+	assert_eq(wm.declare_block_reason(SLAVS, EAST, WarManager.BORDER_DISPUTE_CB, gs), "alliance")
+	assert_true(dm.break_alliance(gs, SLAVS, EAST))
+	assert_false(rel.alliance_active)
+	assert_eq(rel.military_tension, 60.0)
+	assert_eq(_prestige(gs, SLAVS), 990)
+	assert_eq(_prestige(gs, EAST), 1000)
+	assert_eq(wm.declare_block_reason(SLAVS, EAST, WarManager.BORDER_DISPUTE_CB, gs), "")
+
+func test_breaking_an_alliance_never_goes_below_zero_and_needs_an_alliance() -> void:
+	var gs := _state(SLAVS)
+	gs.get_religion(SLAVS).prestige = 4
+	assert_false(dm.break_alliance(gs, SLAVS, EAST))
+	assert_eq(_prestige(gs, SLAVS), 4)
+	_tension(gs, SLAVS, EAST, 0.0).alliance_active = true
+	assert_true(dm.break_alliance(gs, SLAVS, EAST))
+	assert_eq(_prestige(gs, SLAVS), 0)

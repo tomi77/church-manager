@@ -19,6 +19,8 @@ const PEACE_TENSION_DECAY_PER_TURN := 1.0	 # zanik military_tension przy pokoju
 
 # --- Stałe efektów akcji ---
 const ALLIANCE_TENSION_DROP := 15.0			 # Napięcie militarne -15 obu stronom
+const BREAK_ALLIANCE_PRESTIGE_LOSS := 10
+const BREAK_ALLIANCE_TENSION_INCREASE := 20.0
 const INTERDICT_TENSION_INCREASE := 20.0	 # Napięcie militarne +20
 const INTERDICT_TRUST_DECREASE := 25.0		 # Zaufanie teologiczne -25
 const PEACE_COUNCIL_WEARINESS_DROP := 30.0	 # war_weariness -= 30
@@ -170,6 +172,19 @@ func declare_alliance(state: Node, source_id: String, target_id: String) -> bool
 	source.add_prestige(-ALLIANCE_PRESTIGE_COST)
 	rel.alliance_active = true
 	rel.military_tension = clampf(rel.military_tension - ALLIANCE_TENSION_DROP, 0.0, 100.0)
+	return true
+
+# Bez karencji: wojnę można wypowiedzieć w tej samej turze (spec 23).
+func break_alliance(state: Node, source_id: String, target_id: String) -> bool:
+	var source: Religion = state.get_religion(source_id)
+	if source == null or state.get_religion(target_id) == null or source_id == target_id:
+		return false
+	var rel := get_or_create_relation(state, source_id, target_id)
+	if state.is_game_over() or source.defeated_at_turn != -1 or not rel.alliance_active:
+		return false
+	rel.alliance_active = false
+	source.add_prestige(-BREAK_ALLIANCE_PRESTIGE_LOSS)
+	rel.military_tension = clampf(rel.military_tension + BREAK_ALLIANCE_TENSION_INCREASE, 0.0, 100.0)
 	return true
 
 # "" = można rzucić; inaczej "invalid" | "game_over" | "target_defeated" | "immune" | "repeat" | "prestige". Wspólna bramka gracza, AI i UI.

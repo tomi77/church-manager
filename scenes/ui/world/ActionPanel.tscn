@@ -68,6 +68,11 @@ columns = 2
 unique_name_in_owner = true
 text = "🤝 Sojusz (20⚑)"
 
+[node name="BreakAllianceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+unique_name_in_owner = true
+visible = false
+text = "💔 Zerwij sojusz (−10⚑)"
+
 [node name="InterdictButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true
 text = "⛔ Interdykt (15⚑)"

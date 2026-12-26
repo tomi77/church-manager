@@ -195,6 +195,7 @@ func test_picker_execute_invokes_ecu_council():
 const ACTION_BUTTONS: Array[String] = [
 	"AllianceButton", "InterdictButton", "MissionariesButton", "EcuCouncilButton",
 	"VassalPatronButton", "VassalClientButton", "VassalCouncilButton", "RewanzButton",
+	"BreakAllianceButton",
 ]
 
 # Warunki, przy których bez klęski i końca gry akcje byłyby dostępne.
@@ -413,3 +414,24 @@ func test_exhaustion_text_does_not_suggest_waiting():
 	state.get_player_religion().war_weariness = 85.0
 	var p := await _instance(state, "western_christianity")
 	assert_string_contains(p.get_node("%GrievanceLabel").text, "Rewanż i tak wygaśnie po turze 14.")
+
+func test_breaking_an_alliance_needs_confirmation():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 100
+	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity")
+	var p := await _instance(state, "western_christianity")
+	assert_true(p.get_node("%AllianceButton").visible)
+	assert_false(p.get_node("%BreakAllianceButton").visible)
+	rel.alliance_active = true
+	p.refresh()
+	assert_false(p.get_node("%AllianceButton").visible)
+	assert_true(p.get_node("%BreakAllianceButton").visible)
+	p.get_node("%BreakAllianceButton").emit_signal("pressed")
+	assert_true(rel.alliance_active, "dopiero po potwierdzeniu")
+	assert_string_contains(p.get_node("%ConfirmDialog").dialog_text, "10 prestiżu")
+	p.get_node("%ConfirmDialog").emit_signal("confirmed")
+	p.get_node("%ConfirmDialog").hide()
+	assert_false(rel.alliance_active)
+	assert_eq(state.get_player_religion().prestige, 90)
+	assert_true(p.get_node("%AllianceButton").visible)
