@@ -16,7 +16,7 @@ var relations: Array[RelationState] = []
 var active_coalitions: Array[Coalition] = []
 var missionary_missions: Array[MissionaryMission] = []
 var preacher_missions: Array[PreacherMission] = []
-var turn_events: Array[Dictionary] = []	# ostatnie rozliczenie tury: {kind, from_id, to_id, province_id, amount, turn}; „war_prestige” także z tury gracza tuż przed nim
+var turn_events: Array[Dictionary] = []	# ostatnie rozliczenie tury: {kind, from_id, to_id, province_id, amount, turn}; rodzaje z TurnManager.PLAYER_TURN_KINDS także z tury gracza tuż przed nim
 var provoked_by_player: Dictionary = {}	# religia → true: gracz ją zaatakował (wojna, kaznodzieje, interdykt), więc nie wiąże jej wobec niego NPC_GRACE_TURNS
 
 var game_outcome: GameOutcome = null

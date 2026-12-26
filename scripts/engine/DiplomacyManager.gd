@@ -248,6 +248,7 @@ func declare_alliance(state: Node, source_id: String, target_id: String) -> bool
 	var rel := get_or_create_relation(state, source_id, target_id)
 	rel.alliance_active = true
 	rel.military_tension = clampf(rel.military_tension - ALLIANCE_TENSION_DROP, 0.0, 100.0)
+	state.record_event("alliance_made", source_id, target_id)
 	return true
 
 # Bez karencji: sojusz od razu przestaje blokować wojnę; inne bramki działają dalej (spec 23).
@@ -261,6 +262,7 @@ func break_alliance(state: Node, source_id: String, target_id: String) -> bool:
 	rel.alliance_active = false
 	source.add_prestige(-BREAK_ALLIANCE_PRESTIGE_LOSS)
 	rel.military_tension = clampf(rel.military_tension + BREAK_ALLIANCE_TENSION_INCREASE, 0.0, 100.0)
+	state.record_event("alliance_broken", source_id, target_id)
 	return true
 
 # "" = można rzucić; inaczej "invalid" | "game_over" | "target_defeated" | "immune" | "repeat" | "prestige". Wspólna bramka gracza, AI i UI.
@@ -567,6 +569,7 @@ func ecumenical_council(state: Node, source_id: String, target_id: String, axis:
 	rel.theological_trust = clampf(rel.theological_trust + trust_gain, 0.0, 100.0)
 	rel.military_tension = clampf(rel.military_tension - COUNCIL_TENSION_DROP, 0.0, 100.0)
 	rel.council_turn = state.current_turn
+	state.record_event("council_held", source_id, target_id)
 	return true
 
 # Wymiany, które zaczęła ta religia. Każda to dwie misje, po jednej w każdą stronę; cudzych nie liczymy.
@@ -616,6 +619,7 @@ func send_missionaries(state: Node, source_id: String, target_id: String) -> boo
 	state.missionary_missions.append(m2)
 	var gain := MISSIONARIES_TRUST_GAIN * gain_modifier
 	rel.theological_trust = clampf(rel.theological_trust + gain, 0.0, 100.0)
+	state.record_event("missionaries_sent", source_id, target_id)
 	return true
 
 # --- Helpery modyfikatorów osi (Plan 05) ---
@@ -708,6 +712,7 @@ func recognize_suzerainty(state: Node, client_id: String, patron_id: String) -> 
 	client.suzerain_id = patron_id
 	patron.add_prestige(SUZERAINTY_PATRON_PRESTIGE_GAIN)
 	rel.economic_cooperation = clampf(rel.economic_cooperation + SUZERAINTY_ECON_GAIN, 0.0, 100.0)
+	state.record_event("vassalage_accepted", client_id, patron_id)
 	return true
 
 # Wasal zrywa sam: płaci prestiżem i napięciem. Bez karencji: wasalstwo od razu przestaje blokować wojnę; inne bramki działają dalej (spec 23).
@@ -715,9 +720,11 @@ func renounce_suzerainty(state: Node, client_id: String) -> bool:
 	var client: Religion = state.get_religion(client_id)
 	if client == null or client.suzerain_id == "" or state.is_game_over() or client.defeated_at_turn != -1:
 		return false
+	var patron_id := client.suzerain_id
 	var rel := end_vassalage(state, client)
 	client.add_prestige(-RENOUNCE_PRESTIGE_LOSS)
 	rel.military_tension = clampf(rel.military_tension + RENOUNCE_TENSION_INCREASE, 0.0, 100.0)
+	state.record_event("vassalage_renounced", client_id, patron_id)
 	return true
 
 func release_vassal(state: Node, patron_id: String, client_id: String) -> bool:
@@ -729,6 +736,7 @@ func release_vassal(state: Node, patron_id: String, client_id: String) -> bool:
 		return false
 	var rel := end_vassalage(state, client)
 	rel.military_tension = clampf(rel.military_tension - RELEASE_TENSION_DROP, 0.0, 100.0)
+	state.record_event("vassal_released", patron_id, client_id)
 	return true
 
 # Wspólne dla wypowiedzenia, zwolnienia i buntu: zaczyna przerwę pary i zeruje licznik porażki, bo klient może od razu

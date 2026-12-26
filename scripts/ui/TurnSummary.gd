@@ -3,7 +3,9 @@ extends RefCounted
 
 # Teksty podsumowania tury z GameState.turn_events (spec 23, etap 5a).
 # {} = nic do pokazania; inaczej {"own": sprawy gracza, "world": reszta świata}.
-const WORLD_KINDS: Array[String] = ["war_declared", "annexed", "converted", "schism"]
+# Misjonarzy między NPC nie ma na liście: zmieniają tylko zaufanie, a powtarzaliby się co kilka tur.
+const WORLD_KINDS: Array[String] = ["war_declared", "annexed", "converted", "schism", "alliance_made", "alliance_broken",
+	"council_held", "vassalage_accepted", "vassalage_renounced", "vassal_released", "vassal_revolt"]
 
 static func build(state: Node) -> Dictionary:
 	var own: Array[String] = []
@@ -38,6 +40,13 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
 		"interdict": return "Rzucasz interdykt: %s." % other
 		"condemnation_joined": return "Dołączasz do potępienia: %s." % other
+		"alliance_made": return "Zawierasz sojusz: %s." % other
+		"alliance_broken": return "Zrywasz sojusz: %s." % other
+		"council_held": return "Sobór ekumeniczny z Twoim udziałem: %s." % other
+		"missionaries_sent": return "Wysyłasz misjonarzy: %s." % other
+		"vassalage_accepted": return "Uznajesz zwierzchnictwo, patron: %s." % other
+		"vassalage_renounced": return "Wypowiadasz zwierzchnictwo, dawny patron: %s." % other
+		"vassal_released": return "Zwalniasz wasala: %s." % other
 		"war_prestige": return "Prestiż za wynik wojny: %+d (przeciwnik: %s)." % [event["amount"], other]
 	return _unknown_kind(event)
 
@@ -57,6 +66,13 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
 		"interdict": return "Interdykt przeciw Tobie, autor: %s. Szczegóły w zakładce Świat." % other
 		"condemnation_joined": return "Do potępienia Twojej religii dołącza: %s." % other
+		"alliance_made": return "Zawierasz sojusz: %s." % other
+		"alliance_broken": return "Sojusz z Tobą zrywa: %s." % other
+		"council_held": return "Sobór ekumeniczny z Twoim udziałem: %s." % other
+		"missionaries_sent": return "Obcy misjonarze zaczynają z Tobą wymianę: %s." % other
+		"vassalage_accepted": return "Twój nowy wasal: %s." % other
+		"vassalage_renounced": return "Wasal wypowiada Ci zwierzchnictwo: %s." % other
+		"vassal_released": return "Patron zwalnia Cię z zależności: %s." % other
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 	return _unknown_kind(event)
 
@@ -72,6 +88,13 @@ static func _world_text(event: Dictionary, state: Node) -> String:
 		"war_declared": return "Nowa wojna: %s → %s." % [from_name, to_name]
 		"annexed": return "Aneksja, %s: %s → %s." % [_province(event, state), from_name, to_name]
 		"converted": return "Nawrócenie, %s: %s → %s." % [_province(event, state), from_name, to_name]
+		"alliance_made": return "Nowy sojusz: %s, %s." % [from_name, to_name]
+		"alliance_broken": return "Zerwany sojusz, zrywa: %s, dawny sojusznik: %s." % [from_name, to_name]
+		"council_held": return "Sobór ekumeniczny: %s, %s." % [from_name, to_name]
+		"vassalage_accepted": return "Nowy wasal: %s, patron: %s." % [from_name, to_name]
+		"vassalage_renounced": return "Wypowiedziane zwierzchnictwo, dawny wasal: %s, dawny patron: %s." % [from_name, to_name]
+		"vassal_released": return "Zwolniony wasal: %s, dawny patron: %s." % [to_name, from_name]
+		"vassal_revolt": return "Bunt wasala: %s, dawny patron: %s." % [from_name, to_name]
 		"schism": return "Schizma, %s. Nowa religia: %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
 	return _unknown_kind(event)
 

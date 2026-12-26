@@ -87,3 +87,50 @@ func test_each_turn_starts_with_an_empty_list() -> void:
 	tm.set_ai_override(QuietAI.new())
 	tm.process_turn(gs)
 	assert_eq(_events(gs), [], "akcje gracza sprzed tury nie trafiają do podsumowania")
+
+# Spec 23 etap 6b: każda zmiana więzi zostawia zdarzenie, kto by jej nie dokonał; odmowa niczego nie zapisuje.
+func test_diplomacy_is_recorded() -> void:
+	var gs := _state("islam")
+	var dm := DiplomacyManager.new()
+	for id: String in [EAST, WEST, SLAVS]:
+		var religion: Religion = gs.get_religion(id)
+		religion.prestige = 1000
+		religion.axes = {"A": 50.0, "B": 50.0, "C": 50.0, "D": 50.0}
+		religion.factions.clear()
+	gs.get_religion(WEST).axes["A"] = 70.0
+	dm.get_or_create_relation(gs, EAST, WEST).theological_trust = 80.0
+	dm.get_or_create_relation(gs, WEST, SLAVS).military_tension = 80.0	# zagrożenie, więc Zachód szuka patrona
+	assert_false(dm.declare_alliance(gs, EAST, SLAVS))
+	assert_true(dm.declare_alliance(gs, EAST, WEST))
+	assert_true(dm.ecumenical_council(gs, WEST, EAST, "A"))
+	assert_true(dm.send_missionaries(gs, EAST, WEST))
+	assert_true(dm.break_alliance(gs, WEST, EAST))
+	assert_true(dm.recognize_suzerainty(gs, WEST, EAST))
+	assert_true(dm.renounce_suzerainty(gs, WEST))
+	assert_false(dm.renounce_suzerainty(gs, WEST))
+	gs.get_religion(SLAVS).suzerain_id = EAST
+	assert_true(dm.release_vassal(gs, EAST, SLAVS))
+	assert_eq(_events(gs), [
+		["alliance_made", EAST, WEST, ""],
+		["council_held", WEST, EAST, ""],
+		["missionaries_sent", EAST, WEST, ""],
+		["alliance_broken", WEST, EAST, ""],
+		["vassalage_accepted", WEST, EAST, ""],
+		["vassalage_renounced", WEST, EAST, ""],
+		["vassal_released", EAST, SLAVS, ""]])
+
+# Dyplomacja z tury gracza trafia do najbliższego podsumowania, a potem znika.
+func test_the_players_own_diplomacy_waits_for_the_next_summary() -> void:
+	var gs := _state("islam")
+	var tm := TurnManager.new()
+	tm.set_ai_override(QuietAI.new())
+	for kind: String in ["alliance_made", "council_held", "alliance_broken", "vassalage_accepted",
+			"vassalage_renounced", "vassal_released"]:
+		gs.turn_events.clear()
+		gs.record_event(kind, "islam", EAST)
+		gs.record_event("missionaries_sent", "islam", EAST)
+		tm._clear_turn_events(gs)
+		assert_eq(_events(gs), [[kind, "islam", EAST, ""]], "bez własnych misjonarzy: " + kind)
+		gs.advance_turn()
+		tm._clear_turn_events(gs)
+		assert_eq(_events(gs), [], kind)

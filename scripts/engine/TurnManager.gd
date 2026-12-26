@@ -9,6 +9,10 @@ const TENSION_DECAY := 1.0
 const BELIEVER_EXODUS_PER_TURN := 5
 const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, misji ani interdyktów (spec 23)
 
+# Zdarzenia z tury gracza, które pokazuje najbliższe podsumowanie; pozostałe gracz widział od razu (spec 23).
+const PLAYER_TURN_KINDS: Array[String] = ["war_prestige", "alliance_made", "alliance_broken", "council_held",
+	"vassalage_accepted", "vassalage_renounced", "vassal_released"]
+
 # Plan 18: AI override dla test isolation.
 # Produkcja: _get_ai zwraca świeży AIManager (jak inne managery — per-step).
 # Testy: set_ai_override pinuje konkretną instancję (np. z seeded RNG lub disabled chance).
@@ -57,11 +61,11 @@ func process_turn(state: Node) -> void:
 	var vm := VictoryManager.new()
 	vm.check(state)
 
-# Gracz zawiera pokój we własnej turze, przed rozliczeniem. Prestiż z takiej wojny czeka na najbliższe
-# podsumowanie; pozostałe skutki gracz widział od razu. Zdarzenia poprzedniego rozliczenia mają starszą turę.
+# Gracz działa i odpowiada na propozycje we własnej turze, przed rozliczeniem. Zdarzenia poprzedniego rozliczenia
+# mają starszą turę.
 func _clear_turn_events(state: Node) -> void:
 	state.turn_events.assign(state.turn_events.filter(func(event: Dictionary) -> bool:
-		return event["kind"] == "war_prestige" and event["turn"] == state.current_turn))
+		return event["kind"] in PLAYER_TURN_KINDS and event["turn"] == state.current_turn))
 
 func _apply_passive_pressure(graph: ProvinceGraph) -> void:
 	for province: Province in graph.all_provinces():

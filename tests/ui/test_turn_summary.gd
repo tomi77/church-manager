@@ -119,7 +119,8 @@ func test_every_event_kind_has_a_text() -> void:
 	var state := _state(EAST)
 	for kind: String in ["war_declared", "war_ended", "annexed", "converted", "schism", "peace_offer",
 			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed",
-			"interdict", "condemnation_joined"]:
+			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "alliance_broken",
+			"vassalage_accepted", "vassalage_renounced", "vassal_released"]:
 		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
 			state.turn_events.clear()
 			state.record_event(kind, ids[0], ids[1], "karthago")
@@ -409,3 +410,32 @@ func test_interdict_against_the_player_is_reported_with_its_supporters() -> void
 	assert_true(dm.proclaim_interdict(state, WEST, "islam"))
 	assert_eq(state.turn_events.size(), 2)
 	assert_true(TurnSummary.build(state).is_empty(), "cudze interdykty nie trafiają do podsumowania")
+
+# Spec 23 etap 6b: więzi między NPC widać, a ich misjonarzy nie.
+func test_diplomacy_between_npcs_is_world_news() -> void:
+	var state := _state(EAST)
+	for kind: String in ["alliance_made", "council_held", "missionaries_sent", "alliance_broken", "vassalage_accepted",
+			"vassalage_renounced", "vassal_released", "vassal_revolt"]:
+		state.record_event(kind, "islam", WEST)
+	var a: String = state.get_religion("islam").display_name
+	var b: String = state.get_religion(WEST).display_name
+	assert_eq(TurnSummary.build(state)["world"], [
+		"Nowy sojusz: %s, %s." % [a, b],
+		"Sobór ekumeniczny: %s, %s." % [a, b],
+		"Zerwany sojusz, zrywa: %s, dawny sojusznik: %s." % [a, b],
+		"Nowy wasal: %s, patron: %s." % [a, b],
+		"Wypowiedziane zwierzchnictwo, dawny wasal: %s, dawny patron: %s." % [a, b],
+		"Zwolniony wasal: %s, dawny patron: %s." % [b, a],
+		"Bunt wasala: %s, dawny patron: %s." % [a, b]] as Array[String])
+
+func test_the_player_reads_who_acted() -> void:
+	var state := _state(EAST)
+	var west: String = state.get_religion(WEST).display_name
+	for row: Array in [["alliance_broken", "Zrywasz sojusz: %s.", "Sojusz z Tobą zrywa: %s."],
+			["vassalage_accepted", "Uznajesz zwierzchnictwo, patron: %s.", "Twój nowy wasal: %s."],
+			["vassalage_renounced", "Wypowiadasz zwierzchnictwo, dawny patron: %s.", "Wasal wypowiada Ci zwierzchnictwo: %s."],
+			["missionaries_sent", "Wysyłasz misjonarzy: %s.", "Obcy misjonarze zaczynają z Tobą wymianę: %s."]]:
+		state.turn_events.clear()
+		state.record_event(row[0], EAST, WEST)
+		state.record_event(row[0], WEST, EAST)
+		assert_eq(TurnSummary.build(state)["own"], [row[1] % west, row[2] % west] as Array[String])
