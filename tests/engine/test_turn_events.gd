@@ -86,7 +86,7 @@ func test_each_turn_starts_with_an_empty_list() -> void:
 	var tm := TurnManager.new()
 	tm.set_ai_override(QuietAI.new())
 	tm.process_turn(gs)
-	assert_eq(_events(gs), [], "akcje gracza sprzed tury nie trafiają do podsumowania")
+	assert_eq(_events(gs), [], "wojna wypowiedziana przez gracza przed rozliczeniem nie trafia do podsumowania")
 
 # Spec 23 etap 6b: każda zmiana więzi zostawia zdarzenie, kto by jej nie dokonał; odmowa niczego nie zapisuje.
 func test_diplomacy_is_recorded() -> void:

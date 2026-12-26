@@ -434,6 +434,7 @@ func test_the_player_reads_who_acted() -> void:
 	for row: Array in [["alliance_broken", "Zrywasz sojusz: %s.", "Sojusz z Tobą zrywa: %s."],
 			["vassalage_accepted", "Uznajesz zwierzchnictwo, patron: %s.", "Twój nowy wasal: %s."],
 			["vassalage_renounced", "Wypowiadasz zwierzchnictwo, dawny patron: %s.", "Wasal wypowiada Ci zwierzchnictwo: %s."],
+			["vassal_released", "Zwalniasz wasala: %s.", "Patron zwalnia Cię z zależności: %s."],
 			["missionaries_sent", "Wysyłasz misjonarzy: %s.", "Obcy misjonarze zaczynają z Tobą wymianę: %s."]]:
 		state.turn_events.clear()
 		state.record_event(row[0], EAST, WEST)
