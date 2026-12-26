@@ -223,6 +223,23 @@ func test_npc_does_not_condemn_a_religion_it_is_at_war_with() -> void:
 	rel.military_tension = 60.0
 	assert_eq(_target(gs, EAST), WEST, "po wojnie znowu wolno")
 
+class ReluctantInterdictAI extends AIManager:
+	func should_interdict() -> bool:
+		return false
+
+# Świeżo zakończona wojna daje powód obu stronom.
+func test_the_step_skips_the_player_and_respects_the_roll() -> void:
+	var gs := _state()
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1
+	_tension(gs, ISLAM, WEST, 60.0).war_ended_turn = gs.current_turn
+	var reluctant := TurnManager.new()
+	reluctant.set_ai_override(ReluctantInterdictAI.new())
+	reluctant._npc_proclaim_interdicts(gs)
+	assert_eq(gs.get_religion(ISLAM).interdict_grievance_from_id, "", "los odmówił")
+	_turn_manager()._npc_proclaim_interdicts(gs)
+	assert_eq(gs.get_religion(ISLAM).interdict_grievance_from_id, WEST)
+	assert_eq(gs.get_religion(WEST).interdict_grievance_from_id, "", "za gracza nikt nie rzuca")
+
 # === Interdykt gracza a ochrona pierwszych tur ===
 
 func test_only_a_successful_interdict_of_the_player_provokes() -> void:
