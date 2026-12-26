@@ -311,6 +311,21 @@ func test_a_vassal_leaves_without_a_roll_and_waits_ten_turns() -> void:
 	_turns(IdleDiplomatAI.new())._npc_diplomacy(gs)
 	assert_eq(_kinds(gs), [["vassalage_renounced", COPTS, EAST]])
 	assert_eq(ai.choose_patron(gs, copts), SLAVS, "przerwa dotyczy tylko dawnego patrona")
+	# Z zapalonym AI wyjście z więzi idzie przed nową akcją, więc w tej samej turze jest już nowy patron.
+	var eager := _threatened_copts()
+	eager.get_religion(COPTS).suzerain_id = EAST
+	eager.defeat_progress[COPTS] = {"vassalage_turns": 15}
+	_only(eager, COPTS)
+	_turns()._npc_diplomacy(eager)
+	assert_eq(_kinds(eager), [["vassalage_renounced", COPTS, EAST], ["vassalage_accepted", COPTS, SLAVS]])
+
+func test_a_leaving_vassal_does_not_court_the_old_patron_in_the_same_turn() -> void:
+	var gs := _state(EAST)
+	_rel(gs, COPTS, EAST, 45.0)
+	gs.get_religion(COPTS).suzerain_id = EAST
+	_only(gs, COPTS)
+	_turns()._npc_diplomacy(gs)
+	assert_eq(_kinds(gs), [["vassalage_renounced", COPTS, EAST]])
 
 func test_a_hostile_alliance_is_broken_also_with_the_player() -> void:
 	# Zrywa pierwsza strona, która nie jest graczem; druga nie ma już czego zrywać.

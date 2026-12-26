@@ -37,7 +37,7 @@ Użytkownik przyjął wszystkie cztery rozwiązania 2026-12-26. Zmiana każdego 
 13. **Zamknięta kolejka gracza nie zatrzymuje NPC.** Pomija sojusz, sobór i patronat z graczem, ale może wysłać mu misjonarzy albo zwrócić się do innego NPC.
 14. **Sojusznicy nie są partnerami** (spec: „bez sojuszu”), więc NPC nie zwołuje soborów i nie wysyła misjonarzy do sojusznika.
 15. **Najsilniejszy patron:** najwięcej prowincji, potem prestiż, potem kolejność religii. Bramka i tak mierzy przewagę prowincjami.
-16. **Wyjście z więzi nie zajmuje akcji** i nie zależy od losu 20%: wypowiedzenie zwierzchnictwa jest pewne, gdy warunek zachodzi. Zerwanie sojuszu ma osobny los na każdego wrogiego sojusznika. Oba sojusznicze NPC losują niezależnie, więc taki sojusz rozpada się szybciej niż sojusz z graczem.
+16. **Wyjście z więzi nie zajmuje akcji** i nie zależy od losu 20%: wypowiedzenie zwierzchnictwa jest pewne, gdy warunek zachodzi. Zerwanie sojuszu ma osobny los na każdego wrogiego sojusznika. Oba sojusznicze NPC losują niezależnie, więc taki sojusz rozpada się szybciej niż sojusz z graczem. W turze rozstania były wasal i dawny patron NPC nie są dla siebie partnerami (`diplomatic_partners` pomija parę z `vassalage_ended_turn` równym bieżącej turze).
 17. **„Zagrożenie minęło”** to zaprzeczenie warunku prośby (`is_threatened` z pominięciem patrona). „Zostało 5 tur” oznacza `vassalage_turns` ≥ 15.
 18. **Miejsce w turze:** po wojnach i interdyktach NPC, przed misjonarzami. NPC nie proponuje przyjaźni religii, którą właśnie zaatakował, a zaatakowany może od razu prosić o patronat.
 19. **Odnawianie premii za patronat (etap 5b) wypada.** `suzerainty_bonus_turn` i `release_relief_turn` pilnowały, żeby para nie zbierała premii w kółko. Przerwa 10 tur robi to samo, więc premia i spadek napięcia należą się przy każdym patronacie, a pola, funkcje i `%VassalBonusLabel` znikają.
@@ -67,7 +67,7 @@ Użytkownik przyjął wszystkie cztery rozwiązania 2026-12-26. Zmiana każdego 
 | 7 | 85 | 1280 (+12) |
 | 8 | 85 | 1284 (+4) |
 | 9 | 86 | 1298 (+14) |
-| 10 | 86 | 1308 (+10) |
+| 10 | 86 | 1309 (+11) |
 
 - `tests/engine/test_full_game.gd` ma przechodzić **bez zmian**. Jeśli bierna partia kończy się przed turą 40, zatrzymaj się i zgłoś; nie zmieniaj progów.
 - Nigdy `git add -A`; pliki dodawaj po nazwie. `cmux-assets/` zostaje poza repo. Bez push.

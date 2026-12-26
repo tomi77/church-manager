@@ -285,7 +285,9 @@ func diplomatic_partners(state: Node, religion: Religion) -> Array[String]:
 		if other.id == religion.id or other.defeated_at_turn != -1:
 			continue
 		var rel := dm.find_relation(state, religion.id, other.id)
+		# W turze rozstania były wasal i dawny patron nie zabiegają o siebie (napięcie po karze bywa niskie).
 		if rel == null or rel.alliance_active or rel.military_tension >= AI_DIPLOMACY_TENSION \
+				or rel.vassalage_ended_turn == state.current_turn \
 				or wm.find_war(religion.id, other.id, state) != null:
 			continue
 		found.append({"id": other.id, "trust": rel.theological_trust,
