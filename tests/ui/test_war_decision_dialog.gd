@@ -420,11 +420,21 @@ func test_joining_or_refusing_a_condemnation() -> void:
 func test_condemnation_waits_for_the_peace_offer() -> void:
 	var state := _state("eastern_christianity")
 	_condemnation(state)
+	state.get_religion("slavic_paganism").prestige = 100
+	assert_true(DiplomacyManager.new().proclaim_interdict(state, "slavic_paganism", "islam"))
 	_annexation_offer(state)
 	var shell := await _shell(state)
 	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "żąda ziem")
 	_option(shell, 1).emit_signal("pressed")
 	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Potępienie")
+	# Po pokoju propozycje idą po kolei, w kolejności interdyktów.
+	for author_id: String in ["western_christianity", "slavic_paganism"]:
+		assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
+			state.get_religion(author_id).display_name)
+		assert_true(shell.is_end_turn_disabled())
+		_option(shell, 1).emit_signal("pressed")
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
 
 func test_outdated_condemnation_opens_no_dialog() -> void:
 	var state := _state("eastern_christianity")
