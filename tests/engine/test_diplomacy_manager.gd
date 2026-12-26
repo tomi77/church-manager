@@ -571,7 +571,7 @@ func test_send_missionaries_success() -> void:
 	rel.theological_trust = 40.0
 	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
 	assert_true(ok)
-	assert_eq(src.prestige, 20)	 # 30 - 10
+	assert_eq(src.prestige, 15)	 # 30 - 10 × 1,5 (brak kontaktu)
 	assert_eq(gs.missionary_missions.size(), 2)
 	assert_almost_eq(rel.theological_trust, 50.0, 0.001)  # 40 + 10
 
@@ -648,12 +648,12 @@ func test_send_missionaries_hierarchia_discount() -> void:
 	var dm := DiplomacyManager.new()
 	var src: Religion = gs.get_religion("islam")
 	src.prestige = 30
-	_pin_axes(src, 50.0, 70.0, 50.0, 50.0)	# B=70 → koszt 10*0.8=8
+	_pin_axes(src, 50.0, 70.0, 50.0, 50.0)	# B=70 → koszt 10 × 0,8 × 1,5 (brak kontaktu) = 12
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
 	rel.theological_trust = 40.0
 	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
 	assert_true(ok)
-	assert_eq(src.prestige, 22)	 # 30 - 8
+	assert_eq(src.prestige, 18)	 # 30 - 12
 
 func test_send_missionaries_synkretyzm_trust_bonus() -> void:
 	var gs := _make_state()
@@ -1805,8 +1805,7 @@ func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
 	# Explicit pre-check: send_missionaries failuje przed bootstrap (trust=0 ≤ 30)
 	assert_false(dm.send_missionaries(gs, "western_christianity", "islam"),
 		"Pre-bootstrap: misjonarze blokowani trust=0")
-	# send_missionaries early-returns przy trust<=30 PRZED prestige deduction
-	# (DiplomacyManager.gd:360), więc western/islam prestige pozostają 100 — brak potrzeby re-pin.
+	# Odmowa niczego nie pobiera, więc prestiż western/islam pozostaje 100 — brak potrzeby re-pin.
 	# Disable scholar/declare noise dla pozostałych NPC (nie islam, nie western)
 	for r: Religion in gs.all_religions():
 		if r.id != "islam" and r.id != "western_christianity":
@@ -1821,6 +1820,8 @@ func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
 	# Anti-flake: re-pin prestige before send_missionaries (po 70 turach prestige mógł się zmienić)
 	western.prestige = 100
 	islam.prestige = 100
+	# Na sztucznej mapie z 6 prowincjami partię zakończyła już dominacja, a bramka odmawia po końcu gry.
+	gs.game_outcome = null
 	var success := dm.send_missionaries(gs, "western_christianity", "islam")
 	assert_true(success, "Misjonarze unlocked po bootstrap")
 

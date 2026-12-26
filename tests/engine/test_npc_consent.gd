@@ -313,3 +313,45 @@ func test_another_axis_can_still_open_the_council() -> void:
 	assert_eq(dm.council_block_reason(gs, ISLAM, EAST), "")
 	assert_false(dm.ecumenical_council(gs, ISLAM, EAST, "A"), "otwarta oś D nie otwiera osi A")
 	assert_true(dm.ecumenical_council(gs, ISLAM, EAST, "D"))
+
+# === Misjonarze ===
+
+func test_missionaries_are_limited_per_pair_and_per_religion() -> void:
+	var gs := _state()
+	for religion: Religion in gs.all_religions():
+		for other: Religion in gs.all_religions():
+			if religion.id < other.id:
+				_rel(gs, religion.id, other.id, 60.0)
+	assert_true(dm.send_missionaries(gs, ISLAM, EAST))
+	assert_eq(_prestige(gs, ISLAM), 990)
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "pair_active")
+	assert_eq(dm.missionaries_block_reason(gs, EAST, ISLAM), "pair_active", "ta sama wymiana")
+	assert_false(dm.send_missionaries(gs, ISLAM, EAST))
+	assert_eq(_prestige(gs, ISLAM), 990)
+	# Wymiana, którą zaczął ktoś inny, też zajmuje miejsce.
+	assert_true(dm.send_missionaries(gs, COPTS, ISLAM))
+	assert_true(dm.send_missionaries(gs, ISLAM, ARABS))
+	assert_eq(dm.missionary_exchanges(gs, ISLAM), DiplomacyManager.MISSIONARIES_MAX_EXCHANGES)
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, ZORO), "limit")
+	assert_eq(dm.missionaries_block_reason(gs, ZORO, ISLAM), "target_limit")
+	assert_eq(dm.missionaries_block_reason(gs, ZORO, SLAVS), "")
+	for i in DiplomacyManager.MISSIONARIES_TURNS:
+		TurnManager.new()._process_missionaries(gs)
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "", "po powrocie miejsca się zwalniają")
+
+func test_missionaries_gate_names_the_reason_and_needs_no_consent() -> void:
+	var gs := _state()
+	var rel := _rel(gs, ISLAM, EAST, 30.1, DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "", "napięcie 85 to jeszcze nie odmowa")
+	gs.get_religion(ISLAM).prestige = DiplomacyManager.MISSIONARIES_PRESTIGE_COST - 1
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "prestige")
+	rel.theological_trust = 30.0
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "trust")
+	rel.military_tension = 85.1
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "tension")
+	gs.get_religion(ISLAM).axes["C"] = 19.9
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "exclusivity")
+	gs.get_religion(EAST).defeated_at_turn = 1
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "target_defeated")
+	assert_false(dm.send_missionaries(gs, ISLAM, EAST))
+	assert_eq(gs.missionary_missions.size(), 0)
