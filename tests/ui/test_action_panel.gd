@@ -206,11 +206,113 @@ func test_picker_execute_invokes_ecu_council():
 	rel.theological_trust = 70.0
 	var p := await _instance(state, "western_christianity")
 	p.get_node("%EcuCouncilButton").emit_signal("pressed")
-	p._picker.get_node("%CButton").emit_signal("pressed")
-	p._picker.get_node("%DeltaPlus5Button").emit_signal("pressed")
-	p._picker.get_node("%ExecuteButton").emit_signal("pressed")
+	assert_true(p._council_picker.is_visible_in_tree())
+	assert_false(p._picker.is_visible_in_tree())
+	assert_string_contains(p.get_node("%PickerLabel").text, "Płacisz 45 prestiżu, potem obie strony zyskują po 15")
+	p._council_picker.get_node("%CButton").emit_signal("pressed")
+	assert_false(p.get_node("%PickerContainer").visible)
 	assert_eq(player.prestige, 70)	# 100 - 30 × 1,5 (brak kontaktu) + 15
 	assert_almost_eq(player.get_axis("C"), 52.0, 0.001)
+
+func test_council_picker_shows_both_shifts_and_why_an_axis_is_closed():
+	var state := _make_state()
+	add_child_autofree(state)
+	var player: Religion = state.get_player_religion()
+	player.prestige = 100
+	player.axes = {"A": 60.0, "B": 50.0, "C": 50.0, "D": 50.0}
+	var west: Religion = state.get_religion("western_christianity")
+	west.axes = {"A": 73.0, "B": 90.0, "C": 55.9, "D": 80.0}
+	var against := Faction.new()
+	against.influence = 1.0
+	against.axis_preferences = [{"axis": "D", "direction": 1}]
+	west.factions.clear()
+	west.factions.append(against)
+	DiplomacyManager.new().get_or_create_relation(state, "islam", west.id).theological_trust = 70.0
+	var p := await _instance(state, west.id)
+	p.get_node("%EcuCouncilButton").emit_signal("pressed")
+	for row: Array in [["A", "Mistycyzm / Dogmatyzm: Ty 60.0 → 66.5, druga strona 73.0 → 66.5", false],
+			["B", "Równouprawnienie / Hierarchia: Ty 50.0 → 58.0, druga strona 90.0 → 82.0", false],
+			["C", "Ekskluzywizm / Synkretyzm: różnica poniżej 6", true],
+			["D", "Doczesność / Transcendencja: jej frakcje są przeciw", true]]:
+		var button: Button = p._council_picker.get_node("%" + row[0] + "Button")
+		assert_eq(button.text, row[1])
+		assert_eq(button.disabled, row[2], row[0])
+
+func test_open_council_picker_follows_the_state():
+	var state := _ready_to_act_state()
+	state.get_religion("western_christianity").factions.clear()
+	var p := await _instance(state, "western_christianity")
+	p.get_node("%EcuCouncilButton").emit_signal("pressed")
+	state.get_player_religion().axes["A"] = 10.0
+	p.refresh()
+	assert_string_contains(p._council_picker.get_node("%AButton").text, "Ty 10.0 → 18.0")
+	state.get_player_religion().prestige = 0
+	p.refresh()
+	assert_false(p.get_node("%PickerContainer").visible, "wybór znika razem z prawem do soboru")
+
+# Potwierdzenie innej akcji nie może odciąć otwartego wyboru od stanu gry.
+func test_council_picker_closes_after_an_interdict_and_survives_a_cancelled_one():
+	for confirmed: bool in [true, false]:
+		var state := _ready_to_act_state()
+		var west: Religion = state.get_religion("western_christianity")
+		west.factions.clear()
+		west.axes["A"] = 80.0
+		var player: Religion = state.get_player_religion()
+		player.axes["A"] = 50.0
+		var rel := DiplomacyManager.new().get_or_create_relation(state, player.id, west.id)
+		rel.theological_trust = 45.0	# interdykt zbija poniżej progu soboru
+		var p := await _instance(state, west.id)
+		p.get_node("%EcuCouncilButton").emit_signal("pressed")
+		p.get_node("%InterdictButton").emit_signal("pressed")
+		p.get_node("%ConfirmDialog").hide()
+		p.get_node("%ConfirmDialog").emit_signal("confirmed" if confirmed else "canceled")
+		assert_eq(p.get_node("%PickerContainer").visible, not confirmed)
+		if confirmed:
+			continue
+		player.axes["A"] = 10.0
+		p.refresh()
+		assert_string_contains(p._council_picker.get_node("%AButton").text, "Ty 10.0 → 18.0")
+		p._council_picker.get_node("%AButton").emit_signal("pressed")
+		assert_almost_eq(player.get_axis("A"), 18.0, 0.001)
+		assert_false(p.get_node("%PickerContainer").visible)
+
+func _vassal_council_state() -> Node:
+	var state := _ready_to_act_state()
+	state.get_player_religion().axes["B"] = 80.0
+	var west: Religion = state.get_religion("western_christianity")
+	west.suzerain_id = "islam"
+	west.axes["A"] = 50.0
+	return state
+
+func test_vassal_council_picker_closes_with_the_right_to_hold_it():
+	for reason: String in ["release", "prestige"]:
+		var state := _vassal_council_state()
+		var p := await _instance(state, "western_christianity")
+		p.get_node("%VassalCouncilButton").emit_signal("pressed")
+		assert_true(p._picker.is_visible_in_tree(), reason)
+		if reason == "release":
+			p.get_node("%ReleaseButton").emit_signal("pressed")
+			p.get_node("%ConfirmDialog").hide()
+			p.get_node("%ConfirmDialog").emit_signal("confirmed")
+		else:
+			state.get_player_religion().prestige = DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST - 1
+			p.refresh()
+		assert_false(p.get_node("%PickerContainer").visible, reason)
+
+func test_vassal_council_works_after_a_cancelled_interdict():
+	var state := _vassal_council_state()
+	var p := await _instance(state, "western_christianity")
+	p.get_node("%VassalCouncilButton").emit_signal("pressed")
+	p._picker.get_node("%AButton").emit_signal("pressed")
+	p._picker.get_node("%DeltaPlus5Button").emit_signal("pressed")
+	p.get_node("%InterdictButton").emit_signal("pressed")
+	p.get_node("%ConfirmDialog").hide()
+	p.get_node("%ConfirmDialog").emit_signal("canceled")
+	p.refresh()
+	assert_true(p._picker.is_visible_in_tree())
+	p._picker.get_node("%ExecuteButton").emit_signal("pressed")
+	assert_almost_eq(state.get_religion("western_christianity").get_axis("A"), 55.0, 0.001)
+	assert_false(p.get_node("%PickerContainer").visible)
 
 const ACTION_BUTTONS: Array[String] = [
 	"AllianceButton", "InterdictButton", "MissionariesButton", "EcuCouncilButton",
@@ -292,7 +394,7 @@ func test_picker_and_confirmation_do_nothing_after_the_game_closes():
 			_close(state, reason)
 			watch_signals(p)
 			if action == "sobor_ekum":
-				p._picker.emit_signal("executed", "C", 5.0)
+				p._council_picker.emit_signal("axis_chosen", "C")
 			else:
 				p.get_node("%ConfirmDialog").emit_signal("confirmed")
 			assert_signal_not_emitted(p, "state_changed", label)

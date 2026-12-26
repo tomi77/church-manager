@@ -176,7 +176,7 @@ func test_full_loop_end_turn_advances():
 
 func test_action_panel_stays_inside_1280_in_every_bond():
 	for row: Array in [["vassal", "RenounceButton"], ["patron", "ReleaseButton"],
-			["alliance", "BreakAllianceButton"], ["grievance", "RewanzButton"]]:
+			["alliance", "BreakAllianceButton"], ["grievance", "RewanzButton"], ["council", "PickerContainer"]]:
 		var state := _make_state()
 		add_child_autofree(state)
 		var player: Religion = state.get_player_religion()
@@ -192,6 +192,10 @@ func test_action_panel_stays_inside_1280_in_every_bond():
 				player.interdict_grievance_from_id = west.id
 				player.interdict_grievance_until = state.current_turn + 5
 				player.war_weariness = 85.0	# najdłuższy tekst ramki
+			"council":
+				rel.theological_trust = 45.0	# długi powód przy sojuszu
+				player.axes["C"] = 50.0
+				west.factions.clear()
 		var shell: MainShell = MainShellScene.instantiate()
 		add_child_autofree(shell)
 		shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -200,6 +204,8 @@ func test_action_panel_stays_inside_1280_in_every_bond():
 		shell.set_current_tab("world")
 		var world: WorldTab = shell.get_node("%WorldTab")
 		world.preselect_religion(west.id)
+		if row[0] == "council":
+			world.get_node("%ActionPanel").get_node("%EcuCouncilButton").emit_signal("pressed")
 		for i in 4:
 			await get_tree().process_frame
 		var panel: ActionPanel = world.get_node("%ActionPanel")

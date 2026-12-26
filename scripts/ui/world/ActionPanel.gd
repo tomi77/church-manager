@@ -4,10 +4,11 @@ extends VBoxContainer
 signal state_changed
 
 const AxisDeltaPickerScene := preload("res://scenes/ui/world/AxisDeltaPicker.tscn")
+const CouncilAxisPickerScene := preload("res://scenes/ui/world/CouncilAxisPicker.tscn")
 
 var state: Node = null
 var target_id: String = ""
-var _pending_action: String = ""
+var _pending_action: String = ""	# akcja czekająca na potwierdzenie; otwarty wybór soboru od niej nie zależy
 
 @onready var _name_label: Label = %TargetNameLabel
 @onready var _subtitle_label: Label = %SubtitleLabel
@@ -36,12 +37,16 @@ var _pending_action: String = ""
 @onready var _picker_label: Label = %PickerLabel
 @onready var _confirm_dialog: ConfirmationDialog = %ConfirmDialog
 
-var _picker: AxisDeltaPicker = null
+var _picker: AxisDeltaPicker = null			# sobór wasalski: oś i wielkość
+var _council_picker: CouncilAxisPicker = null	# sobór ekumeniczny: sama oś
 
 func _ready() -> void:
 	_picker = AxisDeltaPickerScene.instantiate()
 	_picker_container.add_child(_picker)
 	_picker.executed.connect(_on_picker_executed)
+	_council_picker = CouncilAxisPickerScene.instantiate()
+	_picker_container.add_child(_council_picker)
+	_council_picker.axis_chosen.connect(_on_council_axis_chosen)
 	_picker_container.visible = false
 
 	_alliance_btn.pressed.connect(_invoke_alliance)
@@ -94,6 +99,7 @@ func refresh() -> void:
 	_refresh_buttons(player, target, rel)
 	if closed != "":
 		_disable_buttons(closed)
+	_refresh_open_picker()
 
 # "" = gracz może działać; inaczej powód blokady wszystkich akcji.
 func _closed_text() -> String:
@@ -274,20 +280,44 @@ func _invoke_vassal_client() -> void:
 func _show_picker(kind: String) -> void:
 	if _is_closed():
 		return
-	_pending_action = kind
-	_picker.reset()
-	_picker_label.text = "Sobór ekumeniczny — wybór ustępstwa:" if kind == "sobor_ekum" else "Sobór wasalski — wybór ustępstwa:"
+	var ecumenical := kind == "sobor_ekum"
+	_picker.visible = not ecumenical
+	_council_picker.visible = ecumenical
+	if ecumenical:
+		_refresh_council_picker()
+	else:
+		_picker.reset()
+		_picker_label.text = "Sobór wasalski — wybór ustępstwa:"
 	_picker_container.visible = true
+
+func _refresh_council_picker() -> void:
+	_council_picker.show_axes(state, state.player_religion_id, target_id)
+	_picker_label.text = "Sobór ekumeniczny: wybierz oś, na której obie religie zbliżą się do siebie. Płacisz %d prestiżu, potem obie strony zyskują po %d." % [
+		DiplomacyManager.new().action_cost(state, DiplomacyManager.COUNCIL_PRESTIGE_COST, state.player_religion_id, target_id),
+		DiplomacyManager.COUNCIL_PRESTIGE_GAIN]
+
+# Stan mógł się zmienić przy otwartym wyborze (np. interdykt albo zwolnienie wasala z tego samego panelu).
+func _refresh_open_picker() -> void:
+	if not _picker_container.visible:
+		return
+	var button := _ecu_council_btn if _council_picker.visible else _vassal_council_btn
+	if button.disabled or not button.visible:
+		_picker_container.visible = false
+	elif _council_picker.visible:
+		_refresh_council_picker()
+
+func _on_council_axis_chosen(axis: String) -> void:
+	if _is_closed():
+		return
+	var _ok := DiplomacyManager.new().ecumenical_council(state, state.player_religion_id, target_id, axis)
+	_picker_container.visible = false
+	emit_signal("state_changed")
+	refresh()
 
 func _on_picker_executed(axis: String, delta: float) -> void:
 	if _is_closed():
 		return
-	var dm := DiplomacyManager.new()
-	if _pending_action == "sobor_ekum":
-		var _ok := dm.ecumenical_council(state, state.player_religion_id, target_id, axis)
-	elif _pending_action == "sobor_wasalski":
-		var _ok2 := dm.vassal_council(state, state.player_religion_id, target_id, axis, delta)
-	_pending_action = ""
+	var _ok := DiplomacyManager.new().vassal_council(state, state.player_religion_id, target_id, axis, delta)
 	_picker_container.visible = false
 	emit_signal("state_changed")
 	refresh()

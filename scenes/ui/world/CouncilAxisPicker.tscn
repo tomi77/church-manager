@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/world/CouncilAxisPicker.gd" id="1"]
+
+[node name="CouncilAxisPicker" type="VBoxContainer"]
+script = ExtResource("1")
+
+[node name="AButton" type="Button" parent="."]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="BButton" type="Button" parent="."]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="CButton" type="Button" parent="."]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="DButton" type="Button" parent="."]
+unique_name_in_owner = true
+autowrap_mode = 3
