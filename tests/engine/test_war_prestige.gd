@@ -7,7 +7,7 @@ const EAST := "eastern_christianity"
 
 var wm := WarManager.new()
 
-# Bez uczonych, kaznodziejów, wojen i interdyktów NPC: prestiż zmieniają tylko badane reguły i święte miejsca.
+# Bez uczonych, kaznodziejów, wojen i interdyktów NPC: prestiż zmieniają tylko badane reguły.
 class QuietAI extends AIManager:
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
@@ -112,6 +112,53 @@ func test_events_carry_the_real_change() -> void:
 		if event["kind"] == "war_prestige":
 			amounts[event["from_id"]] = event["amount"]
 	assert_eq(amounts, {SLAVS: 30, EAST: -4})
+
+# === Długi pokój ===
+
+func _gain(gs: Node, religion_id: String, turn: int) -> int:
+	gs.current_turn = turn
+	var before: int = gs.get_religion(religion_id).prestige
+	TurnManager.new()._apply_peace_prestige(gs)
+	return gs.get_religion(religion_id).prestige - before
+
+func test_peace_pays_from_the_eleventh_turn_of_the_game() -> void:
+	var gs := _state()
+	for row: Array in [[1, 0], [10, 0], [11, 2], [12, 2], [50, 2]]:
+		assert_eq(_gain(gs, SLAVS, row[0]), row[1], "tura %d" % row[0])
+	gs.get_religion(SLAVS).defeated_at_turn = 50
+	assert_eq(_gain(gs, SLAVS, 51), 0, "religia, która przegrała, nic nie dostaje")
+
+func test_any_war_restarts_the_count_for_both_sides_only() -> void:
+	var gs := _state()
+	gs.current_turn = 30
+	var war := _war(gs, 0)
+	for id: String in [SLAVS, EAST]:
+		assert_eq(_gain(gs, id, 30), 0, "trwa wojna")
+	assert_eq(_gain(gs, "islam", 30), 2, "cudza wojna nie przeszkadza")
+	wm.conclude_peace(war, {}, gs)	# tura 30 jest jeszcze turą wojny
+	for id: String in [SLAVS, EAST]:
+		assert_eq(_gain(gs, id, 40), 0, "dziesiąta tura pokoju")
+		assert_eq(_gain(gs, id, 41), 2, "jedenasta")
+
+func test_a_religion_born_in_a_schism_counts_from_its_birth() -> void:
+	var gs := _state()
+	gs.get_religion(SLAVS).birth_turn = 25
+	assert_eq(_gain(gs, SLAVS, 35), 0)
+	assert_eq(_gain(gs, SLAVS, 36), 2)
+
+func test_the_turn_pays_for_peace_but_not_in_the_turn_a_war_ends() -> void:
+	var gs := _state()
+	gs.current_turn = 20
+	_war(gs, 1)
+	gs.get_religion(EAST).war_weariness = WarManager.WEARINESS_FORCED_PEACE
+	var tm := TurnManager.new()
+	tm.set_ai_override(QuietAI.new())
+	for province: Province in gs.province_graph.all_provinces():
+		province.is_holy_site = false	# święte miejsca też dają prestiż
+	tm.process_turn(gs)
+	assert_eq(gs.active_wars.size(), 0)
+	assert_eq(gs.get_religion("coptic_christianity").prestige, 100 + WarManager.PEACE_PRESTIGE_PER_TURN)
+	assert_eq(gs.get_religion(SLAVS).prestige, 100, "wojna trwała jeszcze w tej turze")
 
 # Pokój gracza zapada przed rozliczeniem, które czyści zdarzenia.
 func test_prestige_from_the_players_own_turn_reaches_exactly_one_summary() -> void:

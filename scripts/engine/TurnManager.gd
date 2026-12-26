@@ -41,6 +41,7 @@ func process_turn(state: Node) -> void:
 	_process_scholar_missions(state)
 	_apply_believer_exodus(state)
 	_decay_war_weariness(state)
+	_apply_peace_prestige(state)
 	_process_active_wars(state)
 	_npc_resolve_defeats(state)
 	_npc_attack_wars(state)
@@ -268,6 +269,14 @@ func _decay_war_weariness(state: Node) -> void:
 			return war.attacker_id == religion.id or war.defender_id == religion.id)
 		if not at_war:
 			religion.war_weariness = maxf(0.0, religion.war_weariness - WarManager.PEACE_WEARINESS_DECAY_PER_TURN)
+
+# Jak odpoczynek: przed rozliczeniem wojen, więc tura, w której wojna się kończy, jest jeszcze turą wojny.
+func _apply_peace_prestige(state: Node) -> void:
+	var wm := WarManager.new()
+	for religion: Religion in state.all_religions():
+		if religion.defeated_at_turn == -1 \
+				and wm.peace_turns(religion, state) > WarManager.PEACE_PRESTIGE_AFTER_TURNS:
+			religion.add_prestige(WarManager.PEACE_PRESTIGE_PER_TURN)
 
 func _process_active_wars(state: Node) -> void:
 	var wm := WarManager.new()

@@ -17,6 +17,8 @@ const WIN_PRESTIGE_PER_PROVINCE := 10	# …i za każdą prowincję…
 const WIN_PRESTIGE_MAX := 50			# …ale razem najwyżej tyle
 const DEFENSE_PRESTIGE := 20			# obrońca, który po bitwie niczego nie stracił
 const PROVINCE_LOSS_PRESTIGE := 15		# strona, która straciła prowincje
+const PEACE_PRESTIGE_PER_TURN := 2
+const PEACE_PRESTIGE_AFTER_TURNS := 10	# tyle pełnych tur bez wojny musi minąć przed pierwszą nagrodą
 
 # --- Stałe siły militarnej ---
 const BASE_POPULATION_FACTOR := 0.1
@@ -132,6 +134,18 @@ func find_war(religion_id: String, other_id: String, state: Node) -> War:
 				or (war.attacker_id == other_id and war.defender_id == religion_id):
 			return war
 	return null
+
+# Która to z kolei tura bez wojny; 0 w trakcie wojny. Liczy od tury po końcu ostatniej wojny,
+# a bez wojen od narodzin religii (od startu gry: tura 1).
+func peace_turns(religion: Religion, state: Node) -> int:
+	for war: War in state.active_wars:
+		if war.state != "ENDED" and religion.id in [war.attacker_id, war.defender_id]:
+			return 0
+	var last_turn := religion.birth_turn
+	for rel: RelationState in state.relations:
+		if religion.id in [rel.religion_a_id, rel.religion_b_id]:
+			last_turn = maxi(last_turn, rel.war_ended_turn)
+	return state.current_turn - last_turn
 
 func declare_cost(cb: String) -> int:
 	return DECLARE_WAR_PRESTIGE * BORDER_DISPUTE_COST_MULTIPLIER if cb == BORDER_DISPUTE_CB else DECLARE_WAR_PRESTIGE
