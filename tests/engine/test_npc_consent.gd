@@ -210,6 +210,16 @@ func test_vassal_council_with_a_defeated_vassal_is_refused_but_release_works() -
 	gs.get_religion(COPTS).suzerain_id = ISLAM
 	assert_eq(dm.vassal_council_block_reason(gs, ISLAM, COPTS), "")
 	assert_eq(dm.vassal_council_block_reason(gs, ISLAM, EAST), "not_vassal")
+	gs.get_religion(ISLAM).axes["B"] = DiplomacyManager.VASSAL_COUNCIL_HIERARCHIA_THRESHOLD
+	assert_eq(dm.vassal_council_block_reason(gs, ISLAM, COPTS), "hierarchy")
+	gs.get_religion(ISLAM).axes["B"] = 80.0
+	var rel := dm.get_or_create_relation(gs, ISLAM, COPTS)
+	rel.vassal_council_cooldown_until = gs.current_turn
+	assert_eq(dm.vassal_council_block_reason(gs, ISLAM, COPTS), "cooldown")
+	rel.vassal_council_cooldown_until = 0
+	gs.get_religion(ISLAM).prestige = DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST - 1
+	assert_eq(dm.vassal_council_block_reason(gs, ISLAM, COPTS), "prestige")
+	gs.get_religion(ISLAM).prestige = 1000
 	gs.get_religion(COPTS).defeated_at_turn = 1
 	assert_eq(dm.vassal_council_block_reason(gs, ISLAM, COPTS), "target_defeated")
 	assert_false(dm.vassal_council(gs, ISLAM, COPTS, "A", 5.0))

@@ -1095,6 +1095,7 @@ func test_recognize_suzerainty_blocked_dogmatyzm() -> void:
 	rel.theological_trust = 60.0
 	var ok := dm.recognize_suzerainty(gs, "judaism", "western_christianity")
 	assert_false(ok, "A>=80 blokuje uznanie")
+	assert_eq(dm.suzerainty_block_reason(gs, "judaism", "western_christianity"), "dogmatism")
 	assert_eq(client.suzerain_id, "")
 
 func test_recognize_suzerainty_blocked_dogmatyzm_threshold() -> void:
@@ -1106,6 +1107,7 @@ func test_recognize_suzerainty_blocked_dogmatyzm_threshold() -> void:
 	var rel := dm.get_or_create_relation(gs, "judaism", "western_christianity")
 	rel.theological_trust = 60.0
 	assert_false(dm.recognize_suzerainty(gs, "judaism", "western_christianity"), "A==80 blokuje")
+	assert_eq(dm.suzerainty_block_reason(gs, "judaism", "western_christianity"), "dogmatism")
 
 func test_recognize_suzerainty_blocked_low_trust() -> void:
 	var gs := _make_state()
@@ -1116,6 +1118,7 @@ func test_recognize_suzerainty_blocked_low_trust() -> void:
 	rel.theological_trust = 40.0  # próg ostry: trust > 40
 	var ok := dm.recognize_suzerainty(gs, "judaism", "western_christianity")
 	assert_false(ok, "trust<=40 blokuje")
+	assert_eq(dm.suzerainty_block_reason(gs, "judaism", "western_christianity"), "trust")
 
 func test_recognize_suzerainty_blocked_active_war() -> void:
 	var gs := _make_state()
@@ -1130,6 +1133,7 @@ func test_recognize_suzerainty_blocked_active_war() -> void:
 	war.state = "BATTLING"
 	gs.active_wars.append(war)
 	assert_false(dm.recognize_suzerainty(gs, "judaism", "western_christianity"))
+	assert_eq(dm.suzerainty_block_reason(gs, "judaism", "western_christianity"), "at_war")
 	assert_eq(client.suzerain_id, "", "mutacja nie powinna była zajść mimo blokady wojny")
 
 func test_recognize_suzerainty_blocked_existing_patron() -> void:
