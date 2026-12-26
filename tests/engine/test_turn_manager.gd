@@ -177,23 +177,6 @@ func test_process_turn_mobilizing_war_transitions_to_battling_after_2_turns() ->
 	assert_eq(war.state, "BATTLING")
 	assert_eq(war.turns_in_state, 0)
 
-func test_process_turn_occupying_war_returns_to_battling_after_2_turns() -> void:
-	var tm := TurnManager.new()
-	var gs := _make_state()
-	var war := War.new()
-	war.attacker_id = "islam"
-	war.defender_id = "eastern_christianity"
-	war.casus_belli = "dzihad"
-	war.state = "OCCUPYING"
-	war.turns_in_state = 0
-	gs.active_wars.append(war)
-	tm.process_turn(gs)
-	assert_eq(war.state, "OCCUPYING")
-	assert_eq(war.turns_in_state, 1)
-	tm.process_turn(gs)
-	assert_eq(war.state, "BATTLING")
-	assert_eq(war.turns_in_state, 0)
-
 func test_process_turn_increments_war_weariness_for_both_sides() -> void:
 	var tm := TurnManager.new()
 	var gs := _make_state()

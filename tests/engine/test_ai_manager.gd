@@ -173,7 +173,7 @@ func test_should_attack_in_war_returns_false_when_not_battling() -> void:
 	var gs := _make_state()
 	var rel: Religion = gs.get_religion("slavic_paganism")
 	var ai := AIManagerScript.new()
-	for non_battling: String in ["MOBILIZING", "OCCUPYING", "ENDED"]:
+	for non_battling: String in ["MOBILIZING", "ENDED"]:
 		var war := _make_war("slavic_paganism", "eastern_christianity", non_battling)
 		assert_false(ai.should_attack_in_war(rel, war), "state %s → false" % non_battling)
 
@@ -191,24 +191,24 @@ func test_choose_attack_target_picks_only_bordering_province() -> void:
 	# Tracja jest jedyną prowincją Eastern sąsiadującą ze Słowianami (panonia).
 	var gs := _make_state()
 	var ai := AIManagerScript.new(_seeded_rng(42))
-	assert_eq(ai.choose_attack_target(_make_war("slavic_paganism", "eastern_christianity"), gs), "tracja")
+	assert_eq(ai.choose_attack_target(_make_war("slavic_paganism", "eastern_christianity"), "slavic_paganism", gs), "tracja")
 
 func test_choose_attack_target_empty_when_no_border() -> void:
 	var gs := _make_state()
 	var ai := AIManagerScript.new(_seeded_rng(42))
-	assert_eq(ai.choose_attack_target(_make_war("slavic_paganism", "islam"), gs), "")
+	assert_eq(ai.choose_attack_target(_make_war("slavic_paganism", "islam"), "slavic_paganism", gs), "")
 
 func test_choose_attack_target_empty_when_defender_has_no_provinces() -> void:
 	var gs := _make_state()
 	gs.province_graph.get_province("mezopotamia").owner = ""
 	var ai := AIManagerScript.new(_seeded_rng(42))
-	assert_eq(ai.choose_attack_target(_make_war("zoroastrianism", "islam"), gs), "")
+	assert_eq(ai.choose_attack_target(_make_war("zoroastrianism", "islam"), "zoroastrianism", gs), "")
 
 func test_choose_attack_target_skips_occupied_province() -> void:
 	var gs := _make_state()
 	var war := _make_war("slavic_paganism", "eastern_christianity")
 	war.contested_provinces = ["tracja"]
-	assert_eq(AIManagerScript.new(_seeded_rng(42)).choose_attack_target(war, gs), "")
+	assert_eq(AIManagerScript.new(_seeded_rng(42)).choose_attack_target(war, "slavic_paganism", gs), "")
 
 # === Plan 20: stałe + should_declare_war ===
 

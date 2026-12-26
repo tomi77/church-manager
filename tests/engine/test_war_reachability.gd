@@ -24,9 +24,9 @@ func _player_turn(gs: Node, rng: RandomNumberGenerator) -> void:
 		fighting = true
 		if wm.propose_peace(war, player.id, wm.annexation_terms(war, gs), gs):
 			continue
-		var targets := wm.attackable_provinces(war, gs)
+		var targets := wm.attackable_provinces(war, player.id, gs)
 		if not targets.is_empty():
-			wm.attack_province(war, targets[0], gs, rng)
+			wm.attack_province(war, player.id, targets[0], gs, rng)
 	if fighting:
 		return
 	for other: Religion in gs.all_religions():

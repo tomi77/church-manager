@@ -6,7 +6,6 @@ signal state_changed
 const WAR_STATE_TEXTS: Dictionary = {
 	"MOBILIZING": "mobilizacja",
 	"BATTLING": "walki",
-	"OCCUPYING": "utrwalanie okupacji",
 }
 # Po udanej akcji wiersze przebudowują się i przesuwają pod kursorem, więc drugie
 # kliknięcie dwukliku nie może zakończyć kolejnej wojny ani zwołać drugiego soboru.

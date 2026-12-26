@@ -127,12 +127,12 @@ func _refresh_war(player: Religion, target: Religion, prov: Province) -> void:
 		text = _attack_block_text(wm, war)
 		_attack_btn.disabled = text != ""
 		_attack_btn.text = "⚔ Atakuj" if _attack_btn.disabled \
-				else "⚔ Atakuj (szansa %d%%)" % roundi(wm.win_chance(war, prov.id, state) * 100.0)
+				else "⚔ Atakuj (szansa %d%%)" % roundi(wm.win_chance(war, player.id, prov.id, state) * 100.0)
 	else:
 		text = "Bronisz się: wojnę prowadzi %s. O pokój poprosisz w zakładce Świat." % target.display_name
 	# Wynik ataku tylko w tej samej turze i dopóki trwa ta sama wojna.
 	if _attack_result != "" and war != null and war == _attack_result_war \
-			and war.last_attack_turn == state.current_turn:
+			and war.last_strike_turn.get(player.id, 0) == state.current_turn:
 		text = (_attack_result + "\n" + text).strip_edges()
 	_war_reason.text = text
 	_war_reason.visible = text != ""
@@ -150,14 +150,16 @@ func _declare_block_text(wm: WarManager, player: Religion, target: Religion, pro
 		wm.declare_block_reason(player.id, target.id, WarManager.BORDER_DISPUTE_CB, state), "Niedostępne.")
 
 func _attack_block_text(wm: WarManager, war: War) -> String:
-	var reason := wm.attack_block_reason(war, province_id, state)
+	var player_id: String = state.player_religion_id
+	var reason := wm.attack_block_reason(war, player_id, province_id, state)
 	match reason:
 		"":
 			return ""
 		"mobilizing":
 			return "Mobilizacja. Tury do ataku: %d." % (WarManager.MOBILIZATION_TURNS - war.turns_in_state)
-		"occupying":
-			return "Wojsko utrwala okupację. Tury do kolejnego ataku: %d." % (WarManager.OCCUPATION_TURNS - war.turns_in_state)
+		"resting":
+			return "Wojsko umacnia się po wygranej. Tury do kolejnego ataku: %d." % (
+				war.resting_until[player_id] - state.current_turn)
 	return ATTACK_BLOCK_TEXTS.get(reason, "Niedostępne.")
 
 func _refresh_mission_button(player: Religion, target: Religion) -> void:
@@ -236,7 +238,7 @@ func _on_attack_pressed() -> void:
 	var war := wm.find_war(state.player_religion_id, prov.owner, state)
 	if war == null:
 		return
-	var result := wm.attack_province(war, province_id, state)
+	var result := wm.attack_province(war, state.player_religion_id, province_id, state)
 	if result["error"] == "":
 		_attack_result = "Zwycięstwo! Okupujesz: %s." % prov.display_name if result["victory"] else "Atak odparty."
 		_attack_result_war = war

@@ -3,7 +3,7 @@ extends RefCounted
 
 # --- Stałe wojny ---
 const MOBILIZATION_TURNS := 2
-const OCCUPATION_TURNS := 2
+const OCCUPATION_TURNS := 2	# zwycięzca uderzenia umacnia się: w turze bitwy i w następnej
 const WEARINESS_PER_TURN := 3.0
 const WEARINESS_FORCED_PEACE := 90.0
 const PEACE_WEARINESS_DECAY_PER_TURN := 1.0	# religia bez żadnej wojny (spec 02 §4)
@@ -466,69 +466,110 @@ func resolve_defeat(event: DefeatEvent, option_index: int, state: Node) -> void:
 	religion.shift_axis(option.get("axis", ""), option.get("delta", 0.0))
 	state.pending_defeat_events.erase(event)
 
-# Prowincje zdobyte w tej wojnie i nadal należące do obrońcy. Okupacja nie zmienia właściciela;
-# prowincja przejęta w schizmie albo innej wojnie przestaje być okupowana (spec 23).
-func occupied_provinces(war: War, state: Node) -> Array[String]:
-	var result: Array[String] = []
-	for province_id: String in war.contested_provinces:
+# Prowincje przeciwnika, które ta strona zajęła w tej wojnie. Okupacja nie zmienia właściciela;
+# prowincja przejęta w schizmie, nawróceniu albo innej wojnie przestaje być okupowana (spec 23).
+func provinces_occupied_by(war: War, side_id: String, state: Node) -> Array[String]:
+	var owner_id := war.other_side(side_id)
+	return war.taken_by(side_id).filter(func(province_id: String) -> bool:
 		var province: Province = state.province_graph.get_province(province_id)
-		if province != null and province.owner == war.defender_id:
-			result.append(province_id)
-	return result
+		return province != null and province.owner == owner_id)
 
-# "" = można atakować; inaczej "game_over" | "war_ended" | "mobilizing" | "occupying" | "used"
-# | "invalid_target" | "occupied" | "not_adjacent". Wspólna bramka gracza, AI i UI.
-func attack_block_reason(war: War, province_id: String, state: Node) -> String:
-	var attacker: Religion = state.get_religion(war.attacker_id)
-	if state.is_game_over() or (attacker != null and attacker.defeated_at_turn != -1):
+# Kto okupuje w tej wojnie; "" = nikt. Najwyżej jedna strona, bo strona, której ziemię trzyma wróg, może tylko odbijać.
+func occupier_id(war: War, state: Node) -> String:
+	for side_id: String in [war.attacker_id, war.defender_id]:
+		if not provinces_occupied_by(war, side_id, state).is_empty():
+			return side_id
+	return ""
+
+# Wszystkie prowincje okupowane w tej wojnie; kto je trzyma, mówi occupier_id.
+func occupied_provinces(war: War, state: Node) -> Array[String]:
+	return provinces_occupied_by(war, war.attacker_id, state) + provinces_occupied_by(war, war.defender_id, state)
+
+# Prowincja utracona przez właściciela nie wraca do okupacji bez nowej bitwy, nawet gdy ten ją odzyska.
+func drop_lost_occupations(war: War, state: Node) -> void:
+	war.contested_provinces = provinces_occupied_by(war, war.attacker_id, state)
+	war.counter_provinces = provinces_occupied_by(war, war.defender_id, state)
+
+# "" = ta strona może uderzyć; inaczej "game_over" | "war_ended" | "mobilizing" | "resting" | "used"
+# | "invalid_target" | "occupied" | "own_land_first" | "not_adjacent". Wspólna bramka gracza, AI i UI.
+# Własna prowincja jest celem tylko pod okupacją (odbicie, bez wymogu granicy).
+func attack_block_reason(war: War, striker_id: String, province_id: String, state: Node) -> String:
+	var striker: Religion = state.get_religion(striker_id)
+	if state.is_game_over() or (striker != null and striker.defeated_at_turn != -1):
 		return "game_over"
 	match war.state:
 		"ENDED": return "war_ended"
 		"MOBILIZING": return "mobilizing"
-		"OCCUPYING": return "occupying"
-	if war.last_attack_turn == state.current_turn:
+	if state.current_turn < war.resting_until.get(striker_id, 0):
+		return "resting"
+	if war.last_strike_turn.get(striker_id, 0) == state.current_turn:
 		return "used"
+	var enemy_id := war.other_side(striker_id)
 	var target: Province = state.province_graph.get_province(province_id)
-	if attacker == null or target == null or target.owner != war.defender_id \
-			or state.get_religion(war.defender_id) == null:
+	if striker == null or not war.has_side(striker_id) or target == null or state.get_religion(enemy_id) == null:
 		return "invalid_target"
-	if occupied_provinces(war, state).has(province_id):
+	var lost := provinces_occupied_by(war, enemy_id, state)
+	if target.owner == striker_id:
+		return "" if lost.has(province_id) else "invalid_target"
+	if target.owner != enemy_id:
+		return "invalid_target"
+	if provinces_occupied_by(war, striker_id, state).has(province_id):
 		return "occupied"
-	if not borders_province(war.attacker_id, province_id, state):
+	if not lost.is_empty():
+		return "own_land_first"
+	if not borders_province(striker_id, province_id, state):
 		return "not_adjacent"
 	return ""
 
-func attackable_provinces(war: War, state: Node) -> Array[String]:
+func attackable_provinces(war: War, striker_id: String, state: Node) -> Array[String]:
 	var result: Array[String] = []
-	for province: Province in state.province_graph.provinces_with_owner(war.defender_id):
-		if attack_block_reason(war, province.id, state) == "":
-			result.append(province.id)
+	for owner_id: String in [war.other_side(striker_id), striker_id]:
+		for province: Province in state.province_graph.provinces_with_owner(owner_id):
+			if attack_block_reason(war, striker_id, province.id, state) == "":
+				result.append(province.id)
 	return result
 
-func win_chance(war: War, province_id: String, state: Node) -> float:
+# Wojna, w której przeciwnik okupuje tę prowincję tej religii; przy kilku najpierw ta, w której można uderzyć już teraz.
+func recapture_war(religion_id: String, province_id: String, state: Node) -> War:
+	var found: War = null
+	for war: War in state.active_wars:
+		if war.state == "ENDED" or not war.has_side(religion_id) \
+				or not provinces_occupied_by(war, war.other_side(religion_id), state).has(province_id):
+			continue
+		if attack_block_reason(war, religion_id, province_id, state) == "":
+			return war
+		if found == null:
+			found = war
+	return found
+
+func win_chance(war: War, striker_id: String, province_id: String, state: Node) -> float:
 	var target: Province = state.province_graph.get_province(province_id)
-	var atk_str := compute_army_strength(state.get_religion(war.attacker_id), target, war, state)
-	var def_str := compute_army_strength(state.get_religion(war.defender_id), target, war, state)
-	var total := atk_str + def_str
-	return 0.5 if total <= 0.0 else atk_str / total
+	var strike := compute_army_strength(state.get_religion(striker_id), target, war, state)
+	var defense := compute_army_strength(state.get_religion(war.other_side(striker_id)), target, war, state)
+	var total := strike + defense
+	return 0.5 if total <= 0.0 else strike / total
 
 # rng == null: globalny randf(); testy i AI podają własny, seedowany.
-func attack_province(war: War, province_id: String, state: Node, rng: RandomNumberGenerator = null) -> Dictionary:
-	var reason := attack_block_reason(war, province_id, state)
+func attack_province(war: War, striker_id: String, province_id: String, state: Node, rng: RandomNumberGenerator = null) -> Dictionary:
+	# Bez tego stara okupacja mogłaby wrócić, gdy okupuje już druga strona.
+	drop_lost_occupations(war, state)
+	var reason := attack_block_reason(war, striker_id, province_id, state)
 	if reason != "":
 		return {"victory": false, "p_win": 0.0, "error": reason}
-	var p_win := win_chance(war, province_id, state)
+	var p_win := win_chance(war, striker_id, province_id, state)
 	var roll := randf() if rng == null else rng.randf()
 	var victory := roll < p_win
-	war.last_attack_turn = state.current_turn
-	if victory:
+	war.last_strike_turn[striker_id] = state.current_turn
+	if victory == (striker_id == war.attacker_id):
 		war.battles_won += 1
-		if not war.contested_provinces.has(province_id):
-			war.contested_provinces.append(province_id)
-		war.state = "OCCUPYING"
-		war.turns_in_state = 0
 	else:
 		war.battles_lost += 1
+	if victory:
+		war.resting_until[striker_id] = state.current_turn + OCCUPATION_TURNS
+		if state.province_graph.get_province(province_id).owner == striker_id:
+			war.taken_by(war.other_side(striker_id)).erase(province_id)
+		else:
+			war.taken_by(striker_id).append(province_id)
 	return {"victory": victory, "p_win": p_win, "error": ""}
 
 func _has_holy_war_ally(religion: Religion, state: Node) -> bool:

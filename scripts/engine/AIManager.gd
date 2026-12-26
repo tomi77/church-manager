@@ -98,9 +98,9 @@ func should_attack_in_war(attacker: Religion, war: War) -> bool:
 		return false
 	return true
 
-func choose_attack_target(war: War, state: Node) -> String:
-	# Spec 23: NPC ma te same reguły ataku co gracz — brak celu przy granicy = brak ataku.
-	var targets := WarManager.new().attackable_provinces(war, state)
+func choose_attack_target(war: War, striker_id: String, state: Node) -> String:
+	# Spec 23: NPC ma te same reguły ataku co gracz — brak dozwolonego celu = brak ataku.
+	var targets := WarManager.new().attackable_provinces(war, striker_id, state)
 	if targets.is_empty():
 		return ""
 	return targets[rng.randi() % targets.size()]

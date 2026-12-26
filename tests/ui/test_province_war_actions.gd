@@ -329,7 +329,7 @@ func test_attack_button_fights_once_and_reports_the_result() -> void:
 	assert_signal_emitted(shell.get_node("%MapTab"), "state_changed")
 	assert_true(actions.get_node("%AttackButton").disabled)
 	assert_eq(actions.get_node("%WarReasonLabel").text,
-		"Zwycięstwo! Okupujesz: Tracja.\nWojsko utrwala okupację. Tury do kolejnego ataku: 2.")
+		"Zwycięstwo! Okupujesz: Tracja.\nWojsko umacnia się po wygranej. Tury do kolejnego ataku: 2.")
 
 func test_defender_sees_who_attacks() -> void:
 	var state := _state()

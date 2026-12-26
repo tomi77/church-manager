@@ -23,7 +23,7 @@ func _war_with_occupied_tracja(gs: Node) -> War:
 	slavs.prestige = 1000000
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	assert_true(WarManager.new().attack_province(war, "tracja", gs, rng)["victory"])
+	assert_true(WarManager.new().attack_province(war, "slavic_paganism", "tracja", gs, rng)["victory"])
 	slavs.prestige = prestige
 	return war
 

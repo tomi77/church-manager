@@ -167,9 +167,9 @@ func _npc_attack_wars(state: Node) -> void:
 			continue
 		if not ai.should_attack_in_war(attacker, war):
 			continue
-		var target_id: String = ai.choose_attack_target(war, state)
+		var target_id: String = ai.choose_attack_target(war, war.attacker_id, state)
 		if target_id != "":
-			wm.attack_province(war, target_id, state, ai.rng)
+			wm.attack_province(war, war.attacker_id, target_id, state, ai.rng)
 
 func _npc_offer_peace(state: Node) -> void:
 	# Plan 20 §5.1 + spec 23: propozycja wymaga zgody drugiej strony. Najpierw atakujący, potem obrońca.
@@ -311,13 +311,9 @@ func _process_active_wars(state: Node) -> void:
 	# Najpierw przejścia stanów i naliczanie weariness
 	var still_active: Array[War] = []
 	for war: War in state.active_wars:
-		# Prowincja utracona w trakcie wojny nie wraca do okupacji bez nowej bitwy (spec 23).
-		war.contested_provinces = wm.occupied_provinces(war, state)
+		wm.drop_lost_occupations(war, state)
 		war.turns_in_state += 1
 		if war.state == "MOBILIZING" and war.turns_in_state >= WarManager.MOBILIZATION_TURNS:
-			war.state = "BATTLING"
-			war.turns_in_state = 0
-		elif war.state == "OCCUPYING" and war.turns_in_state >= WarManager.OCCUPATION_TURNS:
 			war.state = "BATTLING"
 			war.turns_in_state = 0
 		var attacker: Religion = state.get_religion(war.attacker_id)

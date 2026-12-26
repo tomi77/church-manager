@@ -316,7 +316,7 @@ func test_attack_province_fails_when_not_in_battling_state() -> void:
 	att.prestige = 100
 	var war := wm.declare_war("islam", "eastern_christianity", "dzihad", gs)
 	# war.state == "MOBILIZING"
-	var result := wm.attack_province(war, "lewant", gs)
+	var result := wm.attack_province(war, "islam", "lewant", gs)
 	assert_eq(result.get("victory", true), false, "atak w MOBILIZING powinien zwracać victory=false")
 	assert_eq(war.battles_won, 0)
 	assert_eq(war.battles_lost, 0)
@@ -343,9 +343,9 @@ func test_attack_province_victory_when_attacker_dominates() -> void:
 		war.contested_provinces.clear()	 # reset między próbami
 		war.battles_won = 0
 		war.battles_lost = 0
-		war.last_attack_turn = 0
-		war.state = "BATTLING"
-		var result := wm.attack_province(war, "lewant", gs)
+		war.last_strike_turn.clear()
+		war.resting_until.clear()
+		var result := wm.attack_province(war, "islam", "lewant", gs)
 		if result["victory"]:
 			wins += 1
 	assert_gte(wins, 95, "przy przewadze atakującego 100000:0 powinno być ≥95%% zwycięstw, było %d" % wins)
@@ -370,14 +370,14 @@ func test_attack_province_loss_when_defender_dominates() -> void:
 		war.contested_provinces.clear()
 		war.battles_won = 0
 		war.battles_lost = 0
-		war.last_attack_turn = 0
-		war.state = "BATTLING"
-		var result := wm.attack_province(war, "lewant", gs)
+		war.last_strike_turn.clear()
+		war.resting_until.clear()
+		var result := wm.attack_province(war, "islam", "lewant", gs)
 		if result["victory"]:
 			wins += 1
 	assert_lte(wins, 5, "przy przewadze broniącego 100000:0 powinno być ≤5%% zwycięstw, było %d" % wins)
 
-func test_attack_province_victory_changes_state_to_occupying_and_adds_contested() -> void:
+func test_attack_province_victory_rests_the_winner_and_adds_contested() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
 	var att: Religion = gs.get_religion("islam")
@@ -392,10 +392,10 @@ func test_attack_province_victory_changes_state_to_occupying_and_adds_contested(
 	war.casus_belli = ""
 	war.state = "BATTLING"
 	gs.active_wars.append(war)
-	var result := wm.attack_province(war, "lewant", gs)
+	var result := wm.attack_province(war, "islam", "lewant", gs)
 	assert_true(result["victory"])
-	assert_eq(war.state, "OCCUPYING")
-	assert_eq(war.turns_in_state, 0)
+	assert_eq(war.state, "BATTLING")
+	assert_eq(war.resting_until, {"islam": gs.current_turn + WarManager.OCCUPATION_TURNS})
 	assert_true(war.contested_provinces.has("lewant"))
 	assert_eq(war.battles_won, 1)
 
@@ -414,7 +414,7 @@ func test_attack_province_loss_keeps_state_battling_and_no_contested() -> void:
 	war.casus_belli = ""
 	war.state = "BATTLING"
 	gs.active_wars.append(war)
-	var result := wm.attack_province(war, "lewant", gs)
+	var result := wm.attack_province(war, "islam", "lewant", gs)
 	assert_false(result["victory"])
 	assert_eq(war.state, "BATTLING")
 	assert_eq(war.contested_provinces.size(), 0)
