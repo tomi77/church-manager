@@ -30,6 +30,7 @@ func test_alliance_disabled_when_low_prestige():
 	var state := _make_state()
 	add_child_autofree(state)
 	state.get_player_religion().prestige = 0
+	DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity").theological_trust = 70.0
 	var p := await _instance(state, "western_christianity")
 	assert_true(p.get_node("%AllianceButton").disabled)
 	assert_string_contains(p.get_node("%AllianceButton").tooltip_text, "Brak prestiżu")

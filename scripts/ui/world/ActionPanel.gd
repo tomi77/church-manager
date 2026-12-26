@@ -29,6 +29,7 @@ var _pending_action: String = ""
 @onready var _renounce_btn: Button = %RenounceButton
 @onready var _release_btn: Button = %ReleaseButton
 @onready var _vassal_bonus_label: Label = %VassalBonusLabel
+@onready var _terms_label: Label = %TermsLabel
 @onready var _rewanz_btn: Button = %RewanzButton
 @onready var _closed_label: Label = %ClosedLabel
 @onready var _picker_container: VBoxContainer = %PickerContainer
@@ -188,23 +189,29 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_break_alliance_btn.visible = rel.alliance_active
 	_break_alliance_btn.disabled = false
 	_break_alliance_btn.tooltip_text = "Wymaga potwierdzenia"
-	_alliance_btn.disabled = not _alliance_available(player, target, rel)
-	_alliance_btn.tooltip_text = _alliance_tooltip(player, target, rel)
-	_interdict_btn.disabled = DiplomacyManager.new().interdict_block_reason(state, player.id, target.id) != ""
-	_interdict_btn.tooltip_text = _interdict_tooltip(player, target)
-	_missionaries_btn.disabled = not _missionaries_available(player, target, rel)
-	_missionaries_btn.tooltip_text = _missionaries_tooltip(player, target, rel)
-	_ecu_council_btn.disabled = not _ecu_council_available(player, target, rel)
-	_ecu_council_btn.tooltip_text = _ecu_council_tooltip(player, target, rel)
-	_vassal_patron_btn.visible = _can_show_vassal_patron(player, target)
-	_vassal_patron_btn.disabled = not _vassal_patron_available(player, target, rel)
-	_vassal_patron_btn.tooltip_text = _vassal_patron_tooltip(player, target, rel)
-	_vassal_client_btn.visible = _can_show_vassal_client(player, target)
-	_vassal_client_btn.disabled = not _vassal_client_available(player, target, rel)
-	_vassal_client_btn.tooltip_text = _vassal_client_tooltip(player, target, rel)
+	var dm := DiplomacyManager.new()
+	var terms: Array[String] = []
+	_refresh_action(_alliance_btn, "🤝 Sojusz", "Sojusz", DiplomacyTexts.alliance(state, player.id, target.id), terms,
+		dm.action_cost(state, DiplomacyManager.ALLIANCE_PRESTIGE_COST, player.id, target.id))
+	_refresh_action(_ecu_council_btn, "⚖ Sobór ekum.", "Sobór", DiplomacyTexts.council(state, player.id, target.id), terms,
+		dm.action_cost(state, DiplomacyManager.COUNCIL_PRESTIGE_COST, player.id, target.id))
+	_refresh_action(_missionaries_btn, "📜 Misjonarze", "Misjonarze", DiplomacyTexts.missionaries(state, player.id, target.id), terms,
+		dm.action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player.id, target.id))
+	_refresh_action(_interdict_btn, "⛔ Interdykt", "Interdykt", DiplomacyTexts.interdict(state, player.id, target.id), terms,
+		DiplomacyManager.INTERDICT_PRESTIGE_COST)
+	# O zostaniu wasalem decyduje sam gracz, więc jego przewaga nie chowa przycisku.
+	var can_bond := player.suzerain_id == "" and target.suzerain_id != player.id
+	_vassal_patron_btn.visible = can_bond
+	_refresh_action(_vassal_patron_btn, "👑 Wasal: patron", "Ty jako patron", DiplomacyTexts.suzerainty(state, target.id, player.id), terms)
+	_vassal_client_btn.visible = can_bond
+	_refresh_action(_vassal_client_btn, "⛰ Wasal: klient", "Ty jako wasal", DiplomacyTexts.suzerainty(state, player.id, target.id), terms)
 	_vassal_council_btn.visible = target.suzerain_id == player.id
-	_vassal_council_btn.disabled = not _vassal_council_available(player, rel)
-	_vassal_council_btn.tooltip_text = _vassal_council_tooltip(player, rel)
+	_refresh_action(_vassal_council_btn, "⚖↓ Sobór wasalski", "Sobór wasalski", DiplomacyTexts.vassal_council(state, player.id, target.id), terms,
+		DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST)
+	if not dm.has_contact(state, player.id, target.id):
+		terms.append("Brak kontaktu: sojusz, sobór i misjonarze kosztują więcej (×%.1f)." % DiplomacyManager.NO_CONTACT_COST_MULTIPLIER)
+	_terms_label.text = "\n".join(terms)
+	_terms_label.visible = _closed_text() == ""
 	_renounce_btn.visible = player.suzerain_id == target.id
 	_release_btn.visible = target.suzerain_id == player.id
 	for button: Button in [_renounce_btn, _release_btn]:
@@ -220,132 +227,13 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_rewanz_btn.tooltip_text = _rewanz_block_text(player, target) if _rewanz_btn.visible else ""
 	_rewanz_btn.disabled = _rewanz_btn.tooltip_text != ""
 
-# === Warunki dostępności (per spec 09 sek.7) ===
-# UWAGA: progi używają >= (allow at boundary) żeby match z engine (declare_alliance
-# blokuje gdy `trust < 50 AND economy < 60` — przy trust=50.0 engine pozwala).
-func _alliance_available(player: Religion, target: Religion, rel: RelationState) -> bool:
-	if player.prestige < DiplomacyManager.ALLIANCE_PRESTIGE_COST: return false
-	if _in_active_war(player.id, target.id): return false
-	if rel.theological_trust < DiplomacyManager.ALLIANCE_TRUST_THRESHOLD and rel.economic_cooperation < DiplomacyManager.ALLIANCE_ECONOMIC_THRESHOLD: return false
-	if player.get_axis("C") < DiplomacyManager.ALLIANCE_EXCLUSIVITY_BLOCK and target.get_axis("C") > DiplomacyManager.ALLIANCE_PARTNER_SYNKRETYZM_BLOCK: return false
-	return true
-
-func _alliance_tooltip(player: Religion, target: Religion, rel: RelationState) -> String:
-	if player.prestige < DiplomacyManager.ALLIANCE_PRESTIGE_COST:
-		return "Brak prestiżu (potrzeba 20)"
-	if _in_active_war(player.id, target.id):
-		return "Niedostępne podczas wojny"
-	if rel.theological_trust < DiplomacyManager.ALLIANCE_TRUST_THRESHOLD and rel.economic_cooperation < DiplomacyManager.ALLIANCE_ECONOMIC_THRESHOLD:
-		return "Wymaga zaufania ≥50 lub ekonomii ≥60"
-	if player.get_axis("C") < DiplomacyManager.ALLIANCE_EXCLUSIVITY_BLOCK and target.get_axis("C") > DiplomacyManager.ALLIANCE_PARTNER_SYNKRETYZM_BLOCK:
-		return "Zablokowane przez Ekskluzywizm gracza vs Synkretyzm partnera"
-	return "Sojusz (20⚑)"
-
-func _interdict_tooltip(player: Religion, target: Religion) -> String:
-	match DiplomacyManager.new().interdict_block_reason(state, player.id, target.id):
-		"": return "Interdykt (15⚑) — wymaga potwierdzenia"
-		"prestige": return "Brak prestiżu (potrzeba 15)"
-		"target_defeated": return "Ta religia już przegrała."
-		"immune": return "Religia odporna na interdykt do tury %d" % (target.interdict_immunity_until - 1)
-		"repeat": return "Tę religię możesz potępić ponownie od tury %d." % (
-			int(player.last_interdicts[target.id]) + DiplomacyManager.INTERDICT_REPEAT_TURNS)
-	return "Niedostępne."
-
-func _missionaries_available(player: Religion, target: Religion, rel: RelationState) -> bool:
-	if player.prestige < DiplomacyManager.MISSIONARIES_PRESTIGE_COST: return false
-	if rel.theological_trust <= DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD: return false
-	if rel.military_tension > DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE: return false
-	if player.get_axis("C") < DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK: return false
-	return true
-
-func _missionaries_tooltip(player: Religion, target: Religion, rel: RelationState) -> String:
-	if player.prestige < DiplomacyManager.MISSIONARIES_PRESTIGE_COST:
-		return "Brak prestiżu (potrzeba 10)"
-	if rel.theological_trust <= DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD:
-		return "Wymaga zaufania >30"
-	if rel.military_tension > DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE:
-		return "Napięcie za wysokie (>%d)" % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
-	if player.get_axis("C") < DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK:
-		return "Twój Ekskluzywizm blokuje (Synkretyzm <20)"
-	return "Misjonarze (10⚑)"
-
-func _ecu_council_available(player: Religion, target: Religion, rel: RelationState) -> bool:
-	# Engine ecumenical_council używa: trust ≤60 → block, tension >85 → block, C ≤40 → block.
-	# UI match: trust > 60, tension ≤ 85, C > 40. Koszt: COUNCIL_PRESTIGE_COST modyfikowany
-	# _axis_cost_modifier (B>60 → ×0.8). UI używa nominalnego kosztu (30) — drobne
-	# przeszacowanie 6⚑ gdy gracz ma B>60, ale safe (UI stricter).
-	if player.prestige < DiplomacyManager.COUNCIL_PRESTIGE_COST: return false
-	if rel.theological_trust <= DiplomacyManager.COUNCIL_TRUST_THRESHOLD: return false
-	if rel.military_tension > DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE: return false
-	if player.get_axis("C") <= DiplomacyManager.COUNCIL_SYNKRETYZM_THRESHOLD: return false
-	return true
-
-func _ecu_council_tooltip(player: Religion, target: Religion, rel: RelationState) -> String:
-	if player.prestige < DiplomacyManager.COUNCIL_PRESTIGE_COST:
-		return "Brak prestiżu (potrzeba 30)"
-	if rel.theological_trust <= DiplomacyManager.COUNCIL_TRUST_THRESHOLD:
-		return "Wymaga zaufania >60"
-	if rel.military_tension > DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE:
-		return "Napięcie za wysokie (>85)"
-	if player.get_axis("C") <= DiplomacyManager.COUNCIL_SYNKRETYZM_THRESHOLD:
-		return "Twój Synkretyzm za niski (potrzeba >40)"
-	return "Sobór ekumeniczny (30⚑)"
-
-func _can_show_vassal_patron(player: Religion, target: Religion) -> bool:
-	if player.suzerain_id != "": return false
-	if target.suzerain_id == player.id: return false
-	return true
-
-func _vassal_patron_available(player: Religion, target: Religion, rel: RelationState) -> bool:
-	if not _can_show_vassal_patron(player, target): return false
-	if target.suzerain_id != "": return false
-	if target.get_axis("A") >= DiplomacyManager.SUZERAINTY_DOGMATYZM_BLOCK: return false
-	if rel.theological_trust <= DiplomacyManager.SUZERAINTY_TRUST_THRESHOLD: return false
-	if _in_active_war(player.id, target.id): return false
-	return true
-
-func _vassal_patron_tooltip(player: Religion, target: Religion, rel: RelationState) -> String:
-	if target.suzerain_id != "":
-		return "NPC ma już patrona"
-	if target.get_axis("A") >= DiplomacyManager.SUZERAINTY_DOGMATYZM_BLOCK:
-		return "Dogmatyzm NPC za wysoki (≥80)"
-	if rel.theological_trust <= DiplomacyManager.SUZERAINTY_TRUST_THRESHOLD:
-		return "Wymaga zaufania >40"
-	return "Zaproponuj wasalstwo"
-
-func _can_show_vassal_client(player: Religion, target: Religion) -> bool:
-	if player.suzerain_id != "": return false
-	if target.suzerain_id == player.id: return false
-	return player.prestige < target.prestige * 1.5	# heurystyka UI: gracz słabszy
-
-func _vassal_client_available(player: Religion, target: Religion, rel: RelationState) -> bool:
-	if not _can_show_vassal_client(player, target): return false
-	if player.get_axis("A") >= DiplomacyManager.SUZERAINTY_DOGMATYZM_BLOCK: return false
-	if rel.theological_trust <= DiplomacyManager.SUZERAINTY_TRUST_THRESHOLD: return false
-	if _in_active_war(player.id, target.id): return false
-	return true
-
-func _vassal_client_tooltip(player: Religion, target: Religion, rel: RelationState) -> String:
-	if player.get_axis("A") >= DiplomacyManager.SUZERAINTY_DOGMATYZM_BLOCK:
-		return "Twój Dogmatyzm za wysoki (≥80)"
-	if rel.theological_trust <= DiplomacyManager.SUZERAINTY_TRUST_THRESHOLD:
-		return "Wymaga zaufania >40"
-	return "Wejdź pod patronat"
-
-func _vassal_council_available(player: Religion, rel: RelationState) -> bool:
-	if player.get_axis("B") <= DiplomacyManager.VASSAL_COUNCIL_HIERARCHIA_THRESHOLD: return false
-	if state.current_turn <= rel.vassal_council_cooldown_until: return false
-	if player.prestige < DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST: return false
-	return true
-
-func _vassal_council_tooltip(player: Religion, rel: RelationState) -> String:
-	if player.get_axis("B") <= DiplomacyManager.VASSAL_COUNCIL_HIERARCHIA_THRESHOLD:
-		return "Wymaga Hierarchii >75"
-	if state.current_turn <= rel.vassal_council_cooldown_until:
-		return "Cooldown do tury %d" % rel.vassal_council_cooldown_until
-	if player.prestige < DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST:
-		return "Brak prestiżu (potrzeba 30)"
-	return "Sobór wasalski (30⚑)"
+# Akcja, której warunki widać przed kliknięciem: koszt na przycisku, odpowiedź NPC albo powód odmowy pod przyciskami.
+func _refresh_action(button: Button, caption: String, term: String, blocked: String, terms: Array[String], cost: int = 0) -> void:
+	button.text = caption if cost == 0 else "%s (%d⚑)" % [caption, cost]
+	button.disabled = blocked != ""
+	button.tooltip_text = blocked
+	if button.visible:
+		terms.append("%s: %s" % [term, blocked if blocked != "" else "możliwe."])
 
 # === Akcje ===
 func _invoke_alliance() -> void:
@@ -408,7 +296,8 @@ func _request_confirm(kind: String) -> void:
 	var target: Religion = state.get_religion(target_id)
 	var name: String = target.display_name if target != null else target_id
 	if kind == "interdykt":
-		_confirm_dialog.dialog_text = "Rzucić Interdykt na %s? Kosztuje 15 prestiżu i podnosi napięcie." % name
+		_confirm_dialog.dialog_text = "Rzucić Interdykt na %s? Kosztuje %d prestiżu i podnosi napięcie." % [
+			name, DiplomacyManager.INTERDICT_PRESTIGE_COST]
 		var joiners := DiplomacyManager.new().condemnation_joiners(state, state.player_religion_id, target_id).map(
 			func(id: String) -> String: return state.get_religion(id).display_name)
 		if not joiners.is_empty():
@@ -473,5 +362,6 @@ func _in_active_war(a: String, b: String) -> bool:
 
 func _hide_all() -> void:
 	_name_label.text = ""
+	_terms_label.visible = false
 	_grievance_box.visible = false
 	_coalition_box.visible = false

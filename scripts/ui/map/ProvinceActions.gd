@@ -162,7 +162,7 @@ func _refresh_mission_button(player: Religion, target: Religion) -> void:
 	_mission_btn.disabled = text != ""
 	_mission_reason.text = text
 	_mission_reason.visible = text != ""
-	var cost: int = int(round(DiplomacyManager.MISSIONARIES_PRESTIGE_COST))
+	var cost := DiplomacyManager.new().action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player.id, target.id)
 	_mission_btn.tooltip_text = text if text != "" \
 			else "Wyślij misjonarza do %s (koszt %d prestiżu)" % [target.display_name, cost]
 
@@ -170,18 +170,8 @@ func _mission_block_text(player: Religion, target: Religion) -> String:
 	var closed := _closed_text(player)
 	if closed != "":
 		return closed
-	var rel: RelationState = DiplomacyManager.new().get_or_create_relation(state, player.id, target.id)
-	var cost: int = int(round(DiplomacyManager.MISSIONARIES_PRESTIGE_COST))
-	var reasons: Array[String] = []
-	if player.get_axis("C") < DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK:
-		reasons.append("Twój Ekskluzywizm blokuje (Synkretyzm <20)")
-	if rel.theological_trust <= DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD:
-		reasons.append("zaufanie ≤30")
-	if rel.military_tension > DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE:
-		reasons.append("napięcie >85")
-	if player.prestige < cost:
-		reasons.append("prestiż <%d" % cost)
-	return "" if reasons.is_empty() else "Misjonarz niedostępny: " + ", ".join(reasons)
+	var text := DiplomacyTexts.missionaries(state, player.id, target.id)
+	return "" if text == "" else "Misjonarze: " + text
 
 # Wspólne z interdyktem w zakładce Świat. "" = krok nic już nie zmienia: ochrona minęła albo gracz ją zdjął wcześniej.
 static func aggression_warning(game: Node, religion_id: String) -> String:
@@ -276,9 +266,6 @@ func _on_mission_pressed() -> void:
 	if _is_guarded():
 		return
 	var prov: Province = state.province_graph.get_province(province_id)
-	# Silnik nie sprawdza klęski ani końca gry przy misjonarzach.
-	if _closed_text(state.get_player_religion()) != "":
-		return
 	var dm := DiplomacyManager.new()
 	if dm.send_missionaries(state, state.get_player_religion().id, prov.owner):
 		emit_signal("missionaries_sent", prov.owner)

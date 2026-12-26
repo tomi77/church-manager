@@ -1,0 +1,147 @@
+class_name DiplomacyTexts
+extends RefCounted
+
+# Teksty bramek z DiplomacyManager; wspólne dla zakładki Świat i panelu prowincji.
+# Pierwszą religią jest zawsze gracz. "" = akcja dostępna, a NPC się zgodzi.
+
+const UNAVAILABLE: String = "Niedostępne."
+const COMMON: Dictionary = {
+	"target_defeated": UIConstants.TARGET_DEFEATED_TEXT,
+	"at_war": "Toczycie ze sobą wojnę.",
+}
+
+static func alliance(state: Node, player_id: String, target_id: String) -> String:
+	var dm := DiplomacyManager.new()
+	var reason := dm.alliance_block_reason(state, player_id, target_id)
+	var rel := dm.get_or_create_relation(state, player_id, target_id)
+	match reason:
+		"tension":
+			return _npc_tension(rel)
+		"exclusivity":
+			return "Twój Ekskluzywizm jest za wysoki dla religii o takim Synkretyzmie."
+		"closeness":
+			var enemy: Religion = state.get_religion(dm.common_enemy(state, player_id, target_id))
+			return "Nie zgodzi się: potrzeba zaufania od %d (jest %.1f), ekonomii od %d (jest %.1f) albo zaufania od %d przy wspólnym wrogu (%s)." % [
+				int(DiplomacyManager.ALLIANCE_TRUST_THRESHOLD), rel.theological_trust,
+				int(DiplomacyManager.ALLIANCE_ECONOMIC_THRESHOLD), rel.economic_cooperation,
+				int(DiplomacyManager.ALLIANCE_COMMON_ENEMY_TRUST), "brak" if enemy == null else enemy.display_name]
+		"prestige":
+			return _prestige(dm.action_cost(state, DiplomacyManager.ALLIANCE_PRESTIGE_COST, player_id, target_id))
+	return _common(reason)
+
+static func council(state: Node, player_id: String, target_id: String) -> String:
+	var dm := DiplomacyManager.new()
+	var reason := dm.council_block_reason(state, player_id, target_id)
+	var rel := dm.get_or_create_relation(state, player_id, target_id)
+	match reason:
+		"syncretism":
+			return "Twój Synkretyzm jest za niski (%.1f, potrzeba %d)." % [
+				state.get_religion(player_id).get_axis("C"), int(DiplomacyManager.COUNCIL_SYNKRETYZM_THRESHOLD)]
+		"trust":
+			return _trust(rel, DiplomacyManager.COUNCIL_TRUST_THRESHOLD)
+		"repeat":
+			return "Kolejny sobór z tą religią od tury %d." % (rel.council_turn + DiplomacyManager.COUNCIL_REPEAT_TURNS)
+		"npc_tension":
+			return _npc_tension(rel)
+		"axis_gap":
+			return "Na żadnej osi nie różnicie się o co najmniej %d." % int(2.0 * DiplomacyManager.COUNCIL_MIN_AXIS_DELTA)
+		"npc_axis":
+			return "Nie zgodzi się: jej frakcje są przeciw na każdej osi, na której się różnicie."
+		"prestige":
+			return _prestige(dm.action_cost(state, DiplomacyManager.COUNCIL_PRESTIGE_COST, player_id, target_id))
+	return _common(reason)
+
+# Powód niedostępności jednej osi; reszta warunków jest w council().
+static func council_axis(state: Node, player_id: String, target_id: String, axis: String) -> String:
+	match DiplomacyManager.new().council_axis_block_reason(state, player_id, target_id, axis):
+		"":
+			return ""
+		"axis_gap":
+			return "różnica poniżej %d" % int(2.0 * DiplomacyManager.COUNCIL_MIN_AXIS_DELTA)
+		"npc_axis":
+			return "jej frakcje są przeciw"
+	return UNAVAILABLE
+
+static func missionaries(state: Node, player_id: String, target_id: String) -> String:
+	var dm := DiplomacyManager.new()
+	var reason := dm.missionaries_block_reason(state, player_id, target_id)
+	match reason:
+		"pair_active":
+			return "Wymiana misjonarzy z tą religią już trwa."
+		"limit":
+			return "Bierzesz już udział w %d wymianach naraz: to najwięcej, ile można." % DiplomacyManager.MISSIONARIES_MAX_EXCHANGES
+		"target_limit":
+			return "Ta religia bierze już udział w %d wymianach naraz." % DiplomacyManager.MISSIONARIES_MAX_EXCHANGES
+		"exclusivity":
+			return "Twój Ekskluzywizm blokuje (Synkretyzm <%d)" % int(DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK)
+		"tension":
+			return "Napięcie za wysokie (>%d)" % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
+		"trust":
+			return _trust(dm.get_or_create_relation(state, player_id, target_id), DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD)
+		"prestige":
+			return _prestige(dm.action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player_id, target_id))
+	return _common(reason)
+
+# Gracz jest jedną ze stron; druga to NPC.
+static func suzerainty(state: Node, client_id: String, patron_id: String) -> String:
+	var dm := DiplomacyManager.new()
+	var reason := dm.suzerainty_block_reason(state, client_id, patron_id)
+	var rel := dm.get_or_create_relation(state, client_id, patron_id)
+	var graph: ProvinceGraph = state.province_graph
+	match reason:
+		"has_patron":
+			return "Klient ma już patrona."
+		"loop":
+			return "Patron nie może podlegać własnemu wasalowi."
+		"dogmatism":
+			return "Dogmatyzm klienta jest za wysoki (≥%d)." % int(DiplomacyManager.SUZERAINTY_DOGMATYZM_BLOCK)
+		"trust":
+			return _trust(rel, DiplomacyManager.SUZERAINTY_TRUST_THRESHOLD)
+		"npc_advantage":
+			return "Nie zgodzi się: masz za mało prowincji (%d, potrzeba %d: %d razy więcej niż ona)." % [
+				graph.provinces_with_owner(patron_id).size(),
+				DiplomacyManager.VASSAL_PROVINCE_RATIO * graph.provinces_with_owner(client_id).size(),
+				DiplomacyManager.VASSAL_PROVINCE_RATIO]
+		"npc_threat":
+			return "Nie zgodzi się: nikt inny jej nie zagraża (wojna albo napięcie od %d)." % int(DiplomacyManager.VASSAL_THREAT_TENSION)
+		"npc_tension":
+			return _npc_tension(rel)
+	return _common(reason)
+
+static func vassal_council(state: Node, player_id: String, client_id: String) -> String:
+	var dm := DiplomacyManager.new()
+	var reason := dm.vassal_council_block_reason(state, player_id, client_id)
+	match reason:
+		"hierarchy":
+			return "Wymaga Hierarchii >%d" % int(DiplomacyManager.VASSAL_COUNCIL_HIERARCHIA_THRESHOLD)
+		"cooldown":
+			return "Kolejny sobór wasalski od tury %d." % (
+				dm.get_or_create_relation(state, player_id, client_id).vassal_council_cooldown_until + 1)
+		"prestige":
+			return _prestige(DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST)
+	return _common(reason)
+
+static func interdict(state: Node, player_id: String, target_id: String) -> String:
+	var reason := DiplomacyManager.new().interdict_block_reason(state, player_id, target_id)
+	match reason:
+		"immune":
+			return "Religia odporna na interdykt do tury %d" % (state.get_religion(target_id).interdict_immunity_until - 1)
+		"repeat":
+			return "Tę religię możesz potępić ponownie od tury %d." % (
+				int(state.get_religion(player_id).last_interdicts[target_id]) + DiplomacyManager.INTERDICT_REPEAT_TURNS)
+		"prestige":
+			return _prestige(DiplomacyManager.INTERDICT_PRESTIGE_COST)
+	return _common(reason)
+
+static func _common(reason: String) -> String:
+	return "" if reason == "" else COMMON.get(reason, UNAVAILABLE)
+
+static func _prestige(cost: int) -> String:
+	return "Brak prestiżu (potrzeba %d)" % cost
+
+static func _trust(rel: RelationState, threshold: float) -> String:
+	return "Za małe zaufanie (%.1f, potrzeba ponad %d)." % [rel.theological_trust, int(threshold)]
+
+static func _npc_tension(rel: RelationState) -> String:
+	return "Nie zgodzi się: napięcie %.1f, a musi być poniżej %d." % [
+		rel.military_tension, int(DiplomacyManager.CONSENT_TENSION_LIMIT)]
