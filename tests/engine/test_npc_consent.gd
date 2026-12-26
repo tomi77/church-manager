@@ -8,7 +8,6 @@ const WEST := "western_christianity"
 const COPTS := "coptic_christianity"
 const ARABS := "arabian_paganism"
 const ZORO := "zoroastrianism"
-const SLAVS := "slavic_paganism"
 
 var dm := DiplomacyManager.new()
 

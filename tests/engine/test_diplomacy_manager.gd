@@ -590,6 +590,7 @@ func test_send_missionaries_creates_symmetric_pair() -> void:
 		sources.append(m.source_id)
 		targets.append(m.target_id)
 		assert_eq(m.turns_remaining, 3)
+		assert_eq(m.initiator_id, "islam")
 	assert_true("islam" in sources)
 	assert_true("western_christianity" in sources)
 	assert_true("islam" in targets)
