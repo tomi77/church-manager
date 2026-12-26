@@ -97,9 +97,24 @@ text = "⛰ Wasal: klient"
 unique_name_in_owner = true
 text = "⚖↓ Sobór wasalski (30⚑)"
 
+[node name="RenounceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+unique_name_in_owner = true
+visible = false
+text = "⛓ Wypowiedz zwierzchnictwo (−10⚑)"
+
+[node name="ReleaseButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+unique_name_in_owner = true
+visible = false
+text = "🕊 Zwolnij wasala"
+
 [node name="RewanzButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true
 text = "⚔ Rewanż"
+
+[node name="VassalBonusLabel" type="Label" parent="IndicatorsHBox/RightCol"]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
 
 [node name="PickerContainer" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

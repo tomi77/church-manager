@@ -110,3 +110,39 @@ func test_full_loop_end_turn_advances():
 
 	assert_eq(state.current_turn, initial_turn + 1)
 	assert_string_contains(shell.get_node("%Header").get_node("%TurnLabel").text, str(state.current_turn))
+
+func test_action_panel_stays_inside_1280_in_every_bond():
+	for row: Array in [["vassal", "RenounceButton"], ["patron", "ReleaseButton"],
+			["alliance", "BreakAllianceButton"], ["grievance", "RewanzButton"]]:
+		var state := _make_state()
+		add_child_autofree(state)
+		var player: Religion = state.get_player_religion()
+		var west: Religion = state.get_religion("western_christianity")
+		var rel := DiplomacyManager.new().get_or_create_relation(state, player.id, west.id)
+		match row[0]:
+			"vassal": player.suzerain_id = west.id
+			"patron": west.suzerain_id = player.id
+			"alliance":
+				rel.alliance_active = true
+				rel.suzerainty_bonus_turn = state.current_turn	# widać też informację o odnowieniu premii
+			"grievance":
+				player.interdict_grievance_from_id = west.id
+				player.interdict_grievance_until = state.current_turn + 5
+				player.war_weariness = 85.0	# najdłuższy tekst ramki
+		var shell: MainShell = MainShellScene.instantiate()
+		add_child_autofree(shell)
+		shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		shell.size = Vector2(1280, 720)
+		shell.bind_state(state)
+		shell.set_current_tab("world")
+		var world: WorldTab = shell.get_node("%WorldTab")
+		world.preselect_religion(west.id)
+		for i in 4:
+			await get_tree().process_frame
+		var panel: ActionPanel = world.get_node("%ActionPanel")
+		var right := shell.global_position.x + 1280.0
+		assert_true(panel.get_node("%" + row[1]).is_visible_in_tree(), row[0])
+		assert_lte(panel.get_global_rect().end.x, right, row[0])
+		for control: Control in panel.find_children("*", "Control", true, false):
+			if control.is_visible_in_tree():
+				assert_lte(control.get_global_rect().end.x, right, "%s: %s" % [row[0], control.name])

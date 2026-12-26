@@ -70,6 +70,11 @@ const SUZERAINTY_DOGMATYZM_BLOCK := 80.0	   # A>=80 blokuje uznanie zwierzchnict
 const SUZERAINTY_TRUST_THRESHOLD := 40.0	   # trust>40 wymagane
 const SUZERAINTY_PATRON_PRESTIGE_GAIN := 20	   # one-time bonus prestiżu patrona
 const SUZERAINTY_ECON_GAIN := 20.0			   # one-time bonus economic_cooperation
+const RENOUNCE_PRESTIGE_LOSS := 10
+const RENOUNCE_TENSION_INCREASE := 30.0
+const RELEASE_TENSION_DROP := 10.0
+# Premia za przyjęcie i spadek napięcia po zwolnieniu: raz na parę, znowu po tylu turach od ostatniego przyznania.
+const SUZERAINTY_BONUS_RENEWAL_TURNS := 10
 
 # --- Stałe ekonomii (Plan 06) ---
 const PASSIVE_INCOME_PER_TURN := 5			   # bazowy dochód zasobów wszystkich religii
@@ -539,9 +544,55 @@ func recognize_suzerainty(state: Node, client_id: String, patron_id: String) -> 
 		   (war.attacker_id == patron_id and war.defender_id == client_id):
 			return false
 	client.suzerain_id = patron_id
-	patron.add_prestige(SUZERAINTY_PATRON_PRESTIGE_GAIN)
-	rel.economic_cooperation = clampf(rel.economic_cooperation + SUZERAINTY_ECON_GAIN, 0.0, 100.0)
+	if suzerainty_bonus_wait(state, rel) == 0:
+		rel.suzerainty_bonus_turn = state.current_turn
+		patron.add_prestige(SUZERAINTY_PATRON_PRESTIGE_GAIN)
+		rel.economic_cooperation = clampf(rel.economic_cooperation + SUZERAINTY_ECON_GAIN, 0.0, 100.0)
 	return true
+
+# Za ile tur przyjęcie zwierzchnictwa znowu da premię; 0 = da ją teraz. Wspólne z UI.
+func suzerainty_bonus_wait(state: Node, rel: RelationState) -> int:
+	return _renewal_wait(state, rel.suzerainty_bonus_turn)
+
+# To samo dla spadku napięcia po zwolnieniu wasala.
+func release_relief_wait(state: Node, rel: RelationState) -> int:
+	return _renewal_wait(state, rel.release_relief_turn)
+
+func _renewal_wait(state: Node, granted_turn: int) -> int:
+	if granted_turn == -1:
+		return 0
+	return maxi(0, granted_turn + SUZERAINTY_BONUS_RENEWAL_TURNS - state.current_turn)
+
+# Wasal zrywa sam: płaci prestiżem i napięciem, bez karencji (spec 23).
+func renounce_suzerainty(state: Node, client_id: String) -> bool:
+	var client: Religion = state.get_religion(client_id)
+	if client == null or client.suzerain_id == "" or state.is_game_over() or client.defeated_at_turn != -1:
+		return false
+	var rel := get_or_create_relation(state, client_id, client.suzerain_id)
+	_end_vassalage(state, client)
+	client.add_prestige(-RENOUNCE_PRESTIGE_LOSS)
+	rel.military_tension = clampf(rel.military_tension + RENOUNCE_TENSION_INCREASE, 0.0, 100.0)
+	return true
+
+func release_vassal(state: Node, patron_id: String, client_id: String) -> bool:
+	var patron: Religion = state.get_religion(patron_id)
+	var client: Religion = state.get_religion(client_id)
+	if patron == null or client == null or client.suzerain_id != patron_id:
+		return false
+	if state.is_game_over() or patron.defeated_at_turn != -1:
+		return false
+	_end_vassalage(state, client)
+	var rel := get_or_create_relation(state, patron_id, client_id)
+	if release_relief_wait(state, rel) == 0:
+		rel.release_relief_turn = state.current_turn
+		rel.military_tension = clampf(rel.military_tension - RELEASE_TENSION_DROP, 0.0, 100.0)
+	return true
+
+# Licznik zeruje się od razu: powrót pod patronat w tej samej turze zaczyna go od nowa.
+func _end_vassalage(state: Node, client: Religion) -> void:
+	client.suzerain_id = ""
+	if state.defeat_progress.has(client.id):
+		state.defeat_progress[client.id]["vassalage_turns"] = 0
 
 # Patron inicjuje — kolejność: (patron, client). Asymetryczne z recognize_suzerainty.
 func vassal_council(state: Node, patron_id: String, client_id: String, axis: String, delta: float) -> bool:

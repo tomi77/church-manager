@@ -195,7 +195,7 @@ func test_picker_execute_invokes_ecu_council():
 const ACTION_BUTTONS: Array[String] = [
 	"AllianceButton", "InterdictButton", "MissionariesButton", "EcuCouncilButton",
 	"VassalPatronButton", "VassalClientButton", "VassalCouncilButton", "RewanzButton",
-	"BreakAllianceButton",
+	"BreakAllianceButton", "RenounceButton", "ReleaseButton",
 ]
 
 # Warunki, przy których bez klęski i końca gry akcje byłyby dostępne.
@@ -436,3 +436,51 @@ func test_breaking_an_alliance_needs_confirmation():
 	assert_false(rel.alliance_active)
 	assert_eq(state.get_player_religion().prestige, 90)
 	assert_true(p.get_node("%AllianceButton").visible)
+
+func test_leaving_vassalage_needs_confirmation():
+	for as_vassal: bool in [true, false]:
+		var state := _make_state()
+		add_child_autofree(state)
+		var player: Religion = state.get_player_religion()
+		player.prestige = 100
+		var target: Religion = state.get_religion("western_christianity")
+		var client: Religion = player if as_vassal else target
+		client.suzerain_id = target.id if as_vassal else player.id
+		var p := await _instance(state, target.id)
+		assert_eq(p.get_node("%RenounceButton").visible, as_vassal)
+		assert_eq(p.get_node("%ReleaseButton").visible, not as_vassal)
+		p.get_node("%RenounceButton" if as_vassal else "%ReleaseButton").emit_signal("pressed")
+		assert_ne(client.suzerain_id, "", "dopiero po potwierdzeniu")
+		p.get_node("%ConfirmDialog").emit_signal("confirmed")
+		p.get_node("%ConfirmDialog").hide()
+		assert_eq(client.suzerain_id, "")
+		assert_eq(player.prestige, 90 if as_vassal else 100)
+		assert_false(p.get_node("%RenounceButton").visible)
+		assert_false(p.get_node("%ReleaseButton").visible)
+
+func test_missing_suzerainty_bonuses_are_announced_before_the_click():
+	var state := _make_state()
+	add_child_autofree(state)
+	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity")
+	var west: Religion = state.get_religion("western_christianity")
+	var p := await _instance(state, "western_christianity")
+	var label: Label = p.get_node("%VassalBonusLabel")
+	var dialog: ConfirmationDialog = p.get_node("%ConfirmDialog")
+	assert_false(label.visible, "premia czeka na pierwsze przyjęcie")
+	rel.suzerainty_bonus_turn = state.current_turn
+	rel.release_relief_turn = state.current_turn
+	p.refresh()
+	assert_true(label.visible)
+	assert_string_contains(label.text, "za 10 tur")
+	west.suzerain_id = "islam"
+	p.refresh()
+	assert_false(label.visible, "nie ma czego przyjmować")
+	p.get_node("%ReleaseButton").emit_signal("pressed")
+	assert_string_contains(dialog.dialog_text, "napięcie nie spadnie (spadek odnowi się za 10 tur)")
+	state.current_turn += DiplomacyManager.SUZERAINTY_BONUS_RENEWAL_TURNS
+	p.get_node("%ReleaseButton").emit_signal("pressed")
+	assert_string_contains(dialog.dialog_text, "napięcie spada o 10")
+	dialog.hide()
+	west.suzerain_id = ""
+	p.refresh()
+	assert_false(label.visible, "premia się odnowiła")

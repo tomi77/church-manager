@@ -371,3 +371,66 @@ func test_alliance_cannot_be_broken_after_defeat_or_game_over() -> void:
 		assert_true(rel.alliance_active, reason)
 		assert_eq(rel.military_tension, 40.0, reason)
 		assert_eq(_prestige(gs, SLAVS), 1000, reason)
+
+# === Wyjście z wasalstwa ===
+
+func test_vassal_renounces_its_patron() -> void:
+	for start: int in [1000, 4]:
+		var gs := _state()
+		var client: Religion = gs.get_religion(ISLAM)
+		client.prestige = start
+		assert_false(dm.renounce_suzerainty(gs, ISLAM), "bez patrona nie ma czego wypowiadać")
+		client.suzerain_id = EAST
+		gs.defeat_progress[ISLAM] = {"zero_provinces_turns": 0, "vassalage_turns": 19, "total_schism_turns": 0}
+		var rel := _tension(gs, ISLAM, EAST, 20.0)
+		assert_true(dm.renounce_suzerainty(gs, ISLAM))
+		assert_eq(client.suzerain_id, "")
+		assert_eq(client.prestige, maxi(0, start - 10))
+		assert_eq(rel.military_tension, 50.0)
+		assert_eq(gs.defeat_progress[ISLAM]["vassalage_turns"], 0)
+		assert_eq(WarManager.new().treaty_block_reason(client, gs.get_religion(EAST), gs), "", "bez karencji")
+
+func test_patron_releases_only_its_own_vassal_for_free() -> void:
+	var gs := _state()
+	var client: Religion = gs.get_religion(COPTS)
+	client.suzerain_id = ISLAM
+	var rel := _tension(gs, ISLAM, COPTS, 25.0)
+	assert_false(dm.release_vassal(gs, EAST, COPTS))
+	assert_true(dm.release_vassal(gs, ISLAM, COPTS))
+	assert_eq(client.suzerain_id, "")
+	assert_eq(rel.military_tension, 15.0)
+	assert_eq(_prestige(gs, ISLAM), 1000)
+	assert_false(dm.release_vassal(gs, ISLAM, COPTS))
+
+func _trusting_pair(gs: Node) -> RelationState:
+	gs.get_religion(COPTS).axes["A"] = 50.0
+	var rel := _tension(gs, ISLAM, COPTS, 50.0)
+	rel.theological_trust = 100.0
+	return rel
+
+# Darmowe zwolnienie nie może być źródłem prestiżu, współpracy ani spokoju.
+func test_accepting_and_releasing_in_one_turn_pays_once() -> void:
+	var gs := _state()
+	var rel := _trusting_pair(gs)
+	for i in 3:
+		assert_true(dm.recognize_suzerainty(gs, COPTS, ISLAM), "przyjęcie działa bez premii")
+		assert_true(dm.release_vassal(gs, ISLAM, COPTS), "zwolnienie działa bez spadku napięcia")
+	assert_eq(_prestige(gs, ISLAM), 1000 + DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN)
+	assert_eq(rel.economic_cooperation, DiplomacyManager.SUZERAINTY_ECON_GAIN)
+	assert_eq(rel.military_tension, 40.0)
+
+# Cykl bez premii (tury 19 i 29) nie przesuwa terminu.
+func test_suzerainty_bonuses_renew_ten_turns_after_they_were_granted() -> void:
+	var gs := _state()
+	var rel := _trusting_pair(gs)
+	for row: Array in [[10, 0, 1], [19, 1, 1], [20, 0, 2], [29, 1, 2], [30, 0, 3]]:
+		gs.current_turn = row[0]
+		var granted: int = row[2]
+		var what := "tura %d" % row[0]
+		assert_eq(dm.suzerainty_bonus_wait(gs, rel), row[1], what)
+		assert_eq(dm.release_relief_wait(gs, rel), row[1], what)
+		assert_true(dm.recognize_suzerainty(gs, COPTS, ISLAM))
+		assert_true(dm.release_vassal(gs, ISLAM, COPTS))
+		assert_eq(_prestige(gs, ISLAM), 1000 + granted * DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, what)
+		assert_eq(rel.economic_cooperation, granted * DiplomacyManager.SUZERAINTY_ECON_GAIN, what)
+		assert_eq(rel.military_tension, 50.0 - granted * DiplomacyManager.RELEASE_TENSION_DROP, what)

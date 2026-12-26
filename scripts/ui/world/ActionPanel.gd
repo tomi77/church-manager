@@ -26,6 +26,9 @@ var _pending_action: String = ""
 @onready var _vassal_patron_btn: Button = %VassalPatronButton
 @onready var _vassal_client_btn: Button = %VassalClientButton
 @onready var _vassal_council_btn: Button = %VassalCouncilButton
+@onready var _renounce_btn: Button = %RenounceButton
+@onready var _release_btn: Button = %ReleaseButton
+@onready var _vassal_bonus_label: Label = %VassalBonusLabel
 @onready var _rewanz_btn: Button = %RewanzButton
 @onready var _closed_label: Label = %ClosedLabel
 @onready var _picker_container: VBoxContainer = %PickerContainer
@@ -48,6 +51,8 @@ func _ready() -> void:
 	_vassal_patron_btn.pressed.connect(_invoke_vassal_patron)
 	_vassal_client_btn.pressed.connect(_invoke_vassal_client)
 	_vassal_council_btn.pressed.connect(_show_picker.bind("sobor_wasalski"))
+	_renounce_btn.pressed.connect(_request_confirm.bind("renounce"))
+	_release_btn.pressed.connect(_request_confirm.bind("release"))
 	_rewanz_btn.pressed.connect(_request_confirm.bind("rewanz"))
 	_confirm_dialog.confirmed.connect(_on_confirmed)
 	_confirm_dialog.canceled.connect(_on_confirm_canceled)
@@ -107,7 +112,7 @@ func _cancel_pending() -> void:
 
 func _disable_buttons(reason: String) -> void:
 	for button: Button in [_alliance_btn, _break_alliance_btn, _interdict_btn, _missionaries_btn, _ecu_council_btn,
-			_vassal_patron_btn, _vassal_client_btn, _vassal_council_btn, _rewanz_btn]:
+			_vassal_patron_btn, _vassal_client_btn, _vassal_council_btn, _renounce_btn, _release_btn, _rewanz_btn]:
 		button.disabled = true
 		button.tooltip_text = reason
 
@@ -191,6 +196,17 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_vassal_council_btn.visible = target.suzerain_id == player.id
 	_vassal_council_btn.disabled = not _vassal_council_available(player, rel)
 	_vassal_council_btn.tooltip_text = _vassal_council_tooltip(player, rel)
+	_renounce_btn.visible = player.suzerain_id == target.id
+	_release_btn.visible = target.suzerain_id == player.id
+	for button: Button in [_renounce_btn, _release_btn]:
+		button.disabled = false
+		button.tooltip_text = "Wymaga potwierdzenia"
+	# Przyjęcie działa od razu po kliknięciu, więc brak premii musi być widać wcześniej.
+	var wait := DiplomacyManager.new().suzerainty_bonus_wait(state, rel)
+	_vassal_bonus_label.visible = wait > 0 and (_vassal_patron_btn.visible or _vassal_client_btn.visible)
+	_vassal_bonus_label.text = "Wasalstwo z tą religią nie da teraz premii (+%d prestiżu patrona, +%d ekonomii). Premia odnowi się za %s." % [
+		DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, int(DiplomacyManager.SUZERAINTY_ECON_GAIN),
+		UIConstants.turns_text(wait)]
 	_rewanz_btn.visible = _grievance_active(player, target)
 	_rewanz_btn.tooltip_text = _rewanz_block_text(player, target) if _rewanz_btn.visible else ""
 	_rewanz_btn.disabled = _rewanz_btn.tooltip_text != ""
@@ -395,6 +411,15 @@ func _request_confirm(kind: String) -> void:
 	elif kind == "break_alliance":
 		_confirm_dialog.dialog_text = "Zerwać sojusz? Sojusznik: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d." % [
 			name, DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)]
+	elif kind == "renounce":
+		_confirm_dialog.dialog_text = "Wypowiedzieć zwierzchnictwo? Patron: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d." % [
+			name, DiplomacyManager.RENOUNCE_PRESTIGE_LOSS, int(DiplomacyManager.RENOUNCE_TENSION_INCREASE)]
+	elif kind == "release":
+		var wait := DiplomacyManager.new().release_relief_wait(state, _get_rel())
+		var relief := "napięcie spada o %d" % int(DiplomacyManager.RELEASE_TENSION_DROP)
+		if wait > 0:
+			relief = "napięcie nie spadnie (spadek odnowi się za %s)" % UIConstants.turns_text(wait)
+		_confirm_dialog.dialog_text = "Zwolnić wasala: %s?\nBez kosztu, %s." % [name, relief]
 	_confirm_dialog.reset_size()
 	_confirm_dialog.popup_centered()
 
@@ -411,6 +436,10 @@ func _on_confirmed() -> void:
 		var _war := wm.declare_war(state.player_religion_id, target_id, "rewanz", state)
 	elif action == "break_alliance":
 		DiplomacyManager.new().break_alliance(state, state.player_religion_id, target_id)
+	elif action == "renounce":
+		DiplomacyManager.new().renounce_suzerainty(state, state.player_religion_id)
+	elif action == "release":
+		DiplomacyManager.new().release_vassal(state, state.player_religion_id, target_id)
 	emit_signal("state_changed")
 	refresh()
 
