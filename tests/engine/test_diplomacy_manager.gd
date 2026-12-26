@@ -636,12 +636,14 @@ func test_send_missionaries_fails_insufficient_prestige() -> void:
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var src: Religion = gs.get_religion("islam")
-	src.prestige = 5  # <10
+	src.prestige = 14  # koszt bez kontaktu: 15
 	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
 	rel.theological_trust = 40.0
+	assert_false(dm.has_contact(gs, "islam", "western_christianity"))
 	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
 	assert_false(ok)
+	assert_eq(src.prestige, 14)
 
 func test_send_missionaries_hierarchia_discount() -> void:
 	var gs := _make_state()
