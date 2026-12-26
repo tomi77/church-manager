@@ -357,3 +357,17 @@ func test_breaking_an_alliance_never_goes_below_zero_and_needs_an_alliance() -> 
 	_tension(gs, SLAVS, EAST, 0.0).alliance_active = true
 	assert_true(dm.break_alliance(gs, SLAVS, EAST))
 	assert_eq(_prestige(gs, SLAVS), 0)
+
+func test_alliance_cannot_be_broken_after_defeat_or_game_over() -> void:
+	for reason: String in ["defeated", "game_over"]:
+		var gs := _state(SLAVS)
+		var rel := _tension(gs, SLAVS, EAST, 40.0)
+		rel.alliance_active = true
+		if reason == "defeated":
+			gs.get_religion(SLAVS).defeated_at_turn = 1
+		else:
+			gs.game_outcome = GameOutcome.new()
+		assert_false(dm.break_alliance(gs, SLAVS, EAST), reason)
+		assert_true(rel.alliance_active, reason)
+		assert_eq(rel.military_tension, 40.0, reason)
+		assert_eq(_prestige(gs, SLAVS), 1000, reason)

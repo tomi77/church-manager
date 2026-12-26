@@ -174,7 +174,7 @@ func declare_alliance(state: Node, source_id: String, target_id: String) -> bool
 	rel.military_tension = clampf(rel.military_tension - ALLIANCE_TENSION_DROP, 0.0, 100.0)
 	return true
 
-# Bez karencji: wojnę można wypowiedzieć w tej samej turze (spec 23).
+# Bez karencji: sojusz od razu przestaje blokować wojnę; inne bramki działają dalej (spec 23).
 func break_alliance(state: Node, source_id: String, target_id: String) -> bool:
 	var source: Religion = state.get_religion(source_id)
 	if source == null or state.get_religion(target_id) == null or source_id == target_id:
