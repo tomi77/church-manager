@@ -4,6 +4,7 @@ extends RefCounted
 # Teksty podsumowania tury z GameState.turn_events (spec 23, etap 5a).
 # {} = nic do pokazania; inaczej {"own": sprawy gracza, "world": reszta świata}.
 # Misjonarzy między NPC nie ma na liście: zmieniają tylko zaufanie, a powtarzaliby się co kilka tur.
+# Okupacji i odbić między NPC też nie: w długiej wojnie byłyby co turę, a granice zmienia dopiero aneksja.
 const WORLD_KINDS: Array[String] = ["war_declared", "annexed", "converted", "schism", "alliance_made", "alliance_broken",
 	"council_held", "vassalage_accepted", "vassalage_renounced", "vassal_released", "vassal_revolt"]
 
@@ -31,6 +32,8 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"war_declared": return "Zaczynasz wojnę: %s." % other
 		"war_ended": return "Koniec wojny: %s." % other
 		"annexed": return "Tracisz prowincję w wojnie: %s (przejmuje: %s)." % [province, other]
+		"occupied": return "Wróg okupuje Twoją prowincję: %s (%s).%s" % [province, other, _recapture_hint(state)]
+		"recaptured": return "Tracisz okupowaną prowincję: %s (odbija: %s)." % [province, other]
 		"converted": return "Tracisz prowincję przez nawrócenie: %s (przejmuje: %s)." % [province, other]
 		"schism": return "Schizma w Twojej religii. Nowa religia: %s.%s" % [other, _seceded(event["to_id"], state)]
 		"peace_offer": return "Proponujesz pokój: %s." % other
@@ -57,6 +60,10 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"war_declared": return "Nowa wojna przeciw Tobie: %s." % other
 		"war_ended": return "Koniec wojny: %s." % other
 		"annexed": return "Zdobywasz prowincję w wojnie: %s (tracący: %s)." % [province, other]
+		# Te dwa teksty nie pojawiają się w grze: gracz uderza tylko w swojej turze, a te zdarzenia znikają przed
+		# rozliczeniem. Są dla test_every_event_kind_has_a_text, który wymaga tekstu dla obu stron.
+		"occupied": return "Okupujesz prowincję: %s (właściciel: %s)." % [province, other]
+		"recaptured": return "Odbijasz prowincję: %s (okupował: %s)." % [province, other]
 		"converted": return "Zdobywasz prowincję przez nawrócenie: %s (tracący: %s)." % [province, other]
 		"schism": return "Odłączasz się od: %s." % other
 		"peace_offer": return "Propozycja pokoju: %s." % other
@@ -75,6 +82,11 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"vassal_released": return "Patron zwalnia Cię z zależności: %s." % other
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 	return _unknown_kind(event)
+
+# Po klęsce i po rozstrzygnięciu gry na mapie nie da się już nic odbić.
+static func _recapture_hint(state: Node) -> String:
+	var closed: bool = state.is_game_over() or state.get_player_religion().defeated_at_turn != -1
+	return "" if closed else " Możesz ją odbić z mapy."
 
 static func _scholar_text(event: Dictionary, target: String) -> String:
 	if event["kind"] == "scholar_returned":

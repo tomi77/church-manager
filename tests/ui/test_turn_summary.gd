@@ -111,7 +111,7 @@ func test_every_event_kind_has_a_text() -> void:
 	for kind: String in ["war_declared", "war_ended", "annexed", "converted", "schism", "peace_offer",
 			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed",
 			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "alliance_broken",
-			"vassalage_accepted", "vassalage_renounced", "vassal_released"]:
+			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured"]:
 		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
 			state.turn_events.clear()
 			state.record_event(kind, ids[0], ids[1], "karthago")
@@ -432,3 +432,21 @@ func test_the_player_reads_who_acted() -> void:
 		state.record_event(row[0], EAST, WEST)
 		state.record_event(row[0], WEST, EAST)
 		assert_eq(TurnSummary.build(state)["own"], [row[1] % west, row[2] % west] as Array[String])
+
+func test_occupation_lines_concern_only_the_player() -> void:
+	var state := _state(EAST)
+	var slavs: String = state.get_religion(SLAVS).display_name
+	state.record_event("occupied", EAST, SLAVS, "tracja")
+	state.record_event("recaptured", EAST, SLAVS, "panonia")
+	state.record_event("occupied", "zoroastrianism", "islam", "persja")
+	var summary := TurnSummary.build(state)
+	assert_eq(summary["own"], ["Wróg okupuje Twoją prowincję: Tracja (%s). Możesz ją odbić z mapy." % slavs,
+		"Tracisz okupowaną prowincję: Panonia (odbija: %s)." % slavs] as Array[String])
+	assert_eq(summary["world"], [] as Array[String])
+	# Po klęsce i po rozstrzygnięciu gry nie ma już czym odbijać.
+	var occupied := "Wróg okupuje Twoją prowincję: Tracja (%s)." % slavs
+	state.get_player_religion().defeated_at_turn = 1
+	assert_eq(TurnSummary.build(state)["own"][0], occupied, "po klęsce")
+	state.get_player_religion().defeated_at_turn = -1
+	state.game_outcome = GameOutcome.new()
+	assert_eq(TurnSummary.build(state)["own"][0], occupied, "po końcu gry")

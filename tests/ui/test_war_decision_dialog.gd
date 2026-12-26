@@ -88,6 +88,70 @@ func test_peace_offer_shows_the_prestige_change_before_the_click() -> void:
 		assert_eq(war.state, "ENDED")
 		assert_eq(state.get_player_religion().prestige, 100 + row[3], row[2])
 
+# Zyski obu stron: kto okupuje, zależy od przebiegu wojny, nie od tego, kto ją zaczął.
+func test_white_peace_says_whose_provinces_go_back() -> void:
+	# [gracz, kto okupuje, prowincja, tekst]
+	for row: Array in [
+			["slavic_paganism", "slavic_paganism", "tracja", "Oddasz okupowane prowincje: Tracja."],
+			["slavic_paganism", "eastern_christianity", "panonia", "Odzyskasz okupowane prowincje: Panonia."],
+			["eastern_christianity", "eastern_christianity", "panonia", "Oddasz okupowane prowincje: Panonia."],
+			["eastern_christianity", "slavic_paganism", "tracja", "Odzyskasz okupowane prowincje: Tracja."]]:
+		var state := _state(row[0])
+		var war := War.new()
+		war.attacker_id = "slavic_paganism"
+		war.defender_id = "eastern_christianity"
+		war.state = "BATTLING"
+		war.taken_by(row[1]).append(row[2])
+		state.active_wars.append(war)
+		var offer := PeaceOffer.new()
+		offer.war = war
+		offer.from_id = war.other_side(row[0])
+		state.pending_peace_offers.append(offer)
+		var shell := await _shell(state)
+		assert_string_starts_with(shell._war_dialog.get_node("%BodyLabel").text, row[3])
+
+func test_a_defender_demands_land_from_the_attacking_player() -> void:
+	var state := _state("slavic_paganism")
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "eastern_christianity"
+	war.state = "BATTLING"
+	war.battles_lost = 1
+	war.counter_provinces = ["panonia"]
+	state.active_wars.append(war)
+	state.get_player_religion().prestige = 100
+	var wm := WarManager.new()
+	assert_true(wm.propose_peace(war, "eastern_christianity", wm.annexation_terms(war, state), state))
+	var shell := await _shell(state)
+	var body: String = shell._war_dialog.get_node("%BodyLabel").text
+	assert_string_starts_with(body, "Oddasz: Panonia.")
+	assert_string_contains(body, "Zmiana prestiżu po pokoju: Ty -15, oni +30.")
+	_option(shell, 0).emit_signal("pressed")
+	assert_eq(state.province_graph.get_province("panonia").owner, "eastern_christianity")
+
+# Po oddaniu prowincji drugie żądanie tej samej jest nieaktualne: nie otwiera okienka i nie blokuje tury.
+func test_a_second_demand_for_a_lost_province_is_dropped() -> void:
+	var state := _state("eastern_christianity")
+	var first := _annexation_offer(state)
+	var second := War.new()
+	second.attacker_id = "islam"
+	second.defender_id = "eastern_christianity"
+	second.state = "BATTLING"
+	second.contested_provinces = ["tracja"]
+	state.active_wars.append(second)
+	var wm := WarManager.new()
+	assert_true(wm.propose_peace(second, "islam", wm.annexation_terms(second, state), state))
+	var shell := await _shell(state)
+	_option(shell, 0).emit_signal("pressed")
+	assert_eq(first.state, "ENDED")
+	assert_eq(state.province_graph.get_province("tracja").owner, "slavic_paganism")
+	assert_eq(second.state, "BATTLING")
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+	var turn: int = state.current_turn
+	shell.get_node("%Header").get_node("%EndTurnButton").emit_signal("pressed")
+	assert_eq(state.current_turn, turn + 1)
+
 func test_rejecting_the_offer_keeps_the_war() -> void:
 	var state := _state("eastern_christianity")
 	var war := _annexation_offer(state)

@@ -567,11 +567,14 @@ func attack_province(war: War, striker_id: String, province_id: String, state: N
 	else:
 		war.battles_lost += 1
 	if victory:
+		var enemy_id := war.other_side(striker_id)
 		war.resting_until[striker_id] = state.current_turn + OCCUPATION_TURNS
 		if state.province_graph.get_province(province_id).owner == striker_id:
-			war.taken_by(war.other_side(striker_id)).erase(province_id)
+			war.taken_by(enemy_id).erase(province_id)
+			state.record_event("recaptured", enemy_id, striker_id, province_id)
 		else:
 			war.taken_by(striker_id).append(province_id)
+			state.record_event("occupied", enemy_id, striker_id, province_id)
 	return {"victory": victory, "p_win": p_win, "error": ""}
 
 func _has_holy_war_ally(religion: Religion, state: Node) -> bool:

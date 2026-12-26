@@ -209,3 +209,16 @@ func test_terrain_helps_whoever_holds_the_province() -> void:
 	war.counter_provinces = ["panonia"]
 	assert_almost_eq(wm.compute_army_strength(east, panonia, war, gs), east_base * 1.15, 0.01, "obrońca jako okupant")
 	assert_almost_eq(wm.compute_army_strength(slavs, panonia, war, gs), slavs_base, 0.01, "właściciel odbija bez premii")
+
+# from_id to strona, która straciła, to_id ta, która zyskała, także przy odbiciu.
+func test_won_strikes_are_recorded_for_the_turn_summary() -> void:
+	var gs := _state()
+	var war := _war(gs)
+	_strike(war, SLAVS, "tracja", gs, false)
+	assert_eq(gs.turn_events, [], "odparte uderzenie niczego nie zmienia")
+	gs.advance_turn()
+	_strike(war, SLAVS, "tracja", gs)
+	_strike(war, EAST, "tracja", gs)
+	var seen: Array = gs.turn_events.map(func(e: Dictionary) -> Array:
+		return [e["kind"], e["from_id"], e["to_id"], e["province_id"]])
+	assert_eq(seen, [["occupied", EAST, SLAVS, "tracja"], ["recaptured", SLAVS, EAST, "tracja"]])
