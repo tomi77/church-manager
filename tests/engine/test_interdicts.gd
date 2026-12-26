@@ -402,7 +402,11 @@ func test_patron_releases_only_its_own_vassal_for_free() -> void:
 	assert_eq(_prestige(gs, ISLAM), 1000)
 	assert_false(dm.release_vassal(gs, ISLAM, COPTS))
 
+# Koptowie (NPC) zgadzają się na patronat islamu: ma ponad dwa razy więcej prowincji, a im grożą Religie Arabskie.
 func _trusting_pair(gs: Node) -> RelationState:
+	for province: Province in gs.province_graph.provinces_with_owner(EAST):
+		province.owner = ISLAM
+	_tension(gs, COPTS, "arabian_paganism", DiplomacyManager.VASSAL_THREAT_TENSION)
 	gs.get_religion(COPTS).axes["A"] = 50.0
 	var rel := _tension(gs, ISLAM, COPTS, 50.0)
 	rel.theological_trust = 100.0

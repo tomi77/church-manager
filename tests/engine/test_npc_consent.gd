@@ -127,3 +127,91 @@ func test_a_second_alliance_costs_nothing_because_it_is_refused() -> void:
 	assert_false(dm.declare_alliance(gs, WEST, ISLAM))
 	assert_eq(_prestige(gs, ISLAM), 970)
 	assert_eq(_prestige(gs, WEST), 1000)
+
+# === Wasalstwo ===
+
+# Koptowie (3 prowincje) pod patronatem Bizancjum (8), zagrożeni przez Religie Arabskie.
+func _threatened_copts(player_id: String) -> Node:
+	var gs := _state(player_id)
+	_rel(gs, COPTS, EAST, 40.1, 0.0)
+	_rel(gs, COPTS, ARABS, 0.0, 70.0)
+	return gs
+
+func test_npc_accepts_a_patron_only_when_weaker_and_threatened() -> void:
+	var gs := _threatened_copts(ISLAM)
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "")
+	var threat := _rel(gs, COPTS, ARABS, 0.0, 69.9)
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "npc_threat")
+	_rel(gs, COPTS, EAST, 40.1, 49.0)
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "npc_threat", "patron sam nie jest zagrożeniem")
+	var war := _add_war(gs, COPTS, ARABS)
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "", "wojna z kimś innym wystarcza, także zaczepna")
+	gs.active_wars.erase(war)
+	threat.military_tension = 90.0
+	gs.get_religion(ARABS).defeated_at_turn = 1
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "npc_threat", "przegrana religia nie zagraża")
+
+func test_npc_client_needs_a_patron_twice_as_big() -> void:
+	var gs := _threatened_copts(ISLAM)
+	var east: Array = gs.province_graph.provinces_with_owner(EAST)
+	for i in 2:
+		east[i].owner = WEST
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "", "6 do 3")
+	east[2].owner = WEST
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "npc_advantage", "5 do 3")
+
+func test_npc_patron_refuses_only_a_hostile_client() -> void:
+	var gs := _threatened_copts(COPTS)
+	var rel := _rel(gs, COPTS, EAST, 40.1, 49.9)
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "")
+	rel.military_tension = 50.0
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "npc_tension")
+
+func test_the_player_judges_its_own_interest() -> void:
+	# Gracz jako klient: bez przewagi patrona i bez zagrożenia.
+	var gs := _state(EAST)
+	_rel(gs, EAST, COPTS, 40.1, 0.0)
+	assert_eq(dm.suzerainty_block_reason(gs, EAST, COPTS), "")
+	# Gracz jako patron: napięcie go nie wiąże.
+	gs = _threatened_copts(EAST)
+	_rel(gs, COPTS, EAST, 40.1, 90.0)
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "")
+	# Pokonany gracz tylko obserwuje, więc nikogo nie przyjmie.
+	gs.get_religion(EAST).defeated_at_turn = 1
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "target_defeated")
+
+func test_suzerainty_gate_names_the_hard_reasons() -> void:
+	var gs := _threatened_copts(ISLAM)
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, COPTS), "invalid")
+	_rel(gs, COPTS, EAST, 40.0)
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "trust")
+	gs.get_religion(COPTS).axes["A"] = 80.0
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "dogmatism")
+	_add_war(gs, EAST, COPTS)
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "at_war")
+	gs.get_religion(COPTS).suzerain_id = ISLAM
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "has_patron")
+	gs.game_outcome = GameOutcome.new()
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "game_over")
+
+func test_nobody_becomes_the_patron_of_its_own_patron() -> void:
+	var gs := _threatened_copts(EAST)
+	_rel(gs, EAST, ISLAM, 80.0)
+	gs.get_religion(COPTS).suzerain_id = EAST
+	assert_eq(dm.suzerainty_block_reason(gs, EAST, COPTS), "loop")
+	gs.get_religion(ISLAM).suzerain_id = COPTS
+	assert_eq(dm.suzerainty_block_reason(gs, EAST, ISLAM), "loop", "także przez pośrednika")
+	assert_false(dm.recognize_suzerainty(gs, EAST, ISLAM))
+	assert_eq(gs.get_religion(EAST).suzerain_id, "")
+
+func test_vassal_council_with_a_defeated_vassal_is_refused_but_release_works() -> void:
+	var gs := _state()
+	gs.get_religion(ISLAM).axes["B"] = 80.0
+	gs.get_religion(COPTS).suzerain_id = ISLAM
+	assert_eq(dm.vassal_council_block_reason(gs, ISLAM, COPTS), "")
+	assert_eq(dm.vassal_council_block_reason(gs, ISLAM, EAST), "not_vassal")
+	gs.get_religion(COPTS).defeated_at_turn = 1
+	assert_eq(dm.vassal_council_block_reason(gs, ISLAM, COPTS), "target_defeated")
+	assert_false(dm.vassal_council(gs, ISLAM, COPTS, "A", 5.0))
+	assert_eq(_prestige(gs, ISLAM), 1000)
+	assert_true(dm.release_vassal(gs, ISLAM, COPTS))

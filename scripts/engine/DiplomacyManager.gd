@@ -72,6 +72,8 @@ const EKSKLUZYWIZM_FACTION_TENSION_BUMP := 10.0
 # --- Stałe Wasalstwa (Plan 06) ---
 const SUZERAINTY_DOGMATYZM_BLOCK := 80.0	   # A>=80 blokuje uznanie zwierzchnictwa (spec 03 sek.3)
 const SUZERAINTY_TRUST_THRESHOLD := 40.0	   # trust>40 wymagane
+const VASSAL_PROVINCE_RATIO := 2			   # klient NPC: patron ma co najmniej tyle razy więcej prowincji
+const VASSAL_THREAT_TENSION := 70.0		   # klient NPC: takie napięcie z kimś innym niż patron to zagrożenie
 const SUZERAINTY_PATRON_PRESTIGE_GAIN := 20	   # one-time bonus prestiżu patrona
 const SUZERAINTY_ECON_GAIN := 20.0			   # one-time bonus economic_cooperation
 const RENOUNCE_PRESTIGE_LOSS := 10
@@ -571,32 +573,70 @@ func _axis_trust_gain_modifier(religion: Religion) -> float:
 	return 1.0
 
 # --- Akcje wasalstwa (Plan 06) ---
-# Klient inicjuje — kolejność: (client, patron). Asymetryczne z vassal_council.
-func recognize_suzerainty(state: Node, client_id: String, patron_id: String) -> bool:
+
+# Zagrożenie przez kogoś innego niż except_id: trwająca wojna albo wysokie napięcie.
+# Religia, która przegrała, nikomu już nie zagraża.
+func is_threatened(state: Node, religion_id: String, except_id: String = "") -> bool:
+	var wm := WarManager.new()
+	for other: Religion in state.all_religions():
+		if other.id in [religion_id, except_id] or other.defeated_at_turn != -1:
+			continue
+		if wm.find_war(religion_id, other.id, state) != null \
+				or get_or_create_relation(state, religion_id, other.id).military_tension >= VASSAL_THREAT_TENSION:
+			return true
+	return false
+
+# "" = można zawrzeć; inaczej "invalid" | "game_over" | "target_defeated" (któraś ze stron) | "has_patron" | "loop"
+# | "at_war" | "dogmatism" | "trust", a gdy odmawia NPC: "npc_advantage" | "npc_threat" (klient) | "npc_tension" (patron).
+# Kto proponuje, nie ma znaczenia. Gracz o swoją stronę dba sam, więc odmowa dotyczy tylko NPC.
+func suzerainty_block_reason(state: Node, client_id: String, patron_id: String) -> String:
 	var client: Religion = state.get_religion(client_id)
 	var patron: Religion = state.get_religion(patron_id)
-	if client == null or patron == null:
-		return false
-	# Religia nie może być własnym patronem
-	if client_id == patron_id:
-		return false
-	# Klient nie może mieć już patrona (spec 07 sek.2)
+	if client == null or patron == null or client_id == patron_id:
+		return "invalid"
+	if state.is_game_over():
+		return "game_over"
+	if client.defeated_at_turn != -1 or patron.defeated_at_turn != -1:
+		return "target_defeated"
 	if client.suzerain_id != "":
-		return false
-	# Blokada: Dogmatyzm >=80 (spec 03 sek.3 + spec 07 sek.2)
+		return "has_patron"
+	if _is_under(state, patron, client_id):
+		return "loop"
+	var wm := WarManager.new()
+	if wm.find_war(client_id, patron_id, state) != null:
+		return "at_war"
 	if client.get_axis("A") >= SUZERAINTY_DOGMATYZM_BLOCK:
-		return false
+		return "dogmatism"
 	var rel := get_or_create_relation(state, client_id, patron_id)
-	# Blokada: trust <=40 (spec 07 sek.2; próg ostry)
 	if rel.theological_trust <= SUZERAINTY_TRUST_THRESHOLD:
-		return false
-	# Blokada: aktywna wojna między stronami
-	for war: War in state.active_wars:
-		if war.state == "ENDED":
-			continue
-		if (war.attacker_id == client_id and war.defender_id == patron_id) or \
-		   (war.attacker_id == patron_id and war.defender_id == client_id):
+		return "trust"
+	if not wm.player_decides(client_id, state):
+		var graph: ProvinceGraph = state.province_graph
+		if graph.provinces_with_owner(patron_id).size() < VASSAL_PROVINCE_RATIO * graph.provinces_with_owner(client_id).size():
+			return "npc_advantage"
+		if not is_threatened(state, client_id, patron_id):
+			return "npc_threat"
+	if not wm.player_decides(patron_id, state) and rel.military_tension >= CONSENT_TENSION_LIMIT:
+		return "npc_tension"
+	return ""
+
+# Czy religia podlega other_id, także przez innych patronów. Licznik chroni przed pętlą w uszkodzonym stanie.
+func _is_under(state: Node, religion: Religion, other_id: String) -> bool:
+	for i in state.all_religions().size():
+		if religion == null or religion.suzerain_id == "":
 			return false
+		if religion.suzerain_id == other_id:
+			return true
+		religion = state.get_religion(religion.suzerain_id)
+	return false
+
+# Kolejność: (client, patron). Asymetryczne z vassal_council.
+func recognize_suzerainty(state: Node, client_id: String, patron_id: String) -> bool:
+	if suzerainty_block_reason(state, client_id, patron_id) != "":
+		return false
+	var client: Religion = state.get_religion(client_id)
+	var patron: Religion = state.get_religion(patron_id)
+	var rel := get_or_create_relation(state, client_id, patron_id)
 	client.suzerain_id = patron_id
 	if suzerainty_bonus_wait(state, rel) == 0:
 		rel.suzerainty_bonus_turn = state.current_turn
@@ -648,28 +688,28 @@ func _end_vassalage(state: Node, client: Religion) -> void:
 	if state.defeat_progress.has(client.id):
 		state.defeat_progress[client.id]["vassalage_turns"] = 0
 
+# "" = można zwołać; inaczej powód z _parties_block_reason | "not_vassal" | "hierarchy" | "cooldown" | "prestige".
+func vassal_council_block_reason(state: Node, patron_id: String, client_id: String) -> String:
+	var parties := _parties_block_reason(state, patron_id, client_id)
+	if parties != "":
+		return parties
+	if state.get_religion(client_id).suzerain_id != patron_id:
+		return "not_vassal"
+	var patron: Religion = state.get_religion(patron_id)
+	if patron.get_axis("B") <= VASSAL_COUNCIL_HIERARCHIA_THRESHOLD:
+		return "hierarchy"
+	if state.current_turn <= get_or_create_relation(state, patron_id, client_id).vassal_council_cooldown_until:
+		return "cooldown"
+	return "prestige" if patron.prestige < VASSAL_COUNCIL_PRESTIGE_COST else ""
+
 # Patron inicjuje — kolejność: (patron, client). Asymetryczne z recognize_suzerainty.
 func vassal_council(state: Node, patron_id: String, client_id: String, axis: String, delta: float) -> bool:
+	# Spec 07 sek.2: bez kierunku ustępstwa akcja nic nie robi
+	if is_zero_approx(delta) or vassal_council_block_reason(state, patron_id, client_id) != "":
+		return false
 	var patron: Religion = state.get_religion(patron_id)
 	var client: Religion = state.get_religion(client_id)
-	if patron == null or client == null:
-		return false
-	# Spec 07 sek.2: bez kierunku ustępstwa akcja nic nie robi
-	if is_zero_approx(delta):
-		return false
-	# Klient musi być wasalem TEGO patrona
-	if client.suzerain_id != patron_id:
-		return false
-	# Blokada: Hierarchia patrona <=75 (spec 03 sek.3: B>75)
-	if patron.get_axis("B") <= VASSAL_COUNCIL_HIERARCHIA_THRESHOLD:
-		return false
 	var rel := get_or_create_relation(state, patron_id, client_id)
-	# Blokada: cooldown
-	if state.current_turn <= rel.vassal_council_cooldown_until:
-		return false
-	# Blokada: koszt prestiżu
-	if patron.prestige < VASSAL_COUNCIL_PRESTIGE_COST:
-		return false
 	# Delta clampowana z zachowaniem znaku (jak w ecumenical_council)
 	var sign_val := signf(delta)
 	var clamped_abs := clampf(absf(delta), VASSAL_COUNCIL_MIN_AXIS_DELTA, VASSAL_COUNCIL_MAX_AXIS_DELTA)

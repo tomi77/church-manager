@@ -220,7 +220,7 @@ func test_declare_alliance_fails_insufficient_prestige() -> void:
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var src: Religion = gs.get_religion("islam")
-	src.prestige = 10  # < 20
+	src.prestige = 10  # < 30 (bez kontaktu)
 	_pin_axes(src, 50.0, 50.0, 60.0, 50.0)
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
 	rel.theological_trust = 70.0
@@ -1078,6 +1078,8 @@ func test_recognize_suzerainty_success() -> void:
 	patron.prestige = 0
 	var rel := dm.get_or_create_relation(gs, "judaism", "western_christianity")
 	rel.theological_trust = 45.0  # >40 OK
+	# Klient NPC zgadza się dopiero zagrożony (spec 23 etap 6a).
+	dm.get_or_create_relation(gs, "judaism", "zoroastrianism").military_tension = DiplomacyManager.VASSAL_THREAT_TENSION
 	var ok := dm.recognize_suzerainty(gs, "judaism", "western_christianity")
 	assert_true(ok, "akceptacja przy A<80, trust>40, brak wojny")
 	assert_eq(client.suzerain_id, "western_christianity")
@@ -1542,8 +1544,11 @@ func test_integration_vassalage_lifecycle() -> void:
 	var rel := dm.get_or_create_relation(gs, "judaism", "western_christianity")
 	rel.theological_trust = 60.0
 
-	# 2. Uznanie Zwierzchnictwa
+	# 2. Uznanie Zwierzchnictwa; klient NPC zgadza się dopiero zagrożony (spec 23 etap 6a)
+	var threat := dm.get_or_create_relation(gs, "judaism", "zoroastrianism")
+	threat.military_tension = DiplomacyManager.VASSAL_THREAT_TENSION
 	assert_true(dm.recognize_suzerainty(gs, "judaism", "western_christianity"), "krok 1: uznanie")
+	threat.military_tension = 0.0
 	assert_eq(client.suzerain_id, "western_christianity")
 	assert_eq(patron.prestige, 200 + DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, "patron +20 prestiżu")
 
@@ -2129,7 +2134,10 @@ func test_suzerainty_plus_drift_unlocks_partial_economy() -> void:
 	islam.prestige = 100
 	# Re-pin trust (drift mógł zmienić)
 	rel.theological_trust = 50.0
-	var ok := dm.recognize_suzerainty(gs, "western_christianity", "islam")
+	# Na sztucznej mapie z 6 prowincjami partię zakończyła już dominacja, a bramka odmawia po końcu gry.
+	gs.game_outcome = null
+	# Klientem jest gracz, więc nie obowiązują warunki interesu klienta NPC (spec 23 etap 6a).
+	var ok := dm.recognize_suzerainty(gs, "islam", "western_christianity")
 	assert_true(ok, "Suzerainty powinien przejść (trust>40)")
 	# Suzerainty add'uje +20 → 50
 	assert_almost_eq(rel.economic_cooperation, 50.0, 0.001, "Suzerainty bonus addytywny do drift baseline")
