@@ -15,6 +15,8 @@ static func wait_out(shell: MainShell) -> void:
 		if shell._click_blocker == null:
 			break
 		await shell.get_tree().process_frame
+	if shell._click_blocker != null:
+		push_error("Blokada klikania nie zniknęła mimo czekania przez 10000 klatek")
 	await shell.get_tree().process_frame
 
 static func _timer(shell: MainShell) -> Timer:

@@ -462,11 +462,13 @@ func _outlast_guard(actions: ProvinceActions, during_refresh: Array[int]) -> voi
 	actions._guard_until_msec = 0
 
 func test_the_guard_covers_the_refresh_and_starts_again_after_it() -> void:
+	assert_gte(ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC, 300, "blokada krótsza niż dwuklik nic nie chroni")
 	for signal_name: String in ["war_declared", "preachers_sent"]:
 		var state := _state()
 		state.get_player_religion().prestige = 1000
 		var actions := await _select(await _shell(state), "tracja")
 		var during_refresh: Array[int] = []
+		var before := Time.get_ticks_msec()
 		if signal_name == "war_declared":
 			actions.war_declared.connect(func(_id: String, _cb: String) -> void: _outlast_guard(actions, during_refresh))
 			actions._on_cb_chosen(WarManager.BORDER_DISPUTE_CB, "eastern_christianity")
@@ -475,4 +477,7 @@ func test_the_guard_covers_the_refresh_and_starts_again_after_it() -> void:
 			actions.get_node("%PreachButton").emit_signal("pressed")
 		assert_eq(during_refresh.size(), 1, signal_name)
 		assert_gt(during_refresh.max(), 0, signal_name + ": blokada działa już w trakcie odświeżania")
-		assert_gt(actions._guard_until_msec, 0, signal_name + ": blokada liczy się od końca odświeżenia")
+		assert_gte(actions._guard_until_msec, before + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC,
+				signal_name + ": blokada liczy się od końca odświeżenia i trwa pełny czas")
+		assert_lte(actions._guard_until_msec, Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC,
+				signal_name + ": blokada nie trwa dłużej niż ustawiony czas")
