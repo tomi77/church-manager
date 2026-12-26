@@ -18,10 +18,11 @@ extends Resource
 func has_side(religion_id: String) -> bool:
 	return religion_id in [attacker_id, defender_id]
 
+# Tylko dla strony wojny (has_side).
 func other_side(religion_id: String) -> String:
 	return defender_id if religion_id == attacker_id else attacker_id
 
 # Lista prowincji zajętych przez tę stronę, do odczytu i zmiany. Może zawierać już nieaktualne;
-# okupację sprawdza WarManager.provinces_occupied_by.
+# okupację sprawdza WarManager.provinces_occupied_by. Tylko dla strony wojny (has_side).
 func taken_by(religion_id: String) -> Array[String]:
 	return contested_provinces if religion_id == attacker_id else counter_provinces

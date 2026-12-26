@@ -166,6 +166,11 @@ func test_at_most_one_side_occupies_after_a_province_changes_hands() -> void:
 		tracja.change_owner(EAST)
 		assert_eq(wm.provinces_occupied_by(war, SLAVS, gs), [] as Array[String], way + ": stara okupacja nie wraca")
 		assert_eq(wm.occupier_id(war, gs), EAST, way)
+		var panonia: Province = gs.province_graph.get_province("panonia")
+		panonia.change_owner("islam")
+		wm.drop_lost_occupations(war, gs)
+		panonia.change_owner(SLAVS)
+		assert_eq(wm.provinces_occupied_by(war, EAST, gs), [] as Array[String], way + ": zdobycz obrońcy nie wraca")
 
 func test_at_most_one_side_occupies_in_a_long_war() -> void:
 	var gs := _state()
