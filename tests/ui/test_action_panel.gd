@@ -91,6 +91,23 @@ func test_missionaries_disabled_when_low_trust():
 	var p := await _instance(state, "western_christianity")
 	assert_true(p.get_node("%MissionariesButton").disabled)
 
+func test_missionaries_disabled_above_tension_threshold_with_a_reason():
+	var state := _make_state()
+	add_child_autofree(state)
+	var player: Religion = state.get_player_religion()
+	player.prestige = 100
+	player.axes["C"] = 60.0
+	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity")
+	rel.theological_trust = 70.0
+	rel.military_tension = DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE
+	var p := await _instance(state, "western_christianity")
+	var button: Button = p.get_node("%MissionariesButton")
+	assert_false(button.disabled, "na progu jeszcze można")
+	rel.military_tension = DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE + 1.0
+	p.refresh()
+	assert_true(button.disabled)
+	assert_eq(button.tooltip_text, "Napięcie za wysokie (>%d)" % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE))
+
 func test_ecu_council_shows_picker_on_click():
 	var state := _make_state()
 	add_child_autofree(state)

@@ -247,6 +247,7 @@ func _interdict_tooltip(player: Religion, target: Religion) -> String:
 func _missionaries_available(player: Religion, target: Religion, rel: RelationState) -> bool:
 	if player.prestige < DiplomacyManager.MISSIONARIES_PRESTIGE_COST: return false
 	if rel.theological_trust <= DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD: return false
+	if rel.military_tension > DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE: return false
 	if player.get_axis("C") < DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK: return false
 	return true
 
@@ -255,6 +256,8 @@ func _missionaries_tooltip(player: Religion, target: Religion, rel: RelationStat
 		return "Brak prestiżu (potrzeba 10)"
 	if rel.theological_trust <= DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD:
 		return "Wymaga zaufania >30"
+	if rel.military_tension > DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE:
+		return "Napięcie za wysokie (>%d)" % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
 	if player.get_axis("C") < DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK:
 		return "Twój Ekskluzywizm blokuje (Synkretyzm <20)"
 	return "Misjonarze (10⚑)"
