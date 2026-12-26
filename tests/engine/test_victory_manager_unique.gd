@@ -153,6 +153,20 @@ func test_east_christianity_pentarchy_requires_3_simultaneous_vassals():
 	var vm := VictoryManager.new()
 	assert_eq(vm.evaluate_unique_victory(rel, gs), "east_christianity_pentarchy")
 
+# Decyzja użytkownika (etap 6b): wasal, który przegrał, nie liczy się patronowi.
+func test_defeated_vassals_do_not_count_toward_victory():
+	for row: Array in [["eastern_christianity", "east_christianity_pentarchy", ["coptic_christianity", "judaism", "zoroastrianism"]],
+			["western_christianity", "western_reformation", ["coptic_christianity", "judaism", "zoroastrianism", "islam"]]]:
+		var gs := _make_state()
+		var patron: Religion = gs.get_religion(row[0])
+		patron.prestige = VictoryManager.WESTERN_PRESTIGE_REQUIRED
+		for id: String in row[2]:
+			gs.get_religion(id).suzerain_id = patron.id
+		var vm := VictoryManager.new()
+		assert_eq(vm.evaluate_unique_victory(patron, gs), row[1])
+		gs.get_religion("judaism").defeated_at_turn = 5
+		assert_eq(vm.evaluate_unique_victory(patron, gs), "", row[0])
+
 func test_east_christianity_pentarchy_blocked_with_2_vassals():
 	var gs := _make_state()
 	var rel: Religion = gs.get_religion("eastern_christianity")

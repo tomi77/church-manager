@@ -526,11 +526,12 @@ func _holds_renaissance_lands(religion: Religion, state: Node) -> bool:
 	return state.province_graph.provinces_with_owner(religion.id).size() >= ZOROASTRIANISM_PROVINCES_REQUIRED
 
 func _east_christianity_pentarchy_satisfied(religion: Religion, state: Node) -> bool:
-	var vassal_count: int = 0
-	for r: Religion in state.all_religions():
-		if r.suzerain_id == religion.id:
-			vassal_count += 1
-	return vassal_count >= EAST_CHRISTIANITY_VASSALS_REQUIRED
+	return _vassal_count(religion, state) >= EAST_CHRISTIANITY_VASSALS_REQUIRED
+
+# Bez wasali, którzy przegrali (spec 23, etap 6b).
+func _vassal_count(religion: Religion, state: Node) -> int:
+	return state.all_religions().filter(func(r: Religion) -> bool:
+		return r.suzerain_id == religion.id and r.defeated_at_turn == -1).size()
 
 func _islam_caliphate_satisfied(religion: Religion, state: Node) -> bool:
 	# Null guard: custom mapy mogą nie zawierać mekki lub jerozolimy.
@@ -560,11 +561,7 @@ func _western_reformation_satisfied(religion: Religion, state: Node) -> bool:
 		return false
 	if religion.prestige < WESTERN_PRESTIGE_REQUIRED:
 		return false
-	var vassal_count: int = 0
-	for r: Religion in state.all_religions():
-		if r.suzerain_id == religion.id:
-			vassal_count += 1
-	return vassal_count >= WESTERN_VASSALS_REQUIRED
+	return _vassal_count(religion, state) >= WESTERN_VASSALS_REQUIRED
 
 func _hindu_dharma_satisfied(religion: Religion, state: Node) -> bool:
 	# Spec 13 §5.2: kontrola ≥ HINDU_PROVINCES_REQUIRED prowincji przez ≥ HINDU_DHARMA_TURNS_REQUIRED kolejnych tur.
