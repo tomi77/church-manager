@@ -478,10 +478,10 @@ Czego pomiar nie pokazuje: jak często NPC potępiają gracza, który wysyła ka
 - **Okno potwierdzenia** ma przycisk „Anuluj” zamiast „Cancel”.
 - **Do strojenia w etapie 9:**
   - +15 zagrożenia podtrzymuje istniejącą koalicję już przy jednej wojnie zaczepnej (20 + 15 = 35, a próg rozpadu to 30);
-  - przyjmowanie i zwalnianie wasala co 10 tur daje za darmo +20 prestiżu patrona i +20 ekonomii na parę, o ile przyjęcie jest dozwolone: zaufanie powyżej 40, Dogmatyzm (oś A) klienta poniżej 80, brak innego patrona i brak wojny między stronami;
-  - wypowiedzenie zwierzchnictwa i powrót pod patronat w tej samej turze zeruje licznik porażki za 10 prestiżu i +30 napięcia, bo przyjęcie nie sprawdza napięcia (pozostałe warunki przyjęcia jak w punkcie wyżej).
+  - przyjmowanie i zwalnianie wasala co 10 tur daje za darmo +20 prestiżu patrona i +20 ekonomii na parę, o ile przyjęcie jest dozwolone: zaufanie powyżej 40, Dogmatyzm (oś A) klienta poniżej 80, brak innego patrona i brak wojny między stronami; od etapu 6a klient NPC wymaga też, żeby patron miał co najmniej dwa razy więcej prowincji i żeby klient był zagrożony przez kogoś innego niż patron, a patron NPC napięcia poniżej 50;
+  - wypowiedzenie zwierzchnictwa zeruje licznik porażki za 10 prestiżu i +30 napięcia. Powrót pod patronat NPC w tej samej turze często się nie uda: od etapu 6a patron NPC odmawia od napięcia 50, więc przed wypowiedzeniem napięcie musi być poniżej 20 (pozostałe warunki przyjęcia jak w punkcie wyżej).
 - **Do etapu 8:** trzy opisy cech w `UIConstants.TRAIT_INFO` nadal mówią o złocie albo żywności, które zniknęły z UI: `diaspora`, `dharma_and_varna` i `blood_and_soil`. W grze widać tylko ostatni (Słowianie), bo dwie pierwsze cechy mają religie spoza gry.
-- **Do zrobienia w etapie 6 (decyzja użytkownika):** nie można wypowiedzieć wojny religii, która już przegrała. Bramka `WarManager.declare_block_reason` dziś tego nie sprawdza, więc Rewanż wobec autora, który odpadł, pozostaje dostępny.
+- **Do zrobienia w etapie 6 (decyzja użytkownika):** nie można wypowiedzieć wojny religii, która już przegrała. Przed etapem 6a bramka `WarManager.declare_block_reason` tego nie sprawdzała, więc Rewanż wobec autora, który odpadł, pozostawał dostępny (zrobione w 6a).
 - **Akcje progowe doktryn:** `DoctrineManager.available_threshold_actions` i `AXIS_THRESHOLDS` wołają dziś tylko testy; silnik zostawia je celowo.
 - **Do sprawdzenia w etapie 9:** w symulacji z losowym, bardzo agresywnym graczem islam przegrał we wszystkich 15 partiach, średnio około tury 13 (prestiż gracza był sztucznie podnoszony, udziału interdyktu nie wydzielono).
 
@@ -558,7 +558,7 @@ Decyzje użytkownika (przyjęte 2026-12-26):
 
 - **Wielkość przesunięcia w soborze:** zawsze najwięcej, ile wolno, czyli połowa różnicy, najwyżej 8 (różnica 6 → 3, 16 i więcej → 8). Gracz wybiera tylko oś.
 - **Pokój od startu gry:** początek gry liczy się jak początek pokoju, więc od tury 11 premię dostaje każdy, kto nie walczy, także bierny gracz.
-- **Klęska obrońcy ze zmęczenia, gdy atakujący niczego nie okupuje:** nikt nic nie dostaje i nie traci. Atakujący ma zapisaną wygraną wojnę (`homeland_secured`), ale bez aneksji nie ma premii +20.
+- **Klęska obrońcy ze zmęczenia, gdy atakujący niczego nie okupuje:** nikt nic nie dostaje i nie traci. Atakujący ma zapisaną wygraną wojnę (`homeland_secured`), jeśli doszło do bitwy, ale bez aneksji nie ma premii +20.
 
 Przyjęte tam, gdzie spec milczy albo jest nieścisły:
 
@@ -581,6 +581,10 @@ Odstępstwa od planu:
 
 - **Sprawdzanie warunków nie zakłada relacji z osobami trzecimi** (`DiplomacyManager._find_relation`): inaczej samo obejrzenie panelu ruszałoby ich dryf.
 - **Kwoty na przyciskach zerwania sojuszu i wypowiedzenia zwierzchnictwa oraz w potwierdzeniu interdyktu** pochodzą ze stałych silnika.
+- **Znak sojuszu to 🔗** (przycisk i lista religii) zamiast 🤝, który w oknie rysował się jako puste miejsce.
+- **Kolejność biegunów w wyborze osi soboru** jak w zakładce Wiara, pierwszy jest biegun wysoki (np. „Dogmatyzm / Mistycyzm”).
+- **Mapa, wojna:** przy religii, która przegrała, powodem jest „Ta religia już przegrała.”, sprawdzane przed sąsiedztwem. Tekst o braku sąsiedztwa nie wymienia nazwy prowincji.
+- **Zapis liczb** w powodach, przy zaufaniu (panel i lista) i w prognozie osi: całkowite bez „.0”, ułamki z jednym miejscem, obcinane zamiast zaokrąglanych (49,96 to „49.9”).
 
 ### 6b: inicjatywa NPC
 
