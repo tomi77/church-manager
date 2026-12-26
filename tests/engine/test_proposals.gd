@@ -2,7 +2,6 @@ extends GutTest
 
 # Spec 23 etap 6b: propozycje dyplomatyczne NPC dla gracza.
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
-const ISLAM := "islam"
 const EAST := "eastern_christianity"
 const WEST := "western_christianity"
 const COPTS := "coptic_christianity"
@@ -118,6 +117,7 @@ func test_a_proposer_who_can_no_longer_pay_makes_no_deal() -> void:
 
 func test_an_impossible_proposal_is_not_made() -> void:
 	var gs := _state()
+	assert_false(pm.submit(gs, "council", COPTS, EAST))
 	_rel(gs, COPTS, EAST).theological_trust = 10.0
 	for kind: String in ["alliance", "council", "patronage"]:
 		assert_false(pm.submit(gs, kind, COPTS, EAST, "A"), kind)

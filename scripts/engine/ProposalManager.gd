@@ -22,7 +22,11 @@ func block_reason(state: Node, offer: Dictionary) -> String:
 	var dm := DiplomacyManager.new()
 	match offer["kind"]:
 		"alliance": return dm.alliance_block_reason(state, offer["from_id"], offer["to_id"])
-		"council": return dm.council_block_reason(state, offer["from_id"], offer["to_id"], offer["axis"])
+		"council":
+			# Bramka z pustą osią pyta o dowolną oś, a propozycja musi mieć konkretną.
+			if offer["axis"] == "":
+				return "invalid"
+			return dm.council_block_reason(state, offer["from_id"], offer["to_id"], offer["axis"])
 		"patronage": return dm.suzerainty_block_reason(state, offer["from_id"], offer["to_id"])
 	return "invalid"
 
