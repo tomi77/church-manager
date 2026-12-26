@@ -489,13 +489,15 @@ func test_each_proposal_says_what_it_changes_and_waits_for_the_answer() -> void:
 	var copts := "coptic_christianity"
 	for row: Array in [
 			["alliance", "", "Propozycja sojuszu: ", ["wyklucza wojnę", "obniża napięcie o 15", "Koszt ponosi druga strona"]],
-			["council", "A", "Zaproszenie na sobór: ", ["Dogmatyzm / Mistycyzm: Ty 70 → 62, druga strona 50 → 58",
+			["council", "A", "Zaproszenie na sobór: ", ["Dogmatyzm / Mistycyzm: Ty 60 → 55, druga strona 50 → 55",
 				"po 15 prestiżu", "Koszt ponosi druga strona"]],
 			["patronage", "", "Prośba o patronat: ", ["+20 prestiżu",
 				"Wasal może później wypowiedzieć zwierzchnictwo; napięcie między wami wzrośnie wtedy o 30."]]]:
 		for accept: bool in [true, false]:
 			var state := _proposal_state()
 			assert_true(ProposalManager.new().submit(state, row[0], copts, "eastern_christianity", row[1]), row[0])
+			# Oś zmienia się po złożeniu: prognoza soboru ma brać wartości z chwili otwarcia okienka.
+			state.get_player_religion().axes["A"] = 60.0
 			var before: int = state.get_player_religion().prestige
 			var shell := await _shell(state)
 			assert_eq(shell._war_dialog.get_node("%TitleLabel").text, row[2] + state.get_religion(copts).display_name)
