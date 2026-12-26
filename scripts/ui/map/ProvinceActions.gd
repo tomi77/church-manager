@@ -23,7 +23,7 @@ const DECLARE_BLOCK_TEXTS: Dictionary = {
 	"coalition": "Jesteście w tej samej koalicji: nie możesz wypowiedzieć wojny partnerowi.",
 }
 const ATTACK_BLOCK_TEXTS: Dictionary = {
-	"used": "Twoje wojsko już uderzyło w tej turze.",
+	"used": "Twoje wojsko już uderzyło w tej wojnie. Kolejne uderzenie w następnej turze.",
 	"occupied": "Prowincja jest już okupowana. Przejmiesz ją w traktacie pokojowym (zakładka Świat).",
 	"not_adjacent": "Żadna Twoja prowincja nie sąsiaduje z tą prowincją.",
 	"invalid_target": "Ta prowincja nie należy do przeciwnika.",
@@ -140,7 +140,10 @@ func _refresh_recapture(player: Religion, prov: Province) -> void:
 		_show_war_text([result])
 		return
 	var block_text := _refresh_strike(wm, war, prov, "⚔ Odbij")
-	_show_war_text([result, "Okupuje: %s." % state.get_religion(war.other_side(player.id)).display_name, block_text])
+	# Przy dwóch okupantach wynik może być z innej wojny niż przycisk: bez „jeszcze” wyglądałoby,
+	# że odparł nas ten, którego panel teraz wymienia.
+	var holder := "Okupuje jeszcze: %s." if result != "" and war != _attack_result_war else "Okupuje: %s."
+	_show_war_text([result, holder % state.get_religion(war.other_side(player.id)).display_name, block_text])
 
 # Ustawia przycisk uderzenia i zwraca powód blokady ("" = można uderzyć).
 func _refresh_strike(wm: WarManager, war: War, prov: Province, label: String) -> String:

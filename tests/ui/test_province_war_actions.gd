@@ -408,7 +408,7 @@ func test_a_failed_recapture_says_why_there_is_no_second_try() -> void:
 	assert_eq(war.battles_won, 1)
 	assert_true(actions.get_node("%AttackButton").disabled)
 	assert_eq(actions.get_node("%AttackButton").text, "⚔ Odbij")
-	assert_eq(actions.get_node("%WarReasonLabel").text, "Atak odparty.\nOkupuje: %s.\nTwoje wojsko już uderzyło w tej turze." \
+	assert_eq(actions.get_node("%WarReasonLabel").text, "Atak odparty.\nOkupuje: %s.\nTwoje wojsko już uderzyło w tej wojnie. Kolejne uderzenie w następnej turze." \
 		% state.get_religion("eastern_christianity").display_name)
 
 func test_defeated_player_cannot_recapture() -> void:
@@ -565,8 +565,8 @@ func test_the_guard_covers_the_refresh_and_starts_again_after_it() -> void:
 		assert_lte(actions._guard_until_msec, Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC,
 				signal_name + ": blokada nie trwa dłużej niż ustawiony czas")
 
-func test_a_recapture_result_stays_when_another_enemy_still_holds_the_province() -> void:
-	var state := _state()
+# Panonię okupują dwaj wrogowie: Bizancjum i islam, każdy w swojej wojnie. Zwraca obie wojny.
+func _two_occupiers(state: Node) -> Array[War]:
 	var first := _defensive_war(state)
 	first.contested_provinces = ["panonia"]
 	var second := War.new()
@@ -575,24 +575,35 @@ func test_a_recapture_result_stays_when_another_enemy_still_holds_the_province()
 	second.state = "BATTLING"
 	second.contested_provinces = ["panonia"]
 	state.active_wars.append(second)
+	return [first, second]
+
+func test_a_recapture_result_stays_when_another_enemy_still_holds_the_province() -> void:
+	var state := _state()
+	var first := _two_occupiers(state)[0]
 	state.get_player_religion().prestige = 100000000
 	var actions := await _select(await _shell(state), "panonia")
 	await _press(actions, "AttackButton")
 	assert_eq(first.contested_provinces, [] as Array[String])
 	assert_false(actions.get_node("%AttackButton").disabled, "druga wojna ma własne uderzenie")
-	assert_eq(actions.get_node("%WarReasonLabel").text, "Zwycięstwo! Odbita prowincja: Panonia.\nOkupuje: %s." \
+	assert_eq(actions.get_node("%WarReasonLabel").text, "Zwycięstwo! Odbita prowincja: Panonia.\nOkupuje jeszcze: %s." \
+		% state.get_religion("islam").display_name)
+
+func test_a_failed_recapture_does_not_blame_the_other_occupier() -> void:
+	var state := _state()
+	var wars := _two_occupiers(state)
+	state.get_religion("eastern_christianity").prestige = 100000000
+	var actions := await _select(await _shell(state), "panonia")
+	await _press(actions, "AttackButton")
+	assert_eq(wars[0].battles_won, 1, "bitwę wygrywa napastnik pierwszej wojny")
+	assert_false(actions.get_node("%AttackButton").disabled, "druga wojna ma własne uderzenie")
+	assert_eq(actions.get_node("%WarReasonLabel").text, "Atak odparty.\nOkupuje jeszcze: %s." \
 		% state.get_religion("islam").display_name)
 
 func test_double_click_on_recapture_strikes_in_one_war_only() -> void:
 	var state := _state()
-	var first := _defensive_war(state)
-	first.contested_provinces = ["panonia"]
-	var second := War.new()
-	second.attacker_id = "islam"
-	second.defender_id = "slavic_paganism"
-	second.state = "BATTLING"
-	second.contested_provinces = ["panonia"]
-	state.active_wars.append(second)
+	var wars := _two_occupiers(state)
+	var first := wars[0]
+	var second := wars[1]
 	state.get_player_religion().prestige = 100000000
 	var actions := await _select(await _viewport_shell(state), "panonia")
 	await _settle()
