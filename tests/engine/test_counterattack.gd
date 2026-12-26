@@ -222,3 +222,8 @@ func test_won_strikes_are_recorded_for_the_turn_summary() -> void:
 	var seen: Array = gs.turn_events.map(func(e: Dictionary) -> Array:
 		return [e["kind"], e["from_id"], e["to_id"], e["province_id"]])
 	assert_eq(seen, [["occupied", EAST, SLAVS, "tracja"], ["recaptured", SLAVS, EAST, "tracja"]])
+	# Wynik uderzenia w swojej turze gracz widzi od razu; podsumowanie dotyczy rozliczenia, a Bizancjum się w nim umacnia.
+	TurnManager.new().process_turn(gs)
+	var kinds: Array = gs.turn_events.map(func(e: Dictionary) -> String: return e["kind"])
+	assert_does_not_have(kinds, "occupied", "uderzenie z tury gracza")
+	assert_does_not_have(kinds, "recaptured", "odbicie z tury gracza")

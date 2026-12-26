@@ -10,7 +10,7 @@ const WAR_STATE_TEXTS: Dictionary = {
 # Po udanej akcji wiersze przebudowują się i przesuwają pod kursorem, więc drugie
 # kliknięcie dwukliku nie może zakończyć kolejnej wojny ani zwołać drugiego soboru.
 const ACTION_GUARD_MSEC: int = 400
-# Mieszczą się niepełne trzy zwykłe wiersze albo niepełne dwa pełne; reszta się przewija, żeby relacje zostały na ekranie 720p.
+# Mieści prawie trzy zwykłe wiersze albo prawie dwa najwyższe; reszta się przewija, żeby relacje zostały na ekranie 720p.
 const LIST_MAX_HEIGHT: float = 330.0
 
 var state: Node = null
