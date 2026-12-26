@@ -188,7 +188,7 @@ func test_own_occupied_land_is_named_with_the_way_out():
 		var war := _war(state) if player_attacks else _war(state, "zoroastrianism", "islam")
 		war.taken_by("zoroastrianism").append("mezopotamia")
 		var s := await _instance(state)
-		assert_string_contains(_details(s), "Okupują Twoje: Mezopotamia. Możesz je odbić (mapa → Odbij).")
+		assert_string_contains(_details(s), "Okupują Twoje: Mezopotamia. Dopóki trwa okupacja, możesz je odbijać z mapy.")
 		assert_false(_details(s).contains("Okupujesz"))
 		assert_true(_row(s).get_child(3).disabled, "cudzej okupacji nie da się zaanektować")
 		assert_string_contains(_details(s), "Pokój z aneksją: najpierw odbij własne prowincje.")

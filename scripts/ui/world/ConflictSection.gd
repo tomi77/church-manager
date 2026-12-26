@@ -101,7 +101,7 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 	var lost := wm.provinces_occupied_by(war, other_id, state)
 	if not lost.is_empty():
 		lines.append("Okupują Twoje: %s.%s" % [UIConstants.province_names(lost, state),
-			" Możesz je odbić (mapa → Odbij)." if closed == "" else ""])
+			" Dopóki trwa okupacja, możesz je odbijać z mapy." if closed == "" else ""])
 	for side_and_text: Array in [[player_id, "Umacniasz się"], [other_id, "Oni się umacniają"]]:
 		var rest: int = war.resting_until.get(side_and_text[0], 0) - state.current_turn
 		if rest > 0 and closed == "":
