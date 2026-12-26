@@ -589,7 +589,7 @@ Odstępstwa od planu:
 ### 6b: inicjatywa NPC
 
 - Każdy NPC, który nie przegrał i ma co najmniej 50 prestiżu, ma 20% szansy na turę na jedną akcję dyplomatyczną. Prośba o patronat nie wymaga 50 prestiżu (zob. „6b: rozstrzygnięcia z wdrożenia”).
-- Partner: bez sojuszu, bez wojny między stronami, napięcie poniżej 50. Najpierw religia ze wspólnym wrogiem, potem najwyższe zaufanie. Wyjątek: w turze rozstania były wasal i dawny patron nie są dla siebie partnerami (zob. „6b: rozstrzygnięcia z wdrożenia”).
+- Partner: bez sojuszu, bez wojny między stronami, napięcie poniżej 50. Najpierw religia ze wspólnym wrogiem, potem najwyższe zaufanie. Wyjątek: w turze rozstania były wasal i dawny patron, a w turze zerwania byli sojusznicy, nie są dla siebie partnerami (zob. „6b: rozstrzygnięcia z wdrożenia”).
 - Pierwszy dostępny krok: sojusz, sobór, misjonarze. Gdy żaden nie jest możliwy, NPC przechodzi do następnego partnera, a nie robi nic dopiero wtedy, gdy z nikim nie ma kroku (zob. „6b: rozstrzygnięcia z wdrożenia”).
 - Działa od pierwszej tury; `NPC_GRACE_TURNS` dotyczy tylko wrogich działań.
 - NPC słaby i zagrożony (warunki klienta z 6a) prosi o patronat najsilniejszą religię, która spełnia warunki, także gracza.
@@ -650,6 +650,8 @@ Udział w sojuszach, soborach, wymianach i patronatach na partię (gracz bierny)
 
 Nie zmierzono, jak zmienia się balans, gdy gracz sam prowadzi dyplomację.
 
+Po poprawkach z końcowej recenzji (kod `8d34c46`) pomiar powtórzono w obu wariantach: wyniki wszystkich 140 partii są identyczne, więc tabela się nie zmienia.
+
 ### 6b: rozstrzygnięcia z wdrożenia
 
 Decyzje użytkownika (przyjęte 2026-12-26):
@@ -679,6 +681,9 @@ Odstępstwa od planu:
 
 - **W turze rozstania w patronacie były wasal i dawny patron nie są dla siebie partnerami:** NPC nie zaproponuje wtedy drugiej stronie sojuszu ani soboru i nie wyśle jej misjonarzy (`AIManager.diplomatic_partners`). Powód: napięcie po rozstaniu bywa nadal poniżej 50, więc NPC mógłby wypowiedzieć zwierzchnictwo i w tej samej turze zabiegać o dawnego patrona. Regułę dodano po pomiarze prototypu, dlatego liczby różnią się nieco od tabeli w planie 6b.
 - **Propozycja soboru musi mieć oś;** bez niej jest odrzucana (`ProposalManager.block_reason`). Powód: bramka soboru z pustą osią sprawdza tylko, czy pasuje którakolwiek, więc gracz mógłby dostać zaproszenie, którego nie da się zrealizować. Na pomiar to nie wpływa, bo NPC zawsze podaje oś.
+- **Nagłówek pokazuje zbliżające się zwycięstwo wasala NPC** także wtedy, gdy porażka przez wasalstwo wypadałaby wcześniej (`VictoryManager._turns_to_defeat`). Powód: od 6b NPC zawsze wypowiada zwierzchnictwo przed tą porażką, więc filtr ukrywał prawdziwe zagrożenie. Dla gracza filtr zostaje.
+- **NPC nie prosi o patronat religii, z którą ma napięcie co najmniej 50** (`AIManager.choose_patron`). Powód: bramka sprawdza napięcie tylko w imieniu patrona NPC, więc NPC mógł zerwać wrogi sojusz z graczem i w tej samej turze prosić go o patronat. Bramki się nie zmieniły.
+- **W turze zerwania sojuszu byli sojusznicy czekają z dyplomacją do następnej tury:** żadne NPC nie zaproponuje wtedy drugiej stronie sojuszu, soboru ani patronatu i nie wyśle jej misjonarzy (`RelationState.alliance_ended_turn`). Powód: gracz, który zerwał sojusz, mógł w tej samej turze dostać propozycję nowego.
 
 ### Testy i sprawdzenie
 
