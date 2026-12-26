@@ -2,6 +2,7 @@ extends GutTest
 
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 
 func _state(player_id: String) -> Node:
 	var gs: Node = GameStateScript.new()
@@ -177,7 +178,8 @@ func _viewport_shell(state: Node) -> MainShell:
 	await _settle()
 	return shell
 
-func _click_at(viewport: Viewport, position: Vector2) -> void:
+# Bez klatek, żeby test zdążył przytrzymać blokadę, zanim minie.
+func _push_click(viewport: Viewport, position: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = position
 	viewport.push_input(motion, true)
@@ -187,6 +189,9 @@ func _click_at(viewport: Viewport, position: Vector2) -> void:
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = down
 		viewport.push_input(event, true)
+
+func _click_at(viewport: Viewport, position: Vector2) -> void:
+	_push_click(viewport, position)
 	await _settle()
 
 func test_double_click_does_not_answer_the_next_decision() -> void:
@@ -196,13 +201,15 @@ func test_double_click_does_not_answer_the_next_decision() -> void:
 	var shell := await _viewport_shell(state)
 	var before: float = state.get_player_religion().get_axis("A")
 	var position := _option(shell, 1).get_global_rect().get_center()
-	await _click_at(shell.get_viewport(), position)
+	_push_click(shell.get_viewport(), position)
+	InputGuard.hold(shell)
+	await _settle()
 	assert_eq(state.pending_defeat_events.size(), 1, "pierwsze kliknięcie rozstrzyga pierwszą klęskę")
 	assert_true(_option(shell, 1).get_global_rect().has_point(position), "ten sam przycisk w następnym okienku")
 	await _click_at(shell.get_viewport(), position)
 	assert_eq(state.pending_defeat_events.size(), 1)
 	assert_eq(state.get_player_religion().get_axis("A"), before - 8.0)
-	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
+	await InputGuard.wait_out(shell)
 	await _click_at(shell.get_viewport(), position)
 	assert_eq(state.pending_defeat_events.size(), 0, "blokada mija")
 
@@ -220,15 +227,17 @@ func test_double_click_does_not_hit_the_map_underneath() -> void:
 				position = overlap.get_center()
 	assert_ne(position, Vector2.INF, "test ma sens tylko, gdy pod opcją leży prowincja")
 	watch_signals(map_view)
-	await _click_at(shell.get_viewport(), position)
+	_push_click(shell.get_viewport(), position)
+	InputGuard.hold(shell)
+	await _settle()
 	assert_null(shell._war_dialog)
 	await _click_at(shell.get_viewport(), position)
 	assert_signal_not_emitted(map_view, "province_selected")
-	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
+	await InputGuard.wait_out(shell)
 	await _click_at(shell.get_viewport(), position)
 	assert_signal_emitted(map_view, "province_selected")
 
-func _key(viewport: Viewport, keycode: Key, shift: bool = false) -> void:
+func _push_key(viewport: Viewport, keycode: Key, shift: bool = false) -> void:
 	for down in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = keycode
@@ -236,6 +245,9 @@ func _key(viewport: Viewport, keycode: Key, shift: bool = false) -> void:
 		event.shift_pressed = shift
 		event.pressed = down
 		viewport.push_input(event, true)
+
+func _key(viewport: Viewport, keycode: Key, shift: bool = false) -> void:
+	_push_key(viewport, keycode, shift)
 	await get_tree().process_frame
 
 func _focusable_behind(shell: MainShell) -> Array[String]:
@@ -287,13 +299,14 @@ func test_keys_do_nothing_right_after_a_decision() -> void:
 	_defeat(state)
 	var shell := await _viewport_shell(state)
 	var viewport := shell.get_viewport()
-	await _key(viewport, KEY_ENTER)
+	_push_key(viewport, KEY_ENTER)
+	InputGuard.hold(shell)
 	assert_eq(state.pending_defeat_events.size(), 1)
 	for keycode: Key in [KEY_ENTER, KEY_SPACE, KEY_TAB, KEY_ENTER, KEY_DOWN, KEY_SPACE]:
 		await _key(viewport, keycode)
 	assert_eq(state.pending_defeat_events.size(), 1, "następne okienko nie przyjmuje klawiszy od razu")
 	assert_null(viewport.gui_get_focus_owner())
-	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
+	await InputGuard.wait_out(shell)
 	assert_eq(viewport.gui_get_focus_owner(), _option(shell, 0))
 	await _key(viewport, KEY_ENTER)
 	assert_eq(state.pending_defeat_events.size(), 0)
@@ -303,13 +316,15 @@ func test_end_turn_takes_keys_again_after_the_last_decision() -> void:
 	_defeat(state)
 	var shell := await _viewport_shell(state)
 	var viewport := shell.get_viewport()
-	await _key(viewport, KEY_ENTER)
+	_push_key(viewport, KEY_ENTER)
+	InputGuard.hold(shell)
+	await get_tree().process_frame
 	assert_eq(_focusable_behind(shell), [] as Array[String], "blokada po decyzji")
 	for keycode: Key in [KEY_TAB, KEY_ENTER, KEY_SPACE]:
 		await _key(viewport, keycode)
 	assert_null(viewport.gui_get_focus_owner())
 	assert_eq(state.current_turn, 1)
-	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
+	await InputGuard.wait_out(shell)
 	var end_turn: Button = shell.get_node("%Header").get_node("%EndTurnButton")
 	end_turn.grab_focus()
 	await _key(viewport, KEY_ENTER)
@@ -329,14 +344,16 @@ func test_second_enter_after_end_turn_does_not_accept_the_offer() -> void:
 	var viewport := shell.get_viewport()
 	var end_turn: Button = shell.get_node("%Header").get_node("%EndTurnButton")
 	end_turn.grab_focus()
-	await _key(viewport, KEY_ENTER)
+	_push_key(viewport, KEY_ENTER)
+	InputGuard.hold(shell)
+	await get_tree().process_frame
 	assert_eq(state.current_turn, 2)
 	assert_not_null(shell._war_dialog, "tura kończy się propozycją")
 	await _key(viewport, KEY_ENTER)
 	await _key(viewport, KEY_SPACE)
 	assert_eq(state.pending_peace_offers.size(), 1)
 	assert_eq(state.province_graph.get_province("tracja").owner, "eastern_christianity")
-	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
+	await InputGuard.wait_out(shell)
 	assert_eq(viewport.gui_get_focus_owner(), _option(shell, 0))
 
 # Po przyjęciu pierwszej propozycji druga żąda już cudzej prowincji.

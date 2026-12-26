@@ -2,6 +2,7 @@ extends GutTest
 
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 
 func _state(player_id: String = "slavic_paganism") -> Node:
 	var gs: Node = GameStateScript.new()
@@ -55,7 +56,8 @@ func _viewport_shell(state: Node, height: int = 720) -> MainShell:
 	await _settle()
 	return shell
 
-func _click_at(viewport: Viewport, position: Vector2) -> void:
+# Bez klatek, żeby test zdążył przytrzymać blokadę, zanim minie.
+func _push_click(viewport: Viewport, position: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = position
 	viewport.push_input(motion, true)
@@ -65,6 +67,9 @@ func _click_at(viewport: Viewport, position: Vector2) -> void:
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = down
 		viewport.push_input(event, true)
+
+func _click_at(viewport: Viewport, position: Vector2) -> void:
+	_push_click(viewport, position)
 	await _settle()
 
 func _center(control: Control) -> Vector2:
@@ -76,7 +81,9 @@ const SCROLLED_HEIGHT := 540
 func _double_click_in_picker(actions: ProvinceActions, target: Button, expect_button_underneath: bool) -> void:
 	# Dolna część przycisku: gracz nie celuje w środek.
 	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.75))
-	await _click_at(actions.get_viewport(), position)
+	_push_click(actions.get_viewport(), position)
+	InputGuard.prolong(actions)
+	await _settle()
 	assert_false(actions.get_node("%CBPicker").visible, "pierwsze kliknięcie zamyka listę")
 	var mission: Button = actions.get_node("%MissionButton")
 	var diplomacy: Button = actions.get_node("%DiplomacyButton")
@@ -117,7 +124,7 @@ func test_double_click_on_cancel_does_not_hit_the_button_underneath() -> void:
 	# Po „Anuluj” pod kursorem ląduje opis kaznodziejów, nie przycisk (żadna wysokość okna tego nie zmienia).
 	await _double_click_in_picker(actions, actions.get_node("%CBPicker").get_node("%CancelButton"), false)
 	assert_eq(state.missionary_missions.size(), 0)
-	await get_tree().create_timer(0.5).timeout
+	InputGuard.expire(actions)
 	await _press(actions, "MissionButton")
 	assert_eq(state.missionary_missions.size(), 2, "blokada po zamknięciu listy mija")
 
@@ -434,7 +441,9 @@ func test_double_click_on_preach_does_not_hit_another_button() -> void:
 		assert_false(actions.get_node("%MissionButton").disabled)
 		var position := _center(actions.get_node("%PreachButton"))
 		watch_signals(actions)
-		await _click_at(actions.get_viewport(), position)
+		_push_click(actions.get_viewport(), position)
+		InputGuard.prolong(actions)
+		await _settle()
 		assert_signal_emitted(actions, "preachers_sent")
 		await _click_at(actions.get_viewport(), position)
 		assert_eq(state.preacher_missions.size(), 1, "tura %d" % turn)
@@ -446,3 +455,24 @@ func test_double_click_on_preach_does_not_hit_another_button() -> void:
 		assert_false(actions.get_node("%CBPicker").visible, "tura %d" % turn)
 		actions.get_node("%DiplomacyButton").emit_signal("pressed")
 		assert_signal_not_emitted(actions, "navigate_to_diplomacy")
+
+# Sygnał odświeża całą powłokę. Test udaje, że trwało to dłużej niż blokada: musi zostać ustawiona jeszcze raz, po nim.
+func _outlast_guard(actions: ProvinceActions, during_refresh: Array[int]) -> void:
+	during_refresh.append(actions._guard_until_msec)
+	actions._guard_until_msec = 0
+
+func test_the_guard_covers_the_refresh_and_starts_again_after_it() -> void:
+	for signal_name: String in ["war_declared", "preachers_sent"]:
+		var state := _state()
+		state.get_player_religion().prestige = 1000
+		var actions := await _select(await _shell(state), "tracja")
+		var during_refresh: Array[int] = []
+		if signal_name == "war_declared":
+			actions.war_declared.connect(func(_id: String, _cb: String) -> void: _outlast_guard(actions, during_refresh))
+			actions._on_cb_chosen(WarManager.BORDER_DISPUTE_CB, "eastern_christianity")
+		else:
+			actions.preachers_sent.connect(func(_id: String) -> void: _outlast_guard(actions, during_refresh))
+			actions.get_node("%PreachButton").emit_signal("pressed")
+		assert_eq(during_refresh.size(), 1, signal_name)
+		assert_gt(during_refresh.max(), 0, signal_name + ": blokada działa już w trakcie odświeżania")
+		assert_gt(actions._guard_until_msec, 0, signal_name + ": blokada liczy się od końca odświeżenia")

@@ -3,6 +3,7 @@ extends GutTest
 const FaithTabScene := preload("res://scenes/ui/faith/FaithTab.tscn")
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 const ISLAM := "islam"
 const WEST := "western_christianity"
 
@@ -225,6 +226,6 @@ func test_shell_blocks_clicks_after_a_decision_and_fits_the_window() -> void:
 	assert_true(Rect2(shell.global_position, Vector2(1280, 720)).encloses(end_turn.get_global_rect()))
 	_press(_cards(tab)[0], "%AcceptButton")
 	assert_not_null(shell._click_blocker, "drugie kliknięcie nie trafi w następną kartę")
-	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.2).timeout
+	await InputGuard.wait_out(shell)
 	assert_null(shell._click_blocker)
 	assert_eq(_cards(tab).size(), 2)

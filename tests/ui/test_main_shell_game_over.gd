@@ -2,6 +2,7 @@ extends GutTest
 
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -110,13 +111,17 @@ func _settle() -> void:
 	for i in range(4):
 		await get_tree().process_frame
 
-func _key(viewport: Viewport, keycode: Key) -> void:
+# Bez klatek, żeby test zdążył przytrzymać blokadę, zanim minie.
+func _push_key(viewport: Viewport, keycode: Key) -> void:
 	for down in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = keycode
 		event.physical_keycode = keycode
 		event.pressed = down
 		viewport.push_input(event, true)
+
+func _key(viewport: Viewport, keycode: Key) -> void:
+	_push_key(viewport, keycode)
 	await get_tree().process_frame
 
 func _end_turn_button(shell: MainShell) -> Button:
@@ -172,14 +177,16 @@ func test_second_enter_after_end_turn_does_not_answer_the_defeat_dialog():
 	var shell := await _viewport_shell(gs)
 	var viewport := shell.get_viewport()
 	_end_turn_button(shell).grab_focus()
-	await _key(viewport, KEY_ENTER)
+	_push_key(viewport, KEY_ENTER)
+	InputGuard.hold(shell)
+	await get_tree().process_frame
 	assert_eq(gs.current_turn, 2)
 	assert_eq(shell.get_active_game_over_dialog_count(), 1, "tura kończy się klęską")
 	await _key(viewport, KEY_ENTER)
 	await _key(viewport, KEY_SPACE)
 	assert_eq(shell.get_active_game_over_dialog_count(), 1)
 	assert_eq(gs.current_turn, 2)
-	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
+	await InputGuard.wait_out(shell)
 	assert_eq(viewport.gui_get_focus_owner(), _dialog_button(shell, "CloseButton"))
 
 func test_outcome_dialog_replaces_the_defeat_dialog():

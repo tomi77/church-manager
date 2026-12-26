@@ -2,6 +2,7 @@ extends GutTest
 
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 const EAST := "eastern_christianity"
 const WEST := "western_christianity"
 const SLAVS := "slavic_paganism"
@@ -60,9 +61,6 @@ func _end_turn(shell: MainShell) -> void:
 	_end_turn_button(shell).emit_signal("pressed")
 	await _settle()
 
-func _wait_out_the_guard() -> void:
-	await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
-
 # Bez await: dwa wywołania pod rząd mieszczą się w blokadzie przy dowolnym FPS.
 func _click(viewport: Viewport, position: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
@@ -82,13 +80,6 @@ func _key(viewport: Viewport, keycode: Key) -> void:
 		event.physical_keycode = keycode
 		event.pressed = down
 		viewport.push_input(event, true)
-
-# Układ okienka wymaga klatek; na ten czas blokada stoi, żeby nie minęła przy niskim FPS.
-func _settle_under_the_guard(shell: MainShell) -> void:
-	var timer: Timer = shell._click_blocker.get_child(0)
-	timer.paused = true
-	await _settle()
-	timer.paused = false
 
 func _close_button(shell: MainShell) -> Button:
 	return shell._summary_dialog.get_node("%CloseButton")
@@ -266,7 +257,7 @@ func test_second_enter_does_not_close_the_summary_or_end_the_turn() -> void:
 	_key(viewport, KEY_ENTER)
 	_key(viewport, KEY_SPACE)
 	assert_not_null(shell._summary_dialog)
-	await _wait_out_the_guard()
+	await InputGuard.wait_out(shell)
 	assert_eq(viewport.gui_get_focus_owner(), _close_button(shell))
 	_key(viewport, KEY_ENTER)
 	assert_null(shell._summary_dialog)
@@ -288,7 +279,7 @@ func test_double_click_on_a_quiet_turn_ends_one_turn() -> void:
 	_click(shell.get_viewport(), position)
 	_click(shell.get_viewport(), position)
 	assert_eq(state.current_turn, 2)
-	await _wait_out_the_guard()
+	await InputGuard.wait_out(shell)
 	_click(shell.get_viewport(), position)
 	assert_eq(state.current_turn, 3, "blokada mija")
 
@@ -301,7 +292,7 @@ func test_double_enter_on_a_quiet_turn_ends_one_turn() -> void:
 	_key(viewport, KEY_ENTER)
 	_key(viewport, KEY_ENTER)
 	assert_eq(state.current_turn, 2)
-	await _wait_out_the_guard()
+	await InputGuard.wait_out(shell)
 	assert_eq(viewport.gui_get_focus_owner(), _end_turn_button(shell))
 	_key(viewport, KEY_ENTER)
 	assert_eq(state.current_turn, 3)
@@ -316,15 +307,15 @@ func test_focus_returns_to_end_turn_after_the_last_dialog() -> void:
 		_key(viewport, KEY_ENTER)
 		if with_decision:
 			assert_not_null(shell._war_dialog)
-			await _wait_out_the_guard()
+			await InputGuard.wait_out(shell)
 			_key(viewport, KEY_ENTER)
 			assert_null(shell._war_dialog)
 		assert_not_null(shell._summary_dialog)
-		await _wait_out_the_guard()
+		await InputGuard.wait_out(shell)
 		assert_eq(viewport.gui_get_focus_owner(), _close_button(shell))
 		_key(viewport, KEY_ENTER)
 		assert_null(shell._summary_dialog)
-		await _wait_out_the_guard()
+		await InputGuard.wait_out(shell)
 		assert_eq(viewport.gui_get_focus_owner(), _end_turn_button(shell), "decyzja: %s" % with_decision)
 
 func test_long_summary_scrolls_with_the_keyboard() -> void:
@@ -334,7 +325,7 @@ func test_long_summary_scrolls_with_the_keyboard() -> void:
 	for i in range(30):
 		state.record_event("war_declared", SLAVS, EAST)
 	shell._on_turn_ended()
-	await _wait_out_the_guard()
+	await InputGuard.wait_out(shell)
 	await _settle()
 	var scroll: ScrollContainer = shell._summary_dialog.get_node("Center/Panel/Box/Scroll")
 	assert_eq(viewport.gui_get_focus_owner(), _close_button(shell), "domyślnie Dalej")
@@ -366,15 +357,16 @@ func test_double_click_on_a_war_decision_does_not_close_the_summary() -> void:
 	var state := _offer_due()
 	var shell := await _shell(state)
 	await _end_turn(shell)
-	await _wait_out_the_guard()
+	await InputGuard.wait_out(shell)
 	var option: Button = shell._war_dialog.get_node("%OptionsBox").get_child(1)
 	_click(shell.get_viewport(), option.get_global_rect().get_center())
 	assert_not_null(shell._summary_dialog)
-	await _settle_under_the_guard(shell)
+	InputGuard.hold(shell)
+	await _settle()
 	_click(shell.get_viewport(), _close_button(shell).get_global_rect().get_center())
 	_key(shell.get_viewport(), KEY_ENTER)
 	assert_not_null(shell._summary_dialog)
-	await _wait_out_the_guard()
+	await InputGuard.wait_out(shell)
 	_click(shell.get_viewport(), _close_button(shell).get_global_rect().get_center())
 	assert_null(shell._summary_dialog, "blokada mija")
 
@@ -383,7 +375,7 @@ func test_double_click_on_close_does_not_hit_what_is_underneath() -> void:
 	var shell := await _shell(state)
 	shell.set_current_tab("map")
 	await _end_turn(shell)
-	await _wait_out_the_guard()
+	await InputGuard.wait_out(shell)
 	_click(shell.get_viewport(), _close_button(shell).get_global_rect().get_center())
 	assert_null(shell._summary_dialog)
 	var world_tab: Button = shell.get_node("%TabBar").get_node("%WorldButton")
@@ -391,7 +383,7 @@ func test_double_click_on_close_does_not_hit_what_is_underneath() -> void:
 	_click(shell.get_viewport(), _end_turn_button(shell).get_global_rect().get_center())
 	assert_eq(shell.get_node("%TabBar").current_tab, "map")
 	assert_eq(state.current_turn, 2)
-	await _wait_out_the_guard()
+	await InputGuard.wait_out(shell)
 	_click(shell.get_viewport(), world_tab.get_global_rect().get_center())
 	assert_eq(shell.get_node("%TabBar").current_tab, "world", "blokada mija")
 

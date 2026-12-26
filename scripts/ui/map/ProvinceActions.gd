@@ -243,6 +243,7 @@ func _on_attack_pressed() -> void:
 		emit_signal("province_attacked", province_id)
 	refresh()
 
+# Przed sygnałem, bo blokada ma działać już podczas odświeżania, i po nim, bo dopiero wtedy są nowe przyciski.
 func _guard_next_click() -> void:
 	_guard_until_msec = Time.get_ticks_msec() + LAYOUT_SHIFT_GUARD_MSEC
 
@@ -252,11 +253,12 @@ func _is_guarded() -> bool:
 func _on_cb_chosen(cb: String, defender_id: String) -> void:
 	_guard_next_click()
 	_execute_war(defender_id, cb)
+	_guard_next_click()
 
 func _on_cb_cancelled() -> void:
-	_guard_next_click()
 	if state != null and province_id != "":
 		refresh()
+	_guard_next_click()
 
 func _execute_war(defender_id: String, cb: String) -> void:
 	var wm := WarManager.new()
@@ -281,6 +283,7 @@ func _on_preach_pressed() -> void:
 		_guard_next_click()
 		emit_signal("preachers_sent", province_id)
 		refresh()
+		_guard_next_click()
 
 func _on_diplomacy_pressed() -> void:
 	if _is_guarded():

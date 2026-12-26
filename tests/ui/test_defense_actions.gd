@@ -3,6 +3,7 @@ extends GutTest
 const DefenseScene := preload("res://scenes/ui/map/DefenseActions.tscn")
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 const EAST := "eastern_christianity"
 const WEST := "western_christianity"
 const COPTS := "coptic_christianity"
@@ -56,7 +57,7 @@ func _select(shell: MainShell, province_id: String) -> DefenseActions:
 func _wait_out_the_guard() -> void:
 	await get_tree().create_timer(ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC / 1000.0 + 0.1).timeout
 
-# frames: w czasie blokady jedna klatka, żeby seria kliknięć zmieściła się w niej także przy niskim FPS.
+# frames = 0: bez klatek, żeby test zdążył przytrzymać blokadę, zanim minie.
 func _click_at(viewport: Viewport, position: Vector2, frames: int = 4) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = position
@@ -70,13 +71,16 @@ func _click_at(viewport: Viewport, position: Vector2, frames: int = 4) -> void:
 	for i in range(frames):
 		await get_tree().process_frame
 
-func _key(viewport: Viewport, keycode: Key) -> void:
+func _push_key(viewport: Viewport, keycode: Key) -> void:
 	for down in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = keycode
 		event.physical_keycode = keycode
 		event.pressed = down
 		viewport.push_input(event, true)
+
+func _key(viewport: Viewport, keycode: Key) -> void:
+	_push_key(viewport, keycode)
 	await _settle()
 
 func _center(control: Control) -> Vector2:
@@ -225,8 +229,9 @@ func test_reaction_waits_after_the_panel_opens() -> void:
 			.get_node("%ClickArea").get_global_rect()
 	var defense: DefenseActions = _detail(shell).get_node("%Defense")
 	var position := area.get_center()
-	# Dwie klatki na układ panelu, potem po jednej: całość musi się zmieścić w blokadzie.
-	await _click_at(shell.get_viewport(), position, 2)
+	await _click_at(shell.get_viewport(), position, 0)
+	InputGuard.prolong(defense)
+	await _settle()
 	# Punkt mapy, który po otwarciu panelu przykryła płatna reakcja.
 	for button_name: String in ["%SuppressButton", "%DialogButton"]:
 		var overlap := area.intersection(defense.get_node(button_name).get_global_rect())
@@ -236,13 +241,13 @@ func test_reaction_waits_after_the_panel_opens() -> void:
 	assert_true(["%SuppressButton", "%DialogButton"].any(
 		func(n: String) -> bool: return defense.get_node(n).get_global_rect().has_point(position)),
 		"test ma sens tylko, gdy pod kursorem jest płatna reakcja")
-	await _click_at(shell.get_viewport(), position, 1)
+	await _click_at(shell.get_viewport(), position)
 	assert_eq(state.get_player_religion().prestige, 100)
 	assert_eq(province.last_reaction_turn, Province.new().last_reaction_turn)
 	# Darmowe Ignoruj też czeka: dwuklik nie może zgasić ostrzeżenia.
 	defense.get_node("%IgnoreButton").emit_signal("pressed")
 	assert_eq(province.ignored_threats.size(), 0)
-	await _wait_out_the_guard()
+	InputGuard.expire(defense)
 	await _click_at(shell.get_viewport(), position)
 	assert_eq(province.last_reaction_turn, state.current_turn, "blokada mija")
 
@@ -259,21 +264,23 @@ func test_double_click_after_a_reaction_hits_nothing() -> void:
 		var defense := await _select(shell, "karthago")
 		await _wait_out_the_guard()
 		var position := _center(defense.get_node(row[0]))
-		await _click_at(shell.get_viewport(), position, 1)
+		await _click_at(shell.get_viewport(), position, 0)
+		InputGuard.hold(shell)
+		await _settle()
 		assert_eq(state.get_player_religion().prestige, row[2], row[0])
 		assert_eq(province.ignored_threats.size(), row[3], row[0])
-		await _click_at(shell.get_viewport(), position, 1)
+		await _click_at(shell.get_viewport(), position)
 		# Niezależnie od układu: także w przycisk, który mógłby wylądować pod kursorem.
 		for button_name: String in ["%SuppressButton", "%DialogButton", "%IgnoreButton"]:
 			var button: Button = defense.get_node(button_name)
 			if button.is_visible_in_tree():
-				await _click_at(shell.get_viewport(), _center(button), 1)
-		await _click_at(shell.get_viewport(), _center(shell.get_node("%TabBar").get_node("%WorldButton")), 1)
+				await _click_at(shell.get_viewport(), _center(button))
+		await _click_at(shell.get_viewport(), _center(shell.get_node("%TabBar").get_node("%WorldButton")))
 		assert_eq(state.get_player_religion().prestige, row[2], row[0])
 		assert_eq(province.ignored_threats.size(), row[3], row[0])
 		assert_eq(shell.get_node("%TabBar").current_tab, "map", row[0])
 		assert_eq(state.current_turn, 1, row[0])
-		await get_tree().create_timer(MainShell.DECISION_CLOSE_GUARD_SEC + 0.1).timeout
+		await InputGuard.wait_out(shell)
 		await _click_at(shell.get_viewport(), _center(shell.get_node("%TabBar").get_node("%WorldButton")))
 		assert_eq(shell.get_node("%TabBar").current_tab, "world", "blokada mija")
 
@@ -286,7 +293,9 @@ func test_double_enter_after_a_reaction_does_nothing_more() -> void:
 		var defense := await _select(shell, "karthago")
 		await _wait_out_the_guard()
 		defense.get_node(row[0]).grab_focus()
-		await _key(shell.get_viewport(), KEY_ENTER)
+		_push_key(shell.get_viewport(), KEY_ENTER)
+		InputGuard.hold(shell)
+		await _settle()
 		assert_eq(state.get_player_religion().prestige, row[2], row[0])
 		assert_null(shell.get_viewport().gui_get_focus_owner(), row[0])
 		# W czasie blokady żaden przycisk reakcji nie przyjmie fokusu.
