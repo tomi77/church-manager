@@ -25,6 +25,13 @@ const AI_INTERDICT_TENSION := 50.0
 const AI_INTERDICT_CHANCE := 0.25	# na turę, gdy jest kogo potępić
 const AI_INTERDICT_WAR_MEMORY_TURNS := 10
 
+# === Spec 23 etap 6b: inicjatywa dyplomatyczna ===
+const AI_DIPLOMACY_MIN_PRESTIGE := 50
+const AI_DIPLOMACY_CHANCE := 0.2	# na turę: jedna akcja
+const AI_DIPLOMACY_TENSION := 50.0	# partner: napięcie poniżej; sojusznik: zerwanie od tej wartości
+const AI_BREAK_ALLIANCE_CHANCE := 0.2	# na turę i wrogiego sojusznika
+const AI_RENOUNCE_TURNS_LEFT := 5	# tyle tur przed porażką przez wasalstwo NPC wypowiada zwierzchnictwo
+
 var rng: RandomNumberGenerator
 
 func _init(injected_rng: RandomNumberGenerator = null) -> void:
@@ -226,3 +233,117 @@ func choose_interdict_target(state: Node, religion: Religion, only_id: String = 
 			best = target.id
 			best_tension = tension
 	return best
+
+# === Inicjatywa dyplomatyczna (spec 23, etap 6b) ===
+
+# Osobno, żeby testy mogły wyłączyć los.
+func should_start_diplomacy() -> bool:
+	return rng.randf() < AI_DIPLOMACY_CHANCE
+
+func should_break_alliance() -> bool:
+	return rng.randf() < AI_BREAK_ALLIANCE_CHANCE
+
+# {} = nic do zrobienia; inaczej {kind: "patronage" | "alliance" | "council" | "missionaries", to_id, axis}.
+# Prośba o patronat nic nie kosztuje, więc nie wymaga prestiżu, i ma pierwszeństwo: zagrożenie nie czeka.
+func choose_diplomatic_action(state: Node, religion: Religion) -> Dictionary:
+	var patron_id := choose_patron(state, religion)
+	if patron_id != "":
+		return {"kind": "patronage", "to_id": patron_id, "axis": ""}
+	if religion.prestige < AI_DIPLOMACY_MIN_PRESTIGE:
+		return {}
+	for partner_id: String in diplomatic_partners(state, religion):
+		var action := _first_step(state, religion.id, partner_id)
+		if not action.is_empty():
+			return action
+	return {}
+
+# Najwięcej prowincji, potem prestiż. Czy NPC jest dość słaby i zagrożony, sprawdza bramka.
+func choose_patron(state: Node, client: Religion) -> String:
+	var dm := DiplomacyManager.new()
+	var pm := ProposalManager.new()
+	var graph: ProvinceGraph = state.province_graph
+	var best: Religion = null
+	var best_size := 0
+	for patron: Religion in state.all_religions():
+		# Bramka zakłada relację, więc pyta się ją tylko o pary, które już coś łączy.
+		if patron.id == client.id or dm.find_relation(state, client.id, patron.id) == null \
+				or dm.suzerainty_block_reason(state, client.id, patron.id) != "" \
+				or not pm.is_open(state, client.id, patron.id):
+			continue
+		var size := graph.provinces_with_owner(patron.id).size()
+		if best == null or size > best_size or (size == best_size and patron.prestige > best.prestige):
+			best = patron
+			best_size = size
+	return "" if best == null else best.id
+
+# Kandydaci w kolejności: ze wspólnym wrogiem, potem z najwyższym zaufaniem.
+func diplomatic_partners(state: Node, religion: Religion) -> Array[String]:
+	var dm := DiplomacyManager.new()
+	var wm := WarManager.new()
+	var found: Array[Dictionary] = []
+	for other: Religion in state.all_religions():
+		if other.id == religion.id or other.defeated_at_turn != -1:
+			continue
+		var rel := dm.find_relation(state, religion.id, other.id)
+		if rel == null or rel.alliance_active or rel.military_tension >= AI_DIPLOMACY_TENSION \
+				or wm.find_war(religion.id, other.id, state) != null:
+			continue
+		found.append({"id": other.id, "trust": rel.theological_trust,
+			"common_enemy": dm.common_enemy(state, religion.id, other.id) != ""})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["common_enemy"] != b["common_enemy"]:
+			return a["common_enemy"]
+		if a["trust"] != b["trust"]:
+			return a["trust"] > b["trust"]
+		return a["id"] < b["id"])
+	var result: Array[String] = []
+	result.assign(found.map(func(entry: Dictionary) -> String: return entry["id"]))
+	return result
+
+func _first_step(state: Node, source_id: String, target_id: String) -> Dictionary:
+	var dm := DiplomacyManager.new()
+	if ProposalManager.new().is_open(state, source_id, target_id):
+		if dm.alliance_block_reason(state, source_id, target_id) == "":
+			return {"kind": "alliance", "to_id": target_id, "axis": ""}
+		var axis := choose_council_axis(state, source_id, target_id)
+		if axis != "" and dm.council_block_reason(state, source_id, target_id, axis) == "":
+			return {"kind": "council", "to_id": target_id, "axis": axis}
+	if dm.missionaries_block_reason(state, source_id, target_id) == "":
+		return {"kind": "missionaries", "to_id": target_id, "axis": ""}
+	return {}
+
+# Bramka soboru nie pyta o frakcje zwołującego, więc pilnuje ich ten wybór: oś z największym ich poparciem,
+# nigdy wbrew przewadze; przy remisie największe przesunięcie. "" = żadna.
+func choose_council_axis(state: Node, source_id: String, target_id: String) -> String:
+	var dm := DiplomacyManager.new()
+	var source: Religion = state.get_religion(source_id)
+	var best := ""
+	var best_support := 0.0
+	var best_size := 0.0
+	for axis: String in source.axes:
+		if dm.council_axis_block_reason(state, source_id, target_id, axis) != "":
+			continue
+		var shift := dm.council_shift(state, source_id, target_id, axis)
+		var support := net_support(source, axis, shift)
+		if support < 0.0:
+			continue
+		if best == "" or support > best_support or (support == best_support and absf(shift) > best_size):
+			best = axis
+			best_support = support
+			best_size = absf(shift)
+	return best
+
+func should_renounce_suzerainty(state: Node, client: Religion) -> bool:
+	if client.suzerain_id == "":
+		return false
+	var turns: int = state.defeat_progress.get(client.id, {}).get("vassalage_turns", 0)
+	return VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED - turns <= AI_RENOUNCE_TURNS_LEFT \
+			or not DiplomacyManager.new().is_threatened(state, client.id, client.suzerain_id)
+
+func hostile_allies(state: Node, religion: Religion) -> Array[String]:
+	var result: Array[String] = []
+	for rel: RelationState in state.relations:
+		if rel.alliance_active and rel.military_tension >= AI_DIPLOMACY_TENSION \
+				and religion.id in [rel.religion_a_id, rel.religion_b_id]:
+			result.append(rel.religion_b_id if rel.religion_a_id == religion.id else rel.religion_a_id)
+	return result

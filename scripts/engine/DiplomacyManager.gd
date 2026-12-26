@@ -143,7 +143,7 @@ func _pair_key(a: String, b: String) -> Array:
 	return pair
 
 # Sam odczyt; null = pary jeszcze nic nie łączy. Do przeglądania osób trzecich: samo sprawdzenie nie może zakładać im relacji, bo ruszyłby ich dryf.
-func _find_relation(state: Node, a: String, b: String) -> RelationState:
+func find_relation(state: Node, a: String, b: String) -> RelationState:
 	var key := _pair_key(a, b)
 	for rel: RelationState in state.relations:
 		if rel.religion_a_id == key[0] and rel.religion_b_id == key[1]:
@@ -151,7 +151,7 @@ func _find_relation(state: Node, a: String, b: String) -> RelationState:
 	return null
 
 func get_or_create_relation(state: Node, a: String, b: String) -> RelationState:
-	var found := _find_relation(state, a, b)
+	var found := find_relation(state, a, b)
 	if found != null:
 		return found
 	var key := _pair_key(a, b)
@@ -209,8 +209,8 @@ func common_enemy(state: Node, a_id: String, b_id: String) -> String:
 	for other: Religion in state.all_religions():
 		if other.id in [a_id, b_id] or other.defeated_at_turn != -1:
 			continue
-		var with_a := _find_relation(state, a_id, other.id)
-		var with_b := _find_relation(state, b_id, other.id)
+		var with_a := find_relation(state, a_id, other.id)
+		var with_b := find_relation(state, b_id, other.id)
 		if with_a != null and with_a.military_tension >= COMMON_ENEMY_TENSION \
 				and with_b != null and with_b.military_tension >= COMMON_ENEMY_TENSION:
 			return other.id
@@ -648,7 +648,7 @@ func is_threatened(state: Node, religion_id: String, except_id: String = "") -> 
 	for other: Religion in state.all_religions():
 		if other.id in [religion_id, except_id] or other.defeated_at_turn != -1:
 			continue
-		var rel := _find_relation(state, religion_id, other.id)
+		var rel := find_relation(state, religion_id, other.id)
 		if wm.find_war(religion_id, other.id, state) != null \
 				or (rel != null and rel.military_tension >= VASSAL_THREAT_TENSION):
 			return true
