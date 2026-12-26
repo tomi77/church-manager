@@ -255,14 +255,18 @@ func _was_fought(war: War) -> bool:
 	return war.battles_won + war.battles_lost > 0
 
 # Spec 23: wygrana wojna. loser_id == "" przy pokoju bez wymuszonej porażki.
-# Bez bitwy nie liczy się ani obrona, ani wymuszona porażka obrońcy.
-func record_war_result(war: War, loser_id: String, annexed: int, state: Node) -> void:
-	var defender: Religion = state.get_religion(war.defender_id)
-	if defender != null and is_defense_won(war, loser_id, annexed):
-		defender.homeland_secured = true
-	var attacker: Religion = state.get_religion(war.attacker_id)
-	if attacker != null and loser_id != war.attacker_id and (annexed > 0 or (_was_fought(war) and loser_id == war.defender_id)):
-		attacker.homeland_secured = true
+# Wygrywa ten, kto anektował; bez aneksji obrońca, który nie padł, albo napastnik po klęsce obrońcy (oba po bitwie).
+func record_war_result(war: War, loser_id: String, taker_id: String, annexed: int, state: Node) -> void:
+	var winner_id := ""
+	if annexed > 0:
+		winner_id = taker_id
+	elif is_defense_won(war, loser_id, annexed):
+		winner_id = war.defender_id
+	elif _was_fought(war) and loser_id == war.defender_id:
+		winner_id = war.attacker_id
+	var winner: Religion = state.get_religion(winner_id)
+	if winner != null:
+		winner.homeland_secured = true
 
 func _is_in_schism_grace(religion: Religion, state: Node) -> bool:
 	return religion.parent_religion_id != "" \

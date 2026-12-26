@@ -55,14 +55,21 @@ func test_npc_accepts_white_peace_above_40_and_annexation_above_60() -> void:
 	assert_eq(gs.province_graph.get_province("tracja").owner, "slavic_paganism")
 	assert_eq(gs.active_wars.size(), 0)
 
-func test_only_the_attacker_can_demand_occupied_provinces() -> void:
+func test_only_the_occupying_side_can_demand_provinces() -> void:
 	var gs := _state("eastern_christianity")
 	var wm := WarManager.new()
 	var war := _war(gs)
-	assert_eq(wm.peace_block_reason(war, "eastern_christianity", wm.annexation_terms(war, gs), gs), "not_attacker")
+	assert_eq(wm.peace_block_reason(war, "eastern_christianity", wm.annexation_terms(war, gs), gs), "no_occupation")
 	assert_eq(wm.peace_block_reason(war, "islam", {}, gs), "invalid")
 	war.contested_provinces.clear()
 	assert_eq(wm.peace_block_reason(war, "slavic_paganism", wm.annexation_terms(war, gs), gs), "no_occupation")
+	war.counter_provinces = ["panonia"]
+	var annex := wm.annexation_terms(war, gs)
+	assert_eq(wm.peace_block_reason(war, "slavic_paganism", annex, gs), "no_occupation", "okupuje obrońca")
+	gs.get_religion("slavic_paganism").war_weariness = 60.0
+	assert_eq(wm.peace_block_reason(war, "eastern_christianity", annex, gs), "refused", "ten sam próg co dla obrońcy")
+	gs.get_religion("slavic_paganism").war_weariness = 61.0
+	assert_eq(wm.peace_block_reason(war, "eastern_christianity", annex, gs), "")
 
 func test_npc_without_provinces_accepts_any_peace() -> void:
 	var gs := _state("slavic_paganism")

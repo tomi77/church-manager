@@ -280,7 +280,7 @@ func player_decides(religion_id: String, state: Node) -> bool:
 	return religion_id == state.player_religion_id and state.get_religion(religion_id).defeated_at_turn == -1
 
 # "" = można zaproponować (NPC się zgodzi albo gracz dostanie propozycję); inaczej "game_over"
-# | "war_ended" | "invalid" | "not_attacker" | "no_occupation" | "cooldown" | "refused".
+# | "war_ended" | "invalid" | "no_occupation" | "cooldown" | "refused".
 func peace_block_reason(war: War, proposer_id: String, terms: Dictionary, state: Node) -> String:
 	if state.is_game_over():
 		return "game_over"
@@ -288,12 +288,11 @@ func peace_block_reason(war: War, proposer_id: String, terms: Dictionary, state:
 		return "war_ended"
 	if proposer_id != war.attacker_id and proposer_id != war.defender_id:
 		return "invalid"
-	if terms.has("annexation"):
-		if proposer_id != war.attacker_id:
-			return "not_attacker"
-		if demanded_provinces(war, terms, state).is_empty():
-			return "no_occupation"
-	var other_id := war.defender_id if proposer_id == war.attacker_id else war.attacker_id
+	# Prowincji może żądać tylko strona, która je okupuje, więc to ona będzie nowym właścicielem.
+	if terms.has("annexation") and (proposer_id != occupier_id(war, state) \
+			or demanded_provinces(war, terms, state).is_empty()):
+		return "no_occupation"
+	var other_id := war.other_side(proposer_id)
 	if player_decides(other_id, state):
 		return "cooldown" if state.current_turn < war.next_peace_offer_turn else ""
 	return "" if _npc_accepts_peace(other_id, terms, state) else "refused"
@@ -302,7 +301,7 @@ func peace_block_reason(war: War, proposer_id: String, terms: Dictionary, state:
 func propose_peace(war: War, proposer_id: String, terms: Dictionary, state: Node) -> bool:
 	if peace_block_reason(war, proposer_id, terms, state) != "":
 		return false
-	var other_id := war.defender_id if proposer_id == war.attacker_id else war.attacker_id
+	var other_id := war.other_side(proposer_id)
 	if not player_decides(other_id, state):
 		return conclude_peace(war, terms, state)
 	var offer := PeaceOffer.new()
@@ -344,11 +343,12 @@ func conclude_peace(war: War, terms: Dictionary, state: Node) -> bool:
 	if war.state == "ENDED":
 		return false
 	var annexed := 0
+	var taker_id := occupier_id(war, state)
 	if terms.has("annexation"):
 		var ann: Dictionary = terms["annexation"]
 		var provinces: Array = ann.get("provinces", [])
 		var policy: String = ann.get("policy", "nawracaj")
-		annexed = _apply_annexation(war, provinces, policy, state)
+		annexed = _apply_annexation(war, taker_id, provinces, policy, state)
 	if terms.has("forced_council"):
 		var fc: Dictionary = terms["forced_council"]
 		var axis: String = fc.get("axis", "")
@@ -358,13 +358,13 @@ func conclude_peace(war: War, terms: Dictionary, state: Node) -> bool:
 		var ce: Dictionary = terms["clergy_extermination"]
 		var faction_id: String = ce.get("faction_id", "")
 		_apply_clergy_extermination(war, faction_id, state)
-	_end_war(war, "WIN" if annexed > 0 else "DRAW", "", annexed, state)
+	_end_war(war, "WIN" if annexed > 0 else "DRAW", "", taker_id, annexed, state)
 	return true
 
 # Jedyne miejsce, w którym kończy się wojna, więc nagrody i flagi zwycięstwa liczą się dokładnie raz.
-# loser_id == "" przy pokoju bez wymuszonej porażki.
-# Okupacja nie zmieniała właściciela, więc bez aneksji prowincje po prostu zostają u obrońcy.
-func _end_war(war: War, outcome: String, loser_id: String, annexed: int, state: Node) -> void:
+# loser_id == "" przy pokoju bez wymuszonej porażki; taker_id liczy się tylko przy annexed > 0.
+# Okupacja nie zmieniała właściciela, więc bez aneksji prowincje po prostu zostają u niego.
+func _end_war(war: War, outcome: String, loser_id: String, taker_id: String, annexed: int, state: Node) -> void:
 	war.state = "ENDED"
 	war.outcome = outcome
 	state.active_wars.erase(war)
@@ -373,24 +373,22 @@ func _end_war(war: War, outcome: String, loser_id: String, annexed: int, state: 
 		if offer.war == war:
 			state.pending_peace_offers.erase(offer)
 	state.record_event("war_ended", war.attacker_id, war.defender_id)
-	VictoryManager.new().record_war_result(war, loser_id, annexed, state)
-	_award_war_prestige(war, loser_id, annexed, state)
+	VictoryManager.new().record_war_result(war, loser_id, taker_id, annexed, state)
+	for side_id: String in [war.attacker_id, war.defender_id]:
+		_change_war_prestige(side_id, war.other_side(side_id), _war_prestige(war, side_id, loser_id, taker_id, annexed), state)
 
-func _award_war_prestige(war: War, loser_id: String, annexed: int, state: Node) -> void:
-	_change_war_prestige(war.attacker_id, war.defender_id, _war_prestige(war, war.attacker_id, loser_id, annexed), state)
-	_change_war_prestige(war.defender_id, war.attacker_id, _war_prestige(war, war.defender_id, loser_id, annexed), state)
-
-# Nagroda albo strata jednej strony za wynik wojny.
-func _war_prestige(war: War, religion_id: String, loser_id: String, annexed: int) -> int:
-	if religion_id == war.attacker_id:
-		return 0 if annexed == 0 else mini(WIN_PRESTIGE_MAX, WIN_PRESTIGE + WIN_PRESTIGE_PER_PROVINCE * annexed)
+# Nagroda albo strata jednej strony za wynik wojny. Zdobywca dostaje nagrodę za zwycięstwo w obu rolach;
+# nagroda za obronę jest dla obrońcy, który nic nie stracił i nic nie zdobył.
+func _war_prestige(war: War, religion_id: String, loser_id: String, taker_id: String, annexed: int) -> int:
 	if annexed > 0:
-		return -PROVINCE_LOSS_PRESTIGE
-	return DEFENSE_PRESTIGE if VictoryManager.new().is_defense_won(war, loser_id, annexed) else 0
+		return mini(WIN_PRESTIGE_MAX, WIN_PRESTIGE + WIN_PRESTIGE_PER_PROVINCE * annexed) if religion_id == taker_id \
+				else -PROVINCE_LOSS_PRESTIGE
+	return DEFENSE_PRESTIGE if religion_id == war.defender_id \
+			and VictoryManager.new().is_defense_won(war, loser_id, annexed) else 0
 
 # Prognoza dla UI: o ile zmieni się prestiż tej strony, jeśli pokój na tych warunkach stanie teraz.
 func peace_prestige_change(war: War, terms: Dictionary, religion_id: String, state: Node) -> int:
-	var delta := _war_prestige(war, religion_id, "", demanded_provinces(war, terms, state).size())
+	var delta := _war_prestige(war, religion_id, "", occupier_id(war, state), demanded_provinces(war, terms, state).size())
 	return maxi(delta, -state.get_religion(religion_id).prestige)
 
 # Zdarzenie podaje faktyczną zmianę: prestiż nie spada poniżej zera.
@@ -403,16 +401,16 @@ func _change_war_prestige(religion_id: String, opponent_id: String, delta: int, 
 	if religion.prestige != before:
 		state.record_event("war_prestige", religion_id, opponent_id, "", religion.prestige - before)
 
-func _apply_annexation(war: War, province_ids: Array, policy: String, state: Node) -> int:
-	var attacker: Religion = state.get_religion(war.attacker_id)
+func _apply_annexation(war: War, taker_id: String, province_ids: Array, policy: String, state: Node) -> int:
+	var taker: Religion = state.get_religion(taker_id)
 	var taken := 0
-	var occupied := occupied_provinces(war, state)
+	var occupied := provinces_occupied_by(war, taker_id, state)
 	for province_id in province_ids:
 		if not occupied.has(province_id):
-			continue  # tylko okupowane i nadal należące do obrońcy
+			continue  # tylko okupowane i nadal należące do przeciwnika
 		var province: Province = state.province_graph.get_province(province_id)
-		province.change_owner(war.attacker_id)
-		state.record_event("annexed", war.defender_id, war.attacker_id, province_id)
+		province.change_owner(taker_id)
+		state.record_event("annexed", war.other_side(taker_id), taker_id, province_id)
 		taken += 1
 		match policy:
 			"wypedz":
@@ -420,8 +418,8 @@ func _apply_annexation(war: War, province_ids: Array, policy: String, state: Nod
 			"nawracaj":
 				pass  # zostaje populacja i pressure
 			"zasymiluj":
-				if attacker != null:
-					attacker.shift_axis("C", ASYMILACJA_AXIS_C_DELTA)
+				if taker != null:
+					taker.shift_axis("C", ASYMILACJA_AXIS_C_DELTA)
 	return taken
 
 func _apply_forced_council(war: War, axis: String, delta: float, state: Node) -> void:
@@ -447,13 +445,11 @@ func _apply_clergy_extermination(war: War, faction_id: String, state: Node) -> v
 func force_loss(war: War, loser_id: String, state: Node) -> void:
 	if war.state == "ENDED":
 		return
-	# Spec 23: po klęsce obrońcy atakujący bierze okupację; po klęsce atakującego okupacja przepada.
-	var lost: Array[String] = []
-	if loser_id == war.defender_id:
-		lost = occupied_provinces(war, state)
-	var annexed := _apply_annexation(war, lost, "nawracaj", state)
-	_end_war(war, "LOSS", loser_id, annexed, state)
-	var winner_id: String = war.defender_id if loser_id == war.attacker_id else war.attacker_id
+	# Spec 23: zwycięzca bierze to, co okupuje; okupacja pokonanego przepada.
+	var winner_id := war.other_side(loser_id)
+	var lost := provinces_occupied_by(war, winner_id, state)
+	var annexed := _apply_annexation(war, winner_id, lost, "nawracaj", state)
+	_end_war(war, "LOSS", loser_id, winner_id, annexed, state)
 	var ev := DefeatEvent.new()
 	ev.religion_id = loser_id
 	ev.opponent_id = winner_id
