@@ -440,7 +440,7 @@ func test_occupation_lines_concern_only_the_player() -> void:
 	state.record_event("recaptured", EAST, SLAVS, "panonia")
 	state.record_event("occupied", "zoroastrianism", "islam", "persja")
 	var summary := TurnSummary.build(state)
-	assert_eq(summary["own"], ["Wróg okupuje Twoją prowincję: Tracja (%s). Możesz ją odbić z mapy." % slavs,
+	assert_eq(summary["own"], ["Wróg okupuje Twoją prowincję: Tracja (%s). Dopóki trwa okupacja, możesz ją odbijać z mapy." % slavs,
 		"Tracisz okupowaną prowincję: Panonia (odbija: %s)." % slavs] as Array[String])
 	assert_eq(summary["world"], [] as Array[String])
 	# Po klęsce i po rozstrzygnięciu gry nie ma już czym odbijać.

@@ -83,10 +83,11 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 	return _unknown_kind(event)
 
-# Po klęsce i po rozstrzygnięciu gry na mapie nie da się już nic odbić.
+# Po klęsce i po rozstrzygnięciu gry na mapie nie da się już nic odbić. Tekst jest warunkowy, bo powstaje przed decyzją
+# w okienku pokoju (po aneksji nie ma czego odbijać), a przy umacnianiu odbić da się dopiero później.
 static func _recapture_hint(state: Node) -> String:
 	var closed: bool = state.is_game_over() or state.get_player_religion().defeated_at_turn != -1
-	return "" if closed else " Możesz ją odbić z mapy."
+	return "" if closed else " Dopóki trwa okupacja, możesz ją odbijać z mapy."
 
 static func _scholar_text(event: Dictionary, target: String) -> String:
 	if event["kind"] == "scholar_returned":

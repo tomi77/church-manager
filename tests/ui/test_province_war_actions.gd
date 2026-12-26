@@ -408,7 +408,7 @@ func test_a_failed_recapture_says_why_there_is_no_second_try() -> void:
 	assert_eq(war.battles_won, 1)
 	assert_true(actions.get_node("%AttackButton").disabled)
 	assert_eq(actions.get_node("%AttackButton").text, "⚔ Odbij")
-	assert_eq(actions.get_node("%WarReasonLabel").text, "Atak odparty. Bronił się: %s.\nOkupuje: %s.\nTwoje wojsko już uderzyło w tej wojnie. Kolejne uderzenie w następnej turze." \
+	assert_eq(actions.get_node("%WarReasonLabel").text, "Atak odparty. Obrona: %s.\nOkupuje: %s.\nTwoje wojsko już uderzyło w tej wojnie. Kolejne uderzenie w następnej turze." \
 		% [state.get_religion("eastern_christianity").display_name, state.get_religion("eastern_christianity").display_name])
 
 func test_defeated_player_cannot_recapture() -> void:
@@ -596,7 +596,7 @@ func test_a_failed_recapture_does_not_blame_the_other_occupier() -> void:
 	await _press(actions, "AttackButton")
 	assert_eq(wars[0].battles_won, 1, "bitwę wygrywa napastnik pierwszej wojny")
 	assert_false(actions.get_node("%AttackButton").disabled, "druga wojna ma własne uderzenie")
-	assert_eq(actions.get_node("%WarReasonLabel").text, "Atak odparty. Bronił się: %s.\nOkupuje jeszcze: %s." \
+	assert_eq(actions.get_node("%WarReasonLabel").text, "Atak odparty. Obrona: %s.\nOkupuje jeszcze: %s." \
 		% [state.get_religion("eastern_christianity").display_name, state.get_religion("islam").display_name])
 
 func test_double_click_on_recapture_strikes_in_one_war_only() -> void:
