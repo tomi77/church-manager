@@ -78,6 +78,8 @@ func test_refusals_of_the_npc_say_what_is_missing() -> void:
 	assert_eq(DiplomacyTexts.suzerainty(state, COPTS, "islam"), "Dogmatyzm klienta jest za wysoki (≥80).")
 	state.get_religion("islam").suzerain_id = COPTS
 	assert_eq(DiplomacyTexts.suzerainty(state, COPTS, "islam"), "Patron nie może podlegać własnemu wasalowi.")
+	state.get_religion("islam").suzerain_id = EAST
+	assert_eq(DiplomacyTexts.suzerainty(state, COPTS, "islam"), "Religia, która sama ma patrona, nie może przyjmować wasali.")
 	state.get_religion(COPTS).suzerain_id = ARABS
 	assert_eq(DiplomacyTexts.suzerainty(state, COPTS, "islam"), "Klient ma już patrona.")
 

@@ -651,7 +651,7 @@ func is_threatened(state: Node, religion_id: String, except_id: String = "") -> 
 	return false
 
 # "" = można zawrzeć; inaczej "invalid" | "game_over" | "target_defeated" (któraś ze stron) | "has_patron" | "loop"
-# | "at_war" | "parted" | "dogmatism" | "trust", a gdy odmawia NPC: "npc_advantage" | "npc_threat" (klient) | "npc_tension" (patron).
+# | "patron_is_vassal" | "at_war" | "parted" | "dogmatism" | "trust", a gdy odmawia NPC: "npc_advantage" | "npc_threat" (klient) | "npc_tension" (patron).
 # Kto proponuje, nie ma znaczenia. Gracz o swoją stronę dba sam, więc odmowa dotyczy tylko NPC.
 func suzerainty_block_reason(state: Node, client_id: String, patron_id: String) -> String:
 	var client: Religion = state.get_religion(client_id)
@@ -666,6 +666,8 @@ func suzerainty_block_reason(state: Node, client_id: String, patron_id: String) 
 		return "has_patron"
 	if _is_under(state, patron, client_id):
 		return "loop"
+	if patron.suzerain_id != "":
+		return "patron_is_vassal"
 	var wm := WarManager.new()
 	if wm.find_war(client_id, patron_id, state) != null:
 		return "at_war"

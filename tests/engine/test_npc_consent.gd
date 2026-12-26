@@ -215,6 +215,23 @@ func test_nobody_becomes_the_patron_of_its_own_patron() -> void:
 	assert_false(dm.recognize_suzerainty(gs, EAST, ISLAM))
 	assert_eq(gs.get_religion(EAST).suzerain_id, "")
 
+# Jedna reguła dla gracza, NPC i UI: kto ma patrona, sam nim nie zostanie.
+func test_a_vassal_cannot_become_a_patron() -> void:
+	for player_id: String in [EAST, COPTS, ISLAM]:
+		var gs := _threatened_copts(player_id)
+		assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "", player_id)
+		gs.get_religion(EAST).suzerain_id = WEST
+		assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "patron_is_vassal", player_id)
+		assert_false(dm.recognize_suzerainty(gs, COPTS, EAST))
+
+# W drugą stronę wolno: patron może sam uznać zwierzchnictwo i zachować swoich wasali.
+func test_a_patron_can_still_become_a_vassal() -> void:
+	var gs := _state(EAST)
+	_rel(gs, EAST, WEST, 40.1)
+	gs.get_religion(COPTS).suzerain_id = EAST
+	assert_true(dm.recognize_suzerainty(gs, EAST, WEST))
+	assert_eq(gs.get_religion(COPTS).suzerain_id, EAST)
+
 func test_vassal_council_with_a_defeated_vassal_is_refused_but_release_works() -> void:
 	var gs := _state()
 	gs.get_religion(ISLAM).axes["B"] = 80.0
