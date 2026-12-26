@@ -7,6 +7,20 @@ const DiplomacyManagerScript := preload("res://scripts/engine/DiplomacyManager.g
 const MissionaryMissionScript := preload("res://scripts/engine/MissionaryMission.gd")
 const TurnManagerScript := preload("res://scripts/engine/TurnManager.gd")
 
+# Inicjatywa NPC (spec 23 etap 6b) zmienia zaufanie i więzi, więc testy dryfu i cyklu wasalstwa ją wyłączają.
+class NoDiplomacyAI extends AIManager:
+	func should_start_diplomacy() -> bool:
+		return false
+	func should_break_alliance() -> bool:
+		return false
+	func should_renounce_suzerainty(_state: Node, _client: Religion) -> bool:
+		return false
+
+func _turns_without_npc_diplomacy() -> TurnManager:
+	var tm := TurnManager.new()
+	tm.set_ai_override(NoDiplomacyAI.new())
+	return tm
+
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
 	var religions := ReligionLoader.load_from_file("res://data/religions_historical.json")
@@ -1392,7 +1406,7 @@ func test_integration_vassalage_lifecycle() -> void:
 	# Cykl: uznanie zwierzchnictwa → trybut (5 tur) → vassal_council × 4 z cooldownem → auto-bunt.
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
-	var tm := TurnManagerScript.new()
+	var tm := _turns_without_npc_diplomacy()
 
 	var client: Religion = gs.get_religion("judaism")
 	var patron: Religion = gs.get_religion("western_christianity")
@@ -1662,7 +1676,7 @@ func test_integration_vassal_auto_join_in_turn_manager_pipeline() -> void:
 	# Klient "judaism" ma suzerain_id="western_christianity".
 	# Po process_turn, auto_join_vassals_to_coalitions powinno dodać judaism do koalicji wraz z patronem.
 	var gs := _make_state()
-	var tm := TurnManagerScript.new()
+	var tm := _turns_without_npc_diplomacy()
 	var dm := DiplomacyManager.new()
 	var wm := WarManager.new()
 
@@ -1775,7 +1789,7 @@ func test_compute_affinity_self_pair_returns_same_family() -> void:
 # === Plan 21: integration ===
 
 func test_interdict_recovers_via_drift() -> void:
-	var tm := TurnManager.new()
+	var tm := _turns_without_npc_diplomacy()
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	# Setup trust = 35 (same-family baseline, islam ↔ western_christianity)
@@ -1795,7 +1809,7 @@ func test_interdict_recovers_via_drift() -> void:
 	assert_almost_eq(rel.theological_trust, 35.0, 0.001, "Drift recovery do baseline po 50 turach (10 → 10+50*0.5=35)")
 
 func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
-	var tm := TurnManager.new()
+	var tm := _turns_without_npc_diplomacy()
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	# Setup: start trust=0 (default), islam ↔ western_christianity (same family abrahamic, baseline 35)

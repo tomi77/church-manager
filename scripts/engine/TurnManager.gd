@@ -7,7 +7,7 @@ const TENSION_MAX_GROWTH := 4.0
 const TENSION_REST := 20.0
 const TENSION_DECAY := 1.0
 const BELIEVER_EXODUS_PER_TURN := 5
-const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, misji ani interdyktów (spec 23)
+const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, kaznodziejów ani interdyktów (spec 23)
 
 # Zdarzenia z tury gracza, które pokazuje najbliższe podsumowanie; pozostałe gracz widział od razu (spec 23).
 const PLAYER_TURN_KINDS: Array[String] = ["war_prestige", "alliance_made", "alliance_broken", "council_held",
@@ -54,6 +54,7 @@ func process_turn(state: Node) -> void:
 	_npc_offer_peace(state)
 	_npc_declare_wars(state)
 	_npc_proclaim_interdicts(state)
+	_npc_diplomacy(state)
 	_process_missionaries(state)
 	_process_diplomacy(state)
 	_process_resources(state)
@@ -207,6 +208,27 @@ func _npc_proclaim_interdicts(state: Node) -> void:
 		var target_id := ai.choose_interdict_target(state, religion, _only_target(state))
 		if target_id != "" and ai.should_interdict():
 			dm.proclaim_interdict(state, religion.id, target_id)
+
+# Działa od pierwszej tury: NPC_GRACE_TURNS dotyczy tylko wrogich działań. Po wojnach i interdyktach, żeby NPC nie
+# szukał przyjaźni z religią, którą właśnie zaatakował, a zaatakowany od razu mógł prosić o patronat.
+func _npc_diplomacy(state: Node) -> void:
+	var ai := _get_ai()
+	var dm := DiplomacyManager.new()
+	for religion: Religion in state.all_religions():
+		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1:
+			continue
+		if ai.should_renounce_suzerainty(state, religion):
+			dm.renounce_suzerainty(state, religion.id)
+		for ally_id: String in ai.hostile_allies(state, religion):
+			if ai.should_break_alliance():
+				dm.break_alliance(state, religion.id, ally_id)
+		if not ai.should_start_diplomacy():
+			continue
+		var action := ai.choose_diplomatic_action(state, religion)
+		match action.get("kind", ""):
+			"": pass
+			"missionaries": dm.send_missionaries(state, religion.id, action["to_id"])
+			_: ProposalManager.new().submit(state, action["kind"], religion.id, action["to_id"], action["axis"])
 
 # Przez NPC_GRACE_TURNS tur NPC niczego nie zaczyna, chyba że gracz zaatakował go pierwszy…
 func _is_held_back(state: Node, religion: Religion) -> bool:

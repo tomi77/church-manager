@@ -215,3 +215,118 @@ func test_both_chances_are_20_percent() -> void:
 		hits += int(expected)
 		assert_eq(seeded.should_break_alliance(), reference.randf() < 0.2)
 	assert_between(hits, 1, 99, "próba obejmuje oba wyniki")
+
+# === Tura ===
+
+# Zawsze próbuje i zawsze zrywa; uczeni nie zabierają prestiżu, a wojen i interdyktów w pierwszych turach nie ma.
+class EagerDiplomatAI extends AIManager:
+	func should_start_diplomacy() -> bool:
+		return true
+	func should_break_alliance() -> bool:
+		return true
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+
+class IdleDiplomatAI extends EagerDiplomatAI:
+	func should_start_diplomacy() -> bool:
+		return false
+
+func _turns(diplomat: AIManager = EagerDiplomatAI.new()) -> TurnManager:
+	var tm := TurnManager.new()
+	tm.set_ai_override(diplomat)
+	return tm
+
+# Tylko podana religia ma prestiż na inicjatywę.
+func _only(gs: Node, id: String) -> void:
+	for religion: Religion in gs.all_religions():
+		religion.prestige = 1000 if religion.id == id else 0
+
+func _kinds(gs: Node) -> Array:
+	return gs.turn_events.map(func(e: Dictionary) -> Array: return [e["kind"], e["from_id"], e["to_id"]])
+
+func test_npcs_make_deals_from_the_first_turn() -> void:
+	var gs := _state()
+	assert_eq(gs.current_turn, 1)
+	_rel(gs, EAST, WEST, 60.0)
+	_only(gs, EAST)
+	_turns().process_turn(gs)
+	assert_true(dm.find_relation(gs, EAST, WEST).alliance_active)
+	assert_has(_kinds(gs), ["alliance_made", EAST, WEST])
+
+func test_an_npc_does_one_thing_per_turn() -> void:
+	var gs := _state()
+	_rel(gs, EAST, WEST, 60.0)
+	_rel(gs, EAST, COPTS, 60.0)
+	_only(gs, EAST)
+	_turns()._npc_diplomacy(gs)
+	assert_eq(_kinds(gs), [["alliance_made", EAST, COPTS]])
+
+func test_without_a_lucky_roll_nothing_starts() -> void:
+	var gs := _state()
+	_rel(gs, EAST, WEST, 60.0)
+	_turns(IdleDiplomatAI.new())._npc_diplomacy(gs)
+	assert_eq(_kinds(gs), [])
+
+func test_the_player_and_the_defeated_start_nothing() -> void:
+	var gs := _state(EAST)
+	_rel(gs, EAST, WEST, 60.0)
+	gs.get_religion(WEST).defeated_at_turn = 1
+	_rel(gs, EAST, SLAVS, 0.0, 60.0).alliance_active = true
+	_only(gs, EAST)
+	gs.get_religion(SLAVS).defeated_at_turn = 1
+	_turns()._npc_diplomacy(gs)
+	assert_eq(_kinds(gs), [])
+	assert_true(dm.find_relation(gs, EAST, SLAVS).alliance_active, "sojusze gracza zrywa tylko gracz")
+
+func test_missionaries_reach_the_player_without_a_question() -> void:
+	var gs := _state()
+	_rel(gs, EAST, ISLAM, 35.0)
+	_only(gs, EAST)
+	_turns()._npc_diplomacy(gs)
+	assert_eq(_kinds(gs), [["missionaries_sent", EAST, ISLAM]])
+	assert_eq(gs.pending_proposals.size(), 0)
+
+func test_an_alliance_with_the_player_waits_for_the_answer() -> void:
+	var gs := _state()
+	_rel(gs, EAST, ISLAM, 60.0)
+	_only(gs, EAST)
+	_turns().process_turn(gs)
+	assert_eq(gs.pending_proposals.size(), 1, "propozycja z tej tury czeka na gracza")
+	assert_eq(gs.pending_proposals[0]["kind"], "alliance")
+	assert_false(dm.find_relation(gs, EAST, ISLAM).alliance_active)
+
+func test_a_threatened_npc_becomes_a_vassal() -> void:
+	var gs := _threatened_copts()
+	_only(gs, COPTS)
+	gs.get_religion(COPTS).prestige = 0
+	_turns()._npc_diplomacy(gs)
+	assert_eq(gs.get_religion(COPTS).suzerain_id, EAST)
+	assert_eq(_kinds(gs), [["vassalage_accepted", COPTS, EAST]])
+
+func test_a_vassal_leaves_without_a_roll_and_waits_ten_turns() -> void:
+	var gs := _threatened_copts()
+	var copts: Religion = gs.get_religion(COPTS)
+	copts.suzerain_id = EAST
+	gs.defeat_progress[COPTS] = {"vassalage_turns": 15}
+	_turns(IdleDiplomatAI.new())._npc_diplomacy(gs)
+	assert_eq(_kinds(gs), [["vassalage_renounced", COPTS, EAST]])
+	assert_eq(ai.choose_patron(gs, copts), SLAVS, "przerwa dotyczy tylko dawnego patrona")
+
+func test_a_hostile_alliance_is_broken_also_with_the_player() -> void:
+	# Zrywa pierwsza strona, która nie jest graczem; druga nie ma już czego zrywać.
+	for row: Array in [[ISLAM, WEST, EAST], [WEST, EAST, WEST]]:
+		var gs := _state(row[0])
+		_rel(gs, EAST, WEST, 0.0, 50.0).alliance_active = true
+		_turns(IdleDiplomatAI.new())._npc_diplomacy(gs)
+		assert_false(dm.find_relation(gs, EAST, WEST).alliance_active)
+		assert_eq(_kinds(gs), [["alliance_broken", row[1], row[2]]])
+
+func test_a_schism_religion_without_relations_does_nothing() -> void:
+	var gs := _state()
+	_faction(gs.get_religion(EAST), "A", 1, 0.5)
+	var child: Religion = SchismManager.new().trigger_schism(gs.get_religion(EAST).factions[0], gs.get_religion(EAST), gs)
+	_only(gs, child.id)
+	gs.turn_events.clear()
+	_turns()._npc_diplomacy(gs)
+	assert_eq(_kinds(gs), [])
+	assert_eq(gs.relations.size(), 0, "samo rozejrzenie się nie zakłada relacji")
