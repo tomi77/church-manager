@@ -17,8 +17,6 @@ var province_id: String = ""
 @onready var _terrain: Label = %TerrainLabel
 @onready var _holy_site: Label = %HolySiteLabel
 @onready var _population: Label = %PopulationLabel
-@onready var _gold: Label = %GoldLabel
-@onready var _food: Label = %FoodLabel
 
 func bind(s: Node, pid: String) -> void:
 	state = s
@@ -42,5 +40,3 @@ func refresh() -> void:
 	_holy_site.visible = prov.is_holy_site
 	_holy_site.text = "★ Święte Miasto"
 	_population.text = "👥 %d" % prov.population
-	_gold.text = "💰 +%d/turę" % int(prov.resources.get("gold", 0))
-	_food.text = "🌾 +%d/turę" % int(prov.resources.get("food", 0))

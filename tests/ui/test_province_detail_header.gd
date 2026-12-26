@@ -56,12 +56,12 @@ func test_header_renders_population():
 	var h := await _instance(state, "mekka")  # population=200
 	assert_eq(h.get_node("%PopulationLabel").text, "👥 200")
 
-func test_header_renders_resources():
+func test_header_shows_no_gold_or_food():
 	var state := _make_state()
 	add_child_autofree(state)
-	var h := await _instance(state, "mekka")  # food=1, gold=3
-	assert_eq(h.get_node("%GoldLabel").text, "💰 +3/turę")
-	assert_eq(h.get_node("%FoodLabel").text, "🌾 +1/turę")
+	var h := await _instance(state, "mekka")
+	for label: Label in h.find_children("*", "Label", true, false):
+		assert_false(label.text.contains("💰") or label.text.contains("/turę"), str(label.name))
 
 func test_header_terrain_labels_for_all_terrain_types():
 	var state := _make_state()

@@ -27,14 +27,6 @@ text = "Tura ?"
 unique_name_in_owner = true
 text = "⚑ ?"
 
-[node name="ResourcesLabel" type="Label" parent="Info/Stats"]
-unique_name_in_owner = true
-text = "📦 ?"
-
-[node name="FoodLabel" type="Label" parent="Info/Stats"]
-unique_name_in_owner = true
-text = "🌾 ?"
-
 [node name="WarsLabel" type="Label" parent="Info/Stats"]
 unique_name_in_owner = true
 text = "⚔ ?"

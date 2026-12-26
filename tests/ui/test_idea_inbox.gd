@@ -31,6 +31,15 @@ func _tab(state: Node) -> FaithTab:
 	await get_tree().process_frame
 	return t
 
+# Niskie okno, żeby zawartość dała się przewinąć; radar rozpychałby rząd do 480 px.
+func _short_tab(state: Node) -> FaithTab:
+	var t := await _tab(state)
+	t.get_node("%AxisRadar").visible = false
+	(t.get_parent() as Control).size = Vector2(1240, 200)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return t
+
 func _shell(state: Node) -> MainShell:
 	var shell: MainShell = MainShellScene.instantiate()
 	add_child_autofree(shell)
@@ -123,7 +132,7 @@ func test_fruitless_return_is_explained_until_dismissed() -> void:
 
 func test_new_idea_scrolls_the_tab_to_the_top() -> void:
 	var state := _state()
-	var tab := await _tab(state)
+	var tab := await _short_tab(state)
 	var scroll: ScrollContainer = tab.get_node("%Scroll")
 	scroll.scroll_vertical = 200
 	assert_eq(scroll.scroll_vertical, 200, "test wymaga przewinięcia")
@@ -155,7 +164,7 @@ func _scroll_down(tab: FaithTab) -> void:
 func test_replaced_item_scrolls_to_the_top_although_the_count_is_the_same() -> void:
 	var state := _state()
 	var dm := DoctrineManager.new()
-	var tab := await _tab(state)
+	var tab := await _short_tab(state)
 	assert_true(dm.dispatch_scholar(state, WEST, ISLAM))
 	_turns(state, 5)
 	assert_true(dm.dispatch_scholar(state, WEST, ISLAM))

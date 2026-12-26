@@ -439,6 +439,13 @@ func test_header_countdown_matches_end_turn_clicks() -> void:
 		assert_eq(state.game_outcome.winner_id, EAST)
 	assert_false(label.visible)
 
+func test_header_shows_no_resources_or_food() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	var h := await _instance_header(state)
+	for label: Label in h.find_children("*", "Label", true, false):
+		assert_false(label.text.contains("📦") or label.text.contains("🌾"), str(label.name))
+
 # Prawdziwy MainShell (marginesy 24 px) w 1280x720: ostrzeżenie frakcji, rywal i własny postęp naraz.
 func _assert_all_alerts_fit(faction_name: String, rival_name: String = "", unmet: bool = false) -> Header:
 	var state := _make_state()

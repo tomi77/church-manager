@@ -127,50 +127,6 @@ const TRAIT_INFO: Dictionary = {
 	},
 }
 
-# Doctrine info — 8 wpisów, parytet z DoctrineManager.AXIS_THRESHOLDS (test_doctrine_info_parity.gd)
-const DOCTRINE_INFO: Dictionary = {
-	"dogma_canon": {
-		"name": "Kanon Doktrynalny",
-		"axis": "A", "op": "min", "threshold": 75.0,
-		"description": "Ortodoksja chroni przed obcymi ideami.",
-	},
-	"mystical_revelation": {
-		"name": "Objawienie Mistyczne",
-		"axis": "A", "op": "max", "threshold": 25.0,
-		"description": "Mistyczna interpretacja otwiera nowe doktryny.",
-	},
-	"papal_interdicts": {
-		"name": "Papieskie Interdykty",
-		"axis": "B", "op": "min", "threshold": 75.0,
-		"description": "Hierarchia może rzucać Interdykt.",
-	},
-	"popular_council": {
-		"name": "Sobór Ludowy",
-		"axis": "B", "op": "max", "threshold": 25.0,
-		"description": "Egalitarne sobory tańsze o połowę.",
-	},
-	"ecumenism": {
-		"name": "Ekumenizm",
-		"axis": "C", "op": "min", "threshold": 75.0,
-		"description": "Łatwiejsza absorpcja doktryn obcych religii.",
-	},
-	"fusion_rite": {
-		"name": "Obrzęd Fuzji",
-		"axis": "C", "op": "min", "threshold": 75.0,
-		"description": "Możliwa fuzja z religią synkretyczną.",
-	},
-	"inquisition": {
-		"name": "Inkwizycja",
-		"axis": "C", "op": "max", "threshold": 25.0,
-		"description": "Schizmy odpierane brutalnie.",
-	},
-	"anathema": {
-		"name": "Klątwa",
-		"axis": "C", "op": "max", "threshold": 25.0,
-		"description": "Można rzucić klątwę na heretyka.",
-	},
-}
-
 # Faction phase colors — keys 0..3 muszą pokrywać wartości SchismManager.get_phase()
 # Test parytetu: tests/ui/test_faction_phase_parity.gd
 const FACTION_PHASE_COLORS: Dictionary = {

@@ -23,24 +23,20 @@ func test_tab_renders_without_state():
 	await get_tree().process_frame
 	assert_not_null(t)
 
-func test_tab_renders_three_child_components():
+func test_tab_renders_child_components_without_doctrine_actions_list():
 	var state := _make_state()
 	add_child_autofree(state)
 	var t := await _instance_tab(state)
 	assert_not_null(t.get_node("%AxisRadar"))
 	assert_not_null(t.get_node("%TraitCard"))
-	assert_not_null(t.get_node("%DoctrineList"))
+	assert_eq(t.find_children("DoctrineList", "", true, false).size(), 0)
 
 func test_tab_propagates_state_to_children():
 	var state := _make_state()
 	add_child_autofree(state)
 	var t := await _instance_tab(state)
-	var radar: AxisRadar = t.get_node("%AxisRadar")
-	var card: TraitCard = t.get_node("%TraitCard")
-	var list: DoctrineList = t.get_node("%DoctrineList")
-	assert_eq(radar.state, state)
-	assert_eq(card.state, state)
-	assert_eq(list.state, state)
+	assert_eq(t.get_node("%AxisRadar").state, state)
+	assert_eq(t.get_node("%TraitCard").state, state)
 
 func test_tab_refresh_propagates_to_children():
 	var state := _make_state()

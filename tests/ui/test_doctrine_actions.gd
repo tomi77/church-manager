@@ -74,13 +74,16 @@ func test_shell_refreshes_header_after_action() -> void:
 	_pick(actions, "EdictButton")
 	assert_ne(header.get_node("%PrestigeLabel").text, before)
 
-func test_requirement_text_clears_the_scrollbar() -> void:
+func test_content_clears_the_scrollbar() -> void:
 	var t := await _tab(_state())
-	var scroll: ScrollContainer = t.get_node("%Scroll")
-	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	t.get_node("%AxisRadar").visible = false	# jego 480 px wysokości rozpycha rząd
+	(t.get_parent() as Control).size = Vector2(1240, 200)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bar: VScrollBar = (t.get_node("%Scroll") as ScrollContainer).get_v_scroll_bar()
 	assert_true(bar.visible, "test wymaga widocznego paska")
-	var list: Control = t.get_node("%DoctrineList")
-	assert_lt(list.get_global_rect().end.x, bar.get_global_rect().position.x - 8.0)
+	var card: Control = t.get_node("%TraitCard")
+	assert_lt(card.get_global_rect().end.x, bar.get_global_rect().position.x - 8.0)
 
 func _preview(actions: DoctrineActions) -> String:
 	return (actions.get_node("%PreviewLabel") as Label).text

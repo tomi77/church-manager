@@ -7,8 +7,6 @@ signal turn_ended
 @onready var _name: Label = %NameLabel
 @onready var _turn: Label = %TurnLabel
 @onready var _prestige: Label = %PrestigeLabel
-@onready var _resources: Label = %ResourcesLabel
-@onready var _food: Label = %FoodLabel
 @onready var _wars: Label = %WarsLabel
 @onready var _faction_alert: Label = %FactionAlertLabel
 @onready var _rival_victory: Label = %RivalVictoryLabel
@@ -35,10 +33,6 @@ func refresh() -> void:
 	_name.text = player.display_name
 	_turn.text = "Tura %d" % state.current_turn
 	_prestige.text = "⚑ %d" % player.prestige
-
-	var income := _compute_income(player)
-	_resources.text = "📦 %+d/turę" % income
-	_food.text = "🌾 %+d/turę" % _compute_food(player)
 
 	var active_wars := _count_active_wars(player.id)
 	_wars.text = "⚔ " + _wars_label(active_wars)
@@ -117,21 +111,6 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 	lines.append("Gra kończy się przy pierwszej wygranej.")
 	lines.append("Utrata warunku zeruje licznik.")
 	return "\n".join(lines)
-
-func _compute_income(player: Religion) -> int:
-	var income := DiplomacyManager.PASSIVE_INCOME_PER_TURN
-	if player.suzerain_id != "":
-		income -= DiplomacyManager.TRIBUTE_PER_TURN
-	for r: Religion in state.all_religions():
-		if r.suzerain_id == player.id:
-			income += DiplomacyManager.TRIBUTE_PER_TURN
-	return income
-
-func _compute_food(player: Religion) -> int:
-	var total := 0
-	for prov: Province in state.province_graph.provinces_with_owner(player.id):
-		total += int(prov.resources.get("food", 0))
-	return total
 
 func _count_active_wars(player_id: String) -> int:
 	var n := 0

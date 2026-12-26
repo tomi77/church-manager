@@ -21,9 +21,9 @@ func _ready() -> void:
 func refresh() -> void:
 	if not is_inside_tree():
 		return
-	# Niszczymy stare karty i odbudowujemy. Wzorzec analogiczny do DoctrineList
-	# (Plan 10) — obsluguje 0/1/2/3/4+ frakcji bez zalozen, schizmy usuwajace
-	# frakcje, oraz przyszle trait'y mogace tworzyc nowe frakcje (tribal_pluralism).
+	# Niszczymy stare karty i odbudowujemy — obsluguje 0/1/2/3/4+ frakcji bez zalozen,
+	# schizmy usuwajace frakcje, oraz przyszle trait'y mogace tworzyc nowe frakcje
+	# (tribal_pluralism).
 	for child in _cards_container.get_children():
 		child.queue_free()
 	if state == null:

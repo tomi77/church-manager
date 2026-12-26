@@ -9,7 +9,6 @@ var _seen_items: Array = []	# zawartość skrzynki przy poprzednim odświeżeniu
 
 @onready var _axis_radar: AxisRadar = %AxisRadar
 @onready var _trait_card: TraitCard = %TraitCard
-@onready var _doctrine_list: DoctrineList = %DoctrineList
 @onready var _doctrine_actions: DoctrineActions = %DoctrineActions
 @onready var _scholar_panel: ScholarPanel = %ScholarPanel
 @onready var _idea_inbox: IdeaInbox = %IdeaInbox
@@ -30,7 +29,6 @@ func _ready() -> void:
 func _bind_children() -> void:
 	_axis_radar.bind_state(state)
 	_trait_card.bind_state(state)
-	_doctrine_list.bind_state(state)
 	_doctrine_actions.bind_state(state)
 	_scholar_panel.bind_state(state)
 	_idea_inbox.bind_state(state)
@@ -48,7 +46,6 @@ func refresh() -> void:
 		return
 	_axis_radar.refresh()
 	_trait_card.refresh()
-	_doctrine_list.refresh()
 	_doctrine_actions.refresh()
 	_scholar_panel.refresh()
 	_idea_inbox.refresh()

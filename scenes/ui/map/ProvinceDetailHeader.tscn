@@ -45,9 +45,3 @@ visible = false
 
 [node name="PopulationLabel" type="Label" parent="BottomRow"]
 unique_name_in_owner = true
-
-[node name="GoldLabel" type="Label" parent="BottomRow"]
-unique_name_in_owner = true
-
-[node name="FoodLabel" type="Label" parent="BottomRow"]
-unique_name_in_owner = true
