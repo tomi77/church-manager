@@ -248,6 +248,7 @@ func _province_names(province_ids: Array, state: Node) -> String:
 	return ", ".join(names)
 
 # Wygrana obrona: po bitwie obrońca niczego nie stracił i sam nie padł. Wspólne z prestiżem za wojnę.
+# Dotyczy wojny bez aneksji; po aneksji zwycięzcę wskazuje taker_id.
 func is_defense_won(war: War, loser_id: String, annexed: int) -> bool:
 	return _was_fought(war) and loser_id != war.defender_id and annexed == 0
 

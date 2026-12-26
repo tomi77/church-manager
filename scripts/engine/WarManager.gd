@@ -12,10 +12,10 @@ const BORDER_DISPUTE_CB := "border_dispute"
 const BORDER_DISPUTE_COST_MULTIPLIER := 2
 
 # --- Prestiż za wynik wojny (spec 23, etap 6a) ---
-const WIN_PRESTIGE := 20				# atakujący z aneksją…
+const WIN_PRESTIGE := 20				# strona, która anektowała…
 const WIN_PRESTIGE_PER_PROVINCE := 10	# …i za każdą prowincję…
 const WIN_PRESTIGE_MAX := 50			# …ale razem najwyżej tyle
-const DEFENSE_PRESTIGE := 20			# obrońca, który po bitwie niczego nie stracił
+const DEFENSE_PRESTIGE := 20			# obrońca, który po bitwie niczego nie stracił i niczego nie zaanektował
 const PROVINCE_LOSS_PRESTIGE := 15		# strona, która straciła prowincje
 const PEACE_PRESTIGE_PER_TURN := 2
 const PEACE_PRESTIGE_AFTER_TURNS := 10	# tyle pełnych tur bez wojny musi minąć przed pierwszą nagrodą
@@ -38,7 +38,7 @@ const CB_BONUS: Dictionary = {
 const ACCEPT_WHITE_PEACE_WEARINESS := 40.0	# NPC przyjmuje biały pokój powyżej
 const ACCEPT_ANNEXATION_WEARINESS := 60.0	# NPC oddaje okupowane prowincje powyżej
 const PEACE_OFFER_COOLDOWN_TURNS := 5		# odstęp między propozycjami NPC dla gracza
-const ASYMILACJA_AXIS_C_DELTA := 5.0   # Zasymiluj → atakujący przesuwa C w stronę synkretyzmu
+const ASYMILACJA_AXIS_C_DELTA := 5.0   # Zasymiluj → anektujący przesuwa C w stronę synkretyzmu
 
 # --- Modyfikatory osi (sumowane) ---
 # Każda reguła: {"axis": X, "min": Y} = X >= Y → bonus; {"axis": X, "max": Y} = X <= Y → bonus

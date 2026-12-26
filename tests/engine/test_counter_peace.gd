@@ -68,6 +68,7 @@ func test_white_peace_with_an_occupying_defender_is_a_won_defence() -> void:
 	wm.conclude_peace(_war(gs, ["panonia"]), {}, gs)
 	assert_eq(_owner(gs, "panonia"), SLAVS)
 	assert_eq(_prestige(gs), [100, 100 + WarManager.DEFENSE_PRESTIGE] as Array[int])
+	assert_true(gs.get_religion(EAST).homeland_secured)
 
 func test_an_exhausted_attacker_loses_what_the_defender_occupies() -> void:
 	var gs := _state()
@@ -83,6 +84,17 @@ func test_an_exhausted_defender_loses_its_occupation() -> void:
 	assert_eq(_owner(gs, "panonia"), SLAVS)
 	assert_eq(gs.pending_defeat_events[0].lost_provinces, [] as Array[String])
 	assert_eq(_prestige(gs), [100, 100] as Array[int])
+
+# Remis wyczerpania: pierwszy pada napastnik, a obrońca bierze to, co okupuje.
+func test_when_both_are_exhausted_the_attacker_falls_and_loses_land() -> void:
+	var gs := _state()
+	_war(gs, ["panonia"])
+	for id: String in [SLAVS, EAST]:
+		gs.get_religion(id).war_weariness = WarManager.WEARINESS_FORCED_PEACE
+	TurnManager.new()._process_active_wars(gs)
+	assert_eq(_owner(gs, "panonia"), EAST)
+	assert_eq(gs.pending_defeat_events.size(), 1)
+	assert_eq(gs.pending_defeat_events[0].religion_id, SLAVS)
 
 # Słowianie jako obrońca: aneksja to wygrana wojna; jako napastnik, który stracił ziemię, niczego nie wygrali.
 func test_a_counter_annexation_secures_the_homeland_of_the_winner_only() -> void:
