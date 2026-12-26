@@ -107,7 +107,7 @@ func test_missionaries_disabled_above_tension_threshold_with_a_reason():
 	rel.military_tension = DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE + 1.0
 	p.refresh()
 	assert_true(button.disabled)
-	assert_eq(button.tooltip_text, "Napięcie za wysokie (>%d)" % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE))
+	assert_eq(button.tooltip_text, "Napięcie za wysokie (>%d)." % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE))
 
 func test_ecu_council_shows_picker_on_click():
 	var state := _make_state()
@@ -309,7 +309,7 @@ func test_interdict_on_a_defeated_religion_is_blocked_with_a_reason():
 	target.interdict_immunity_until = state.current_turn + 3
 	p.refresh()
 	assert_eq(p.get_node("%InterdictButton").tooltip_text,
-		"Religia odporna na interdykt do tury %d" % (state.current_turn + 2))
+		"Religia odporna na interdykt do tury %d." % (state.current_turn + 2))
 	target.interdict_immunity_until = 0
 	state.get_religion("western_christianity").defeated_at_turn = 1
 	p.refresh()

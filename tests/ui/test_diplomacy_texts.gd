@@ -31,6 +31,12 @@ func _panel(state: Node, target_id: String) -> ActionPanel:
 func _terms(panel: ActionPanel) -> String:
 	return panel.get_node("%TermsLabel").text
 
+func _add_mission(state: Node, source_id: String, target_id: String) -> void:
+	var mission := MissionaryMission.new()
+	mission.source_id = source_id
+	mission.target_id = target_id
+	state.missionary_missions.append(mission)
+
 func test_alliance_text_lists_all_three_paths_and_the_common_enemy() -> void:
 	var state := _state()
 	var rel := dm.get_or_create_relation(state, "islam", EAST)
@@ -63,6 +69,37 @@ func test_refusals_of_the_npc_say_what_is_missing() -> void:
 	assert_string_contains(DiplomacyTexts.suzerainty(state, COPTS, "islam"), "nikt inny jej nie zagraża")
 	dm.get_or_create_relation(state, COPTS, ARABS).military_tension = 70.0
 	assert_eq(DiplomacyTexts.suzerainty(state, COPTS, "islam"), "")
+	state.get_religion(COPTS).axes["A"] = 80.0
+	assert_eq(DiplomacyTexts.suzerainty(state, COPTS, "islam"), "Dogmatyzm klienta jest za wysoki (≥80).")
+	state.get_religion("islam").suzerain_id = COPTS
+	assert_eq(DiplomacyTexts.suzerainty(state, COPTS, "islam"), "Patron nie może podlegać własnemu wasalowi.")
+	state.get_religion(COPTS).suzerain_id = ARABS
+	assert_eq(DiplomacyTexts.suzerainty(state, COPTS, "islam"), "Klient ma już patrona.")
+
+	# Sobór: kolejne powody w kolejności bramki.
+	var player: Religion = state.get_religion("islam")
+	var east: Religion = state.get_religion(EAST)
+	var council_rel := dm.get_or_create_relation(state, "islam", EAST)
+	player.axes["C"] = 30.0
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Twój Synkretyzm jest za niski (30.0, potrzeba 35).")
+	player.axes["C"] = 50.0
+	council_rel.theological_trust = 40.0
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Za małe zaufanie (40.0, potrzeba ponad 40).")
+	council_rel.theological_trust = 60.0
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Na żadnej osi nie różnicie się o co najmniej 6.")
+	east.axes["A"] = 70.0
+	var against := Faction.new()
+	against.influence = 1.0
+	against.axis_preferences = [{"axis": "A", "direction": 1}]
+	east.factions.append(against)
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST),
+		"Nie zgodzi się: jej frakcje są przeciw na każdej osi, na której różnicie się o co najmniej 6.")
+	east.factions.clear()
+	council_rel.council_turn = 1
+	state.current_turn = 10
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Kolejny sobór z tą religią od tury 11.")
+	state.current_turn = 11
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "")
 
 func test_defeated_religion_gives_the_same_reason_everywhere() -> void:
 	var state := _state()
@@ -93,6 +130,11 @@ func test_panel_shows_terms_and_real_costs_before_the_click() -> void:
 	assert_eq(panel.get_node("%AllianceButton").text, "🤝 Sojusz (30⚑)")
 	assert_eq(panel.get_node("%EcuCouncilButton").text, "⚖ Sobór ekum. (45⚑)")
 	assert_eq(panel.get_node("%MissionariesButton").text, "📜 Misjonarze (15⚑)")
+	dm.get_or_create_relation(state, "islam", "western_christianity").alliance_active = true
+	panel.refresh()
+	assert_string_contains(_terms(panel), "Brak kontaktu: sobór i misjonarze kosztują więcej (×1.5).")
+	assert_eq(panel.get_node("%BreakAllianceButton").text, "💔 Zerwij sojusz (−10⚑)")
+	assert_eq(panel.get_node("%RenounceButton").text, "⛓ Wypowiedz zwierzchnictwo (−10⚑)")
 
 # O swojej stronie decyduje gracz, więc przewaga prestiżu nie chowa przycisku (tu 1000 do 100).
 func test_a_stronger_player_can_still_become_a_vassal() -> void:
@@ -111,7 +153,7 @@ func test_interdict_and_vassal_council_reasons_are_visible_text() -> void:
 	var state := _state()
 	state.get_religion(COPTS).suzerain_id = "islam"
 	var panel := _panel(state, COPTS)
-	assert_string_contains(_terms(panel), "Sobór wasalski: Wymaga Hierarchii >75")
+	assert_string_contains(_terms(panel), "Sobór wasalski: Wymaga Hierarchii >75.")
 	assert_string_contains(_terms(panel), "Interdykt: możliwe.")
 	state.get_player_religion().axes["B"] = 80.0
 	state.get_player_religion().last_interdicts[COPTS] = state.current_turn
@@ -122,6 +164,11 @@ func test_interdict_and_vassal_council_reasons_are_visible_text() -> void:
 	assert_eq(panel.get_node("%VassalCouncilButton").text, "⚖↓ Sobór wasalski (30⚑)")
 	panel.set_target(EAST)
 	assert_false(_terms(panel).contains("Sobór wasalski"), "nie jest naszym wasalem")
+	dm.get_or_create_relation(state, "islam", COPTS).vassal_council_cooldown_until = 5
+	state.current_turn = 5
+	assert_eq(DiplomacyTexts.vassal_council(state, "islam", COPTS), "Kolejny sobór wasalski od tury 6.")
+	state.current_turn = 6
+	assert_eq(DiplomacyTexts.vassal_council(state, "islam", COPTS), "")
 
 func test_a_running_exchange_is_announced() -> void:
 	var state := _state()
@@ -130,3 +177,12 @@ func test_a_running_exchange_is_announced() -> void:
 	panel.get_node("%MissionariesButton").emit_signal("pressed")
 	assert_true(panel.get_node("%MissionariesButton").disabled)
 	assert_string_contains(_terms(panel), "Misjonarze: Wymiana misjonarzy z tą religią już trwa.")
+	# Limit wymian: najpierw cudzy, potem własny (bramka sprawdza własny wcześniej).
+	state.missionary_missions.clear()
+	for i in DiplomacyManager.MISSIONARIES_MAX_EXCHANGES:
+		_add_mission(state, EAST, COPTS)
+	assert_eq(DiplomacyTexts.missionaries(state, "islam", EAST), "Ta religia bierze już udział w 3 wymianach naraz.")
+	for i in DiplomacyManager.MISSIONARIES_MAX_EXCHANGES:
+		_add_mission(state, "islam", COPTS)
+	assert_eq(DiplomacyTexts.missionaries(state, "islam", EAST),
+		"Bierzesz już udział w 3 wymianach naraz: to najwięcej, ile można.")

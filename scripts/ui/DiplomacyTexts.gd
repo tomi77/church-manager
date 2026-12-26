@@ -2,7 +2,7 @@ class_name DiplomacyTexts
 extends RefCounted
 
 # Teksty bramek z DiplomacyManager; wspólne dla zakładki Świat i panelu prowincji.
-# Pierwszą religią jest zawsze gracz. "" = akcja dostępna, a NPC się zgodzi.
+# Pierwszą religią jest gracz (wyjątek: `suzerainty`, gdzie kolejność to klient, patron). "" = akcja dostępna, a NPC się zgodzi.
 
 const UNAVAILABLE: String = "Niedostępne."
 const COMMON: Dictionary = {
@@ -46,7 +46,7 @@ static func council(state: Node, player_id: String, target_id: String) -> String
 		"axis_gap":
 			return "Na żadnej osi nie różnicie się o co najmniej %d." % int(2.0 * DiplomacyManager.COUNCIL_MIN_AXIS_DELTA)
 		"npc_axis":
-			return "Nie zgodzi się: jej frakcje są przeciw na każdej osi, na której się różnicie."
+			return "Nie zgodzi się: jej frakcje są przeciw na każdej osi, na której różnicie się o co najmniej %d." % int(2.0 * DiplomacyManager.COUNCIL_MIN_AXIS_DELTA)
 		"prestige":
 			return _prestige(dm.action_cost(state, DiplomacyManager.COUNCIL_PRESTIGE_COST, player_id, target_id))
 	return _common(reason)
@@ -73,9 +73,9 @@ static func missionaries(state: Node, player_id: String, target_id: String) -> S
 		"target_limit":
 			return "Ta religia bierze już udział w %d wymianach naraz." % DiplomacyManager.MISSIONARIES_MAX_EXCHANGES
 		"exclusivity":
-			return "Twój Ekskluzywizm blokuje (Synkretyzm <%d)" % int(DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK)
+			return "Twój Ekskluzywizm blokuje (Synkretyzm <%d)." % int(DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK)
 		"tension":
-			return "Napięcie za wysokie (>%d)" % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
+			return "Napięcie za wysokie (>%d)." % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
 		"trust":
 			return _trust(dm.get_or_create_relation(state, player_id, target_id), DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD)
 		"prestige":
@@ -113,7 +113,7 @@ static func vassal_council(state: Node, player_id: String, client_id: String) ->
 	var reason := dm.vassal_council_block_reason(state, player_id, client_id)
 	match reason:
 		"hierarchy":
-			return "Wymaga Hierarchii >%d" % int(DiplomacyManager.VASSAL_COUNCIL_HIERARCHIA_THRESHOLD)
+			return "Wymaga Hierarchii >%d." % int(DiplomacyManager.VASSAL_COUNCIL_HIERARCHIA_THRESHOLD)
 		"cooldown":
 			return "Kolejny sobór wasalski od tury %d." % (
 				dm.get_or_create_relation(state, player_id, client_id).vassal_council_cooldown_until + 1)
@@ -125,7 +125,7 @@ static func interdict(state: Node, player_id: String, target_id: String) -> Stri
 	var reason := DiplomacyManager.new().interdict_block_reason(state, player_id, target_id)
 	match reason:
 		"immune":
-			return "Religia odporna na interdykt do tury %d" % (state.get_religion(target_id).interdict_immunity_until - 1)
+			return "Religia odporna na interdykt do tury %d." % (state.get_religion(target_id).interdict_immunity_until - 1)
 		"repeat":
 			return "Tę religię możesz potępić ponownie od tury %d." % (
 				int(state.get_religion(player_id).last_interdicts[target_id]) + DiplomacyManager.INTERDICT_REPEAT_TURNS)
@@ -137,7 +137,7 @@ static func _common(reason: String) -> String:
 	return "" if reason == "" else COMMON.get(reason, UNAVAILABLE)
 
 static func _prestige(cost: int) -> String:
-	return "Brak prestiżu (potrzeba %d)" % cost
+	return "Brak prestiżu (potrzeba %d)." % cost
 
 static func _trust(rel: RelationState, threshold: float) -> String:
 	return "Za małe zaufanie (%.1f, potrzeba ponad %d)." % [rel.theological_trust, int(threshold)]

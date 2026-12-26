@@ -71,7 +71,7 @@ text = "🤝 Sojusz"
 [node name="BreakAllianceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true
 visible = false
-text = "💔 Zerwij sojusz (−10⚑)"
+text = "💔 Zerwij sojusz"
 
 [node name="InterdictButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true
@@ -100,7 +100,7 @@ text = "⚖↓ Sobór wasalski"
 [node name="RenounceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true
 visible = false
-text = "⛓ Wypowiedz zwierzchnictwo (−10⚑)"
+text = "⛓ Wypowiedz zwierzchnictwo"
 
 [node name="ReleaseButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true

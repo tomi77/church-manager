@@ -102,7 +102,7 @@ func _closed_text() -> String:
 		return ProvinceActions.DEFEATED_TEXT
 	return ProvinceActions.GAME_OVER_TEXT if state.is_game_over() else ""
 
-# Nie każda akcja silnika sprawdza klęskę i koniec gry, więc pilnuje tego każdy handler.
+# Silnik i tak odmówi po klęsce i końcu gry; handlery sprawdzają to wcześniej, żeby nie otwierać okienek ani nie wysyłać state_changed.
 func _is_closed() -> bool:
 	return state == null or _closed_text() != ""
 
@@ -187,6 +187,8 @@ func _refresh_coalition(player: Religion) -> void:
 func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) -> void:
 	_alliance_btn.visible = not rel.alliance_active
 	_break_alliance_btn.visible = rel.alliance_active
+	_break_alliance_btn.text = "💔 Zerwij sojusz (−%d⚑)" % DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS
+	_renounce_btn.text = "⛓ Wypowiedz zwierzchnictwo (−%d⚑)" % DiplomacyManager.RENOUNCE_PRESTIGE_LOSS
 	_break_alliance_btn.disabled = false
 	_break_alliance_btn.tooltip_text = "Wymaga potwierdzenia"
 	var dm := DiplomacyManager.new()
@@ -209,7 +211,8 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_refresh_action(_vassal_council_btn, "⚖↓ Sobór wasalski", "Sobór wasalski", DiplomacyTexts.vassal_council(state, player.id, target.id), terms,
 		DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST)
 	if not dm.has_contact(state, player.id, target.id):
-		terms.append("Brak kontaktu: sojusz, sobór i misjonarze kosztują więcej (×%.1f)." % DiplomacyManager.NO_CONTACT_COST_MULTIPLIER)
+		var pricier := "sobór i misjonarze" if rel.alliance_active else "sojusz, sobór i misjonarze"
+		terms.append("Brak kontaktu: %s kosztują więcej (×%.1f)." % [pricier, DiplomacyManager.NO_CONTACT_COST_MULTIPLIER])
 	_terms_label.text = "\n".join(terms)
 	_terms_label.visible = _closed_text() == ""
 	_renounce_btn.visible = player.suzerain_id == target.id
@@ -218,7 +221,7 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 		button.disabled = false
 		button.tooltip_text = "Wymaga potwierdzenia"
 	# Przyjęcie działa od razu po kliknięciu, więc brak premii musi być widać wcześniej.
-	var wait := DiplomacyManager.new().suzerainty_bonus_wait(state, rel)
+	var wait := dm.suzerainty_bonus_wait(state, rel)
 	_vassal_bonus_label.visible = wait > 0 and (_vassal_patron_btn.visible or _vassal_client_btn.visible)
 	_vassal_bonus_label.text = "Wasalstwo z tą religią nie da teraz premii (+%d prestiżu patrona, +%d ekonomii). Premia odnowi się za %s." % [
 		DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, int(DiplomacyManager.SUZERAINTY_ECON_GAIN),
