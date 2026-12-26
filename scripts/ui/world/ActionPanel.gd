@@ -124,15 +124,33 @@ func _build_subtitle(target: Religion, player: Religion) -> String:
 		parts.append("pokój")
 	return " · ".join(parts)
 
+func _grievance_active(player: Religion, target: Religion) -> bool:
+	return player.interdict_grievance_from_id == target.id and player.interdict_grievance_until > state.current_turn
+
 func _refresh_grievance(player: Religion, target: Religion) -> void:
-	var active: bool = player.interdict_grievance_from_id == target.id and player.interdict_grievance_until > state.current_turn
-	_grievance_box.visible = active
-	if active:
-		_grievance_label.text = "⚠ Grievance: Interdykt\n%s rzucił Interdykt. CB Rewanż dostępne do tury %d (%d tur)." % [
-			target.display_name,
-			player.interdict_grievance_until,
-			player.interdict_grievance_until - state.current_turn,
-		]
+	_grievance_box.visible = _grievance_active(player, target)
+	if not _grievance_box.visible:
+		return
+	var last_turn: int = player.interdict_grievance_until - 1	# granica jest wyłączna
+	var blocked := _rewanz_block_text(player, target)
+	var status := "Casus belli Rewanż dostępne do tury %d (jeszcze przez %s)." % [
+		last_turn, UIConstants.turns_text(player.interdict_grievance_until - state.current_turn)]
+	if blocked != "":
+		status = "Casus belli Rewanż przepada po turze %d, a teraz jest zablokowane: %s" % [last_turn, blocked]
+	_grievance_label.text = "⚠ Interdykt przeciw Tobie, autor: %s.\n%s" % [target.display_name, status]
+
+# "" = można wypowiedzieć wojnę; teksty wspólne z panelem prowincji.
+func _rewanz_block_text(player: Religion, target: Religion) -> String:
+	var reason := WarManager.new().declare_block_reason(player.id, target.id, "rewanz", state)
+	match reason:
+		"":
+			return ""
+		"game_over":
+			return _closed_text()
+		"attacker_exhausted", "defender_exhausted":
+			return "%s Rewanż i tak wygaśnie po turze %d." % [
+				ProvinceActions.DECLARE_BLOCK_TEXTS[reason], player.interdict_grievance_until - 1]
+	return ProvinceActions.DECLARE_BLOCK_TEXTS.get(reason, "Niedostępne.")
 
 func _refresh_coalition(player: Religion) -> void:
 	var c: Coalition = null
@@ -167,9 +185,9 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_vassal_council_btn.visible = target.suzerain_id == player.id
 	_vassal_council_btn.disabled = not _vassal_council_available(player, rel)
 	_vassal_council_btn.tooltip_text = _vassal_council_tooltip(player, rel)
-	_rewanz_btn.visible = _rewanz_available(player, target)
-	_rewanz_btn.disabled = false
-	_rewanz_btn.tooltip_text = ""
+	_rewanz_btn.visible = _grievance_active(player, target)
+	_rewanz_btn.tooltip_text = _rewanz_block_text(player, target) if _rewanz_btn.visible else ""
+	_rewanz_btn.disabled = _rewanz_btn.tooltip_text != ""
 
 # === Warunki dostępności (per spec 09 sek.7) ===
 # UWAGA: progi używają >= (allow at boundary) żeby match z engine (declare_alliance
@@ -294,10 +312,6 @@ func _vassal_council_tooltip(player: Religion, rel: RelationState) -> String:
 	if player.prestige < DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST:
 		return "Brak prestiżu (potrzeba 30)"
 	return "Sobór wasalski (30⚑)"
-
-func _rewanz_available(player: Religion, target: Religion) -> bool:
-	var wm := WarManager.new()
-	return "rewanz" in wm.declarable_casus_belli(player, target, state)
 
 # === Akcje ===
 func _invoke_alliance() -> void:

@@ -43,7 +43,8 @@ visible = false
 
 [node name="GrievanceLabel" type="Label" parent="IndicatorsHBox/LeftCol/GrievanceBox"]
 unique_name_in_owner = true
-text = "Grievance"
+autowrap_mode = 3
+text = "Interdykt"
 
 [node name="CoalitionBox" type="PanelContainer" parent="IndicatorsHBox/LeftCol"]
 unique_name_in_owner = true

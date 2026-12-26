@@ -349,3 +349,58 @@ func test_interdict_confirmation_warns_about_lost_protection_only_while_it_matte
 		await get_tree().process_frame
 		assert_true(dialog.size.x <= 1280 and dialog.size.y <= 720, "okno %s" % dialog.size)
 		dialog.hide()
+
+# Uraza wobec Zachodu do tury 15 (wyłącznie); trwa tura 10.
+func _grieved_state() -> Node:
+	var state := _make_state()
+	add_child_autofree(state)
+	state.current_turn = 10
+	var player: Religion = state.get_player_religion()
+	player.prestige = 1000
+	player.interdict_grievance_from_id = "western_christianity"
+	player.interdict_grievance_until = 15
+	return state
+
+func test_grievance_box_shows_the_real_last_turn():
+	var state := _grieved_state()
+	var p := await _instance(state, "western_christianity")
+	assert_string_contains(p.get_node("%GrievanceLabel").text, "dostępne do tury 14 (jeszcze przez 5 tur)")
+	assert_false(p.get_node("%RewanzButton").disabled)
+	state.current_turn = 14
+	p.refresh()
+	assert_true(p.get_node("%RewanzButton").visible, "ostatnia tura")
+	assert_string_contains(p.get_node("%GrievanceLabel").text, "do tury 14 (jeszcze przez 1 turę)")
+	state.current_turn = 15
+	p.refresh()
+	assert_false(p.get_node("%RewanzButton").visible)
+	assert_false(p.get_node("%GrievanceBox").visible)
+
+func test_blocked_rewanz_stays_visible_with_the_shared_reason():
+	for reason: String in ["prestige", "alliance", "vassal", "at_war", "attacker_exhausted", "defender_exhausted"]:
+		var state := _grieved_state()
+		var player: Religion = state.get_player_religion()
+		match reason:
+			"prestige": player.prestige = 0
+			"alliance": DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity").alliance_active = true
+			"vassal": player.suzerain_id = "western_christianity"
+			"at_war":
+				var war := War.new()
+				war.attacker_id = "western_christianity"
+				war.defender_id = "islam"
+				state.active_wars.append(war)
+			"attacker_exhausted": player.war_weariness = 85.0
+			"defender_exhausted": state.get_religion("western_christianity").war_weariness = 85.0
+		var p := await _instance(state, "western_christianity")
+		var button: Button = p.get_node("%RewanzButton")
+		var box: String = p.get_node("%GrievanceLabel").text
+		assert_true(button.visible, reason)
+		assert_true(button.disabled, reason)
+		assert_string_contains(button.tooltip_text, ProvinceActions.DECLARE_BLOCK_TEXTS[reason])
+		assert_string_contains(box, button.tooltip_text)
+		assert_false(box.contains("dostępne do tury"), reason)
+
+func test_exhaustion_text_does_not_suggest_waiting():
+	var state := _grieved_state()
+	state.get_player_religion().war_weariness = 85.0
+	var p := await _instance(state, "western_christianity")
+	assert_string_contains(p.get_node("%GrievanceLabel").text, "Rewanż i tak wygaśnie po turze 14.")
