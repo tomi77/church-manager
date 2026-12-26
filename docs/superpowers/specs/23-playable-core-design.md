@@ -125,13 +125,13 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 
 ### Zauważone w UI etapu 3
 
-- Tekst o urazie (Rewanż) widać także wtedy, gdy przycisk jest ukryty. Przeniesione do etapu 5.
+- Tekst o urazie (Rewanż) widać także wtedy, gdy przycisk jest ukryty. Przeniesione do etapu 5 (załatwione w etapie 5b).
 - Sprawdzenie kosztu misji pomija zniżkę z osi B.
 - W zakładce Świat przyciski soboru ekumenicznego i misjonarzy potrafią nic nie zrobić bez komunikatu (wojna między parą; napięcie >85).
 - Pasek przewijania w panelu prowincji zasłania liczby presji i krawędzie przycisków.
 - „→ Dyplomacja” jest ucięta, dopóki się nie przewinie.
 - Automatyczne przewinięcie do wyboru CB chowa nazwę prowincji.
-- Potwierdzenie interdyktu ma angielskie „Cancel”/„OK” i domyślny styl.
+- Potwierdzenie interdyktu ma angielskie „Cancel”/„OK” i domyślny styl. („Anuluj” od etapu 5b; styl bez zmian.)
 - Przy „Sojusz” zostaje puste miejsce po ikonie.
 - Na własnej prowincji nagłówek „Dostępne akcje:” jest pusty.
 - Wiersz wojny ma zawsze ikonę 🔥.
@@ -181,7 +181,7 @@ Hodowanie klęsk: gracz co turę wypowiada każdą dozwoloną wojnę i odrzuca p
 ### Decyzje otwarte
 
 - **Rozstrzygnięte, wdrożone w etapie 3c.** Stan po etapie 3b: nowe liczniki 20 tur (tak jak dotychczasowe liczniki Cytadeli Pustelniczej, Ziemi Świętych Gajów i pozostałych) nie były widoczne w UI; nagłówek pokazywał tylko hegemonię prestiżu. Gracz nie widział więc, że on albo NPC zbliża się do zwycięstwa.
-- **Przeniesione do etapu 5** (razem z interdyktami NPC): usterki Rewanżu w zakładce Świat, w tym przepadanie urazy z chwili klęski przed końcem blokady wyczerpania (opis w „Etap 5: żywy świat”).
+- **Przeniesione do etapu 5** (razem z interdyktami NPC) (załatwione w etapie 5b): usterki Rewanżu w zakładce Świat, w tym przepadanie urazy z chwili klęski przed końcem blokady wyczerpania (opis w „Etap 5: żywy świat”).
 
 ## Etap 3c: widoczne liczniki zwycięstw
 
@@ -447,6 +447,41 @@ Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby
 - Pomiar 70 partii przed zmianami i po nich, z liczbą interdyktów; bez strojenia progów.
 - Okno 1280x720.
 
+### Pomiar po wdrożeniu (kod `d66be65`, 2026-12-26; późniejsze zmiany dotyczą tylko UI)
+
+Bez okna, bierny gracz, ziarna 1–10 na wiersz, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 5b. **Żadna z 70 partii nie kończy się przed turą 40** (najkrótsza: 48, tak samo jak przed).
+
+| Bierny gracz | Wynik przed | Tury przed (mediana) | Wynik po | Tury po (mediana) | Interdykty | Wojny przed → po |
+|---|---|---|---|---|---|---|
+| islam | Słowianie 8, zoroastryzm 2 | 48–76 (54,5) | Słowianie 8, zoroastryzm 1, wschodnie 1 | 48–99 (54,5) | 36 | 10 → 19 |
+| chrześcijaństwo zachodnie | zoroastryzm 6, Słowianie 3, Koptowie 1 | 49–74 (54,5) | Słowianie 7, zoroastryzm 3 | 51–86 (60,5) | 85 | 26 → 71 |
+| chrześcijaństwo wschodnie | Słowianie 6, zoroastryzm 4 | 48–56 (51,5) | Słowianie 7, zoroastryzm 3 | 48–65 (50,5) | 26 | 7 → 15 |
+| zoroastryzm | Słowianie 9, Koptowie 1 | 52–88 (61,5) | Słowianie 9, Koptowie 1 | 51–83 (64) | 65 | 30 → 43 |
+| Koptowie | Słowianie 7, zoroastryzm 2, wschodnie 1 | 49–167 (60,5) | Słowianie 7, zoroastryzm 2, wschodnie 1 | 51–93 (59) | 55 | 52 → 47 |
+| religie arabskie | Słowianie 7, zoroastryzm 2, wschodnie 1 | 48–95 (56,5) | Słowianie 6, zoroastryzm 3, Koptowie 1 | 48–73 (59) | 57 | 24 → 34 |
+| Słowianie | zoroastryzm 7, Koptowie 2, wschodnie 1 | 49–111 (80) | zoroastryzm 8, Koptowie 1, wschodnie 1 | 49–115 (66) | 84 | 21 → 77 |
+| **Razem** | Słowianie 40, zoroastryzm 23, Koptowie 4, wschodnie 3 | 48–167 (58) | Słowianie 44, zoroastryzm 20, Koptowie 3, wschodnie 3 | 48–115 (58,5) | 408 | 170 → 306 |
+
+- **Interdykty:** 408, średnio 5,8 na partię (od 0 do 21); w 6 partiach nie ma żadnego. Pierwszy pada w turach 23–74 (mediana 29,5), nigdy przed turą 21.
+- **Przeciw biernemu graczowi nie padł żaden.** Gracz nie wysyła kaznodziejów i żaden NPC nie wypowiedział mu wojny, więc w żadnej z 2876 rozliczonych tur po turze 20 nikt nie miał powodu (policzone osobnym przebiegiem tych samych partii).
+- **Dołączenia:** 342 między NPC. Gracz dostał 12 propozycji, najwyżej jedną na partię: 6 jako zoroastryzm i 6 jako religie arabskie. To 12 tur z 2876, więc okienko nie jest uciążliwe.
+- **Wojny:** 306 zamiast 170, w tym 61 z Rewanżu (w 38 partiach). Hipoteza, niezmierzona: resztę wzrostu daje napięcie z interdyktów i dołączeń.
+- **Koalicje:** 5, w pięciu różnych partiach (przed: 0).
+
+Czego pomiar nie pokazuje: jak często NPC potępiają gracza, który wysyła kaznodziejów albo prowadzi wojny. W prawdziwym oknie taki interdykt sprawdzono tylko po ręcznym ustawieniu powodu.
+
+### Rozstrzygnięcia z wdrożenia
+
+- **Potępienie samo nie tworzy koalicji:** `evaluate_coalitions` patrzy tylko na religie prowadzące wojnę zaczepną. Potępiony z dwiema takimi wojnami ma wskaźnik 20 + 20 + 15 = 55, więc koalicja może powstać przy dwóch zamiast trzech.
+- **Wspólna koalicja nadal blokuje wojnę** po zerwaniu sojuszu i po wyjściu z wasalstwa. Wasal, który dołączył do koalicji za patronem, zostaje w niej po rozstaniu.
+- **Ramka Rewanżu przy wyczerpaniu** podaje termin raz, w zdaniu „Rewanż i tak wygaśnie po turze N”. Przy innych blokadach termin jest na początku. To poprawka po obejrzeniu okna.
+- **Okno potwierdzenia** ma przycisk „Anuluj” zamiast „Cancel”.
+- **Do strojenia w etapie 9:**
+  - +15 zagrożenia podtrzymuje istniejącą koalicję już przy jednej wojnie zaczepnej (20 + 15 = 35, a próg rozpadu to 30);
+  - przyjmowanie i zwalnianie wasala co 10 tur daje za darmo +20 prestiżu patrona i +20 ekonomii na parę, o ile zaufanie przekracza 40;
+  - wypowiedzenie zwierzchnictwa i powrót pod patronat w tej samej turze zeruje licznik porażki za 10 prestiżu i +30 napięcia, bo przyjęcie nie sprawdza napięcia.
+- **Do etapu 8:** trzy opisy cech w `UIConstants.TRAIT_INFO` nadal mówią o złocie i żywności, które zniknęły z UI: `diaspora`, `dharma_and_varna` i `blood_and_soil`. W grze widać tylko ostatni (Słowianie), bo dwie pierwsze cechy mają religie spoza gry.
+
 ### Poza zakresem
 
 Dyplomacja NPC (etap 6), sojusze obronne i kontratak (etap 7), cechy religii (etap 8), zapowiedzi i strojenie (etap 9).
@@ -513,7 +548,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`. Plan 5b powstaje po wdrożeniu etapu 5a.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`. dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
