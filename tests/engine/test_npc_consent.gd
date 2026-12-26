@@ -256,6 +256,8 @@ func test_council_pays_first_and_rewards_both() -> void:
 	var rel := _rel(gs, ISLAM, EAST, 40.1, 20.0)
 	gs.get_religion(ISLAM).prestige = DiplomacyManager.COUNCIL_PRESTIGE_COST - 1
 	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "prestige", "nagroda nie opłaca soboru")
+	assert_false(dm.ecumenical_council(gs, ISLAM, EAST, "A"))
+	assert_eq(_prestige(gs, ISLAM), DiplomacyManager.COUNCIL_PRESTIGE_COST - 1)
 	gs.get_religion(ISLAM).prestige = DiplomacyManager.COUNCIL_PRESTIGE_COST
 	assert_true(dm.ecumenical_council(gs, ISLAM, EAST, "A"))
 	assert_eq(_prestige(gs, ISLAM), 15)
