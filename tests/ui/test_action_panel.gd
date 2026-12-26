@@ -198,7 +198,8 @@ func test_picker_execute_invokes_ecu_council():
 	var player: Religion = state.get_player_religion()
 	player.prestige = 100
 	player.axes["C"] = 60.0
-	player.axes["B"] = 50.0	 # B≤60 → _axis_cost_modifier=1.0, cost == COUNCIL_PRESTIGE_COST nominalnie
+	player.axes["B"] = 50.0	 # B≤60: bez zniżki
+	state.get_religion("western_christianity").factions.clear()	# nikt się nie sprzeciwia
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(state, "islam", "western_christianity")
 	rel.theological_trust = 70.0
@@ -207,7 +208,8 @@ func test_picker_execute_invokes_ecu_council():
 	p._picker.get_node("%CButton").emit_signal("pressed")
 	p._picker.get_node("%DeltaPlus5Button").emit_signal("pressed")
 	p._picker.get_node("%ExecuteButton").emit_signal("pressed")
-	assert_eq(player.prestige, 70)	# 100 - 30 (cost nominalny przy B≤60)
+	assert_eq(player.prestige, 70)	# 100 - 30 × 1,5 (brak kontaktu) + 15
+	assert_almost_eq(player.get_axis("C"), 52.0, 0.001)
 
 const ACTION_BUTTONS: Array[String] = [
 	"AllianceButton", "InterdictButton", "MissionariesButton", "EcuCouncilButton",

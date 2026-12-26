@@ -36,10 +36,10 @@ func _init(injected_rng: RandomNumberGenerator = null) -> void:
 
 func decide_accept_idea(religion: Religion, idea: Idea) -> bool:
 	# Plan 18 §4.1: faction-weighted sum > 0 → accept.
-	return _net_support(religion, idea.axis, idea.delta) > 0.0
+	return net_support(religion, idea.axis, idea.delta) > 0.0
 
 # Σ faction.influence × (pref.direction × sign(delta)) po frakcjach z preferencją na tej osi.
-func _net_support(religion: Religion, axis: String, delta: float) -> float:
+static func net_support(religion: Religion, axis: String, delta: float) -> float:
 	var net_support: float = 0.0
 	var shift_direction: int = 1 if delta > 0.0 else -1
 	for faction: Faction in religion.factions:
@@ -55,7 +55,7 @@ func choose_defeat_option(religion: Religion, event: DefeatEvent) -> int:
 	var best := 0
 	var best_support := -INF
 	for i in event.options.size():
-		var support := _net_support(religion, event.options[i]["axis"], event.options[i]["delta"])
+		var support := net_support(religion, event.options[i]["axis"], event.options[i]["delta"])
 		if support > best_support:
 			best = i
 			best_support = support

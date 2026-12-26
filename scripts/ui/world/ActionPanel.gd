@@ -393,7 +393,7 @@ func _on_picker_executed(axis: String, delta: float) -> void:
 		return
 	var dm := DiplomacyManager.new()
 	if _pending_action == "sobor_ekum":
-		var _ok := dm.ecumenical_council(state, state.player_religion_id, target_id, axis, delta)
+		var _ok := dm.ecumenical_council(state, state.player_religion_id, target_id, axis)
 	elif _pending_action == "sobor_wasalski":
 		var _ok2 := dm.vassal_council(state, state.player_religion_id, target_id, axis, delta)
 	_pending_action = ""

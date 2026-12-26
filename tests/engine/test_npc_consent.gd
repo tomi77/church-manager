@@ -225,3 +225,88 @@ func test_vassal_council_with_a_defeated_vassal_is_refused_but_release_works() -
 	assert_false(dm.vassal_council(gs, ISLAM, COPTS, "A", 5.0))
 	assert_eq(_prestige(gs, ISLAM), 1000)
 	assert_true(dm.release_vassal(gs, ISLAM, COPTS))
+
+# === Sobór ekumeniczny ===
+
+# Islam zwołuje, Bizancjum różni się tylko osią A; jedna frakcja Bizancjum popiera dany kierunek na A.
+func _council_state(gap: float, direction: int = 0) -> Node:
+	var gs := _state()
+	var east: Religion = gs.get_religion(EAST)
+	east.axes["A"] = 50.0 + gap
+	var faction := Faction.new()
+	faction.influence = 1.0
+	if direction != 0:
+		faction.axis_preferences = [{"axis": "A", "direction": direction}]
+	east.factions = [faction]
+	_rel(gs, ISLAM, EAST, 40.1, 20.0)
+	return gs
+
+func test_council_moves_both_sides_toward_each_other() -> void:
+	# [różnica, przesunięcie każdej strony]
+	for row: Array in [[6.0, 3.0], [10.0, 5.0], [16.0, 8.0], [40.0, 8.0], [-10.0, -5.0], [-40.0, -8.0]]:
+		var gs := _council_state(row[0])
+		assert_true(dm.ecumenical_council(gs, ISLAM, EAST, "A"), str(row))
+		assert_almost_eq(gs.get_religion(ISLAM).get_axis("A"), 50.0 + row[1], 0.001, str(row))
+		assert_almost_eq(gs.get_religion(EAST).get_axis("A"), 50.0 + row[0] - row[1], 0.001, str(row))
+	for gap: float in [0.0, 5.9, -5.9]:
+		assert_eq(dm.council_block_reason(_council_state(gap), ISLAM, EAST, "A"), "axis_gap", str(gap))
+
+func test_council_pays_first_and_rewards_both() -> void:
+	var gs := _council_state(20.0)
+	var rel := _rel(gs, ISLAM, EAST, 40.1, 20.0)
+	gs.get_religion(ISLAM).prestige = DiplomacyManager.COUNCIL_PRESTIGE_COST - 1
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "prestige", "nagroda nie opłaca soboru")
+	gs.get_religion(ISLAM).prestige = DiplomacyManager.COUNCIL_PRESTIGE_COST
+	assert_true(dm.ecumenical_council(gs, ISLAM, EAST, "A"))
+	assert_eq(_prestige(gs, ISLAM), 15)
+	assert_eq(_prestige(gs, EAST), 1015)
+	assert_almost_eq(rel.theological_trust, 55.1, 0.001)
+	assert_almost_eq(rel.military_tension, 10.0, 0.001)
+
+func test_council_repeats_for_the_pair_after_ten_turns() -> void:
+	var gs := _council_state(60.0)
+	gs.current_turn = 30
+	assert_true(dm.ecumenical_council(gs, ISLAM, EAST, "A"))
+	for row: Array in [[30, "repeat"], [39, "repeat"], [40, ""]]:
+		gs.current_turn = row[0]
+		assert_eq(dm.council_block_reason(gs, ISLAM, EAST), row[1], "tura %d" % row[0])
+		assert_eq(dm.council_block_reason(gs, EAST, ISLAM), row[1], "druga strona, tura %d" % row[0])
+
+func test_council_gate_names_the_reason() -> void:
+	var gs := _council_state(20.0)
+	var rel := _rel(gs, ISLAM, EAST, 40.1, 49.9)
+	gs.get_religion(ISLAM).axes["C"] = 35.0
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "")
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "X"), "invalid")
+	assert_false(dm.ecumenical_council(gs, ISLAM, EAST, ""))
+	rel.military_tension = 50.0
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "npc_tension")
+	rel.theological_trust = 40.0
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "trust")
+	gs.get_religion(ISLAM).axes["C"] = 34.9
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "syncretism")
+	var war := _add_war(gs, EAST, ISLAM)
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "at_war")
+	gs.active_wars.erase(war)
+	gs.get_religion(EAST).defeated_at_turn = 1
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "target_defeated")
+
+func test_npc_refuses_a_shift_against_its_factions() -> void:
+	# Bizancjum ma A 70 i zeszłoby w dół.
+	for row: Array in [[-1, ""], [0, ""], [1, "npc_axis"]]:
+		var gs := _council_state(20.0, row[0])
+		assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), row[1], str(row))
+		assert_eq(dm.council_block_reason(gs, ISLAM, EAST), row[1], "bez osi %s" % str(row))
+		# Gdy zwołuje NPC, a decyduje gracz, jego frakcje i napięcie poniżej 85 nie są przeszkodą.
+		gs.player_religion_id = EAST
+		_rel(gs, ISLAM, EAST, 40.1, DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
+		assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "", "gracz %s" % str(row))
+		_rel(gs, ISLAM, EAST, 40.1, DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE + 1.0)
+		assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "tension")
+
+func test_another_axis_can_still_open_the_council() -> void:
+	var gs := _council_state(20.0, 1)
+	gs.get_religion(EAST).axes["D"] = 80.0
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "npc_axis")
+	assert_eq(dm.council_block_reason(gs, ISLAM, EAST), "")
+	assert_true(dm.ecumenical_council(gs, ISLAM, EAST, "D"))

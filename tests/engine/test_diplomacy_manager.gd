@@ -534,160 +534,30 @@ func test_axis_trust_gain_modifier_synkretyzm_at_high_threshold() -> void:
 
 # --- Sobór Ekumeniczny ---
 
-func test_ecumenical_council_success() -> void:
+# Reguły soboru i zgodę NPC sprawdza test_npc_consent.gd; tu zostają modyfikatory z osi.
+# Zachód różni się od islamu osią A.
+func _council_state(b: float, c: float) -> Node:
 	var gs := _make_state()
-	var dm := DiplomacyManager.new()
 	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)	# C=50, Synkretyzm 50 (>40)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	rel.military_tension = 20.0
-	var initial_a := src.get_axis("A")
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 5.0)
-	assert_true(ok)
-	assert_eq(src.prestige, 20)	 # 50 - 30
-	assert_almost_eq(src.get_axis("A"), initial_a + 5.0, 0.001)
-	assert_almost_eq(rel.theological_trust, 80.0, 0.001)  # 65 + 15
-	assert_almost_eq(rel.military_tension, 10.0, 0.001)	 # 20 - 10
-
-func test_ecumenical_council_clamps_delta_to_min() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	var initial_a := src.get_axis("A")
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 1.0)
-	assert_true(ok)
-	assert_almost_eq(src.get_axis("A"), initial_a + 3.0, 0.001)	 # 1.0 → 3.0 (min)
-
-func test_ecumenical_council_clamps_delta_to_max() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	var initial_a := src.get_axis("A")
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 20.0)
-	assert_true(ok)
-	assert_almost_eq(src.get_axis("A"), initial_a + 8.0, 0.001)	 # 20 → 8 (max)
-
-func test_ecumenical_council_negative_delta_preserves_sign() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	var initial_a := src.get_axis("A")
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", -5.0)
-	assert_true(ok)
-	assert_almost_eq(src.get_axis("A"), initial_a - 5.0, 0.001)
-
-func test_ecumenical_council_fails_low_trust() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0  # <60
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 5.0)
-	assert_false(ok)
-	assert_eq(src.prestige, 50)
-
-func test_ecumenical_council_fails_low_synkretyzm() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 30.0, 50.0)	# C=30 → Synkretyzm <40
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 5.0)
-	assert_false(ok)
-
-func test_ecumenical_council_fails_high_tension() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	rel.military_tension = 90.0	 # >85
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 5.0)
-	assert_false(ok)
-
-func test_ecumenical_council_fails_active_war() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	var war := War.new()
-	war.attacker_id = "islam"
-	war.defender_id = "western_christianity"
-	war.state = "BATTLING"
-	gs.active_wars.append(war)
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 5.0)
-	assert_false(ok)
-
-func test_ecumenical_council_fails_insufficient_prestige() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 20  # <30
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 5.0)
-	assert_false(ok)
+	src.prestige = 100
+	_pin_axes(src, 50.0, b, c, 50.0)
+	var dst: Religion = gs.get_religion("western_christianity")
+	_pin_axes(dst, 70.0, 50.0, 50.0, 50.0)
+	dst.factions.clear()	# bez frakcji nikt się nie sprzeciwia
+	DiplomacyManager.new().get_or_create_relation(gs, "islam", "western_christianity").theological_trust = 65.0
+	return gs
 
 func test_ecumenical_council_hierarchia_discount() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 30
-	_pin_axes(src, 50.0, 70.0, 50.0, 50.0)	# B=70 → Hierarchia, koszt 30*0.8=24
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 5.0)
-	assert_true(ok)
-	assert_eq(src.prestige, 6)	# 30 - 24
+	var gs := _council_state(70.0, 50.0)	# B=70 → Hierarchia
+	assert_true(DiplomacyManager.new().ecumenical_council(gs, "islam", "western_christianity", "A"))
+	assert_eq(gs.get_religion("islam").prestige, 79)	# 100 - 30 × 0,8 × 1,5 (brak kontaktu) + 15
 
 func test_ecumenical_council_synkretyzm_trust_bonus() -> void:
-	var gs := _make_state()
+	var gs := _council_state(50.0, 80.0)	# C=80 → Synkretyzm wysoki (1.35x)
 	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 80.0, 50.0)	# C=80 → Synkretyzm wysoki (1.35x)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 5.0)
-	assert_true(ok)
+	assert_true(dm.ecumenical_council(gs, "islam", "western_christianity", "A"))
 	# trust gain = 15 * 1.35 = 20.25
-	assert_almost_eq(rel.theological_trust, 65.0 + 20.25, 0.001)
-
-func test_ecumenical_council_fails_zero_delta() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 50
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 65.0
-	var ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 0.0)
-	assert_false(ok)
-	assert_eq(src.prestige, 50)
+	assert_almost_eq(dm.get_or_create_relation(gs, "islam", "western_christianity").theological_trust, 65.0 + 20.25, 0.001)
 
 # --- Misjonarze Wymienni (akcja) ---
 
@@ -1009,16 +879,18 @@ func test_integration_council_missionaries_coalition_lifecycle() -> void:
 	islam.prestige = 200
 	_pin_axes(islam, 50.0, 50.0, 50.0, 50.0)
 	var chr_zach: Religion = gs.get_religion("western_christianity")
-	# A=70 (NIE Dogmatyzm bo nie >70 strict), różnica A=20 zapewnia generację Idei nawet po Sobór
-	_pin_axes(chr_zach, 70.0, 50.0, 50.0, 50.0)
+	# Sobór zbliża obie strony o 8, więc różnica 30 zostawia 14: dość na ideę od misjonarzy (próg 10)
+	_pin_axes(chr_zach, 80.0, 50.0, 50.0, 50.0)
+	chr_zach.factions.clear()	# bez frakcji nikt się nie sprzeciwia soborowi
 	var rel_islam_chr := dm.get_or_create_relation(gs, "islam", "western_christianity")
 	rel_islam_chr.theological_trust = 65.0
 	rel_islam_chr.military_tension = 20.0
 
-	# 1. Sobór Ekumeniczny: islam shift A +5 (po Sobór: A=55, diff od chr=15 — dalej ≥10 dla Idea)
-	var sobor_ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A", 5.0)
-	assert_true(sobor_ok, "Sobór powinien przejść (trust=65>60, Synkr=50>40, brak wojny)")
-	assert_almost_eq(islam.get_axis("A"), 55.0, 0.001)
+	# 1. Sobór Ekumeniczny: islam A 50 → 58, Zachód 80 → 72
+	var sobor_ok := dm.ecumenical_council(gs, "islam", "western_christianity", "A")
+	assert_true(sobor_ok, "Sobór powinien przejść (zaufanie 65, Synkretyzm 50, brak wojny)")
+	assert_almost_eq(islam.get_axis("A"), 58.0, 0.001)
+	assert_almost_eq(chr_zach.get_axis("A"), 72.0, 0.001)
 	assert_almost_eq(rel_islam_chr.theological_trust, 80.0, 0.001)	# 65 + 15
 
 	# 2. Misjonarze Wymienni: islam ↔ western_christianity (trust=80>30, nie Eksklu, napięcie 10 po Sobór)
@@ -1055,7 +927,7 @@ func test_integration_council_missionaries_coalition_lifecycle() -> void:
 
 	# 7a. Misjonarze wrócili
 	assert_eq(gs.missionary_missions.size(), 0, "misje powinny się zakończyć po 3 turach")
-	# 7b. Idea gracza w pending_ideas (diff A=15 ≥ IDEA_MIN_AXIS_DIFF=10); NPC rozstrzyga swoją od razu
+	# 7b. Idea gracza w pending_ideas (diff A=14 ≥ IDEA_MIN_AXIS_DIFF=10); NPC rozstrzyga swoją od razu
 	assert_eq(gs.pending_ideas.size(), 1, "idea od misjonarzy trafia do gracza")
 	# 7c. Koalicja przeciw islam istnieje
 	assert_eq(gs.active_coalitions.size(), 1, "koalicja powinna powstać przy threat=60")

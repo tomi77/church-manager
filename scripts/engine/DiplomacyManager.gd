@@ -45,11 +45,13 @@ const SYNKRETYZM_TRUST_HIGH_MULTIPLIER := 1.35
 
 # --- Stałe Soboru Ekumenicznego (Plan 05) ---
 const COUNCIL_PRESTIGE_COST := 30
-const COUNCIL_TRUST_THRESHOLD := 60.0		   # trust >60 (próg progowy)
-const COUNCIL_SYNKRETYZM_THRESHOLD := 40.0	   # C>40 → Synkretyzm >40
-const COUNCIL_MIN_AXIS_DELTA := 3.0			   # min |delta| ustępstwa
-const COUNCIL_MAX_AXIS_DELTA := 8.0			   # max |delta| ustępstwa
+const COUNCIL_PRESTIGE_GAIN := 15			   # dla obu stron, po opłaceniu kosztu
+const COUNCIL_TRUST_THRESHOLD := 40.0		   # zaufanie powyżej
+const COUNCIL_SYNKRETYZM_THRESHOLD := 35.0	   # Synkretyzm zwołującego co najmniej
+const COUNCIL_MIN_AXIS_DELTA := 3.0			   # przesunięcie każdej ze stron…
+const COUNCIL_MAX_AXIS_DELTA := 8.0			   # …czyli różnica osi mniejsza niż 2 × minimum niczego nie zbliży
 const COUNCIL_TRUST_GAIN := 15.0
+const COUNCIL_REPEAT_TURNS := 10			   # po soborze w turze T ta sama para znowu od T+10
 const COUNCIL_TENSION_DROP := 10.0
 const BLOCK_TENSION_FOR_DIALOGUE := 85.0	   # napięcie >85 blokuje dialog
 
@@ -480,45 +482,81 @@ func peace_council(state: Node, religion_id: String) -> bool:
 	religion.war_weariness = clampf(religion.war_weariness - PEACE_COUNCIL_WEARINESS_DROP, 0.0, 100.0)
 	return true
 
-func ecumenical_council(state: Node, source_id: String, target_id: String, axis: String, delta: float) -> bool:
+# Ile zwołujący przesunie się na osi ku drugiej stronie, ze znakiem; ta przesunie się o tyle samo naprzeciw.
+# Połowa różnicy, najwyżej COUNCIL_MAX_AXIS_DELTA; 0 = różnica za mała.
+func council_shift(state: Node, source_id: String, target_id: String, axis: String) -> float:
+	var half_gap: float = (state.get_religion(target_id).get_axis(axis) - state.get_religion(source_id).get_axis(axis)) / 2.0
+	if absf(half_gap) < COUNCIL_MIN_AXIS_DELTA:
+		return 0.0
+	return signf(half_gap) * minf(absf(half_gap), COUNCIL_MAX_AXIS_DELTA)
+
+# Sama oś, bez reszty warunków: "" | "invalid" | "axis_gap" | "npc_axis" (frakcje NPC są przeciw).
+func council_axis_block_reason(state: Node, source_id: String, target_id: String, axis: String) -> String:
+	var target: Religion = state.get_religion(target_id)
+	if not target.axes.has(axis):
+		return "invalid"
+	var shift := council_shift(state, source_id, target_id, axis)
+	if is_zero_approx(shift):
+		return "axis_gap"
+	if not WarManager.new().player_decides(target_id, state) and AIManager.net_support(target, axis, -shift) < 0.0:
+		return "npc_axis"
+	return ""
+
+# "" = można zwołać (NPC się zgodzi albo gracz dostanie propozycję); inaczej powód z _parties_block_reason
+# | "at_war" | "syncretism" | "trust" | "repeat" | "tension" | "npc_tension" | powód z council_axis_block_reason | "prestige".
+# axis == "": czy da się zwołać sobór na którejkolwiek osi.
+func council_block_reason(state: Node, source_id: String, target_id: String, axis: String = "") -> String:
+	var parties := _parties_block_reason(state, source_id, target_id)
+	if parties != "":
+		return parties
+	var source: Religion = state.get_religion(source_id)
+	var rel := get_or_create_relation(state, source_id, target_id)
+	var wm := WarManager.new()
+	if wm.find_war(source_id, target_id, state) != null:
+		return "at_war"
+	if source.get_axis("C") < COUNCIL_SYNKRETYZM_THRESHOLD:
+		return "syncretism"
+	if rel.theological_trust <= COUNCIL_TRUST_THRESHOLD:
+		return "trust"
+	if rel.council_turn != -1 and state.current_turn < rel.council_turn + COUNCIL_REPEAT_TURNS:
+		return "repeat"
+	if wm.player_decides(target_id, state):
+		if rel.military_tension > BLOCK_TENSION_FOR_DIALOGUE:
+			return "tension"
+	elif rel.military_tension >= CONSENT_TENSION_LIMIT:
+		return "npc_tension"
+	var axis_reason := _any_axis_block_reason(state, source_id, target_id) if axis == "" \
+			else council_axis_block_reason(state, source_id, target_id, axis)
+	if axis_reason != "":
+		return axis_reason
+	return "prestige" if source.prestige < action_cost(state, COUNCIL_PRESTIGE_COST, source_id, target_id) else ""
+
+func _any_axis_block_reason(state: Node, source_id: String, target_id: String) -> String:
+	var result := "axis_gap"
+	for axis: String in state.get_religion(source_id).axes:
+		var reason := council_axis_block_reason(state, source_id, target_id, axis)
+		if reason == "":
+			return ""
+		if reason == "npc_axis":
+			result = reason
+	return result
+
+func ecumenical_council(state: Node, source_id: String, target_id: String, axis: String) -> bool:
+	if axis == "" or council_block_reason(state, source_id, target_id, axis) != "":
+		return false
 	var source: Religion = state.get_religion(source_id)
 	var target: Religion = state.get_religion(target_id)
-	if source == null or target == null:
-		return false
-	# Spec sec.2: brak działania bez wybranego kierunku ustępstwa
-	if is_zero_approx(delta):
-		return false
-	# Blokada: Synkretyzm source ≤40 (spec sec.2 wymaga >40)
-	if source.get_axis("C") <= COUNCIL_SYNKRETYZM_THRESHOLD:
-		return false
 	var rel := get_or_create_relation(state, source_id, target_id)
-	# Blokada: trust ≤60 (spec sec.2 wymaga >60)
-	if rel.theological_trust <= COUNCIL_TRUST_THRESHOLD:
-		return false
-	# Blokada: napięcie >85 (spec sec.1)
-	if rel.military_tension > BLOCK_TENSION_FOR_DIALOGUE:
-		return false
-	# Blokada: aktywna wojna między parą
-	for war: War in state.active_wars:
-		if war.state == "ENDED":
-			continue
-		if (war.attacker_id == source_id and war.defender_id == target_id) or \
-		   (war.attacker_id == target_id and war.defender_id == source_id):
-			return false
-	# Koszt z modyfikatorem Hierarchii
-	var cost := int(round(COUNCIL_PRESTIGE_COST * _axis_cost_modifier(source)))
-	if source.prestige < cost:
-		return false
-	# Delta clampowana do [MIN, MAX], znak zachowany
-	var sign_val := signf(delta)
-	var clamped_abs := clampf(absf(delta), COUNCIL_MIN_AXIS_DELTA, COUNCIL_MAX_AXIS_DELTA)
-	var final_delta := clamped_abs * sign_val
-	var gain_modifier := _axis_trust_gain_modifier(source)
-	source.add_prestige(-cost)
-	source.shift_axis(axis, final_delta)
-	var gain := COUNCIL_TRUST_GAIN * gain_modifier
-	rel.theological_trust = clampf(rel.theological_trust + gain, 0.0, 100.0)
+	var trust_gain := COUNCIL_TRUST_GAIN * _axis_trust_gain_modifier(source)	# przed przesunięciem osi
+	var shift := council_shift(state, source_id, target_id, axis)
+	source.add_prestige(-action_cost(state, COUNCIL_PRESTIGE_COST, source_id, target_id))
+	source.shift_axis(axis, shift)
+	target.shift_axis(axis, -shift)
+	for religion: Religion in [source, target]:
+		religion.add_prestige(COUNCIL_PRESTIGE_GAIN)
+	rel.theological_trust = clampf(rel.theological_trust + trust_gain, 0.0, 100.0)
 	rel.military_tension = clampf(rel.military_tension - COUNCIL_TENSION_DROP, 0.0, 100.0)
+	rel.council_turn = state.current_turn
 	return true
 
 func send_missionaries(state: Node, source_id: String, target_id: String) -> bool:
