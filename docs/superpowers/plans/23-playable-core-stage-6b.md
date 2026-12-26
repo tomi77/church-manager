@@ -12,9 +12,9 @@
 
 ## Rozstrzygnięcia i pytania
 
-### Do decyzji użytkownika
+### Decyzje użytkownika
 
-Plan działa bez odpowiedzi: przyjęte rozwiązanie jest w kodzie. Zmiana każdego punktu to kilka linii.
+Użytkownik przyjął wszystkie cztery rozwiązania 2026-12-26. Zmiana każdego punktu to kilka linii.
 
 1. **Co robi NPC, gdy z najlepszym partnerem nic się nie da.** Spec: „najpierw religia ze wspólnym wrogiem, potem najwyższe zaufanie”, a „gdy żaden [krok] nie jest możliwy, NPC nie robi nic”. Przyjęte: NPC przechodzi do następnego kandydata i nie robi nic dopiero wtedy, gdy z nikim nie ma kroku. Alternatywa (jeden partner): NPC może utknąć przy wspólnym wrogu, któremu nie ufa. W pomiarze porównawczym alternatywa dała 11,9 wymiany misjonarzy na partię zamiast 15,0; sojusze (3,7 i 3,9), sobory (1,0 i 1,1) i patronaty (1,5 i 1,4) prawie bez zmian.
 2. **Prośba o patronat nie wymaga 50 prestiżu.** Spec wymaga 50 od każdej akcji, ale patronat jest darmowy, a prosi o niego religia słaba. Przyjęte: korzysta z tego samego losu 20% i tej samej jednej akcji na turę, ma pierwszeństwo przed resztą i nie sprawdza prestiżu. Alternatywa: próg 50 także tutaj.
