@@ -12,9 +12,9 @@
 
 ## Rozstrzygnięcia i pytania
 
-### Do decyzji użytkownika
+### Decyzje użytkownika
 
-Plan działa bez odpowiedzi: przyjęte rozwiązanie jest w kodzie. Zmiana każdego punktu to jedna funkcja albo stała.
+Użytkownik przyjął wszystkie trzy rozwiązania 2026-12-26. Zmiana każdego punktu to jedna funkcja albo stała.
 
 1. **Wielkość przesunięcia w soborze.** Spec: „o 3–8 punktów, każda najwyżej o połowę różnicy”, a gracz „wybiera oś”; nie mówi, kto ustala wielkość. Przyjęte: zawsze najwięcej, ile wolno, czyli połowa różnicy, najwyżej 8 (różnica 6 → 3, 16 i więcej → 8). Alternatywa: gracz wybiera wielkość w tych granicach.
 2. **Pokój od startu gry.** Spec: „po 10 kolejnych turach bez wojny +2 na turę”. Przyjęte: początek gry liczy się jak początek pokoju, więc od tury 11 premię dostaje każdy, kto nie walczy, także bierny gracz. W pomiarze średni prestiż NPC na końcu partii rośnie z 255 do 338. Alternatywa: premia dopiero po pierwszej zakończonej wojnie.
