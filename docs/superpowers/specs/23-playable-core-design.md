@@ -74,6 +74,7 @@ Skutki:
 - Do dotychczasowych warunków dochodzi trwała flaga „gaje obronione”.
 - Flagę ustawia jedno z dwóch: wygrana wojna albo posiadanie prowincji spoza 7 gajów.
 - Wygrana wojna: jako obrońca — koniec wojny, w której doszło do co najmniej jednej bitwy, bez utraty prowincji i bez wymuszonej porażki; jako atakujący — zdobyta prowincja albo wymuszona porażka przeciwnika w wojnie, w której doszło do co najmniej jednej bitwy.
+- Od etapu 7a wygrywa też obrońca, który zaanektował; patrz 7a, pokój i wynik wojny.
 - Licznik 20 tur rośnie tylko przy ustawionej fladze.
 - Przed etapem 3 gracz mógł zdobyć flagę tylko przez obronę: NPC musiał wypowiedzieć mu wojnę, stoczyć co najmniej jedną bitwę i zakończyć wojnę bez zdobytej prowincji i bez wymuszenia porażki Słowian. Od etapu 3 wystarczy zdobyć prowincję (np. Trację).
 
@@ -91,6 +92,8 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - **Znany problem:** opis cechy `caesaropapism` w zakładce Wiara obiecuje darmowy sobór; ten efekt nie istnieje (etap 8). Tekst o `popular_council` usunięto w etapie 5b.
 
 ## Etap 3: wojna gracza
+
+Od etapu 7a uderzają obie strony; zmienione reguły uderzeń, aneksji i klęski są w sekcji 7a.
 
 - CB `border_dispute` („Spór graniczny”): dostępne wobec każdego sąsiada, bez bonusu do siły, koszt prestiżu 2 × `DECLARE_WAR_PRESTIGE`. AI sięga po nie dopiero, gdy nie ma innego.
 - Ta sama para religii prowadzi najwyżej jedną wojnę naraz (w dowolnym kierunku); inaczej zmęczenie się kumuluje i przeciwnik pada bez walki.
@@ -525,7 +528,7 @@ Bez zgody drugiej strony. Najwyżej 3 wymiany w toku na religię (od etapu 6b li
 ### 6a: prestiż za wojnę i pokój
 
 - Atakujący, który zaanektował prowincje: +20 i +10 za każdą prowincję, razem najwyżej 50.
-- Obrońca, który po bitwie niczego nie stracił: +20. Definicja wygranej obrony jak przy `homeland_secured`.
+- Obrońca, który po bitwie niczego nie stracił: +20. Definicja wygranej obrony jak przy `homeland_secured`. Od etapu 7a obrońca, który zaanektował, dostaje zamiast tego nagrodę zwycięzcy; patrz 7a, pokój i wynik wojny.
 - Strona, która straciła prowincje: −15 (nie poniżej zera).
 - Po 10 kolejnych turach bez wojny: +2 na turę, dopóki trwa pokój.
 - Podsumowanie tury pokazuje nagrody i straty z wojny.
@@ -573,7 +576,7 @@ Przyjęte tam, gdzie spec milczy albo jest nieścisły:
 - **Prestiż z pokoju zawartego w turze gracza** trafia do najbliższego podsumowania. `process_turn` czyści zdarzenia na początku, ale zdarzenie ma numer tury i świeże `war_prestige` przechodzi przez czyszczenie (od etapu 6b wszystkie rodzaje z `TurnManager.PLAYER_TURN_KINDS`).
 - **Przycisk `Wasal: klient` jest widoczny także dla silniejszego gracza.** Dotąd znikał, gdy gracz miał co najmniej 1,5 raza więcej prestiżu niż partner (heurystyka UI ze spec 09, sek. 7). Oba przyciski wasalstwa pozostają ukryte, gdy gracz ma już patrona albo partner jest jego wasalem.
 - **Pierwsza premia pokojowa przychodzi w 11. turze pokoju**, po 10 pełnych turach bez wojny. Wojna zakończona w turze 20 → pierwsza premia w rozliczeniu tury 31. Religia ze schizmy w turze 25 → 36. Start gry → 11.
-- **Premia +20 za wygraną obronę ma dokładnie te same zasady co `homeland_secured`.** Liczy się tylko wynik tej wojny. Dostaje ją więc także obrońca, który w jej trakcie przegrał grę albo stracił prowincje inaczej niż w jej traktacie (inna wojna, schizma, nawrócenie).
+- **Premia +20 za wygraną obronę ma dokładnie te same zasady co `homeland_secured`.** Liczy się tylko wynik tej wojny. Dostaje ją więc także obrońca, który w jej trakcie przegrał grę albo stracił prowincje inaczej niż w jej traktacie (inna wojna, schizma, nawrócenie). Od etapu 7a także obrońca, który zaanektował, dostaje flagę, ale zamiast +20 nagrodę zwycięzcy; patrz 7a, pokój i wynik wojny.
 - **Powód blokady soboru wasalskiego i interdyktu** stoi w `%TermsLabel`, jak przy pozostałych akcjach.
 - **Otwarty wybór soboru** (oba rodzaje) znika, gdy jego przycisk staje się nieaktywny albo ukryty, także po innej akcji z tego samego panelu. W pozostałych przypadkach zostaje, a prognoza osi się odświeża.
 
@@ -781,19 +784,29 @@ Decyzje użytkownika (przyjęte wszystkie 2026-12-26):
 6. **W rozliczeniu tury najpierw uderza napastnik, potem obrońca.** Gracz uderza w swojej turze, przed NPC.
 7. **Okupujący NPC od razu żąda aneksji i nie proponuje białego pokoju,** ale przyjmuje go od gracza powyżej zmęczenia 40. NPC bez prowincji przyjmuje od gracza biały pokój przy każdym zmęczeniu, także gdy sam coś okupuje (reguła „NPC bez prowincji przyjmuje każdy pokój”).
 8. **Biały pokój, gdy okupuje obrońca, to wygrana obrona:** obrońca oddaje zajęte prowincje i dostaje 20 prestiżu.
-9. **Podsumowanie tury** pokazuje okupacje i odbicia tylko z udziałem gracza.
+9. **Podsumowanie tury** pokazuje tylko okupacje i odbicia, których wróg dokonał przeciw graczowi; wynik własnego uderzenia gracz widzi od razu w panelu mapy.
 10. **Mapa nie oznacza okupowanych prowincji;** mówią o tym panel prowincji, sekcja konfliktów i podsumowanie.
 11. **Bonus casus belli nic nie daje** (dostają go obie strony). Do etapu 9.
 12. **Premię za sojusznika w świętej wojnie** ma tylko ten, kto wypowiedział wojnę. Do 7b.
-13. **Koalicje i wskaźnik zagrożenia** patrzą tylko na `attacker_id`. Wskaźnik usuwa 7b.
+13. **Koalicje i wskaźnik zagrożenia** rozróżniają strony według tego, kto wypowiedział wojnę (wskaźnik: zaczepna +20, obronna +5), i nie widzą kontrataków. Wskaźnik usuwa 7b.
 
 Odstępstwa od planu:
 
-- Po nieudanym uderzeniu panel pisze „Atak odparty. Obrona: X.”, a przy dwóch okupantach pokazuje też „Okupuje jeszcze: Y.”.
+- Po nieudanym uderzeniu panel pisze „Atak odparty. Obrona: X.”, a gdy przycisk dotyczy innej wojny niż wynik (także po udanym odbiciu), pokazuje „Okupuje jeszcze: Y.”.
 - Tekst o wykorzystanym uderzeniu mówi „w tej wojnie”, bo limit jest osobny dla każdej wojny.
 - Podpowiedź w podsumowaniu brzmi „Dopóki trwa okupacja, możesz ją odbijać z mapy.”, bo tekst powstaje przed decyzją w okienku pokoju. Po klęsce i końcu gry jej nie ma.
-- Po klęsce i końcu gry nie ma też linii o umacnianiu.
+- W sekcji konfliktów po klęsce i końcu gry nie ma linii o umacnianiu.
+- Sekcja konfliktów nie odsyła do przycisku `Odbij`, tylko pisze „Dopóki trwa okupacja, możesz je odbijać z mapy.”, bo gracz może się właśnie umacniać albo już uderzył.
 - Dodatkowe testy: remis wyczerpania, prowincja okupowana przez dwóch wrogów (dwa testy silnika, jeden w panelu mapy), dwa żądania tej samej prowincji.
+
+### Uwagi z recenzji 7a do planu 7b
+
+- Czy sojusznik pomaga obrońcy utrzymać zajętą ziemię napastnika, gdy ten ją odbija?
+- Powód koalicji „zaanektował w ostatnich 20 turach w wojnie, którą sam wypowiedział” nie ma jeszcze danych: potrzebne pole ustawiane w `WarManager._end_war`, gdy `annexed > 0` i `taker_id == attacker_id`.
+- Koniec wsparcia podpiąć w `_end_war`; nowe pola `GameState` czyścić w `reset()`.
+- Wsparcie liczyć w `win_chance` / `compute_army_strength`, żeby UI, gracz i NPC widzieli tę samą szansę.
+- **Pokonana religia:** dziś religia, która już przegrała, a okupuje cudzą ziemię, nadal żąda aneksji i może ją dostać. Do decyzji użytkownika, razem z tym, czy może wspierać.
+- `test_war_reachability.gd` jest kruchy: po zmianie losowań najpierw zmierzyć trudność podboju.
 
 ### 7b: wezwanie sojuszników
 
@@ -886,6 +899,10 @@ Uwagi z etapu 7a do etapu 9:
 - **Zdobycie prowincji przez gracza.** Słowianom i Religiom Arabskim rzadko się udaje, bo NPC odbija ziemię przez około 20 tur, zanim zmęczenie pozwoli mu ją oddać. Do rozważenia: `ACCEPT_ANNEXATION_WEARINESS`, `OCCUPATION_TURNS`, `WEARINESS_PER_TURN`.
 - **Remis zmęczenia:** pierwszy pada napastnik i traci zajęte przez obrońcę prowincje. Religia z jedną prowincją może tak przegrać grę.
 - **Bonus casus belli** dostają obie strony, więc na szansę wygranej nie wpływa.
+- **Losowo grający gracz** bez wymuszeń nie zaanektował niczego w 37 partiach (pomiar z końcowej recenzji).
+- **NPC wybiera cel uderzenia losowo,** a nie według szansy.
+- **NPC ponawia żądanie pokoju co 5 tur w każdej wojnie:** w 37 partiach z końcowej recenzji 93 odrzucone propozycje.
+- **Kilka klęsk naraz** otwiera po kolei osobne okienko na każdą wojnę.
 
 ## Lista mechanik do decyzji (przegląd speców 01–23, 2026-12-25)
 
