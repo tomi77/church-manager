@@ -1,7 +1,8 @@
 class_name WarDecisionDialog
 extends Control
 
-# Okienko decyzji gracza po turze: propozycja pokoju, teologia klęski albo dołączenie do potępienia (spec 23).
+# Okienko decyzji gracza po turze: propozycja pokoju, teologia klęski, dołączenie do potępienia albo propozycja
+# dyplomatyczna NPC (spec 23).
 # Nie ma przycisku zamknięcia: decyzja jest wymagana przed zakończeniem tury.
 signal resolved
 
@@ -64,6 +65,38 @@ func show_condemnation(offer: Dictionary) -> void:
 		int(DiplomacyManager.CONDEMNATION_JOIN_TENSION_INCREASE), int(rel.military_tension)]
 	_add_option("Dołącz", func() -> void: dm.answer_condemnation(_state, offer, true))
 	_add_option("Nie", func() -> void: dm.answer_condemnation(_state, offer, false))
+
+# offer z GameState.pending_proposals. Prognoza soboru liczona teraz, bo osie mogły się zmienić od rozliczenia tury.
+func show_proposal(offer: Dictionary) -> void:
+	var sender_id: String = offer["from_id"]
+	var sender: String = _state.get_religion(sender_id).display_name
+	var rel := DiplomacyManager.new().get_or_create_relation(_state, _state.player_religion_id, sender_id)
+	var relation := "Teraz zaufanie %s, napięcie %s." % [
+		UIConstants.format_number(rel.theological_trust), UIConstants.format_number(rel.military_tension)]
+	var lines: Array[String] = []
+	match offer["kind"]:
+		"alliance":
+			_title.text = "Propozycja sojuszu: %s" % sender
+			lines = ["Sojusz wyklucza wojnę między wami i obniża napięcie o %d. %s" % [
+					int(DiplomacyManager.ALLIANCE_TENSION_DROP), relation],
+				"Koszt ponosi druga strona. Odmowa nic nie kosztuje."]
+		"council":
+			_title.text = "Zaproszenie na sobór: %s" % sender
+			lines = [DiplomacyTexts.council_forecast(_state, _state.player_religion_id, sender_id, offer["axis"]),
+				"Obie strony zyskają po %d prestiżu, zaufanie wzrośnie co najmniej o %d, a napięcie spadnie o %d. %s" % [
+					DiplomacyManager.COUNCIL_PRESTIGE_GAIN, int(DiplomacyManager.COUNCIL_TRUST_GAIN),
+					int(DiplomacyManager.COUNCIL_TENSION_DROP), relation],
+				"Koszt ponosi druga strona. Odmowa nic nie kosztuje."]
+		"patronage":
+			_title.text = "Prośba o patronat: %s" % sender
+			lines = ["Ta religia czuje się zagrożona i chce zostać Twoim wasalem. Zyskasz +%d prestiżu i +%d współpracy ekonomicznej, a wojna między wami będzie wykluczona. %s" % [
+					DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, int(DiplomacyManager.SUZERAINTY_ECON_GAIN), relation],
+				"Wasal może później wypowiedzieć zwierzchnictwo; napięcie między wami wzrośnie wtedy o %d." % int(DiplomacyManager.RENOUNCE_TENSION_INCREASE),
+				"Odmowa nic nie kosztuje."]
+	_body.text = "\n".join(lines)
+	var pm := ProposalManager.new()
+	_add_option("Przyjmij", func() -> void: pm.answer(_state, offer, true))
+	_add_option("Odmów", func() -> void: pm.answer(_state, offer, false))
 
 func focus_first_option() -> void:
 	(_options.get_child(0) as Button).grab_focus()

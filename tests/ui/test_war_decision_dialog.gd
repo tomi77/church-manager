@@ -468,3 +468,77 @@ func test_outdated_condemnation_opens_no_dialog() -> void:
 	var shell := await _shell(state)
 	assert_null(shell._war_dialog)
 	assert_false(shell.is_end_turn_disabled())
+
+# === Spec 23 etap 6b: propozycje NPC ===
+
+# Gracz to Bizancjum z A 70; pozostali mają osie 50 i zaufanie 60 do gracza, a Koptom ktoś zagraża.
+func _proposal_state() -> Node:
+	var state := _state("eastern_christianity")
+	var dm := DiplomacyManager.new()
+	for religion: Religion in state.all_religions():
+		religion.prestige = 1000
+		religion.axes = {"A": 50.0, "B": 50.0, "C": 50.0, "D": 50.0}
+		religion.factions.clear()
+		if religion.id != "eastern_christianity":
+			dm.get_or_create_relation(state, religion.id, "eastern_christianity").theological_trust = 60.0
+	state.get_player_religion().axes["A"] = 70.0
+	dm.get_or_create_relation(state, "coptic_christianity", "arabian_paganism").military_tension = 70.0
+	return state
+
+func test_each_proposal_says_what_it_changes_and_waits_for_the_answer() -> void:
+	var copts := "coptic_christianity"
+	for row: Array in [
+			["alliance", "", "Propozycja sojuszu: ", ["wyklucza wojnę", "obniża napięcie o 15", "Koszt ponosi druga strona"]],
+			["council", "A", "Zaproszenie na sobór: ", ["Dogmatyzm / Mistycyzm: Ty 70 → 62, druga strona 50 → 58",
+				"po 15 prestiżu", "Koszt ponosi druga strona"]],
+			["patronage", "", "Prośba o patronat: ", ["+20 prestiżu",
+				"Wasal może później wypowiedzieć zwierzchnictwo; napięcie między wami wzrośnie wtedy o 30."]]]:
+		for accept: bool in [true, false]:
+			var state := _proposal_state()
+			assert_true(ProposalManager.new().submit(state, row[0], copts, "eastern_christianity", row[1]), row[0])
+			var before: int = state.get_player_religion().prestige
+			var shell := await _shell(state)
+			assert_eq(shell._war_dialog.get_node("%TitleLabel").text, row[2] + state.get_religion(copts).display_name)
+			for part: String in row[3] + ["Odmowa nic nie kosztuje."]:
+				assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, part)
+			assert_eq(_option(shell, 0).text, "Przyjmij")
+			assert_eq(_option(shell, 1).text, "Odmów")
+			assert_true(shell.is_end_turn_disabled())
+			await _assert_dialog_on_screen(shell)
+			_option(shell, 0 if accept else 1).emit_signal("pressed")
+			assert_null(shell._war_dialog)
+			assert_false(shell.is_end_turn_disabled())
+			var rel := DiplomacyManager.new().get_or_create_relation(state, copts, "eastern_christianity")
+			var done: bool = {"alliance": rel.alliance_active, "council": rel.council_turn != -1,
+				"patronage": state.get_religion(copts).suzerain_id == "eastern_christianity"}[row[0]]
+			assert_eq(done, accept, row[0])
+			if not accept:
+				assert_eq(state.get_player_religion().prestige, before)
+
+func test_the_proposal_comes_after_the_condemnation() -> void:
+	var state := _proposal_state()
+	_condemnation(state)
+	assert_true(ProposalManager.new().submit(state, "alliance", "coptic_christianity", "eastern_christianity"))
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Potępienie")
+	_option(shell, 1).emit_signal("pressed")
+	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Propozycja sojuszu")
+
+func test_an_outdated_proposal_opens_no_dialog() -> void:
+	var state := _proposal_state()
+	assert_true(ProposalManager.new().submit(state, "alliance", "coptic_christianity", "eastern_christianity"))
+	DiplomacyManager.new().get_or_create_relation(state, "coptic_christianity", "eastern_christianity").military_tension = 50.0
+	var shell := await _shell(state)
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
+func test_an_open_proposal_closes_when_the_game_is_decided() -> void:
+	var state := _proposal_state()
+	assert_true(ProposalManager.new().submit(state, "alliance", "coptic_christianity", "eastern_christianity"))
+	var shell := await _shell(state)
+	assert_not_null(shell._war_dialog)
+	state.game_outcome = GameOutcome.new()
+	shell.refresh()
+	assert_null(shell._war_dialog)
+	assert_true(shell.is_end_turn_disabled())
+	assert_false(DiplomacyManager.new().get_or_create_relation(state, "coptic_christianity", "eastern_christianity").alliance_active)

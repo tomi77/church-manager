@@ -62,6 +62,17 @@ static func council_axis(state: Node, player_id: String, target_id: String, axis
 			return "jej frakcje są przeciw"
 	return UNAVAILABLE
 
+# Oś i przesunięcie obu stron. Jak w zakładce Wiara: pierwszy biegun wysoki, bo liczba rośnie w jego stronę.
+static func council_forecast(state: Node, player_id: String, other_id: String, axis: String) -> String:
+	var shift := DiplomacyManager.new().council_shift(state, player_id, other_id, axis)
+	var own: float = state.get_religion(player_id).get_axis(axis)
+	var other: float = state.get_religion(other_id).get_axis(axis)
+	return "%s: Ty %s → %s, druga strona %s → %s" % ([axis_poles(axis)]
+		+ [own, own + shift, other, other - shift].map(UIConstants.format_number))
+
+static func axis_poles(axis: String) -> String:
+	return "%s / %s" % [UIConstants.AXIS_POLE_NAMES[axis][1], UIConstants.AXIS_POLE_NAMES[axis][-1]]
+
 static func missionaries(state: Node, player_id: String, target_id: String) -> String:
 	var dm := DiplomacyManager.new()
 	var reason := dm.missionaries_block_reason(state, player_id, target_id)
