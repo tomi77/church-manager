@@ -18,7 +18,7 @@ Przyczyny i braki:
 
 ## Cel
 
-Dla każdej z 7 religii da się rozegrać partię z UI: gracz podejmuje decyzje, może wygrać i przegrać, a bierna gra nie kończy się sama (po etapie 4 nie jest to spełnione dla chrześcijaństwa wschodniego: hegemonia w turach 131–173, odłożone do etapu 5).
+Dla każdej z 7 religii da się rozegrać partię z UI: gracz podejmuje decyzje, może wygrać i przegrać, a bierna gra nie kończy się sama (po etapie 4 nie jest to spełnione dla chrześcijaństwa wschodniego: hegemonia w turach 131–173, odłożone do strojenia w etapie 9).
 
 **Definicja ukończenia etapu:** mechaniki da się użyć z UI w prawdziwej grze. Zielone testy managera nie wystarczą.
 
@@ -88,7 +88,7 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Postęp hegemonii prestiżu w nagłówku; od etapu 3c nagłówek pokazuje tylko najbliższą wygraną rywala i własną (spełniony warunek ma pierwszeństwo przed niespełnionym), a wszystkie rozpoczęte liczniki są w podpowiedzi (patrz niżej).
 - **Znany problem — Rozstrzygnięte (etap 3b: warunek jak u Słowian):** „Cytadela Pustelnicza” nie wymaga zdobyczy, więc Koptowie po dwóch soborach (D 90) i kilku koncesjach mogą wygrać około 22. tury. Sprawdzić na grze z wojną; kandydat: warunek „wojna lub prowincja” jak u Słowian.
 - **Znany problem (nie tylko skrajny przypadek):** wydawanie prestiżu oddaje Chrześcijaństwu Wschodniemu zwycięstwo `prestige_hegemony`. Jako Chrześcijaństwo Zachodnie: 5–8 soborów na jednej osi wraz z koncesjami, które wywołują, kończy się tak w turach 57–68 (6 z 8 kierunków), 20 edyktów — w turze 57, a wszystkie 4 losowo rozgrywane partie Zachodem — w turach 49–57. Postęp hegemonii widać teraz w podpowiedzi zapowiedzi zwycięstw, a w nagłówku tylko wtedy, gdy jest najbliższym licznikiem swojej strony (spełnione przed niespełnionymi) (patrz wyżej); próg pozostaje bez zmian — decyzja użytkownika. Persepolis miało błędnie `is_holy_site: false`, przez co Zoroastryzm (druga religia w rankingu) nie zyskiwał prestiżu; po poprawce porażka w symulacjach prawie znika (0–3 na 25 partii zamiast 24–25), ale passy po 1/10 nadal zwykle nie da się przerwać.
-- **Znany problem:** teksty w zakładce Wiara obiecują darmowy sobór (`caesaropapism`) i sobory o połowę tańsze (`popular_council`); te efekty nie istnieją.
+- **Znany problem:** opis cechy `caesaropapism` w zakładce Wiara obiecuje darmowy sobór; ten efekt nie istnieje (etap 8). Tekst o `popular_council` usunięto w etapie 5b.
 
 ## Etap 3: wojna gracza
 
@@ -97,7 +97,7 @@ Przeniesione z etapu 4, do wdrożenia przed etapem 3: bez tego gracz prawie nie 
 - Nie można wypowiedzieć wojny sojusznikowi, patronowi, wasalowi ani partnerowi z tej samej koalicji. Ta sama reguła dla gracza i NPC; gracz widzi powód.
 - Nikt, ani gracz, ani NPC, nie może wypowiedzieć wojny wyczerpanemu obrońcy, czyli takiemu, który padłby najpóźniej w turze po mobilizacji, po co najwyżej jednej turze walk (zmęczenie + 3 × (tury mobilizacji + 1) ≥ 90, dziś zmęczenie ≥81). Gracz widzi powód.
 - Religia, która nie prowadzi żadnej wojny, traci 1 zmęczenia na turę, najniżej do 0 (spec 02 §4). Po klęsce przy 90 można ją więc znów zaatakować po 10 turach pokoju. Szybciej obniża zmęczenie tylko Sobór Pokojowy; w UI jest dostępny wyłącznie podczas wojny, a NPC go nie zwołuje.
-- NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy sam nie jest tak wyczerpany (od etapu 3b także gracz). Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji. Do etapu 5 Rewanż jest dla gracza nieosiągalny (brak interdyktów NPC).
+- NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy sam nie jest tak wyczerpany (od etapu 3b także gracz). Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji. Rewanż jest dla gracza osiągalny od etapu 5b.
 - Atak: jeden na wojnę na turę, tylko na prowincje sąsiadujące z atakującym. Ta sama zasada dla NPC.
   - Liczą się prowincje posiadane, nie okupowane, więc jedna wojna sięga tylko prowincji przy granicy.
   - Prowincji już okupowanej nie atakuje się ponownie. NPC bez celu przy granicy nie atakuje.
@@ -181,7 +181,7 @@ Hodowanie klęsk: gracz co turę wypowiada każdą dozwoloną wojnę i odrzuca p
 ### Decyzje otwarte
 
 - **Rozstrzygnięte, wdrożone w etapie 3c.** Stan po etapie 3b: nowe liczniki 20 tur (tak jak dotychczasowe liczniki Cytadeli Pustelniczej, Ziemi Świętych Gajów i pozostałych) nie były widoczne w UI; nagłówek pokazywał tylko hegemonię prestiżu. Gracz nie widział więc, że on albo NPC zbliża się do zwycięstwa.
-- **Przeniesione do etapu 5** (razem z interdyktami NPC) (załatwione w etapie 5b): usterki Rewanżu w zakładce Świat, w tym przepadanie urazy z chwili klęski przed końcem blokady wyczerpania (opis w „Etap 5: żywy świat”).
+- **Przeniesione do etapu 5** (razem z interdyktami NPC; załatwione w etapie 5b): usterki Rewanżu w zakładce Świat, w tym przepadanie urazy z chwili klęski przed końcem blokady wyczerpania (opis w „Etap 5: żywy świat”).
 
 ## Etap 3c: widoczne liczniki zwycięstw
 
@@ -262,7 +262,7 @@ Kumulacja (AI bez uczonych i wojen, gracz przyjmuje dwie idee od uczonych i zwo�
 
 ### Decyzje otwarte
 
-- **Hegemonia przez koszt uczonych NPC (niestrojone):** NPC płacą 10 prestiżu za każdą wyprawę, a bierny gracz nie płaci nic. Chrześcijaństwo wschodnie osiąga więc dwukrotność prestiżu drugiej religii bez żadnej akcji gracza i wygrywa przed limitem tur. Jako NPC też czasem tak wygrywa (3 z 20 partii religii arabskich z uczonymi). Przyczyna jest wyodrębniona pomiarem: przy koszcie 0 i reszcie etapu 4 bez zmian nie ma ani jednej tury hegemonii. Wcześniejszy prototyp tego nie wykrył, bo grał tylko 100 tur. Do decyzji: koszt dla NPC, częstość ich wypraw albo próg hegemonii. Decyzja z 25.12.2026: etap 4 scalony bez zmian, sprawa odłożona do etapu 5.
+- **Hegemonia przez koszt uczonych NPC (niestrojone):** NPC płacą 10 prestiżu za każdą wyprawę, a bierny gracz nie płaci nic. Chrześcijaństwo wschodnie osiąga więc dwukrotność prestiżu drugiej religii bez żadnej akcji gracza i wygrywa przed limitem tur. Jako NPC też czasem tak wygrywa (3 z 20 partii religii arabskich z uczonymi). Przyczyna jest wyodrębniona pomiarem: przy koszcie 0 i reszcie etapu 4 bez zmian nie ma ani jednej tury hegemonii. Wcześniejszy prototyp tego nie wykrył, bo grał tylko 100 tur. Do decyzji: koszt dla NPC, częstość ich wypraw albo próg hegemonii. Decyzja z 25.12.2026: etap 4 scalony bez zmian, sprawa odłożona do strojenia w etapie 9.
 - **Kumulacja idei (limitu nie ma):** wyprawa trwa 3 tury, a idea czeka 5, więc gracz może przyjąć w jednej turze dwie idee od uczonych i zwołać sobór: do 8 + 8 + 10 = 26 punktów na jednej osi, co potwierdził pomiar. Misjonarze nie mają limitu, więc każda ich para (10 prestiżu, 8 przy Hierarchii >60) dokłada do 8 punktów; tego pomiar nie obejmuje.
 - **Przestrzelenie źródła:** idee czekające razem liczą się od tych samych osi (każda najwyżej 0,3 różnicy), więc cztery przyjęte naraz, albo mniej razem z soborem, mogą przesunąć odbiorcę poza źródło. Pomiar kumulacji: dwie idee z soborem przestrzeliły źródło w 16 z 40 kierunków, czyli zawsze, gdy różnica była mniejsza niż 25. Przy różnicy 10 przesuwają o 16 (6 za źródło, np. islam i zoroastryzm na osi A), przy 15 o 19 (4 za źródło), przy 20 o 22 (2 za źródło).
 - **Napięcie na karcie idei:** „Zdenerwuje: Reformatorzy (napięcie +1.2/turę)” to całe tempo wzrostu napięcia frakcji po zmianie, a nie przyrost wywołany ideą. Gdy frakcja już wcześniej się burzyła, liczba zawyża wpływ idei. Sprawdzone w kodzie: `per_turn` w `DoctrineManager.preview_shift`, wyświetlane w `IdeaCard._angered_text`; podgląd soborów i edyktów korzysta z tej samej wartości.
@@ -378,7 +378,7 @@ Czego pomiar nie pokazuje: balansu przy graczu, który prowadzi wojny, dialoguje
 
 ### Decyzje otwarte
 
-- **Krótkie partie (do etapu 5b):** bierna gra kończy się zwykle w turach 48–90, przed zmianami trwała do limitu 200 (chrześcijaństwo wschodnie: 131–173).
+- **Krótkie partie (do strojenia w etapie 9):** bierna gra kończy się zwykle w turach 48–90, przed zmianami trwała do limitu 200 (chrześcijaństwo wschodnie: 131–173).
 - **Islam przy agresywnej grze od tury 1:** startuje z wysokim napięciem wobec sąsiadów i jedną prowincją; bot wysyłający kaznodziejów dostaje wojnę w turach 1–6 i odpada w 10 z 10 partii.
 - **Widoczność zagrożenia:** węzeł mapy barwi się dopiero od presji 61, a licznik na zakładce „Mapa” liczy już od presji powyżej 50.
 - **Przycisk kaznodziejów przy 1280x720:** po otwarciu panelu z ostrzeżeniem o utracie ochrony przycisk jest poza widokiem i wymaga przewinięcia.
@@ -419,7 +419,7 @@ Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby
 - NPC używa Rewanżu na zwykłych zasadach wypowiadania wojny: wspólna granica, napięcie co najmniej 70, szansa 20% na turę, pierwszy dostępny CB. CB z osi doktryn są na liście wcześniej, więc islam i Chrześcijaństwo Zachodnie przy osiach startowych wybiorą nawrócenie mieczem.
 - Interdykt przeciw graczowi pokazuje podsumowanie tury.
 - Naprawa zakładki Świat:
-  - ramka, przycisk i powód blokady wynikają z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji (dziś przy blokadzie przycisk znika bez powodu, a ramka nadal pisze, że Rewanż jest dostępny);
+  - ramka, przycisk i powód blokady wynikają z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji (przed etapem 5b przy blokadzie przycisk znikał bez powodu, a ramka nadal pisała, że Rewanż jest dostępny);
   - „dostępne do tury N” pokazuje faktyczną ostatnią turę (`interdict_grievance_until` = T+11 jest granicą wyłączną);
   - tekst nie sugeruje, że blokadę wyczerpania wystarczy przeczekać: trwa dłużej niż okno Rewanżu.
 
@@ -478,9 +478,12 @@ Czego pomiar nie pokazuje: jak często NPC potępiają gracza, który wysyła ka
 - **Okno potwierdzenia** ma przycisk „Anuluj” zamiast „Cancel”.
 - **Do strojenia w etapie 9:**
   - +15 zagrożenia podtrzymuje istniejącą koalicję już przy jednej wojnie zaczepnej (20 + 15 = 35, a próg rozpadu to 30);
-  - przyjmowanie i zwalnianie wasala co 10 tur daje za darmo +20 prestiżu patrona i +20 ekonomii na parę, o ile zaufanie przekracza 40;
-  - wypowiedzenie zwierzchnictwa i powrót pod patronat w tej samej turze zeruje licznik porażki za 10 prestiżu i +30 napięcia, bo przyjęcie nie sprawdza napięcia.
-- **Do etapu 8:** trzy opisy cech w `UIConstants.TRAIT_INFO` nadal mówią o złocie i żywności, które zniknęły z UI: `diaspora`, `dharma_and_varna` i `blood_and_soil`. W grze widać tylko ostatni (Słowianie), bo dwie pierwsze cechy mają religie spoza gry.
+  - przyjmowanie i zwalnianie wasala co 10 tur daje za darmo +20 prestiżu patrona i +20 ekonomii na parę, o ile przyjęcie jest dozwolone: zaufanie powyżej 40, Dogmatyzm (oś A) klienta poniżej 80, brak innego patrona i brak wojny między stronami;
+  - wypowiedzenie zwierzchnictwa i powrót pod patronat w tej samej turze zeruje licznik porażki za 10 prestiżu i +30 napięcia, bo przyjęcie nie sprawdza napięcia (pozostałe warunki przyjęcia jak w punkcie wyżej).
+- **Do etapu 8:** trzy opisy cech w `UIConstants.TRAIT_INFO` nadal mówią o złocie albo żywności, które zniknęły z UI: `diaspora`, `dharma_and_varna` i `blood_and_soil`. W grze widać tylko ostatni (Słowianie), bo dwie pierwsze cechy mają religie spoza gry.
+- **Do decyzji przy etapie 6:** bramka `WarManager.declare_block_reason` nie sprawdza, czy obrońca już przegrał, więc Rewanż wobec autora, który odpadł, pozostaje dostępny.
+- **Akcje progowe doktryn:** `DoctrineManager.available_threshold_actions` i `AXIS_THRESHOLDS` wołają dziś tylko testy; silnik zostawia je celowo.
+- **Do sprawdzenia w etapie 9:** w symulacji z losowym, bardzo agresywnym graczem islam przegrał we wszystkich 15 partiach, średnio około tury 13 (prestiż gracza był sztucznie podnoszony, udziału interdyktu nie wydzielono).
 
 ### Poza zakresem
 
@@ -509,9 +512,9 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 
 | # | Mechanika (spec) | Stan | Wielkość | Propozycja | Decyzja |
 |---|---|---|---|---|---|
-| 1 | Interdykty NPC i Rewanż gracza (03, 5b) | interdykt rzuca tylko gracz; gracz nie ma jak dostać urazy | Ś | przed strojeniem | przed strojeniem |
-| 2 | Zerwanie sojuszu (03) | brak; sojusz wyklucza wojnę na zawsze | M | przed strojeniem | przed strojeniem |
-| 3 | Dobrowolne wyjście z wasalstwa i zwolnienie wasala (04, 07) | tylko automatyczny bunt | M | przed strojeniem | przed strojeniem |
+| 1 | Interdykty NPC i Rewanż gracza (03, 5b) | interdykt rzuca tylko gracz; gracz nie ma jak dostać urazy (załatwione w etapie 5b) | Ś | przed strojeniem | przed strojeniem |
+| 2 | Zerwanie sojuszu (03) | brak; sojusz wyklucza wojnę na zawsze (załatwione w etapie 5b) | M | przed strojeniem | przed strojeniem |
+| 3 | Dobrowolne wyjście z wasalstwa i zwolnienie wasala (04, 07) | tylko automatyczny bunt (załatwione w etapie 5b) | M | przed strojeniem | przed strojeniem |
 | 4 | Sojusz i koalicja, które bronią (02, 03) | tylko zakaz wojny i bonus w świętej wojnie | D | przed strojeniem | przed strojeniem |
 | 5 | Kontratak obrońcy (02, 19, 20) | atakuje tylko strona, która wypowiedziała wojnę | Ś | przed strojeniem | przed strojeniem |
 | 6 | Unikalne cechy 7 religii (05) | sam tekst na karcie | D | przed strojeniem | przed strojeniem |
@@ -519,7 +522,7 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 | 8 | NPC prowadzą dyplomację: sojusze, sobory, misje, patronat (03) | inicjuje tylko gracz | D | do decyzji | przed strojeniem |
 | 9 | Zgoda drugiej strony na sojusz i wasalstwo (03) | klik gracza działa od razu | Ś | do decyzji (razem z 8) | przed strojeniem |
 | 10 | Akcje progowe doktryn: Inkwizycja, Klątwa, Kanon, Sobór Ludowy i inne (01, 06) | lista w UI bez aktywacji | D | do decyzji | wypada |
-| 11 | Gospodarka: zasoby, złoto, żywność, wzrost ludności, Sojusz Handlowy, trybut w pokoju (02, 03, 04) | zasoby płyną tylko w trybucie wasali; złoto i żywność są wyświetlane | D | do decyzji | wypada |
+| 11 | Gospodarka: zasoby, złoto, żywność, wzrost ludności, Sojusz Handlowy, trybut w pokoju (02, 03, 04) | zasoby płyną tylko w trybucie wasali; złoto i żywność są wyświetlane (wyświetlanie załatwione w etapie 5b: liczby zniknęły z UI) | D | do decyzji | wypada |
 | 12 | Edykty i sobory NPC (23) | tylko gracz | Ś | do decyzji | wypada |
 | 13 | Drobne reguły dyplomacji: wspólna granica, prestiż za wojnę i pokój, limit misji, pełny sobór ekumeniczny (03, 04, 05) | brak lub częściowo | Ś | do decyzji | przed strojeniem |
 | 14 | Frakcje: żądania, reakcje na wojnę, ciągnięcie osi, weto soboru wobec wojny, wchłonięcie schizmy (01, 02, 06) | brak | Ś | wypada | wypada |
@@ -528,7 +531,7 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 | 17 | Mapa: neutralne prowincje, kryzys przy presji >70, dryf doktryny od sąsiadów, edykt izolacjonistyczny, mapa proceduralna (04) | brak | D | wypada | wypada |
 | 18 | Układ mobilny (06, 09) | brak | D | wypada | wypada |
 | 19 | Pięć religii spoza gry: cechy i zwycięstwa (05, 12, 13) | poza grą od etapu 1 | D | wypada | wypada |
-| 20 | „Dołącz do potępienia” (03, 07, 08) | brak | M | z interdyktami | przed strojeniem (etap 5b) |
+| 20 | „Dołącz do potępienia” (03, 07, 08) | brak (załatwione w etapie 5b) | M | z interdyktami | przed strojeniem (etap 5b) |
 | 21 | Bunt wasala jako nowa schizma (03) | brak | M | wypada | wypada |
 | 22 | Status „Zależna” na mapie (04) | brak | M | wypada | wypada |
 | 23 | „Teologia utraty” po nawróceniu prowincji (04) | brak | M | wypada | wypada |
@@ -538,7 +541,7 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 
 „Wypada” znaczy: poza pierwszą wersją. Te pozycje wracają do rozważenia po strojeniu; dodanie którejś może wymagać częściowego ponownego strojenia.
 
-Decyzja użytkownika (2026-12-25): przed strojeniem robimy 1–9 i 13, pozostałe wypadają z pierwszej wersji. Skoro 10 i 11 wypadają, teksty w UI obiecujące akcje progowe i liczby zasobów bez znaczenia w nagłówku trzeba usunąć (mała praca, przed strojeniem).
+Decyzja użytkownika (2026-12-25): przed strojeniem robimy 1–9 i 13, pozostałe wypadają z pierwszej wersji. Skoro 10 i 11 wypadają, teksty w UI obiecujące akcje progowe i liczby zasobów bez znaczenia w nagłówku trzeba usunąć (mała praca, przed strojeniem) (załatwione w etapie 5b; zostały opisy cech, etap 8).
 
 Pozycje nie zawierają otwartych decyzji o regułach zapisanych przy poszczególnych etapach (np. Sobór Pokojowy bez limitu na turę, dwie religie powyżej 85 w panelu); te rozstrzygamy przy strojeniu.
 
@@ -548,7 +551,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`. dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
