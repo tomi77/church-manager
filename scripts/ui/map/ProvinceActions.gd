@@ -23,7 +23,7 @@ const DECLARE_BLOCK_TEXTS: Dictionary = {
 	"coalition": "Jesteście w tej samej koalicji: nie możesz wypowiedzieć wojny partnerowi.",
 }
 const ATTACK_BLOCK_TEXTS: Dictionary = {
-	"used": "W tej turze już atakowano w tej wojnie.",
+	"used": "Twoje wojsko już uderzyło w tej turze.",
 	"occupied": "Prowincja jest już okupowana. Przejmiesz ją w traktacie pokojowym (zakładka Świat).",
 	"not_adjacent": "Żadna Twoja prowincja nie sąsiaduje z tą prowincją.",
 	"invalid_target": "Ta prowincja nie należy do przeciwnika.",
@@ -86,9 +86,7 @@ func refresh() -> void:
 	_preach_btn.visible = not is_player_owned
 	_preach_info.visible = not is_player_owned
 	if is_player_owned:
-		_war_btn.visible = false
-		_attack_btn.visible = false
-		_war_reason.visible = false
+		_refresh_recapture(player, prov)
 		_mission_btn.visible = false
 		_mission_reason.visible = false
 		_diplomacy_btn.visible = false
@@ -104,6 +102,10 @@ func refresh() -> void:
 	_diplomacy_btn.disabled = false
 	_diplomacy_btn.tooltip_text = "Otwórz panel dyplomacji dla religii %s" % target.display_name
 
+# Czy panel ma co pokazać pod nagłówkiem akcji; we własnej prowincji tylko przy okupacji albo zaraz po jej odbiciu.
+func has_content() -> bool:
+	return _diplomacy_btn.visible or _attack_btn.visible
+
 # "" = gracz może działać; inaczej powód blokady wszystkich akcji na mapie.
 func _closed_text(player: Religion) -> String:
 	if player.defeated_at_turn != -1:
@@ -114,28 +116,53 @@ func _refresh_war(player: Religion, target: Religion, prov: Province) -> void:
 	var wm := WarManager.new()
 	var war := wm.find_war(player.id, target.id, state)
 	_war_btn.visible = war == null
-	_attack_btn.visible = war != null and war.attacker_id == player.id
+	_attack_btn.visible = war != null
 	var text := _closed_text(player)
-	if text != "":
-		_war_btn.disabled = true
-		_attack_btn.disabled = true
-		_attack_btn.text = "⚔ Atakuj"
-	elif war == null:
-		text = _declare_block_text(wm, player, target, prov)
-		_war_btn.disabled = text != ""
-	elif war.attacker_id == player.id:
-		text = _attack_block_text(wm, war)
-		_attack_btn.disabled = text != ""
-		_attack_btn.text = "⚔ Atakuj" if _attack_btn.disabled \
-				else "⚔ Atakuj (szansa %d%%)" % roundi(wm.win_chance(war, player.id, prov.id, state) * 100.0)
+	if war != null:
+		text = _refresh_strike(wm, war, prov, "⚔ Atakuj" if war.attacker_id == player.id else "⚔ Kontratakuj")
 	else:
-		text = "Bronisz się: wojnę prowadzi %s. O pokój poprosisz w zakładce Świat." % target.display_name
-	# Wynik ataku tylko w tej samej turze i dopóki trwa ta sama wojna.
-	if _attack_result != "" and war != null and war == _attack_result_war \
-			and war.last_strike_turn.get(player.id, 0) == state.current_turn:
-		text = (_attack_result + "\n" + text).strip_edges()
-	_war_reason.text = text
-	_war_reason.visible = text != ""
+		if text == "":
+			text = _declare_block_text(wm, player, target, prov)
+		_war_btn.disabled = text != ""
+	_show_war_text([_fresh_result(), text])
+
+# Własna prowincja: jedyną akcją wojenną jest odbicie. Po wygranej nieaktywny przycisk zostaje do końca tury
+# obok wyniku, więc nic nie przeskakuje pod kursorem.
+func _refresh_recapture(player: Religion, prov: Province) -> void:
+	var wm := WarManager.new()
+	var war := wm.recapture_war(player.id, prov.id, state)
+	var result := _fresh_result()
+	_war_btn.visible = false
+	_attack_btn.visible = war != null or result != ""
+	if war == null:
+		_attack_btn.disabled = true
+		_attack_btn.text = "⚔ Odbij"
+		_show_war_text([result])
+		return
+	var block_text := _refresh_strike(wm, war, prov, "⚔ Odbij")
+	_show_war_text([result, "Okupuje: %s." % state.get_religion(war.other_side(player.id)).display_name, block_text])
+
+# Ustawia przycisk uderzenia i zwraca powód blokady ("" = można uderzyć).
+func _refresh_strike(wm: WarManager, war: War, prov: Province, label: String) -> String:
+	var player: Religion = state.get_player_religion()
+	var text := _closed_text(player)
+	if text == "":
+		text = _attack_block_text(wm, war)
+	_attack_btn.disabled = text != ""
+	_attack_btn.text = label if text != "" \
+			else "%s (szansa %d%%)" % [label, roundi(wm.win_chance(war, player.id, prov.id, state) * 100.0)]
+	return text
+
+# Wynik uderzenia tylko w tej samej turze i dopóki trwa ta sama wojna.
+func _fresh_result() -> String:
+	var war := _attack_result_war
+	var fresh: bool = _attack_result != "" and war.state != "ENDED" \
+			and war.last_strike_turn.get(state.player_religion_id, 0) == state.current_turn
+	return _attack_result if fresh else ""
+
+func _show_war_text(lines: Array[String]) -> void:
+	_war_reason.text = "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
+	_war_reason.visible = _war_reason.text != ""
 
 func _declare_block_text(wm: WarManager, player: Religion, target: Religion, prov: Province) -> String:
 	# Pokonanemu nie pomoże sąsiedztwo, więc to sprawdzamy najpierw.
@@ -160,6 +187,9 @@ func _attack_block_text(wm: WarManager, war: War) -> String:
 		"resting":
 			return "Wojsko umacnia się po wygranej. Tury do kolejnego ataku: %d." % (
 				war.resting_until[player_id] - state.current_turn)
+		"own_land_first":
+			return "Najpierw odbij własne prowincje: %s." % UIConstants.province_names(
+				wm.provinces_occupied_by(war, war.other_side(player_id), state), state)
 	return ATTACK_BLOCK_TEXTS.get(reason, "Niedostępne.")
 
 func _refresh_mission_button(player: Religion, target: Religion) -> void:
@@ -232,18 +262,27 @@ func _scroll_to_picker() -> void:
 	if node != null and _cb_picker.visible:
 		(node as ScrollContainer).ensure_control_visible(_cb_picker)
 
+# Prowincję mogą okupować dwaj wrogowie naraz: bez blokady dwuklik uderzyłby od razu w obu wojnach.
 func _on_attack_pressed() -> void:
+	if _is_guarded():
+		return
 	var wm := WarManager.new()
 	var prov: Province = state.province_graph.get_province(province_id)
-	var war := wm.find_war(state.player_religion_id, prov.owner, state)
+	var player_id: String = state.player_religion_id
+	var is_own := prov.owner == player_id
+	var war := wm.recapture_war(player_id, province_id, state) if is_own else wm.find_war(player_id, prov.owner, state)
 	if war == null:
 		return
-	var result := wm.attack_province(war, state.player_religion_id, province_id, state)
+	var result := wm.attack_province(war, player_id, province_id, state)
 	if result["error"] == "":
-		_attack_result = "Zwycięstwo! Okupujesz: %s." % prov.display_name if result["victory"] else "Atak odparty."
+		var won_text := "Zwycięstwo! Odbita prowincja: %s." if is_own else "Zwycięstwo! Okupujesz: %s."
+		_attack_result = won_text % prov.display_name if result["victory"] else "Atak odparty."
 		_attack_result_war = war
+		_guard_next_click()
 		emit_signal("province_attacked", province_id)
 	refresh()
+	if result["error"] == "":
+		_guard_next_click()
 
 # Przed sygnałem, bo blokada ma działać już podczas odświeżania, i po nim, bo dopiero wtedy są nowe przyciski.
 func _guard_next_click() -> void:

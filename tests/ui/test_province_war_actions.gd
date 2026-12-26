@@ -331,13 +331,96 @@ func test_attack_button_fights_once_and_reports_the_result() -> void:
 	assert_eq(actions.get_node("%WarReasonLabel").text,
 		"Zwycięstwo! Okupujesz: Tracja.\nWojsko umacnia się po wygranej. Tury do kolejnego ataku: 2.")
 
-func test_defender_sees_who_attacks() -> void:
+# Bizancjum napadło na gracza (Słowianie); wojska obu stron są już w polu.
+func _defensive_war(state: Node) -> War:
+	var war := WarManager.new().declare_war("eastern_christianity", "slavic_paganism", "border_dispute", state)
+	war.state = "BATTLING"
+	return war
+
+func test_defender_counterattacks_from_the_map() -> void:
 	var state := _state()
-	assert_not_null(WarManager.new().declare_war("eastern_christianity", "slavic_paganism", "border_dispute", state))
+	var war := _defensive_war(state)
+	state.get_player_religion().prestige = 100000000
 	var actions := await _select(await _shell(state), "tracja")
 	assert_false(actions.get_node("%WarButton").visible)
-	assert_false(actions.get_node("%AttackButton").visible)
-	assert_string_contains(actions.get_node("%WarReasonLabel").text, "Bronisz się")
+	assert_eq(actions.get_node("%AttackButton").text, "⚔ Kontratakuj (szansa 100%)")
+	await _press(actions, "AttackButton")
+	assert_eq(war.counter_provinces, ["tracja"] as Array[String])
+	assert_true(actions.get_node("%AttackButton").disabled)
+	assert_eq(actions.get_node("%WarReasonLabel").text,
+		"Zwycięstwo! Okupujesz: Tracja.\nWojsko umacnia się po wygranej. Tury do kolejnego ataku: 2.")
+
+func test_strike_refusals_are_visible_text() -> void:
+	var state := _state()
+	var war := _defensive_war(state)
+	var actions := await _select(await _shell(state), "tracja")
+	war.contested_provinces = ["panonia"]
+	# [stan wojny, kto już uderzył, początek powodu]
+	for row: Array in [["MOBILIZING", "", "Mobilizacja."], ["BATTLING", "slavic_paganism", "Twoje wojsko już uderzyło"],
+			["BATTLING", "eastern_christianity", "Najpierw odbij własne prowincje: Panonia."]]:
+		war.state = row[0]
+		war.last_strike_turn = {row[1]: state.current_turn}
+		actions.refresh()
+		assert_true(actions.get_node("%AttackButton").disabled, str(row))
+		assert_eq(actions.get_node("%AttackButton").text, "⚔ Kontratakuj", str(row))
+		assert_string_starts_with(actions.get_node("%WarReasonLabel").text, row[2])
+
+func test_own_occupied_province_can_be_recaptured() -> void:
+	for player_attacks: bool in [true, false]:
+		var state := _state()
+		var war: War
+		if player_attacks:
+			war = WarManager.new().declare_war("slavic_paganism", "eastern_christianity", "border_dispute", state)
+			war.state = "BATTLING"
+		else:
+			war = _defensive_war(state)
+		war.taken_by("eastern_christianity").append("panonia")
+		state.get_player_religion().prestige = 100000000
+		var shell := await _shell(state)
+		var actions := await _select(shell, "panonia")
+		var panel: ProvinceDetailPanel = shell.get_node("%MapTab").get_node("%DetailPanel")
+		var button: Button = actions.get_node("%AttackButton")
+		assert_true(panel.get_node("%ActionsTitle").visible)
+		assert_eq(button.text, "⚔ Odbij (szansa 100%)")
+		assert_false(button.disabled)
+		assert_eq(actions.get_node("%WarReasonLabel").text, "Okupuje: %s." % state.get_religion("eastern_christianity").display_name)
+		for other: String in ["%WarButton", "%MissionButton", "%DiplomacyButton", "%PreachButton"]:
+			assert_false(actions.get_node(other).visible, other)
+		await _press(actions, "AttackButton")
+		assert_eq(WarManager.new().occupier_id(war, state), "")
+		assert_true(button.visible, "zostaje, więc nic nie przeskakuje pod kursorem")
+		assert_true(button.disabled)
+		assert_eq(actions.get_node("%WarReasonLabel").text, "Zwycięstwo! Odbita prowincja: Panonia.")
+		assert_true(panel.get_node("%ActionsTitle").visible)
+		state.advance_turn()
+		panel.refresh()
+		assert_false(button.visible)
+		assert_false(actions.get_node("%WarReasonLabel").visible)
+		assert_false(panel.get_node("%ActionsTitle").visible, "zwykła własna prowincja nie ma akcji")
+
+func test_a_failed_recapture_says_why_there_is_no_second_try() -> void:
+	var state := _state()
+	var war := _defensive_war(state)
+	war.contested_provinces = ["panonia"]
+	state.get_religion("eastern_christianity").prestige = 100000000
+	var actions := await _select(await _shell(state), "panonia")
+	await _press(actions, "AttackButton")
+	assert_eq(war.battles_won, 1)
+	assert_true(actions.get_node("%AttackButton").disabled)
+	assert_eq(actions.get_node("%AttackButton").text, "⚔ Odbij")
+	assert_eq(actions.get_node("%WarReasonLabel").text, "Atak odparty.\nOkupuje: %s.\nTwoje wojsko już uderzyło w tej turze." \
+		% state.get_religion("eastern_christianity").display_name)
+
+func test_defeated_player_cannot_recapture() -> void:
+	var state := _state()
+	var war := _defensive_war(state)
+	war.contested_provinces = ["panonia"]
+	state.get_player_religion().defeated_at_turn = 1
+	var actions := await _select(await _shell(state), "panonia")
+	assert_true(actions.get_node("%AttackButton").disabled)
+	assert_string_contains(actions.get_node("%WarReasonLabel").text, "przegrała")
+	await _press(actions, "AttackButton")
+	assert_eq(war.battles_won + war.battles_lost, 0)
 
 # Relacja, w której misjonarza można wysłać; warunki psują dopiero poszczególne testy.
 func _open_mission(state: Node) -> RelationState:
@@ -481,3 +564,57 @@ func test_the_guard_covers_the_refresh_and_starts_again_after_it() -> void:
 				signal_name + ": blokada liczy się od końca odświeżenia i trwa pełny czas")
 		assert_lte(actions._guard_until_msec, Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC,
 				signal_name + ": blokada nie trwa dłużej niż ustawiony czas")
+
+func test_a_recapture_result_stays_when_another_enemy_still_holds_the_province() -> void:
+	var state := _state()
+	var first := _defensive_war(state)
+	first.contested_provinces = ["panonia"]
+	var second := War.new()
+	second.attacker_id = "islam"
+	second.defender_id = "slavic_paganism"
+	second.state = "BATTLING"
+	second.contested_provinces = ["panonia"]
+	state.active_wars.append(second)
+	state.get_player_religion().prestige = 100000000
+	var actions := await _select(await _shell(state), "panonia")
+	await _press(actions, "AttackButton")
+	assert_eq(first.contested_provinces, [] as Array[String])
+	assert_false(actions.get_node("%AttackButton").disabled, "druga wojna ma własne uderzenie")
+	assert_eq(actions.get_node("%WarReasonLabel").text, "Zwycięstwo! Odbita prowincja: Panonia.\nOkupuje: %s." \
+		% state.get_religion("islam").display_name)
+
+func test_double_click_on_recapture_strikes_in_one_war_only() -> void:
+	var state := _state()
+	var first := _defensive_war(state)
+	first.contested_provinces = ["panonia"]
+	var second := War.new()
+	second.attacker_id = "islam"
+	second.defender_id = "slavic_paganism"
+	second.state = "BATTLING"
+	second.contested_provinces = ["panonia"]
+	state.active_wars.append(second)
+	state.get_player_religion().prestige = 100000000
+	var actions := await _select(await _viewport_shell(state), "panonia")
+	await _settle()
+	var button: Button = actions.get_node("%AttackButton")
+	var position := _center(button)
+	# Odświeżenie trwa dłużej niż blokada: musi zostać ustawiona jeszcze raz, po nim.
+	var during_refresh: Array[int] = []
+	actions.province_attacked.connect(func(_id: String) -> void: _outlast_guard(actions, during_refresh))
+	var before := Time.get_ticks_msec()
+	_push_click(actions.get_viewport(), position)
+	assert_gt(during_refresh.max(), 0, "blokada działa już w trakcie odświeżania")
+	assert_gte(actions._guard_until_msec, before + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC,
+			"blokada liczy się od końca odświeżenia i trwa pełny czas")
+	assert_lte(actions._guard_until_msec, Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC,
+			"blokada nie trwa dłużej niż ustawiony czas")
+	InputGuard.prolong(actions)
+	await _settle()
+	assert_eq(first.contested_provinces, [] as Array[String])
+	assert_true(button.get_global_rect().has_point(position), "test ma sens tylko, gdy przycisk jest nadal pod kursorem")
+	assert_false(button.disabled)
+	await _click_at(actions.get_viewport(), position)
+	assert_eq(second.contested_provinces, ["panonia"] as Array[String], "drugie kliknięcie dwukliku")
+	InputGuard.expire(actions)
+	await _click_at(actions.get_viewport(), position)
+	assert_eq(second.contested_provinces, [] as Array[String], "blokada mija")

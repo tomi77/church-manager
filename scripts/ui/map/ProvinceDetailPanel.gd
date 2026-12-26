@@ -58,10 +58,10 @@ func refresh() -> void:
 		_defense.refresh()
 		_refresh_actions_heading()
 
-# We własnej prowincji ProvinceActions chowa wszystkie przyciski.
+# We własnej prowincji ProvinceActions pokazuje najwyżej odbicie spod okupacji.
 func _refresh_actions_heading() -> void:
 	var province: Province = state.province_graph.get_province(current_province_id)
-	var has_actions: bool = province != null and province.owner != state.player_religion_id
+	var has_actions: bool = province != null and _actions.has_content()
 	_actions_separator.visible = has_actions
 	_actions_title.visible = has_actions
 
