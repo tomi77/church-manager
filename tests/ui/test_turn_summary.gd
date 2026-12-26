@@ -118,7 +118,8 @@ func test_events_are_split_between_the_player_and_the_world() -> void:
 func test_every_event_kind_has_a_text() -> void:
 	var state := _state(EAST)
 	for kind: String in ["war_declared", "war_ended", "annexed", "converted", "schism", "peace_offer",
-			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed"]:
+			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed",
+			"interdict", "condemnation_joined"]:
 		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
 			state.turn_events.clear()
 			state.record_event(kind, ids[0], ids[1], "karthago")
@@ -382,3 +383,17 @@ func test_double_click_on_close_does_not_hit_what_is_underneath() -> void:
 	await _wait_out_the_guard()
 	_click(shell.get_viewport(), world_tab.get_global_rect().get_center())
 	assert_eq(shell.get_node("%TabBar").current_tab, "world", "blokada mija")
+
+func test_interdict_against_the_player_is_reported_with_its_supporters() -> void:
+	var state := _state(EAST)
+	var dm := DiplomacyManager.new()
+	state.get_religion(WEST).prestige = 100
+	dm.get_or_create_relation(state, SLAVS, EAST).military_tension = 60.0
+	assert_true(dm.proclaim_interdict(state, WEST, EAST))
+	var summary := TurnSummary.build(state)
+	assert_eq(summary["own"], [
+		"Interdykt przeciw Tobie, autor: %s. Szczegóły w zakładce Świat." % state.get_religion(WEST).display_name,
+		"Do potępienia Twojej religii dołącza: %s." % state.get_religion(SLAVS).display_name] as Array[String])
+	state.turn_events.clear()
+	assert_true(dm.proclaim_interdict(state, WEST, "islam"))
+	assert_true(TurnSummary.build(state).is_empty(), "cudze interdykty nie trafiają do podsumowania")

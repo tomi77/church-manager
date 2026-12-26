@@ -208,6 +208,7 @@ func proclaim_interdict(state: Node, source_id: String, target_id: String) -> bo
 	target.interdict_grievance_from_id = source_id
 	target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS + 1
 	target.condemned_until = state.current_turn + CONDEMNATION_TURNS
+	state.record_event("interdict", source_id, target_id)
 	for joiner_id: String in condemnation_joiners(state, source_id, target_id):
 		if joiner_id == state.player_religion_id:
 			state.pending_condemnations.append({"from_id": source_id, "target_id": target_id})
@@ -248,6 +249,7 @@ func join_condemnation(state: Node, religion_id: String, from_id: String, target
 	state.get_religion(religion_id).add_prestige(CONDEMNATION_JOIN_PRESTIGE)
 	var rel := get_or_create_relation(state, religion_id, target_id)
 	rel.military_tension = clampf(rel.military_tension + CONDEMNATION_JOIN_TENSION_INCREASE, 0.0, 100.0)
+	state.record_event("condemnation_joined", religion_id, target_id)
 	return true
 
 func answer_condemnation(state: Node, offer: Dictionary, accept: bool) -> bool:

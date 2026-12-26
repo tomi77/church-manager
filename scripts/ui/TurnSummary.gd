@@ -36,6 +36,8 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"preachers_sent": return "Wysyłasz kaznodziejów: %s." % province
 		"preachers_suppressed": return "Wypędzasz obcych kaznodziejów: %s (wysłał: %s)." % [province, other]
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
+		"interdict": return "Rzucasz interdykt: %s." % other
+		"condemnation_joined": return "Dołączasz do potępienia: %s." % other
 	return _unknown_kind(event)
 
 static func _text_to_player(event: Dictionary, state: Node) -> String:
@@ -52,6 +54,8 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"preachers_sent": return "Obcy kaznodzieje na Twojej ziemi: %s (wysyła: %s)." % [province, other]
 		"preachers_suppressed": return "Twoi kaznodzieje wypędzeni: %s (właściciel: %s)." % [province, other]
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
+		"interdict": return "Interdykt przeciw Tobie, autor: %s. Szczegóły w zakładce Świat." % other
+		"condemnation_joined": return "Do potępienia Twojej religii dołącza: %s." % other
 	return _unknown_kind(event)
 
 static func _scholar_text(event: Dictionary, target: String) -> String:
