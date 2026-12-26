@@ -328,28 +328,40 @@ func test_another_axis_can_still_open_the_council() -> void:
 
 # === Misjonarze ===
 
-func test_missionaries_are_limited_per_pair_and_per_religion() -> void:
+func _friendly_world() -> Node:
 	var gs := _state()
 	for religion: Religion in gs.all_religions():
 		for other: Religion in gs.all_religions():
 			if religion.id < other.id:
 				_rel(gs, religion.id, other.id, 60.0)
+	return gs
+
+func test_missionaries_are_limited_per_pair_and_per_sender() -> void:
+	var gs := _friendly_world()
 	assert_true(dm.send_missionaries(gs, ISLAM, EAST))
 	assert_eq(_prestige(gs, ISLAM), 990)
 	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "pair_active")
 	assert_eq(dm.missionaries_block_reason(gs, EAST, ISLAM), "pair_active", "ta sama wymiana")
 	assert_false(dm.send_missionaries(gs, ISLAM, EAST))
 	assert_eq(_prestige(gs, ISLAM), 990)
-	# Wymiana, którą zaczął ktoś inny, też zajmuje miejsce.
-	assert_true(dm.send_missionaries(gs, COPTS, ISLAM))
+	assert_true(dm.send_missionaries(gs, ISLAM, COPTS))
 	assert_true(dm.send_missionaries(gs, ISLAM, ARABS))
 	assert_eq(dm.missionary_exchanges(gs, ISLAM), DiplomacyManager.MISSIONARIES_MAX_EXCHANGES)
 	assert_eq(dm.missionaries_block_reason(gs, ISLAM, ZORO), "limit")
-	assert_eq(dm.missionaries_block_reason(gs, ZORO, ISLAM), "target_limit")
-	assert_eq(dm.missionaries_block_reason(gs, ZORO, SLAVS), "")
+	assert_eq(dm.missionaries_block_reason(gs, ZORO, ISLAM), "", "wyczerpany limit religii nie broni innym wysyłać do niej")
 	for i in DiplomacyManager.MISSIONARIES_TURNS:
 		TurnManager.new()._process_missionaries(gs)
 	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "", "po powrocie miejsca się zwalniają")
+
+# Decyzja użytkownika (etap 6b): do limitu liczą się tylko wymiany, które religia sama wysłała.
+func test_received_missionaries_do_not_use_up_the_limit() -> void:
+	var gs := _friendly_world()
+	for sender_id: String in [EAST, COPTS, ARABS]:
+		assert_true(dm.send_missionaries(gs, sender_id, ISLAM), sender_id)
+	assert_eq(dm.missionary_exchanges(gs, ISLAM), 0)
+	assert_eq(dm.missionary_exchanges(gs, EAST), 1)
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "pair_active", "jedna wymiana na parę zostaje")
+	assert_true(dm.send_missionaries(gs, ISLAM, ZORO))
 
 func test_missionaries_gate_names_the_reason_and_needs_no_consent() -> void:
 	var gs := _state()

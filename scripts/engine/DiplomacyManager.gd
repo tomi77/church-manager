@@ -59,7 +59,7 @@ const BLOCK_TENSION_FOR_DIALOGUE := 85.0	   # napięcie >85 blokuje dialog
 const MISSIONARIES_PRESTIGE_COST := 10
 const MISSIONARIES_TRUST_THRESHOLD := 30.0
 const MISSIONARIES_TURNS := 3
-const MISSIONARIES_MAX_EXCHANGES := 3		   # tyle wymian w toku na religię, licząc obie strony; jedna na parę
+const MISSIONARIES_MAX_EXCHANGES := 3		   # tyle wysłanych wymian w toku na religię; jedna wymiana na parę
 const MISSIONARIES_TRUST_GAIN := 10.0
 const MISSIONARIES_EXCLUSIVITY_BLOCK := 20.0   # C<20 → Ekskluzywizm>80 source blokuje wysyłkę misjonarzy. Celowo odrębne od ALLIANCE_EXCLUSIVITY_BLOCK — declare_alliance ma węższą blokadę (Task 6: + Synkretyzm partnera).
 
@@ -570,12 +570,12 @@ func ecumenical_council(state: Node, source_id: String, target_id: String, axis:
 	rel.council_turn = state.current_turn
 	return true
 
-# Każda wymiana to dwie misje, po jednej w każdą stronę, więc wymiany religii to misje, które sama wysłała.
+# Wymiany, które zaczęła ta religia. Każda to dwie misje, po jednej w każdą stronę; cudzych nie liczymy.
 func missionary_exchanges(state: Node, religion_id: String) -> int:
-	return state.missionary_missions.filter(
-		func(m: MissionaryMission) -> bool: return m.source_id == religion_id).size()
+	return state.missionary_missions.filter(func(m: MissionaryMission) -> bool:
+		return m.initiator_id == religion_id and m.source_id == religion_id).size()
 
-# "" = można wysłać; inaczej powód z _parties_block_reason | "pair_active" | "limit" (nasz) | "target_limit"
+# "" = można wysłać; inaczej powód z _parties_block_reason | "pair_active" | "limit"
 # | "exclusivity" | "tension" | "trust" | "prestige". Druga strona nie wyraża zgody.
 func missionaries_block_reason(state: Node, source_id: String, target_id: String) -> String:
 	var parties := _parties_block_reason(state, source_id, target_id)
@@ -586,8 +586,6 @@ func missionaries_block_reason(state: Node, source_id: String, target_id: String
 			return "pair_active"
 	if missionary_exchanges(state, source_id) >= MISSIONARIES_MAX_EXCHANGES:
 		return "limit"
-	if missionary_exchanges(state, target_id) >= MISSIONARIES_MAX_EXCHANGES:
-		return "target_limit"
 	var source: Religion = state.get_religion(source_id)
 	if source.get_axis("C") < MISSIONARIES_EXCLUSIVITY_BLOCK:
 		return "exclusivity"
@@ -606,11 +604,13 @@ func send_missionaries(state: Node, source_id: String, target_id: String) -> boo
 	var gain_modifier := _axis_trust_gain_modifier(source)
 	source.add_prestige(-action_cost(state, MISSIONARIES_PRESTIGE_COST, source_id, target_id))
 	var m1 := MissionaryMission.new()
+	m1.initiator_id = source_id
 	m1.source_id = source_id
 	m1.target_id = target_id
 	m1.turns_remaining = MISSIONARIES_TURNS
 	state.missionary_missions.append(m1)
 	var m2 := MissionaryMission.new()
+	m2.initiator_id = source_id
 	m2.source_id = target_id
 	m2.target_id = source_id
 	m2.turns_remaining = MISSIONARIES_TURNS

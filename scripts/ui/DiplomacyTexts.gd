@@ -69,9 +69,7 @@ static func missionaries(state: Node, player_id: String, target_id: String) -> S
 		"pair_active":
 			return "Wymiana misjonarzy z tą religią już trwa."
 		"limit":
-			return "Bierzesz już udział w %d wymianach naraz: to najwięcej, ile można." % DiplomacyManager.MISSIONARIES_MAX_EXCHANGES
-		"target_limit":
-			return "Ta religia bierze już udział w %d wymianach naraz." % DiplomacyManager.MISSIONARIES_MAX_EXCHANGES
+			return "Twoje misje w toku: %d. Więcej naraz nie wyślesz." % DiplomacyManager.MISSIONARIES_MAX_EXCHANGES
 		"exclusivity":
 			return "Twój Ekskluzywizm blokuje (Synkretyzm <%d)." % int(DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK)
 		"tension":

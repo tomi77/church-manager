@@ -33,6 +33,7 @@ func _terms(panel: ActionPanel) -> String:
 
 func _add_mission(state: Node, source_id: String, target_id: String) -> void:
 	var mission := MissionaryMission.new()
+	mission.initiator_id = source_id
 	mission.source_id = source_id
 	mission.target_id = target_id
 	state.missionary_missions.append(mission)
@@ -189,12 +190,12 @@ func test_a_running_exchange_is_announced() -> void:
 	panel.get_node("%MissionariesButton").emit_signal("pressed")
 	assert_true(panel.get_node("%MissionariesButton").disabled)
 	assert_string_contains(_terms(panel), "Misjonarze: Wymiana misjonarzy z tą religią już trwa.")
-	# Limit wymian: najpierw cudzy, potem własny (bramka sprawdza własny wcześniej).
+	# Limit obejmuje tylko wymiany wysłane przez gracza.
 	state.missionary_missions.clear()
 	for i in DiplomacyManager.MISSIONARIES_MAX_EXCHANGES:
 		_add_mission(state, EAST, COPTS)
-	assert_eq(DiplomacyTexts.missionaries(state, "islam", EAST), "Ta religia bierze już udział w 3 wymianach naraz.")
+	assert_eq(DiplomacyTexts.missionaries(state, "islam", EAST), "")
 	for i in DiplomacyManager.MISSIONARIES_MAX_EXCHANGES:
 		_add_mission(state, "islam", COPTS)
 	assert_eq(DiplomacyTexts.missionaries(state, "islam", EAST),
-		"Bierzesz już udział w 3 wymianach naraz: to najwięcej, ile można.")
+		"Twoje misje w toku: 3. Więcej naraz nie wyślesz.")
