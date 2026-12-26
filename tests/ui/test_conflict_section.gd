@@ -246,6 +246,11 @@ func _world_shell(state: Node) -> MainShell:
 	await _settle()
 	return shell
 
+# Klatki testu trwają dłużej na obciążonym komputerze, więc drugie kliknięcie nie może ścigać się z zegarem.
+func _prolong_guard(s: ConflictSection) -> void:
+	assert_gt(s._guard_until_msec, 0, "udana akcja włącza blokadę")
+	s._guard_until_msec = Time.get_ticks_msec() + 600000
+
 func test_double_click_on_the_council_costs_one_council():
 	var state := _make_state()
 	add_child_autofree(state)
@@ -256,8 +261,19 @@ func test_double_click_on_the_council_costs_one_council():
 	var s: ConflictSection = shell.find_child("ConflictSection", true, false)
 	var council: Button = _row(s).get_child(1)
 	var position := council.get_global_transform() * (council.size * 0.5)
+	# Każde odświeżenie listy udaje, że trwało dłużej niż blokada: musi zostać ustawiona jeszcze raz, po ostatnim.
+	var during_refresh: Array[int] = []
+	var outlast_guard := func(_new_row: Node) -> void:
+		during_refresh.append(s._guard_until_msec)
+		s._guard_until_msec = 0
+	var list: Node = s.get_node("%ListVBox")
+	list.child_entered_tree.connect(outlast_guard)
 	await _click_at(viewport, position)
+	list.child_entered_tree.disconnect(outlast_guard)
 	assert_eq(state.get_player_religion().prestige, 75)
+	assert_gt(during_refresh.size(), 0)
+	assert_gt(during_refresh.max(), 0, "blokada działa już w trakcie odświeżania")
+	_prolong_guard(s)
 	assert_true(_row(s).get_child(1).get_global_rect().has_point(position),
 		"test ma sens tylko, gdy pod kursorem jest nadal Sobór")
 	await _click_at(viewport, position)
@@ -367,8 +383,13 @@ func test_double_click_on_peace_does_not_end_the_next_war():
 	assert_true(next.get_global_rect().has_point(position),
 		"test ma sens tylko, gdy pod kursorem jest przycisk drugiej wojny")
 	assert_false(next.disabled)
+	var guard_until := s._guard_until_msec
+	assert_lte(guard_until, Time.get_ticks_msec() + ConflictSection.ACTION_GUARD_MSEC)
+	_prolong_guard(s)
 	await _click_at(viewport, position)
 	assert_eq(state.active_wars.size(), 1)
-	await get_tree().create_timer(0.5).timeout
+	s._guard_until_msec = guard_until
+	while Time.get_ticks_msec() < guard_until:
+		await get_tree().process_frame
 	await _click_at(viewport, position)
 	assert_eq(state.active_wars.size(), 0, "blokada po akcji mija")

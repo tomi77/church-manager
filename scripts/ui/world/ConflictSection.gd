@@ -143,11 +143,17 @@ func _peace_block_text(reason: String, terms: Dictionary) -> String:
 func _is_blocked() -> bool:
 	return Time.get_ticks_msec() < _guard_until_msec or _closed_text() != ""
 
+func _guard_next_click() -> void:
+	_guard_until_msec = Time.get_ticks_msec() + ACTION_GUARD_MSEC
+
+# Blokada działa już podczas sygnału, a czas liczy się od końca odświeżenia, bo dopiero wtedy są nowe przyciski.
 func _finish_action(ok: bool) -> void:
 	if ok:
-		_guard_until_msec = Time.get_ticks_msec() + ACTION_GUARD_MSEC
+		_guard_next_click()
 		emit_signal("state_changed")
 	refresh()
+	if ok:
+		_guard_next_click()
 
 func _on_peace_pressed(war: War, terms: Dictionary) -> void:
 	if _is_blocked():
