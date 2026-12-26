@@ -8,3 +8,4 @@ extends Resource
 @export var military_tension: float = 0.0		 # 0-100
 @export var alliance_active: bool = false		 # Sojusz Obronny
 @export var vassal_council_cooldown_until: int = 0	  # anty-spam Soboru Wasalnego (per para)
+@export var war_ended_turn: int = -1			# tura końca ostatniej wojny tej pary; -1 = nie było

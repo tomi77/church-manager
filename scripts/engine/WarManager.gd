@@ -338,6 +338,7 @@ func _end_war(war: War, outcome: String, state: Node) -> void:
 	war.state = "ENDED"
 	war.outcome = outcome
 	state.active_wars.erase(war)
+	DiplomacyManager.new().get_or_create_relation(state, war.attacker_id, war.defender_id).war_ended_turn = state.current_turn
 	for offer: PeaceOffer in state.pending_peace_offers.duplicate():
 		if offer.war == war:
 			state.pending_peace_offers.erase(offer)

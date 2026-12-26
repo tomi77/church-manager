@@ -277,3 +277,36 @@ func test_picker_and_confirmation_do_nothing_after_the_game_closes():
 			assert_signal_not_emitted(p, "state_changed", label)
 			_assert_nothing_changed(state, label)
 			p.get_node("%ConfirmDialog").hide()
+
+func test_interdict_on_a_defeated_religion_is_blocked_with_a_reason():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 100
+	var p := await _instance(state, "western_christianity")
+	assert_false(p.get_node("%InterdictButton").disabled)
+	state.get_religion("western_christianity").defeated_at_turn = 1
+	p.refresh()
+	assert_true(p.get_node("%InterdictButton").disabled)
+	assert_eq(p.get_node("%InterdictButton").tooltip_text, "Ta religia już przegrała.")
+
+func test_interdict_button_says_when_the_religion_can_be_condemned_again():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.current_turn = 5
+	state.get_player_religion().prestige = 100
+	var p := await _instance(state, "western_christianity")
+	var button: Button = p.get_node("%InterdictButton")
+	button.emit_signal("pressed")
+	p.get_node("%ConfirmDialog").emit_signal("confirmed")
+	p.get_node("%ConfirmDialog").hide()
+	assert_true(button.disabled)
+	assert_eq(button.tooltip_text, "Tę religię możesz potępić ponownie od tury 15.")
+	p.set_target("eastern_christianity")
+	assert_false(button.disabled, "inna religia bez limitu")
+	p.set_target("western_christianity")
+	state.current_turn = 14
+	p.refresh()
+	assert_true(button.disabled)
+	state.current_turn = 15
+	p.refresh()
+	assert_false(button.disabled)

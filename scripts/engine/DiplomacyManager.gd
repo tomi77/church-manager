@@ -96,6 +96,11 @@ const PEOPLE_COUNCIL_IMMUNITY_TURNS := 5   # uwaga: proclaim_interdict używa `>
 # jest granicą wyłączną, więc ostatnia tura to wartość minus 1.
 const GRIEVANCE_WINDOW_TURNS := 10
 
+# --- Potępienie (spec 23, etap 5b) ---
+const CONDEMNATION_THREAT := 15.0
+const CONDEMNATION_TURNS := 10	# rozliczenia tur T..T+9; granica wyłączna
+const INTERDICT_REPEAT_TURNS := 10	# po interdykcie w turze T ten sam autor potępi tę religię znowu od T+10
+
 # --- Stałe trust bootstrap (Plan 21) ---
 const AFFINITY_SAME_FAMILY := 35.0
 const AFFINITY_RELATED_FAMILY := 20.0
@@ -139,6 +144,9 @@ func compute_threat_index(state: Node, religion_id: String) -> float:
 			threat += THREAT_PER_ACTIVE_WAR
 		elif war.defender_id == religion_id:
 			threat += THREAT_PER_PASSIVE_WAR
+	var religion: Religion = state.get_religion(religion_id)
+	if religion != null and religion.condemned_until > state.current_turn:
+		threat += CONDEMNATION_THREAT
 	return clampf(threat, 0.0, THREAT_MAX)
 
 func declare_alliance(state: Node, source_id: String, target_id: String) -> bool:
@@ -161,29 +169,40 @@ func declare_alliance(state: Node, source_id: String, target_id: String) -> bool
 	rel.military_tension = clampf(rel.military_tension - ALLIANCE_TENSION_DROP, 0.0, 100.0)
 	return true
 
+# "" = można rzucić; inaczej "invalid" | "game_over" | "target_defeated" | "immune" | "repeat" | "prestige". Wspólna bramka gracza, AI i UI.
+func interdict_block_reason(state: Node, source_id: String, target_id: String) -> String:
+	var source: Religion = state.get_religion(source_id)
+	var target: Religion = state.get_religion(target_id)
+	if source == null or target == null or source_id == target_id:
+		return "invalid"
+	if state.is_game_over() or source.defeated_at_turn != -1:
+		return "game_over"
+	if target.defeated_at_turn != -1:
+		return "target_defeated"
+	# Świeży Sobór Ludowy chroni przed interdyktem (Plan 06).
+	if target.interdict_immunity_until > state.current_turn:
+		return "immune"
+	if source.last_interdicts.has(target_id) \
+			and state.current_turn < int(source.last_interdicts[target_id]) + INTERDICT_REPEAT_TURNS:
+		return "repeat"
+	if source.prestige < INTERDICT_PRESTIGE_COST:
+		return "prestige"
+	return ""
+
 func proclaim_interdict(state: Node, source_id: String, target_id: String) -> bool:
-	# Guard self-Interdykt (Plan 07): religia nie może rzucić Interdyktu na samą siebie.
-	# Eliminuje degenerowany przypadek attacker.interdict_grievance_from_id == attacker.id.
-	if source_id == target_id:
+	if interdict_block_reason(state, source_id, target_id) != "":
 		return false
 	var source: Religion = state.get_religion(source_id)
-	if source == null:
-		return false
-	if source.prestige < INTERDICT_PRESTIGE_COST:
-		return false
-	# Guard immunity (Plan 06): target ze świeżym Soborem Ludowym jest niewzruszalny
 	var target: Religion = state.get_religion(target_id)
-	if target != null and target.interdict_immunity_until > state.current_turn:
-		return false
 	var rel := get_or_create_relation(state, source_id, target_id)
 	source.add_prestige(-INTERDICT_PRESTIGE_COST)
+	source.last_interdicts[target_id] = state.current_turn
 	rel.military_tension = clampf(rel.military_tension + INTERDICT_TENSION_INCREASE, 0.0, 100.0)
 	rel.theological_trust = clampf(rel.theological_trust - INTERDICT_TRUST_DECREASE, 0.0, 100.0)
-	# Zapis grievance (Plan 07): target zapamiętuje sprawcę i okno czasu na CB Rewanż.
-	# Wykonywane przed `return true`, więc tylko gdy wszystkie wcześniejsze guardy przeszły.
-	if target != null:
-		target.interdict_grievance_from_id = source_id
-		target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS + 1
+	# Nowa uraza zastępuje poprzednią; daje CB Rewanż przeciw autorowi.
+	target.interdict_grievance_from_id = source_id
+	target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS + 1
+	target.condemned_until = state.current_turn + CONDEMNATION_TURNS
 	return true
 
 func evaluate_coalitions(state: Node) -> void:

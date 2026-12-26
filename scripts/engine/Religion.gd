@@ -19,6 +19,8 @@ extends Resource
 @export var interdict_immunity_until: int = 0	 # turn numer do którego Interdykt jest blokowany
 @export var interdict_grievance_from_id: String = ""	# ostatnia religia która rzuciła na nas Interdykt (Plan 07)
 @export var interdict_grievance_until: int = 0			# tura do której (wyłącznie) CB Rewanż jest dostępny
+@export var condemned_until: int = 0		# tura, do której (wyłącznie) potępienie podnosi wskaźnik zagrożenia
+@export var last_interdicts: Dictionary = {}	# potępiona religia → tura naszego ostatniego interdyktu
 @export var defeated_at_turn: int = -1					 # -1 = w grze, inaczej numer tury przegranej
 @export var defeated_reason: String = ""				 # spec 12 §5: zapisany reason gdy defeated_at_turn ustawiony (elimination/long_vassalage)
 @export var birth_turn: int = 0							 # 0 = od startu gry, inaczej numer tury narodzin ze schizmy

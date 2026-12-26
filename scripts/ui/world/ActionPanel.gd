@@ -152,7 +152,7 @@ func _refresh_coalition(player: Religion) -> void:
 func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) -> void:
 	_alliance_btn.disabled = not _alliance_available(player, target, rel)
 	_alliance_btn.tooltip_text = _alliance_tooltip(player, target, rel)
-	_interdict_btn.disabled = not _interdict_available(player, target)
+	_interdict_btn.disabled = DiplomacyManager.new().interdict_block_reason(state, player.id, target.id) != ""
 	_interdict_btn.tooltip_text = _interdict_tooltip(player, target)
 	_missionaries_btn.disabled = not _missionaries_available(player, target, rel)
 	_missionaries_btn.tooltip_text = _missionaries_tooltip(player, target, rel)
@@ -192,17 +192,15 @@ func _alliance_tooltip(player: Religion, target: Religion, rel: RelationState) -
 		return "Zablokowane przez Ekskluzywizm gracza vs Synkretyzm partnera"
 	return "Sojusz (20⚑)"
 
-func _interdict_available(player: Religion, target: Religion) -> bool:
-	if player.prestige < DiplomacyManager.INTERDICT_PRESTIGE_COST: return false
-	if target.interdict_immunity_until > state.current_turn: return false
-	return true
-
 func _interdict_tooltip(player: Religion, target: Religion) -> String:
-	if player.prestige < DiplomacyManager.INTERDICT_PRESTIGE_COST:
-		return "Brak prestiżu (potrzeba 15)"
-	if target.interdict_immunity_until > state.current_turn:
-		return "Target ma immunitet do tury %d" % target.interdict_immunity_until
-	return "Interdykt (15⚑) — wymaga potwierdzenia"
+	match DiplomacyManager.new().interdict_block_reason(state, player.id, target.id):
+		"": return "Interdykt (15⚑) — wymaga potwierdzenia"
+		"prestige": return "Brak prestiżu (potrzeba 15)"
+		"target_defeated": return "Ta religia już przegrała."
+		"immune": return "Religia odporna na interdykt do tury %d" % (target.interdict_immunity_until - 1)
+		"repeat": return "Tę religię możesz potępić ponownie od tury %d." % (
+			int(player.last_interdicts[target.id]) + DiplomacyManager.INTERDICT_REPEAT_TURNS)
+	return "Niedostępne."
 
 func _missionaries_available(player: Religion, target: Religion, rel: RelationState) -> bool:
 	if player.prestige < DiplomacyManager.MISSIONARIES_PRESTIGE_COST: return false
