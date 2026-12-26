@@ -433,7 +433,7 @@ Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby
 
 - Wasal: `Wypowiedz zwierzchnictwo`, −10 prestiżu (nie poniżej zera), napięcie z patronem +30, bez karencji. Licznik porażki od wasalstwa się zeruje.
 - Patron: `Zwolnij wasala`, bez kosztu, napięcie −10.
-- Premia za przyjęcie zwierzchnictwa (+20 prestiżu patrona i +20 współpracy ekonomicznej) oraz spadek napięcia po zwolnieniu należą się raz na parę religii i odnawiają się po 10 turach od tury, w której dany bonus ostatnio przyznano (każdy liczony osobno). Przed odnowieniem przyjęcie i zwolnienie działają, ale bez bonusu, i nie przesuwają terminu. UI mówi o tym przed kliknięciem. Od etapu 6b zastępuje ją 10 tur przerwy w patronacie.
+- W etapie 5b: premia za przyjęcie zwierzchnictwa (+20 prestiżu patrona i +20 współpracy ekonomicznej) oraz spadek napięcia po zwolnieniu należały się raz na parę religii i odnawiały się po 10 turach od tury, w której dany bonus ostatnio przyznano (każdy liczony osobno). Przed odnowieniem przyjęcie i zwolnienie działały, ale bez bonusu, i nie przesuwały terminu. UI mówiło o tym przed kliknięciem. Od etapu 6b zastępuje to 10 tur przerwy w patronacie.
 - Obie akcje z potwierdzeniem. NPC nie zrywają sojuszy ani nie zwalniają wasali przed etapem 6.
 
 ### Sprzątanie UI
@@ -588,9 +588,9 @@ Odstępstwa od planu:
 
 ### 6b: inicjatywa NPC
 
-- Każdy NPC, który nie przegrał i ma co najmniej 50 prestiżu, ma 20% szansy na turę na jedną akcję dyplomatyczną.
+- Każdy NPC, który nie przegrał i ma co najmniej 50 prestiżu, ma 20% szansy na turę na jedną akcję dyplomatyczną. Prośba o patronat nie wymaga 50 prestiżu (zob. „6b: rozstrzygnięcia z wdrożenia”).
 - Partner: bez sojuszu, bez wojny między stronami, napięcie poniżej 50. Najpierw religia ze wspólnym wrogiem, potem najwyższe zaufanie.
-- Pierwszy dostępny krok: sojusz, sobór, misjonarze. Gdy żaden nie jest możliwy, NPC nie robi nic.
+- Pierwszy dostępny krok: sojusz, sobór, misjonarze. Gdy żaden nie jest możliwy, NPC przechodzi do następnego partnera, a nie robi nic dopiero wtedy, gdy z nikim nie ma kroku (zob. „6b: rozstrzygnięcia z wdrożenia”).
 - Działa od pierwszej tury; `NPC_GRACE_TURNS` dotyczy tylko wrogich działań.
 - NPC słaby i zagrożony (warunki klienta z 6a) prosi o patronat najsilniejszą religię, która spełnia warunki, także gracza.
 - NPC wypowiada zwierzchnictwo, gdy zagrożenie minęło albo do porażki przez wasalstwo zostało 5 tur.
@@ -609,16 +609,16 @@ Odstępstwa od planu:
 
 - **Misjonarze:** do limitu 3 wymian w toku liczą się tylko te, które religia sama wysłała (w 6a liczył się udział po obu stronach). Jedna wymiana w toku na parę zostaje.
 - **Pokonany wasal nie liczy się patronowi do zwycięstwa** (Pentarchia, Reformacja i każdy inny warunek liczący wasali).
-- **Przerwa w patronacie:** po rozstaniu (wypowiedzenie albo zwolnienie) ta sama para może wrócić do patronatu dopiero po 10 turach. Dotyczy NPC i gracza; UI podaje powód.
+- **Przerwa w patronacie:** po rozstaniu (wypowiedzenie albo zwolnienie) ta sama para może wrócić do patronatu dopiero po 10 turach. Dotyczy NPC i gracza; UI podaje powód. Bunt wasala też zaczyna przerwę (zob. „6b: rozstrzygnięcia z wdrożenia”).
 - Okienko pokoju pokazuje zmianę prestiżu przed kliknięciem.
 
 #### Uwagi z recenzji 6a do rozstrzygnięcia w planie 6b
 
-- `_clear_turn_events` przepuszcza tylko świeże `war_prestige`; nowe zdarzenia z tury gracza trzeba dopisać do filtra i `TurnSummary` (między NPC także `WORLD_KINDS`).
+- `_clear_turn_events` przepuszcza tylko świeże `war_prestige`; nowe zdarzenia z tury gracza trzeba dopisać do filtra i `TurnSummary` (między NPC także `WORLD_KINDS`) (rozstrzygnięte w 6b).
 - Bramka soboru nie pyta o frakcje zwołującego NPC, więc oś musi wybrać `AIManager`.
 - Prognozę soboru w propozycji liczyć na bieżąco, a przy odpowiedzi ponownie sprawdzić bramkę.
 - Bramki zakładają relację badanej pary: do przeglądu partnerów używać `find_relation` i nie wołać bramek w pętli po `state.relations`.
-- Silnik pozwala graczowi z patronem przyjąć wasala, UI nie: wybrać jedną regułę.
+- Silnik pozwala graczowi z patronem przyjąć wasala, UI nie: wybrać jedną regułę (rozstrzygnięte w 6b).
 - Nowe pola `GameState` dopisać do `reset()` i do czyszczenia w `process_turn`.
 
 ### 6b: pomiar po wdrożeniu (kod `71375a0`, 2026-12-26)
