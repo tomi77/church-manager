@@ -155,6 +155,14 @@ func test_a_threatened_npc_asks_the_strongest_eligible_patron_first() -> void:
 		assert_eq(_action(gs, COPTS), {"kind": "patronage", "to_id": EAST, "axis": ""}, "gracz %s; prośba jest darmowa" % player_id)
 		_rel(gs, COPTS, EAST, 40.0)
 		assert_eq(_action(gs, COPTS), {"kind": "patronage", "to_id": SLAVS, "axis": ""}, "za małe zaufanie do Bizancjum")
+	# Remis po 7 prowincji (nadal ponad dwa razy więcej niż Koptowie): wygrywa prestiż, choć Słowianie stoją dalej.
+	var tied := _threatened_copts()
+	tied.province_graph.provinces_with_owner(EAST)[0].change_owner(ISLAM)
+	assert_eq(tied.province_graph.provinces_with_owner(EAST).size(), tied.province_graph.provinces_with_owner(SLAVS).size())
+	var ids: Array = tied.all_religions().map(func(r: Religion) -> String: return r.id)
+	assert_gt(ids.find(SLAVS), ids.find(EAST))
+	tied.get_religion(SLAVS).prestige = 1001
+	assert_eq(ai.choose_patron(tied, tied.get_religion(COPTS)), SLAVS, "przy remisie prowincji decyduje prestiż")
 
 func test_without_a_threat_or_with_a_patron_nobody_is_asked() -> void:
 	var gs := _threatened_copts()

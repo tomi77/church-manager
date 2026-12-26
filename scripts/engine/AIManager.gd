@@ -28,7 +28,7 @@ const AI_INTERDICT_WAR_MEMORY_TURNS := 10
 # === Spec 23 etap 6b: inicjatywa dyplomatyczna ===
 const AI_DIPLOMACY_MIN_PRESTIGE := 50
 const AI_DIPLOMACY_CHANCE := 0.2	# na turę: jedna akcja
-const AI_DIPLOMACY_TENSION := 50.0	# partner: napięcie poniżej; sojusznik: zerwanie od tej wartości
+const AI_DIPLOMACY_TENSION := 50.0	# partner: napięcie poniżej; sojusznik: zerwanie od tej wartości; = DiplomacyManager.CONSENT_TENSION_LIMIT, stroić razem
 const AI_BREAK_ALLIANCE_CHANCE := 0.2	# na turę i wrogiego sojusznika
 const AI_RENOUNCE_TURNS_LEFT := 5	# tyle tur przed porażką przez wasalstwo NPC wypowiada zwierzchnictwo
 
