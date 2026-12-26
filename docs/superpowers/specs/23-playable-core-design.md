@@ -727,6 +727,74 @@ Zakres: pozycje 4 i 5 z listy mechanik. Projekt przyjęty przez użytkownika 202
 - Okienko pokoju, sekcja konfliktu i podsumowanie tury obsługują zdobycze obu stron.
 - Plan 7a zaczyna się od poprawki testów podwójnego kliknięcia, które zależą od szybkości komputera (wzór: `_settle_under_the_guard` w `test_turn_summary.gd`).
 
+### 7a: pomiar po wdrożeniu (kod `f57e0bb`, 2026-12-26)
+
+Bez okna, bierny gracz, 7 religii × 10 ziaren, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 7a. **Żadna z 70 partii nie kończy się przed turą 40** (najkrótsza: 48, tak samo jak przed). Wyniki są zgodne z prototypem z planu.
+
+| | Przed | Po |
+|---|---|---|
+| najwcześniejszy koniec | tura 48 | tura 48 |
+| mediana / najpóźniejszy koniec | 61,5 / 181 | 63 / 129 |
+| Ziemia Świętych Gajów (Słowianie) | 40 | 34 |
+| odrodzenie Zoroastryzmu | 21 | 23 |
+| Ziemia Święta (Bizancjum / Koptowie / Religie Arabskie / Słowianie) | 6 / 3 / 0 / 0 | 8 / 2 / 2 / 1 |
+| wojny na partię (rozpoczęte / zakończone) | 5,2 / 4,4 | 4,7 / 4,0 |
+| uderzenia napastnika na partię | 8,5 | 16,7 |
+| uderzenia obrońcy (kontrataki i próby odbicia) na partię | 0 | 16,3 |
+| okupacje przez obrońcę (udane kontrataki) na partię | 0 | 4,3 |
+| odbicia na partię (obrońca / napastnik) | 0 / 0 | 3,4 / 2,6 |
+| aneksje w 70 partiach (napastnik / obrońca) | 126 / 0 | 47 / 61 |
+| klęski z wyczerpania w 70 partiach (napastnik / obrońca) | 70 / 13 | 29 / 46 |
+| sojusze / sobory / patronaty na partię | 3,9 / 1,1 / 1,5 | 3,8 / 1,0 / 1,5 |
+| interdykty na partię | 7,3 | 7,1 |
+| średni prestiż NPC na końcu | 316 | 324 |
+
+Przewidywanie ze „Znanego ryzyka” sprawdziło się częściowo: wojny rzadziej kończą się zdobyczą napastnika, ale partie się nie wydłużyły, a Słowianie wygrywają nieco rzadziej (35 partii zamiast 40, licząc wszystkie ich zwycięstwa).
+
+**Trudność podboju dla gracza.** Tabela pochodzi z prototypu 7a, nie z pomiaru po wdrożeniu. 20 ziaren na religię, najwyżej 80 tur albo do końca gry; sukces to pierwsza zdobyta prowincja.
+
+| Gracz | Przed 7a (A, B i C) | Po, strategia A | Po, strategia B | Po, strategia C |
+|---|---|---|---|---|
+| islam | 20/20 | 0/20 | 1/20 | 20/20 |
+| Chrześcijaństwo Zachodnie | 20/20 | 7/20 | 13/20 | 13/20 |
+| Chrześcijaństwo Wschodnie | 20/20 | 19/20 | 20/20 | 20/20 |
+| Zoroastryzm | 20/20 | 18/20 | 20/20 | 20/20 |
+| Koptowie | 20/20 | 1/20 | 1/20 | 20/20 |
+| Religie Arabskie | 20/20 | 1/20 | 3/20 | 5/20 |
+| Słowianie | 20/20 | 0/20 | 1/20 | 1/20 |
+
+- **A, naiwna:** wypowiada wojnę pierwszemu sąsiadowi z listy i uderza w pierwszy dozwolony cel. Gdy ktoś napadnie ją samą, nie uderza wcale. Aneksji żąda tylko na początku tury, przed uderzeniem.
+- **B:** ta sama wojna co w A, ale uderza w cel z największą szansą, uderza także w wojnach obronnych i żąda aneksji zaraz po wygranej.
+- **C:** jak B, a do tego wypowiada wojnę temu sąsiadowi, u którego ma największą szansę.
+
+Różnica A–B nie mówi, która z trzech zmian pomaga; różnica B–C to sam wybór przeciwnika. Nie zmierzono partii, w których gracz prowadzi wojny przez UI.
+
+### 7a: rozstrzygnięcia z wdrożenia
+
+Decyzje użytkownika (przyjęte wszystkie 2026-12-26):
+
+1. **Graczowi dużo trudniej zdobyć prowincję** (tabela wyżej). Zostaje do etapu 9. Test „każda religia może zdobyć prowincję” sprawdza możliwość (co najmniej jedno z 30 ziaren). Jest kruchy: Słowianom udaje się dopiero w ziarnie 20.
+2. **Wypowiedzenie wojny może kosztować ziemię, a nawet grę.** Przy równym zmęczeniu pierwszy pada napastnik i traci zajęte przez obrońcę prowincje. Zostaje; gracz może wyjść białym pokojem (punkt 7).
+3. **Umacnia się tylko ten, kto wygrał własne uderzenie.** Odparcie ataku nie wstrzymuje obrońcy.
+4. **Dwie tury umacniania to tura bitwy i następna:** wygrana w T, następne uderzenie w T+2.
+5. **„Najpierw własna ziemia” liczy się osobno w każdej wojnie.** Odbija się w tej wojnie, w której prowincję zajęto.
+6. **W rozliczeniu tury najpierw uderza napastnik, potem obrońca.** Gracz uderza w swojej turze, przed NPC.
+7. **Okupujący NPC od razu żąda aneksji i nie proponuje białego pokoju,** ale przyjmuje go od gracza powyżej zmęczenia 40. NPC bez prowincji przyjmuje od gracza biały pokój przy każdym zmęczeniu, także gdy sam coś okupuje (reguła „NPC bez prowincji przyjmuje każdy pokój”).
+8. **Biały pokój, gdy okupuje obrońca, to wygrana obrona:** obrońca oddaje zajęte prowincje i dostaje 20 prestiżu.
+9. **Podsumowanie tury** pokazuje okupacje i odbicia tylko z udziałem gracza.
+10. **Mapa nie oznacza okupowanych prowincji;** mówią o tym panel prowincji, sekcja konfliktów i podsumowanie.
+11. **Bonus casus belli nic nie daje** (dostają go obie strony). Do etapu 9.
+12. **Premię za sojusznika w świętej wojnie** ma tylko ten, kto wypowiedział wojnę. Do 7b.
+13. **Koalicje i wskaźnik zagrożenia** patrzą tylko na `attacker_id`. Wskaźnik usuwa 7b.
+
+Odstępstwa od planu:
+
+- Po nieudanym uderzeniu panel pisze „Atak odparty. Obrona: X.”, a przy dwóch okupantach pokazuje też „Okupuje jeszcze: Y.”.
+- Tekst o wykorzystanym uderzeniu mówi „w tej wojnie”, bo limit jest osobny dla każdej wojny.
+- Podpowiedź w podsumowaniu brzmi „Dopóki trwa okupacja, możesz ją odbijać z mapy.”, bo tekst powstaje przed decyzją w okienku pokoju. Po klęsce i końcu gry jej nie ma.
+- Po klęsce i końcu gry nie ma też linii o umacnianiu.
+- Dodatkowe testy: remis wyczerpania, prowincja okupowana przez dwóch wrogów (dwa testy silnika, jeden w panelu mapy), dwa żądania tej samej prowincji.
+
 ### 7b: wezwanie sojuszników
 
 - Po wypowiedzeniu wojny wezwanie dostaje każdy sojusznik zaatakowanego. Napastnikowi sojusz nie pomaga, a sojusznicy sojusznika nie są wciągani.
@@ -773,6 +841,8 @@ Po każdym planie: 70 biernych partii przed i po, z liczbą kontrataków, a w 7b
 
 Wojny mogą rzadziej kończyć się zdobyczą, więc partie się wydłużą, a Słowianie częściej wygrają obroną. Wynik pomiaru zapisujemy do etapu 9.
 
+Wynik 7a: partie się nie wydłużyły, a Słowianie wygrywają nieco rzadziej (35 z 70 zamiast 40).
+
 ### Poza zakresem
 
 Cechy religii (etap 8), zapowiedzi i strojenie (etap 9).
@@ -811,6 +881,12 @@ Uwagi z etapu 6b do etapu 9:
 - **Zerwanie sojuszu z pokonanym:** `AIManager.hostile_allies` i `break_alliance` nie sprawdzają, czy sojusznik już przegrał, więc NPC może zapłacić 10 prestiżu za zerwanie martwego sojuszu. Ustalone z kodu; w pomiarze nie wystąpiło.
 - **Dwa progi napięcia 50 stroić razem:** `AIManager.AI_DIPLOMACY_TENSION` (wybór partnera i zerwanie sojuszu) i `DiplomacyManager.CONSENT_TENSION_LIMIT` (zgoda na sojusz, sobór i patronat). Gdy pierwszy będzie niższy, NPC zerwie sojusz przy napięciu, przy którym zgadza się na nowy; gdy wyższy, będzie wybierać partnerów, z którymi sojusz jest niemożliwy.
 
+Uwagi z etapu 7a do etapu 9:
+
+- **Zdobycie prowincji przez gracza.** Słowianom i Religiom Arabskim rzadko się udaje, bo NPC odbija ziemię przez około 20 tur, zanim zmęczenie pozwoli mu ją oddać. Do rozważenia: `ACCEPT_ANNEXATION_WEARINESS`, `OCCUPATION_TURNS`, `WEARINESS_PER_TURN`.
+- **Remis zmęczenia:** pierwszy pada napastnik i traci zajęte przez obrońcę prowincje. Religia z jedną prowincją może tak przegrać grę.
+- **Bonus casus belli** dostają obie strony, więc na szansę wygranej nie wpływa.
+
 ## Lista mechanik do decyzji (przegląd speców 01–23, 2026-12-25)
 
 Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził niezależnie Codex (tylko odczyt, analiza statyczna). Wielkość: M, Ś, D. Kolumna „Decyzja”: `przed strojeniem` albo `wypada`; pusta = nierozstrzygnięta.
@@ -821,7 +897,7 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 | 2 | Zerwanie sojuszu (03) | brak; sojusz wyklucza wojnę na zawsze (załatwione w etapie 5b) | M | przed strojeniem | przed strojeniem |
 | 3 | Dobrowolne wyjście z wasalstwa i zwolnienie wasala (04, 07) | tylko automatyczny bunt (załatwione w etapie 5b) | M | przed strojeniem | przed strojeniem |
 | 4 | Sojusz i koalicja, które bronią (02, 03) | tylko zakaz wojny i bonus w świętej wojnie | D | przed strojeniem | przed strojeniem |
-| 5 | Kontratak obrońcy (02, 19, 20) | atakuje tylko strona, która wypowiedziała wojnę | Ś | przed strojeniem | przed strojeniem |
+| 5 | Kontratak obrońcy (02, 19, 20) | atakuje tylko strona, która wypowiedziała wojnę (załatwione w etapie 7a) | Ś | przed strojeniem | przed strojeniem |
 | 6 | Unikalne cechy 7 religii (05) | sam tekst na karcie | D | przed strojeniem | przed strojeniem |
 | 7 | Zapowiedzi Kalifatu, Pentarchii, Reformacji, porażek i limitu tur (12, 23) | brak | M | przed strojeniem | przed strojeniem |
 | 8 | NPC prowadzą dyplomację: sojusze, sobory, misje, patronat (03) | inicjuje tylko gracz (załatwione w etapie 6) | D | do decyzji | przed strojeniem |
@@ -856,7 +932,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`, dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`, dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`, dla 7a: `docs/superpowers/plans/23-playable-core-stage-7a.md`.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
