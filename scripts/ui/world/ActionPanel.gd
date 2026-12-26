@@ -142,7 +142,9 @@ func _refresh_grievance(player: Religion, target: Religion) -> void:
 	var blocked := _rewanz_block_text(player, target)
 	var status := "Casus belli Rewanż dostępne do tury %d (jeszcze przez %s)." % [
 		last_turn, UIConstants.turns_text(player.interdict_grievance_until - state.current_turn)]
-	if blocked != "":
+	if blocked.contains("po turze %d" % last_turn):	# przy wyczerpaniu termin jest już w powodzie
+		status = "Casus belli Rewanż jest teraz zablokowane: %s" % blocked
+	elif blocked != "":
 		status = "Casus belli Rewanż przepada po turze %d, a teraz jest zablokowane: %s" % [last_turn, blocked]
 	_grievance_label.text = "⚠ Interdykt przeciw Tobie, autor: %s.\n%s" % [target.display_name, status]
 

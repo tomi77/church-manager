@@ -408,6 +408,7 @@ func test_blocked_rewanz_stays_visible_with_the_shared_reason():
 		assert_string_contains(button.tooltip_text, ProvinceActions.DECLARE_BLOCK_TEXTS[reason])
 		assert_string_contains(box, button.tooltip_text)
 		assert_false(box.contains("dostępne do tury"), reason)
+		assert_eq(box.count("po turze 14"), 1, "termin podany raz: " + reason)
 
 func test_exhaustion_text_does_not_suggest_waiting():
 	var state := _grieved_state()
