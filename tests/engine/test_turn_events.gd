@@ -41,6 +41,8 @@ func test_wars_provinces_and_schisms_are_recorded() -> void:
 		["war_declared", SLAVS, EAST, ""],
 		["annexed", EAST, SLAVS, "tracja"],
 		["war_ended", SLAVS, EAST, ""],
+		["war_prestige", SLAVS, EAST, ""],
+		["war_prestige", EAST, SLAVS, ""],
 		["schism", "zoroastrianism", child.id, ""],
 		["converted", EAST, WEST, "karthago"]])
 

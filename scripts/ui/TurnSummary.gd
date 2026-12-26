@@ -38,6 +38,7 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
 		"interdict": return "Rzucasz interdykt: %s." % other
 		"condemnation_joined": return "Dołączasz do potępienia: %s." % other
+		"war_prestige": return "Prestiż za wynik wojny: %+d (przeciwnik: %s)." % [event["amount"], other]
 	return _unknown_kind(event)
 
 static func _text_to_player(event: Dictionary, state: Node) -> String:
@@ -56,6 +57,7 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
 		"interdict": return "Interdykt przeciw Tobie, autor: %s. Szczegóły w zakładce Świat." % other
 		"condemnation_joined": return "Do potępienia Twojej religii dołącza: %s." % other
+		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 	return _unknown_kind(event)
 
 static func _scholar_text(event: Dictionary, target: String) -> String:

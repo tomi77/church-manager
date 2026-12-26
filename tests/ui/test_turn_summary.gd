@@ -128,6 +128,16 @@ func test_every_event_kind_has_a_text() -> void:
 			assert_false(lines[0].contains(kind), kind)
 			assert_false(lines[0].contains("_christianity"), kind)
 
+func test_war_prestige_shows_only_the_players_change() -> void:
+	for won: bool in [true, false]:
+		var state := _state(SLAVS if won else EAST)
+		state.record_event("war_prestige", SLAVS, EAST, "", 30)
+		state.record_event("war_prestige", EAST, SLAVS, "", -15)
+		var summary := TurnSummary.build(state)
+		assert_eq(summary["own"], ["Prestiż za wynik wojny: %s (przeciwnik: %s)." % [
+			"+30" if won else "-15", state.get_religion(EAST if won else SLAVS).display_name]] as Array[String])
+		assert_eq(summary["world"].size(), 0)
+
 # Prowincje przejęte w schizmie nie mają własnych zdarzeń, więc wymienia je linia o schizmie.
 func test_schism_lines_name_the_seceded_provinces() -> void:
 	var state := _state(EAST)

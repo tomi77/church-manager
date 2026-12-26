@@ -11,6 +11,13 @@ const DECLARE_WAR_PRESTIGE := 10
 const BORDER_DISPUTE_CB := "border_dispute"
 const BORDER_DISPUTE_COST_MULTIPLIER := 2
 
+# --- Prestiż za wynik wojny (spec 23, etap 6a) ---
+const WIN_PRESTIGE := 20				# atakujący z aneksją…
+const WIN_PRESTIGE_PER_PROVINCE := 10	# …i za każdą prowincję…
+const WIN_PRESTIGE_MAX := 50			# …ale razem najwyżej tyle
+const DEFENSE_PRESTIGE := 20			# obrońca, który po bitwie niczego nie stracił
+const PROVINCE_LOSS_PRESTIGE := 15		# strona, która straciła prowincje
+
 # --- Stałe siły militarnej ---
 const BASE_POPULATION_FACTOR := 0.1
 const BASE_PRESTIGE_FACTOR := 2.0
@@ -331,12 +338,13 @@ func conclude_peace(war: War, terms: Dictionary, state: Node) -> bool:
 		var ce: Dictionary = terms["clergy_extermination"]
 		var faction_id: String = ce.get("faction_id", "")
 		_apply_clergy_extermination(war, faction_id, state)
-	_end_war(war, "WIN" if annexed > 0 else "DRAW", state)
-	VictoryManager.new().record_war_result(war, "", annexed, state)
+	_end_war(war, "WIN" if annexed > 0 else "DRAW", "", annexed, state)
 	return true
 
+# Jedyne miejsce, w którym kończy się wojna, więc nagrody i flagi zwycięstwa liczą się dokładnie raz.
+# loser_id == "" przy pokoju bez wymuszonej porażki.
 # Okupacja nie zmieniała właściciela, więc bez aneksji prowincje po prostu zostają u obrońcy.
-func _end_war(war: War, outcome: String, state: Node) -> void:
+func _end_war(war: War, outcome: String, loser_id: String, annexed: int, state: Node) -> void:
 	war.state = "ENDED"
 	war.outcome = outcome
 	state.active_wars.erase(war)
@@ -345,6 +353,26 @@ func _end_war(war: War, outcome: String, state: Node) -> void:
 		if offer.war == war:
 			state.pending_peace_offers.erase(offer)
 	state.record_event("war_ended", war.attacker_id, war.defender_id)
+	VictoryManager.new().record_war_result(war, loser_id, annexed, state)
+	_award_war_prestige(war, loser_id, annexed, state)
+
+func _award_war_prestige(war: War, loser_id: String, annexed: int, state: Node) -> void:
+	if annexed > 0:
+		_change_war_prestige(war.attacker_id, war.defender_id,
+			mini(WIN_PRESTIGE_MAX, WIN_PRESTIGE + WIN_PRESTIGE_PER_PROVINCE * annexed), state)
+		_change_war_prestige(war.defender_id, war.attacker_id, -PROVINCE_LOSS_PRESTIGE, state)
+	elif VictoryManager.new().is_defense_won(war, loser_id, annexed):
+		_change_war_prestige(war.defender_id, war.attacker_id, DEFENSE_PRESTIGE, state)
+
+# Zdarzenie podaje faktyczną zmianę: prestiż nie spada poniżej zera.
+func _change_war_prestige(religion_id: String, opponent_id: String, delta: int, state: Node) -> void:
+	var religion: Religion = state.get_religion(religion_id)
+	if religion == null:
+		return
+	var before := religion.prestige
+	religion.add_prestige(delta)
+	if religion.prestige != before:
+		state.record_event("war_prestige", religion_id, opponent_id, "", religion.prestige - before)
 
 func _apply_annexation(war: War, province_ids: Array, policy: String, state: Node) -> int:
 	var attacker: Religion = state.get_religion(war.attacker_id)
@@ -395,7 +423,7 @@ func force_loss(war: War, loser_id: String, state: Node) -> void:
 	if loser_id == war.defender_id:
 		lost = occupied_provinces(war, state)
 	var annexed := _apply_annexation(war, lost, "nawracaj", state)
-	_end_war(war, "LOSS", state)
+	_end_war(war, "LOSS", loser_id, annexed, state)
 	var winner_id: String = war.defender_id if loser_id == war.attacker_id else war.attacker_id
 	var ev := DefeatEvent.new()
 	ev.religion_id = loser_id
@@ -404,7 +432,6 @@ func force_loss(war: War, loser_id: String, state: Node) -> void:
 	ev.lost_provinces = lost
 	ev.options = DEFEAT_OPTIONS.duplicate(true)
 	state.pending_defeat_events.append(ev)
-	VictoryManager.new().record_war_result(war, loser_id, annexed, state)
 
 func resolve_defeat(event: DefeatEvent, option_index: int, state: Node) -> void:
 	if option_index < 0 or option_index >= event.options.size():

@@ -16,7 +16,7 @@ var relations: Array[RelationState] = []
 var active_coalitions: Array[Coalition] = []
 var missionary_missions: Array[MissionaryMission] = []
 var preacher_missions: Array[PreacherMission] = []
-var turn_events: Array[Dictionary] = []	# ostatnie rozliczenie tury: {kind, from_id, to_id, province_id}
+var turn_events: Array[Dictionary] = []	# ostatnie rozliczenie tury: {kind, from_id, to_id, province_id, amount, turn}; „war_prestige” także z tury gracza tuż przed nim
 var provoked_by_player: Dictionary = {}	# religia → true: gracz ją zaatakował (wojna, kaznodzieje, interdykt), więc nie wiąże jej wobec niego NPC_GRACE_TURNS
 
 var game_outcome: GameOutcome = null
@@ -62,8 +62,9 @@ func advance_turn() -> void:
 func is_game_over() -> bool:
 	return game_outcome != null
 
-func record_event(kind: String, from_id: String, to_id: String, province_id: String = "") -> void:
-	turn_events.append({"kind": kind, "from_id": from_id, "to_id": to_id, "province_id": province_id})
+func record_event(kind: String, from_id: String, to_id: String, province_id: String = "", amount: int = 0) -> void:
+	turn_events.append({"kind": kind, "from_id": from_id, "to_id": to_id, "province_id": province_id,
+		"amount": amount, "turn": current_turn})
 
 func reset() -> void:
 	# Zeruje wszystkie pola do stanu sprzed initialize(). Wywoływane przez GameOverDialog

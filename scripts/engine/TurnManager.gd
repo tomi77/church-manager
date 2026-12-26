@@ -28,7 +28,7 @@ func process_turn(state: Node) -> void:
 	# pomija je w drugim-najwyższym prestiżu i nie próbuje już ustawiać warunków wygranej.
 	state.pending_peace_offers.clear()	# zignorowana propozycja = odrzucona (spec 23)
 	state.pending_condemnations.clear()
-	state.turn_events.clear()
+	_clear_turn_events(state)
 	_expire_ideas(state)
 	_apply_passive_pressure(state.province_graph)
 	_apply_holy_site_prestige(state)
@@ -55,6 +55,12 @@ func process_turn(state: Node) -> void:
 	# Spec 12 §6: po advance_turn — sprawdzenie zwycięstwa / przegranej / cap turowego
 	var vm := VictoryManager.new()
 	vm.check(state)
+
+# Gracz zawiera pokój we własnej turze, przed rozliczeniem. Prestiż z takiej wojny czeka na najbliższe
+# podsumowanie; pozostałe skutki gracz widział od razu. Zdarzenia poprzedniego rozliczenia mają starszą turę.
+func _clear_turn_events(state: Node) -> void:
+	state.turn_events.assign(state.turn_events.filter(func(event: Dictionary) -> bool:
+		return event["kind"] == "war_prestige" and event["turn"] == state.current_turn))
 
 func _apply_passive_pressure(graph: ProvinceGraph) -> void:
 	for province: Province in graph.all_provinces():

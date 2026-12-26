@@ -243,15 +243,21 @@ func _province_names(province_ids: Array, state: Node) -> String:
 		names.append(id if province == null else province.display_name)
 	return ", ".join(names)
 
+# Wygrana obrona: po bitwie obrońca niczego nie stracił i sam nie padł. Wspólne z prestiżem za wojnę.
+func is_defense_won(war: War, loser_id: String, annexed: int) -> bool:
+	return _was_fought(war) and loser_id != war.defender_id and annexed == 0
+
+func _was_fought(war: War) -> bool:
+	return war.battles_won + war.battles_lost > 0
+
 # Spec 23: wygrana wojna. loser_id == "" przy pokoju bez wymuszonej porażki.
 # Bez bitwy nie liczy się ani obrona, ani wymuszona porażka obrońcy.
 func record_war_result(war: War, loser_id: String, annexed: int, state: Node) -> void:
 	var defender: Religion = state.get_religion(war.defender_id)
-	var fought := war.battles_won + war.battles_lost > 0
-	if defender != null and fought and loser_id != war.defender_id and annexed == 0:
+	if defender != null and is_defense_won(war, loser_id, annexed):
 		defender.homeland_secured = true
 	var attacker: Religion = state.get_religion(war.attacker_id)
-	if attacker != null and loser_id != war.attacker_id and (annexed > 0 or (fought and loser_id == war.defender_id)):
+	if attacker != null and loser_id != war.attacker_id and (annexed > 0 or (_was_fought(war) and loser_id == war.defender_id)):
 		attacker.homeland_secured = true
 
 func _is_in_schism_grace(religion: Religion, state: Node) -> bool:
