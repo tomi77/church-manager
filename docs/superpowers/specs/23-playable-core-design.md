@@ -489,6 +489,84 @@ Czego pomiar nie pokazuje: jak często NPC potępiają gracza, który wysyła ka
 
 Dyplomacja NPC (etap 6), sojusze obronne i kontratak (etap 7), cechy religii (etap 8), zapowiedzi i strojenie (etap 9).
 
+## Etap 6: dyplomacja NPC, zgoda i drobne reguły
+
+Zakres: pozycje 8, 9 i 13 z listy mechanik oraz blokada wojny z religią, która przegrała. Dwa plany: **6a** (zasady i zgoda; korzysta z nich gracz) i **6b** (inicjatywa NPC). Po każdym gra jest grywalna. Liczby to wartości startowe, strojone w etapie 9.
+
+### 6a: zgoda NPC
+
+Zgoda jest deterministyczna. UI przed kliknięciem pokazuje, czy NPC się zgodzi i czego brakuje. Te same bramki obowiązują gracza i NPC.
+
+- **Sojusz:** napięcie poniżej 50, brak wojny między stronami i jedno z trzech: zaufanie co najmniej 50, współpraca ekonomiczna co najmniej 60 albo zaufanie co najmniej 35 przy wspólnym wrogu. Wspólny wróg to trzecia religia, która nie przegrała i z którą obie strony mają napięcie co najmniej 50. Zostaje blokada: Ekskluzywizm proponującego powyżej 80 przy Synkretyzmie partnera powyżej 60.
+- **NPC jako wasal:** dotychczasowe warunki (zaufanie powyżej 40, Dogmatyzm klienta poniżej 80, brak innego patrona, brak wojny między stronami), a do tego patron ma co najmniej dwa razy więcej prowincji i klient jest zagrożony przez kogoś innego niż patron: toczy z nim wojnę albo ma z nim napięcie co najmniej 70.
+- **NPC jako patron:** dotychczasowe warunki i napięcie z klientem poniżej 50.
+- Nikt nie może zostać patronem własnego patrona.
+- Gracz sam decyduje o sobie: warunki interesu (przewaga patrona, zagrożenie) dotyczą tylko klienta NPC, a próg napięcia tylko patrona NPC.
+
+### 6a: koszt i kontakt
+
+- Kontakt: wspólna granica albo jedna prowincja pomiędzy. Bez kontaktu sojusz, misjonarze i sobór ekumeniczny kosztują 1,5 raza więcej prestiżu. Dyplomacja działa z każdym (decyzja użytkownika; odstępstwo od spec 04, który bez kontaktu ją blokuje).
+- Patronat nie ma kosztu, więc kontakt go nie dotyczy. Koszt interdyktu się nie zmienia.
+- Zniżka 20% za Hierarchię powyżej 60 obejmuje też sojusz (spec 03).
+- Na starcie kontakt ma 10 z 21 par: 8 przez granicę, 2 przez jedną prowincję (islam–wschodnie, arabskie–zoroastryzm). Chrześcijaństwo Zachodnie i Słowianie mają kontakt tylko ze Wschodnim.
+
+### 6a: sobór ekumeniczny
+
+- Zwołujący wybiera oś; obie religie przesuwają się na niej ku sobie o 3–8 punktów, każda najwyżej o połowę różnicy. Oś z różnicą mniejszą niż 6 jest niedostępna.
+- Progi: zaufanie powyżej 40 (było: powyżej 60) i Synkretyzm zwołującego co najmniej 35 (było: powyżej 40). Dotychczasowa blokada przy wojnie między stronami zostaje.
+- Zgoda NPC: napięcie poniżej 50, a jego przesunięcie nie jest wbrew przewadze jego frakcji (wynik ważony wpływami co najmniej 0).
+- Zwołujący płaci 30 prestiżu, potem obie strony zyskują po 15. Zaufanie +15 (z dotychczasowym modyfikatorem), napięcie −10.
+- Ta sama para najwyżej raz na 10 tur, niezależnie od tego, kto zwołuje.
+
+### 6a: misjonarze
+
+Bez zgody drugiej strony. Najwyżej 3 wymiany w toku na religię (liczy się udział po obu stronach) i jedna w toku na parę.
+
+### 6a: prestiż za wojnę i pokój
+
+- Atakujący, który zaanektował prowincje: +20 i +10 za każdą prowincję, razem najwyżej 50.
+- Obrońca, który po bitwie niczego nie stracił: +20. Definicja wygranej obrony jak przy `homeland_secured`.
+- Strona, która straciła prowincje: −15 (nie poniżej zera).
+- Po 10 kolejnych turach bez wojny: +2 na turę, dopóki trwa pokój.
+- Podsumowanie tury pokazuje nagrody i straty z wojny.
+
+### 6a: religie, które przegrały
+
+Nie można wypowiedzieć im wojny ani prowadzić z nimi dyplomacji; UI podaje powód. Dotyczy to gracza i NPC.
+
+### 6b: inicjatywa NPC
+
+- Każdy NPC, który nie przegrał i ma co najmniej 50 prestiżu, ma 20% szansy na turę na jedną akcję dyplomatyczną.
+- Partner: bez sojuszu, bez wojny między stronami, napięcie poniżej 50. Najpierw religia ze wspólnym wrogiem, potem najwyższe zaufanie.
+- Pierwszy dostępny krok: sojusz, sobór, misjonarze. Gdy żaden nie jest możliwy, NPC nie robi nic.
+- Działa od pierwszej tury; `NPC_GRACE_TURNS` dotyczy tylko wrogich działań.
+- NPC słaby i zagrożony (warunki klienta z 6a) prosi o patronat najsilniejszą religię, która spełnia warunki, także gracza.
+- NPC wypowiada zwierzchnictwo, gdy zagrożenie minęło albo do porażki przez wasalstwo zostało 5 tur.
+- NPC zrywa sojusz z szansą 20% na turę, gdy napięcie z sojusznikiem wynosi co najmniej 50. Kara jak u gracza.
+- NPC nie zwalniają wasali i nie proponują graczowi zostania ich wasalem.
+
+### 6b: propozycje dla gracza
+
+- Sojusz, sobór (z osią i przesunięciem) i prośba o patronat, w tym samym okienku co pokój i potępienia: `Przyjmij` / `Odmów`.
+- Najwyżej jedna na 10 tur; po odmowie ta sama religia czeka kolejne 10. Odmowa nic nie kosztuje.
+- Proponujący płaci dopiero po zgodzie; warunki sprawdza się ponownie przy odpowiedzi. Bez odpowiedzi propozycja wygasa przy najbliższym End Turn.
+- Misjonarze NPC nie wymagają zgody; o przyjęciu idei gracz decyduje jak dotąd.
+- Podsumowanie tury pokazuje sojusze, sobory, patronaty i zerwania, także między NPC.
+
+### Testy i sprawdzenie
+
+- Test biernej partii nadal wymaga, żeby żadna nie kończyła się przed turą 40.
+- W 6a i w 6b pomiar 70 partii przed zmianami i po nich, bez strojenia. W 6b także liczba sojuszy, soborów, misji i patronatów.
+- Okno 1280x720.
+
+### Znane ograniczenie
+
+Zoroastryzm będzie miał mało dyplomacji: jego zaufanie do innych samo dochodzi najwyżej do 20, a misjonarze wymagają ponad 30. Zmierzyć w 6b; próg ewentualnie zmienić w etapie 9.
+
+### Poza zakresem
+
+Sojusze obronne, koalicje i kontratak (etap 7), cechy religii (etap 8), strojenie (etap 9), trwały element doktrynalny z soboru (pozycja 24, wypada).
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Progi i liczby stroimy raz, po zamknięciu listy mechanik niżej. Do tego czasu znany stan: bierne partie kończą się z medianą około tury 58, zwykle wygraną Słowian albo Zoroastryzmu. Cel strojenia: NPC wygrywa z biernym graczem około tury 100.
