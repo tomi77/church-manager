@@ -10,9 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/23-playable-core-design.md`, „Etap 7”, podsekcje „7a” oraz „Testy i sprawdzenie”. Sojusznicy i koalicje (7b) mają osobny plan.
 
-## Do decyzji użytkownika
+## Decyzje użytkownika
 
-Każdy punkt opisuje przyjęte rozwiązanie. Najważniejsze są 1–3.
+Użytkownik przyjął wszystkie rozwiązania 2026-12-26. Każdy punkt opisuje przyjęte rozwiązanie. Najważniejsze są 1–3.
 
 1. **Graczowi dużo trudniej zdobyć prowincję, a Słowianom i Religiom Arabskim prawie się to nie udaje.** To skutek reguł z projektu, nie błąd. NPC oddaje ziemię dopiero przy zmęczeniu powyżej 60, czyli po około 20 turach wojny, a przez ten czas może ją co turę odbijać. Sprawdzone osobnym skryptem: 20 ziaren na religię, najwyżej 80 tur albo do końca gry, sukces to pierwsza zdobyta prowincja.
 
