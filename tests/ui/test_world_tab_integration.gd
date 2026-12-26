@@ -37,9 +37,9 @@ func test_full_loop_alliance():
 	var rel_after := dm.get_or_create_relation(state, "islam", "western_christianity")
 	assert_true(rel_after.alliance_active)
 	# Prestiż spadł
-	assert_eq(state.get_player_religion().prestige, 80)
+	assert_eq(state.get_player_religion().prestige, 76)	# 100 - 20 × 0,8 (Hierarchia) × 1,5 (brak kontaktu)
 	# Header zaktualizowany
-	assert_eq(shell.get_node("%Header").get_node("%PrestigeLabel").text, "⚑ 80")
+	assert_eq(shell.get_node("%Header").get_node("%PrestigeLabel").text, "⚑ 76")
 	# Marker w liście (po refreshu)
 	var list: RelationList = world.get_node("%RelationList")
 	assert_eq(list._items["western_christianity"].marker, "🤝")

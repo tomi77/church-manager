@@ -7,8 +7,12 @@ const INTERDICT_PRESTIGE_COST := 15
 const PEACE_COUNCIL_PRESTIGE_COST := 25
 
 # --- Stałe wskaźników i progów ---
-const ALLIANCE_TRUST_THRESHOLD := 50.0		 # Zaufanie teologiczne >50 OR
-const ALLIANCE_ECONOMIC_THRESHOLD := 60.0	 # Współpraca ekonomiczna >60
+const ALLIANCE_TRUST_THRESHOLD := 50.0		 # zaufanie co najmniej tyle albo…
+const ALLIANCE_ECONOMIC_THRESHOLD := 60.0	 # …współpraca ekonomiczna co najmniej tyle, albo…
+const ALLIANCE_COMMON_ENEMY_TRUST := 35.0	 # …zaufanie co najmniej tyle przy wspólnym wrogu
+const COMMON_ENEMY_TENSION := 50.0			 # wspólny wróg: obie strony mają z nim napięcie co najmniej tyle
+const CONSENT_TENSION_LIMIT := 50.0			 # sojusz i zgoda NPC wymagają napięcia poniżej tej wartości
+const NO_CONTACT_COST_MULTIPLIER := 1.5		 # sojusz, misjonarze i sobór bez kontaktu
 const ALLIANCE_EXCLUSIVITY_BLOCK := 20.0	 # C <20 (Ekskluzywizm >80); blokada sojuszu tylko gdy target Synkretyzm >60 (zob. ALLIANCE_PARTNER_SYNKRETYZM_BLOCK)
 const ALLIANCE_PARTNER_SYNKRETYZM_BLOCK := 60.0	 # partner Synkretyzm >60 → wzmacnia blokadę Ekskluzywizmu
 const COALITION_THREAT_THRESHOLD := 50.0
@@ -159,22 +163,75 @@ func compute_threat_index(state: Node, religion_id: String) -> float:
 		threat += CONDEMNATION_THREAT
 	return clampf(threat, 0.0, THREAT_MAX)
 
-func declare_alliance(state: Node, source_id: String, target_id: String) -> bool:
+# --- Wspólne części bramek (spec 23, etap 6a) ---
+
+# Początek każdej bramki, w której jedna religia zwraca się do drugiej: "" | "invalid" | "game_over" | "target_defeated".
+func _parties_block_reason(state: Node, source_id: String, target_id: String) -> String:
 	var source: Religion = state.get_religion(source_id)
-	if source == null:
-		return false
-	if source.prestige < ALLIANCE_PRESTIGE_COST:
-		return false
-	# Blokada Sojuszu (spec sekcja 3): source Ekskluzywizm >80 (C<20) AND target Synkretyzm >60 (C>60)
 	var target: Religion = state.get_religion(target_id)
-	if target == null:
-		return false
-	if source.get_axis("C") < ALLIANCE_EXCLUSIVITY_BLOCK and target.get_axis("C") > ALLIANCE_PARTNER_SYNKRETYZM_BLOCK:
-		return false
+	if source == null or target == null or source_id == target_id:
+		return "invalid"
+	if state.is_game_over() or source.defeated_at_turn != -1:
+		return "game_over"
+	return "target_defeated" if target.defeated_at_turn != -1 else ""
+
+# Kontakt: wspólna granica albo jedna prowincja pomiędzy.
+func has_contact(state: Node, a_id: String, b_id: String) -> bool:
+	var graph: ProvinceGraph = state.province_graph
+	for province: Province in graph.provinces_with_owner(a_id):
+		for near_id: String in graph.get_neighbors(province.id):
+			if graph.get_province(near_id).owner == b_id:
+				return true
+			for far_id: String in graph.get_neighbors(near_id):
+				if graph.get_province(far_id).owner == b_id:
+					return true
+	return false
+
+# Koszt sojuszu, misjonarzy i soboru: zniżka za Hierarchię, dopłata bez kontaktu.
+func action_cost(state: Node, base_cost: int, source_id: String, target_id: String) -> int:
+	var cost := base_cost * _axis_cost_modifier(state.get_religion(source_id))
+	return roundi(cost if has_contact(state, source_id, target_id) else cost * NO_CONTACT_COST_MULTIPLIER)
+
+# Trzecia religia, z którą obie strony mają wysokie napięcie; "" = żadna.
+func common_enemy(state: Node, a_id: String, b_id: String) -> String:
+	for other: Religion in state.all_religions():
+		if other.id in [a_id, b_id] or other.defeated_at_turn != -1:
+			continue
+		if get_or_create_relation(state, a_id, other.id).military_tension >= COMMON_ENEMY_TENSION \
+				and get_or_create_relation(state, b_id, other.id).military_tension >= COMMON_ENEMY_TENSION:
+			return other.id
+	return ""
+
+# "" = można zawrzeć; inaczej powód z _parties_block_reason | "allied" | "at_war" | "tension" | "exclusivity"
+# | "closeness" | "prestige". Wspólna bramka gracza, NPC i UI. Nie ma osobnej zgody NPC: warunki dotyczą pary,
+# więc NPC zgadza się zawsze, gdy bramka puszcza.
+func alliance_block_reason(state: Node, source_id: String, target_id: String) -> String:
+	var parties := _parties_block_reason(state, source_id, target_id)
+	if parties != "":
+		return parties
+	var source: Religion = state.get_religion(source_id)
 	var rel := get_or_create_relation(state, source_id, target_id)
-	if rel.theological_trust < ALLIANCE_TRUST_THRESHOLD and rel.economic_cooperation < ALLIANCE_ECONOMIC_THRESHOLD:
+	if rel.alliance_active:
+		return "allied"
+	if WarManager.new().find_war(source_id, target_id, state) != null:
+		return "at_war"
+	if rel.military_tension >= CONSENT_TENSION_LIMIT:
+		return "tension"
+	if source.get_axis("C") < ALLIANCE_EXCLUSIVITY_BLOCK \
+			and state.get_religion(target_id).get_axis("C") > ALLIANCE_PARTNER_SYNKRETYZM_BLOCK:
+		return "exclusivity"
+	if rel.theological_trust < ALLIANCE_TRUST_THRESHOLD and rel.economic_cooperation < ALLIANCE_ECONOMIC_THRESHOLD \
+			and (rel.theological_trust < ALLIANCE_COMMON_ENEMY_TRUST or common_enemy(state, source_id, target_id) == ""):
+		return "closeness"
+	if source.prestige < action_cost(state, ALLIANCE_PRESTIGE_COST, source_id, target_id):
+		return "prestige"
+	return ""
+
+func declare_alliance(state: Node, source_id: String, target_id: String) -> bool:
+	if alliance_block_reason(state, source_id, target_id) != "":
 		return false
-	source.add_prestige(-ALLIANCE_PRESTIGE_COST)
+	state.get_religion(source_id).add_prestige(-action_cost(state, ALLIANCE_PRESTIGE_COST, source_id, target_id))
+	var rel := get_or_create_relation(state, source_id, target_id)
 	rel.alliance_active = true
 	rel.military_tension = clampf(rel.military_tension - ALLIANCE_TENSION_DROP, 0.0, 100.0)
 	return true
@@ -194,14 +251,11 @@ func break_alliance(state: Node, source_id: String, target_id: String) -> bool:
 
 # "" = można rzucić; inaczej "invalid" | "game_over" | "target_defeated" | "immune" | "repeat" | "prestige". Wspólna bramka gracza, AI i UI.
 func interdict_block_reason(state: Node, source_id: String, target_id: String) -> String:
+	var parties := _parties_block_reason(state, source_id, target_id)
+	if parties != "":
+		return parties
 	var source: Religion = state.get_religion(source_id)
 	var target: Religion = state.get_religion(target_id)
-	if source == null or target == null or source_id == target_id:
-		return "invalid"
-	if state.is_game_over() or source.defeated_at_turn != -1:
-		return "game_over"
-	if target.defeated_at_turn != -1:
-		return "target_defeated"
 	# Świeży Sobór Ludowy chroni przed interdyktem (Plan 06).
 	if target.interdict_immunity_until > state.current_turn:
 		return "immune"

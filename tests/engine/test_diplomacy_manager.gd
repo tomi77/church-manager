@@ -144,7 +144,7 @@ func test_declare_alliance_success_high_trust() -> void:
 	var ok := dm.declare_alliance(gs, "islam", "western_christianity")
 	assert_true(ok)
 	assert_true(rel.alliance_active)
-	assert_eq(src.prestige, 30)	 # 50 - 20
+	assert_eq(src.prestige, 20)	 # 50 - 20 × 1,5: islam i Zachód nie mają kontaktu
 	assert_almost_eq(rel.military_tension, 5.0, 0.001)	# 20 - 15
 
 func test_declare_alliance_success_high_economic() -> void:
