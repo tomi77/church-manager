@@ -316,3 +316,36 @@ func test_interdict_button_says_when_the_religion_can_be_condemned_again():
 	state.current_turn = 15
 	p.refresh()
 	assert_false(button.disabled)
+
+func test_interdict_confirmation_names_the_joiners():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 100
+	var p := await _instance(state, "western_christianity")
+	p.get_node("%InterdictButton").emit_signal("pressed")
+	assert_false(p.get_node("%ConfirmDialog").dialog_text.contains("dołączą"))
+	DiplomacyManager.new().get_or_create_relation(state, "slavic_paganism", "western_christianity").military_tension = 60.0
+	p.get_node("%ConfirmDialog").hide()
+	p.get_node("%InterdictButton").emit_signal("pressed")
+	assert_string_contains(p.get_node("%ConfirmDialog").dialog_text,
+		"dołączą: %s." % state.get_religion("slavic_paganism").display_name)
+	p.get_node("%ConfirmDialog").hide()
+
+func test_interdict_confirmation_warns_about_lost_protection_only_while_it_matters():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 100
+	var p := await _instance(state, "western_christianity")
+	for religion: Religion in state.all_religions():
+		if not religion.id in ["islam", "western_christianity"]:
+			DiplomacyManager.new().get_or_create_relation(state, religion.id, "western_christianity").military_tension = 60.0
+	for row: Array in [[1, false, true], [TurnManager.NPC_GRACE_TURNS, false, true],
+			[TurnManager.NPC_GRACE_TURNS + 1, false, false], [1, true, false]]:
+		state.current_turn = row[0]
+		state.provoked_by_player = {"western_christianity": true} if row[1] else {}
+		p.get_node("%InterdictButton").emit_signal("pressed")
+		var dialog: ConfirmationDialog = p.get_node("%ConfirmDialog")
+		assert_eq(dialog.dialog_text.contains(ProvinceActions.AGGRESSION_WARNING), row[2], str(row))
+		await get_tree().process_frame
+		assert_true(dialog.size.x <= 1280 and dialog.size.y <= 720, "okno %s" % dialog.size)
+		dialog.hide()

@@ -361,10 +361,18 @@ func _request_confirm(kind: String) -> void:
 	var name: String = target.display_name if target != null else target_id
 	if kind == "interdykt":
 		_confirm_dialog.dialog_text = "Rzucić Interdykt na %s? Kosztuje 15 prestiżu i podnosi napięcie." % name
+		var joiners := DiplomacyManager.new().condemnation_joiners(state, state.player_religion_id, target_id).map(
+			func(id: String) -> String: return state.get_religion(id).display_name)
+		if not joiners.is_empty():
+			_confirm_dialog.dialog_text += "\nDo potępienia dołączą: %s." % ", ".join(joiners)
+		var warning := ProvinceActions.aggression_warning(state, target_id)
+		if warning != "":
+			_confirm_dialog.dialog_text += "\n" + warning
 	elif kind == "rewanz":
 		_confirm_dialog.dialog_text = "Wypowiedzieć wojnę %s z CB Rewanż? Akcja jednorazowa." % name
 		if not WarManager.new().shares_border(state.player_religion_id, target_id, state):
 			_confirm_dialog.dialog_text += "\nUwaga: nie macie wspólnej granicy, więc nie zaatakujesz żadnej prowincji."
+	_confirm_dialog.reset_size()
 	_confirm_dialog.popup_centered()
 
 func _on_confirmed() -> void:

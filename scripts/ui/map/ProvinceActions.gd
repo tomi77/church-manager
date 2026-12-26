@@ -34,7 +34,7 @@ const PREACH_BLOCK_TEXTS: Dictionary = {
 	"limit": "Masz już %d misje w drodze." % PreacherManager.MAX_PLAYER_MISSIONS,
 	"prestige": "Za mało prestiżu: kaznodzieje kosztują %d." % PreacherManager.PRESTIGE_COST,
 }
-const AGGRESSION_WARNING: String = "⚠ Ten atak znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
+const AGGRESSION_WARNING: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów, rzucać interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
 
 var state: Node = null
 var province_id: String = ""
@@ -181,10 +181,10 @@ func _mission_block_text(player: Religion, target: Religion) -> String:
 		reasons.append("prestiż <%d" % cost)
 	return "" if reasons.is_empty() else "Misjonarz niedostępny: " + ", ".join(reasons)
 
-# "" = atak nic już nie zmienia: ochrona minęła albo ta religia została wcześniej zaatakowana.
-func _aggression_warning(target: Religion) -> String:
-	var protected: bool = state.current_turn <= TurnManager.NPC_GRACE_TURNS \
-			and not state.provoked_by_player.has(target.id)
+# Wspólne z interdyktem w zakładce Świat. "" = krok nic już nie zmienia: ochrona minęła albo gracz ją zdjął wcześniej.
+static func aggression_warning(game: Node, religion_id: String) -> String:
+	var protected: bool = game.current_turn <= TurnManager.NPC_GRACE_TURNS \
+			and not game.provoked_by_player.has(religion_id)
 	return AGGRESSION_WARNING if protected else ""
 
 func _refresh_preach_button(player: Religion, target: Religion) -> void:
@@ -205,7 +205,7 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 				UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION),
 				PreacherManager.CONVERSION_TURNS, int(PreacherManager.CONVERSION_PRESSURE)]
 			# Ostrzeżenie na początku opisu, który stoi nad przyciskiem.
-			_preach_info.text = (_aggression_warning(target) + "\n" + _preach_info.text).strip_edges()
+			_preach_info.text = (aggression_warning(state, target.id) + "\n" + _preach_info.text).strip_edges()
 		"game_over":
 			_preach_info.text = _closed_text(player)
 		_:
@@ -219,7 +219,7 @@ func _on_war_pressed() -> void:
 		return
 	# Lista także przy jednym CB: pokazuje koszt przed wypowiedzeniem.
 	_cb_picker.open(WarManager.new().available_casus_belli(player, target, state), target.id, player.prestige,
-		_aggression_warning(target))
+		aggression_warning(state, target.id))
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return

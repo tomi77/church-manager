@@ -388,3 +388,47 @@ func test_end_turn_and_war_controls_fit_1280x720() -> void:
 		assert_true(row.is_visible_in_tree())
 		for i in range(1, 4):
 			assert_true(Rect2(0, 0, 1280, 720).encloses(row.get_child(i).get_global_rect()), row.get_child(i).text)
+
+# Zachód potępia islam, a gracz (Bizancjum) ma z islamem napięcie 60.
+func _condemnation(state: Node) -> RelationState:
+	var dm := DiplomacyManager.new()
+	var rel := dm.get_or_create_relation(state, "eastern_christianity", "islam")
+	rel.military_tension = 60.0
+	state.get_religion("western_christianity").prestige = 100
+	assert_true(dm.proclaim_interdict(state, "western_christianity", "islam"))
+	return rel
+
+func test_joining_or_refusing_a_condemnation() -> void:
+	for join: bool in [true, false]:
+		var state := _state("eastern_christianity")
+		var rel := _condemnation(state)
+		var before: int = state.get_player_religion().prestige
+		var shell := await _shell(state)
+		assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, state.get_religion("islam").display_name)
+		assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
+			state.get_religion("western_christianity").display_name)
+		assert_eq(_option(shell, 0).text, "Dołącz")
+		assert_eq(_option(shell, 1).text, "Nie")
+		assert_true(shell.is_end_turn_disabled())
+		await _assert_dialog_on_screen(shell)
+		_option(shell, 0 if join else 1).emit_signal("pressed")
+		assert_null(shell._war_dialog)
+		assert_false(shell.is_end_turn_disabled())
+		assert_eq(state.get_player_religion().prestige, before + (5 if join else 0))
+		assert_eq(rel.military_tension, 70.0 if join else 60.0)
+
+func test_condemnation_waits_for_the_peace_offer() -> void:
+	var state := _state("eastern_christianity")
+	_condemnation(state)
+	_annexation_offer(state)
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "żąda ziem")
+	_option(shell, 1).emit_signal("pressed")
+	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Potępienie")
+
+func test_outdated_condemnation_opens_no_dialog() -> void:
+	var state := _state("eastern_christianity")
+	_condemnation(state).alliance_active = true
+	var shell := await _shell(state)
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
