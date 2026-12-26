@@ -699,6 +699,84 @@ Zoroastryzm będzie miał mało dyplomacji: jego zaufanie do innych samo dochodz
 
 Sojusze obronne, koalicje i kontratak (etap 7), cechy religii (etap 8), strojenie (etap 9), trwały element doktrynalny z soboru (pozycja 24, wypada).
 
+## Etap 7: kontratak, sojusze obronne i koalicje
+
+Zakres: pozycje 4 i 5 z listy mechanik. Projekt przyjęty przez użytkownika 2026-12-26. Dwa plany: **7a** (kontratak i pokój), potem **7b** (wsparcie sojuszników i koalicje). Po każdym gra jest grywalna. Liczby to wartości startowe, do strojenia w etapie 9. Reguły są wspólne dla gracza i NPC.
+
+### 7a: kto i w co uderza
+
+- Wojna nadal ma dwie strony i jeden pokój. Mobilizacja trwa 2 tury, jak dotąd.
+- Po mobilizacji każda strona ma jedno uderzenie na turę.
+- Strona, która wygrała bitwę (także odbijając prowincję), przez 2 tury umacnia się i nie atakuje. Druga strona może w tym czasie uderzać.
+- **Najpierw własna ziemia:** dopóki wróg okupuje prowincję danej strony, ta strona może tylko odbijać. Dotyczy napastnika i obrońcy, więc w danej chwili okupuje najwyżej jedna strona.
+- **Potem ziemia wroga:** gdy nic własnego nie jest okupowane, strona może zajmować graniczące z nią prowincje przeciwnika.
+- Wygrane odbicie zdejmuje okupację. Nie wymaga granicy, żeby religia z jedną prowincją też mogła walczyć.
+- Premię za teren ma strona, która trzyma prowincję: właściciel albo okupant.
+
+### 7a: pokój i wynik wojny
+
+- Aneksji może żądać strona, która okupuje. NPC zgadza się na dotychczasowych progach zmęczenia.
+- Kto pada z wyczerpania, traci prowincje okupowane przez wroga. Okupacja prowadzona przez przegranego przepada.
+- Obrońca, który zaanektował ziemie napastnika, dostaje nagrodę zwycięzcy (20 prestiżu i 10 za prowincję, najwyżej 50) zamiast nagrody za obronę. Napastnik traci 15.
+- Taki wynik liczy się jako wygrana wojna, także dla `homeland_secured` (Słowianie, Koptowie).
+
+### 7a: NPC i UI
+
+- NPC jako obrońca odbija i kontratakuje według tych samych reguł co napastnik.
+- Na mapie przy prowincji jest `Odbij` albo `Kontratakuj` z szansą wygranej, a gdy się nie da, z powodem.
+- Okienko pokoju, sekcja konfliktu i podsumowanie tury obsługują zdobycze obu stron.
+- Plan 7a zaczyna się od poprawki testów podwójnego kliknięcia, które zależą od szybkości komputera (wzór: `_settle_under_the_guard` w `test_turn_summary.gd`).
+
+### 7b: wezwanie sojuszników
+
+- Po wypowiedzeniu wojny wezwanie dostaje każdy sojusznik zaatakowanego. Napastnikowi sojusz nie pomaga, a sojusznicy sojusznika nie są wciągani.
+- NPC odpowiada od razu: pomaga, chyba że jest wyczerpany wojną albo ma sojusz, patronat lub wasalstwo z napastnikiem. Gracz odpowiada w okienku `Pomóż` / `Odmów` i musi wybrać.
+- Odmowa zrywa sojusz z dotychczasową karą (−10 prestiżu, +20 napięcia).
+- Sojusznik wspiera obronę i odbijanie. Zajmowanie ziem napastnika wspiera tylko koalicja.
+- Sojusz zawarty w trakcie wojny nie daje pomocy w tej wojnie.
+
+### 7b: wsparcie
+
+- Wspierający dokłada 30% swojej siły militarnej, a bez kontaktu (`has_contact`) z żadną z walczących stron 15%.
+- Całe wsparcie najwyżej podwaja siłę wspieranej strony. Kto jest i sojusznikiem, i członkiem koalicji, pomaga raz.
+- Zmęczenie wspierającego rośnie o 1 na turę (walczącego o 3). Przy zmęczeniu 60 wsparcie kończy się bez kary.
+- Wspierający zyskuje +10 napięcia z przeciwnikiem, ale nie jest z nim w wojnie.
+- Wsparcie trwa do końca wojny, do zmęczenia 60 albo do zerwania więzi.
+
+### 7b: koalicja
+
+- Koalicje nie powstają już same. Zwołuje je religia, za 20 prestiżu, przeciw celowi, z którym ma napięcie co najmniej 40 i który dał powód. Wystarczy jeden:
+  - prowadzi wojnę zaczepną;
+  - w ostatnich 20 turach zaanektował prowincję w wojnie, którą sam wypowiedział;
+  - jest potępiony interdyktem.
+- Wskaźnik zagrożenia (`compute_threat_index`) służył tylko koalicjom i znika.
+- Zaproszenie dostają wszyscy z napięciem co najmniej 40 z celem, oprócz jego sojuszników, patrona i wasali. NPC przyjmuje, jeśli nie jest wyczerpany wojną; gracz decyduje w okienku. Koalicja powstaje, gdy zgodzi się choć jedna religia; zwołujący płaci dopiero wtedy.
+- Przeciw jednej religii działa najwyżej jedna koalicja.
+- Koalicja wspiera członka zaatakowanego przez cel oraz członka, który sam prowadzi wojnę z celem, także przy zajmowaniu ziem. Jeśli wojna członka z celem już trwa, wsparcie rusza od razu po zwołaniu.
+- Odmowa wsparcia albo wystąpienie to wyjście z koalicji i −10 prestiżu. Zerwanie sojuszu nie usuwa z koalicji.
+- Członkowie nie mogą wypowiadać wojen sobie nawzajem.
+- Koalicja rozpada się, gdy przez 5 tur cel nie daje powodu albo gdy zostaje mniej niż dwóch członków.
+
+### 7b: NPC i UI
+
+- NPC zwołuje koalicję z szansą 20% na turę, gdy cel dał powód, napięcie z nim wynosi co najmniej 50, NPC ma co najmniej 50 prestiżu i jest choć jeden chętny. Przeciw graczowi nie robi tego przez `NPC_GRACE_TURNS` tur, chyba że gracz go sprowokował.
+- Zanim NPC wypowie wojnę, liczy wsparcie obrońcy i rezygnuje, gdy szansa w najlepszym ataku jest poniżej 35%.
+- `Zwołaj koalicję` w zakładce Świat pokazuje powód i kto się zgodzi.
+- Przed wypowiedzeniem wojny widać, kto wesprze każdą ze stron i jak zmienia to szansę. Przy własnych sojusznikach widać, na kogo można liczyć.
+- Podsumowanie tury pokazuje wezwania, odmowy, zwołania i rozpad koalicji, także między NPC.
+
+### Testy i sprawdzenie
+
+Po każdym planie: 70 biernych partii przed i po, z liczbą kontrataków, a w 7b także wsparć i koalicji, bez strojenia. Żadna partia nie może kończyć się przed turą 40. Okno 1280x720 bez błędów.
+
+### Znane ryzyko
+
+Wojny mogą rzadziej kończyć się zdobyczą, więc partie się wydłużą, a Słowianie częściej wygrają obroną. Wynik pomiaru zapisujemy do etapu 9.
+
+### Poza zakresem
+
+Cechy religii (etap 8), zapowiedzi i strojenie (etap 9).
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Progi i liczby stroimy raz, po zamknięciu listy mechanik niżej. Do tego czasu znany stan: bierne partie kończą się z medianą około tury 58, zwykle wygraną Słowian albo Zoroastryzmu. Cel strojenia: NPC wygrywa z biernym graczem około tury 100.
