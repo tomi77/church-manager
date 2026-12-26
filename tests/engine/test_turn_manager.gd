@@ -375,6 +375,7 @@ func test_npc_attacker_attacks_during_battling_state() -> void:
 	tm.process_turn(gs)
 	var after_battles: int = war.battles_won + war.battles_lost
 	assert_gt(after_battles, initial_battles, "NPC attacker wykonał >=1 attack")
+	assert_has(war.last_strike_turn, "slavic_paganism", "uderzył napastnik, a nie tylko obrońca")
 
 func test_npc_defender_strikes_back_but_nobody_strikes_for_the_player() -> void:
 	# Gracz (islam) jest w obu wojnach: raz napada, raz się broni. Mezopotamia graniczy z Lewantem.

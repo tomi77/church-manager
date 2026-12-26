@@ -154,6 +154,39 @@ func test_an_npc_defender_offers_the_player_peace_with_annexation() -> void:
 	assert_eq(_owner(gs, "panonia"), EAST)
 	assert_eq(war.state, "ENDED")
 
+# Panonię Słowian okupują naraz dwaj wrogowie, każdy w swojej wojnie.
+func _two_occupiers(gs: Node) -> Array[War]:
+	var first := _war(gs, ["panonia"])
+	var second := _war(gs, [], "western_christianity", SLAVS)
+	second.battles_won = 1
+	second.battles_lost = 0
+	second.contested_provinces = ["panonia"]
+	return [first, second]
+
+func test_annexation_by_one_enemy_ends_the_other_enemys_occupation() -> void:
+	var gs := _state()
+	var wars := _two_occupiers(gs)
+	assert_eq(wm.occupier_id(wars[1], gs), "western_christianity")
+	gs.get_religion(SLAVS).war_weariness = WarManager.ACCEPT_ANNEXATION_WEARINESS + 5.0
+	var tm := TurnManager.new()
+	tm.set_ai_override(QuietAI.new())
+	tm._npc_offer_peace(gs)
+	assert_eq(wars[0].state, "ENDED")
+	assert_eq(_owner(gs, "panonia"), EAST)
+	assert_eq(wm.occupier_id(wars[1], gs), "")
+
+func test_the_second_demand_is_void_after_the_player_accepts_the_first() -> void:
+	var gs := _state(SLAVS)
+	_two_occupiers(gs)
+	var tm := TurnManager.new()
+	tm.set_ai_override(QuietAI.new())
+	tm._npc_offer_peace(gs)
+	assert_eq(gs.pending_peace_offers.size(), 2)
+	var second: PeaceOffer = gs.pending_peace_offers[1]
+	assert_true(wm.is_offer_valid(second, gs))
+	assert_true(wm.answer_peace_offer(gs.pending_peace_offers[0], true, gs))
+	assert_false(wm.is_offer_valid(second, gs))
+
 # Gracz może odbić ziemię, zanim odpowie; żądanie traci wtedy ważność.
 func test_a_recapture_voids_the_demand() -> void:
 	var gs := _state(SLAVS)

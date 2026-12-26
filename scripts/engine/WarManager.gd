@@ -333,7 +333,7 @@ func demanded_provinces(war: War, terms: Dictionary, state: Node) -> Array[Strin
 
 func _npc_accepts_peace(npc_id: String, terms: Dictionary, state: Node) -> bool:
 	var npc: Religion = state.get_religion(npc_id)
-	# Strona bez prowincji nie ma o co walczyć (np. wojna z religią podbitą przez kogoś innego).
+	# Zgodnie ze specem NPC bez prowincji przyjmuje każdy pokój, także gdy sam coś okupuje.
 	if npc == null or state.province_graph.provinces_with_owner(npc_id).is_empty():
 		return true
 	return npc.war_weariness > (ACCEPT_ANNEXATION_WEARINESS if terms.has("annexation") else ACCEPT_WHITE_PEACE_WEARINESS)
