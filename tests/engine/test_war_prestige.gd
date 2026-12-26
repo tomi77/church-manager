@@ -18,6 +18,28 @@ class QuietAI extends AIManager:
 	func should_interdict() -> bool:
 		return false
 
+# Prognoza w okienku pokoju ma się zgadzać z tym, co naprawdę zrobi pokój.
+func test_the_forecast_equals_what_peace_really_does() -> void:
+	# [prowincje okupowane i żądane, czy była bitwa, prestiż obrońcy przed]
+	for row: Array in [[["tracja"], true, 100], [["tracja", "anatolia"], true, 4], [[], true, 100], [[], false, 100]]:
+		var gs := _state()
+		var war := War.new()
+		war.attacker_id = SLAVS
+		war.defender_id = EAST
+		war.state = "BATTLING"
+		war.battles_won = 1 if row[1] else 0
+		war.contested_provinces.assign(row[0])
+		gs.active_wars.append(war)
+		gs.get_religion(SLAVS).prestige = 100
+		gs.get_religion(EAST).prestige = row[2]
+		var terms: Dictionary = {} if row[0].is_empty() else wm.annexation_terms(war, gs)
+		var forecast := {}
+		for id: String in [SLAVS, EAST]:
+			forecast[id] = wm.peace_prestige_change(war, terms, id, gs)
+		assert_true(wm.conclude_peace(war, terms, gs))
+		assert_eq(gs.get_religion(SLAVS).prestige - 100, forecast[SLAVS], str(row))
+		assert_eq(gs.get_religion(EAST).prestige - row[2], forecast[EAST], str(row))
+
 func _state(player_id: String = "islam") -> Node:
 	var gs: Node = GameStateScript.new()
 	autofree(gs)

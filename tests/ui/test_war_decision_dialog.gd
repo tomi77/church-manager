@@ -61,6 +61,32 @@ func test_accepting_the_offer_hands_over_the_province() -> void:
 	assert_null(shell._war_dialog)
 	assert_false(shell.is_end_turn_disabled())
 
+func test_peace_offer_shows_the_prestige_change_before_the_click() -> void:
+	# [gracz, czy żądają prowincji, tekst, zmiana prestiżu gracza]; Słowianie zawsze atakują, bitwa już była.
+	for row: Array in [
+			["eastern_christianity", true, "Ty -15, oni +30.", -15],
+			["eastern_christianity", false, "Ty +20, oni bez zmian.", 20],
+			["slavic_paganism", false, "Ty bez zmian, oni +20.", 0]]:
+		var state := _state(row[0])
+		var war := War.new()
+		war.attacker_id = "slavic_paganism"
+		war.defender_id = "eastern_christianity"
+		war.state = "BATTLING"
+		war.battles_won = 1
+		war.contested_provinces = ["tracja"]
+		state.active_wars.append(war)
+		var offer := PeaceOffer.new()
+		offer.war = war
+		offer.from_id = war.defender_id if row[0] == war.attacker_id else war.attacker_id
+		offer.terms = WarManager.new().annexation_terms(war, state) if row[1] else {}
+		state.pending_peace_offers.append(offer)
+		state.get_player_religion().prestige = 100
+		var shell := await _shell(state)
+		assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, "Zmiana prestiżu po pokoju: " + row[2])
+		_option(shell, 0).emit_signal("pressed")
+		assert_eq(war.state, "ENDED")
+		assert_eq(state.get_player_religion().prestige, 100 + row[3], row[2])
+
 func test_rejecting_the_offer_keeps_the_war() -> void:
 	var state := _state("eastern_christianity")
 	var war := _annexation_offer(state)

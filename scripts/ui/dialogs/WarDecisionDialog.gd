@@ -32,6 +32,9 @@ func show_peace_offer(offer: PeaceOffer) -> void:
 			lines.append("Granice się nie zmienią.")
 		else:
 			lines.append("Okupowane prowincje wrócą do właściciela: %s." % UIConstants.province_names(occupied, _state))
+	lines.append("Zmiana prestiżu po pokoju: Ty %s, oni %s." % [player.id, sender.id].map(func(id: String) -> String:
+		var delta := wm.peace_prestige_change(offer.war, offer.terms, id, _state)
+		return "bez zmian" if delta == 0 else "%+d" % delta))
 	lines.append("Zmęczenie wojną: Ty %d, oni %d. Klęska przy %d." % [
 		int(player.war_weariness), int(sender.war_weariness), int(WarManager.WEARINESS_FORCED_PEACE)])
 	_body.text = "\n".join(lines)

@@ -371,12 +371,21 @@ func _end_war(war: War, outcome: String, loser_id: String, annexed: int, state: 
 	_award_war_prestige(war, loser_id, annexed, state)
 
 func _award_war_prestige(war: War, loser_id: String, annexed: int, state: Node) -> void:
+	_change_war_prestige(war.attacker_id, war.defender_id, _war_prestige(war, war.attacker_id, loser_id, annexed), state)
+	_change_war_prestige(war.defender_id, war.attacker_id, _war_prestige(war, war.defender_id, loser_id, annexed), state)
+
+# Nagroda albo strata jednej strony za wynik wojny.
+func _war_prestige(war: War, religion_id: String, loser_id: String, annexed: int) -> int:
+	if religion_id == war.attacker_id:
+		return 0 if annexed == 0 else mini(WIN_PRESTIGE_MAX, WIN_PRESTIGE + WIN_PRESTIGE_PER_PROVINCE * annexed)
 	if annexed > 0:
-		_change_war_prestige(war.attacker_id, war.defender_id,
-			mini(WIN_PRESTIGE_MAX, WIN_PRESTIGE + WIN_PRESTIGE_PER_PROVINCE * annexed), state)
-		_change_war_prestige(war.defender_id, war.attacker_id, -PROVINCE_LOSS_PRESTIGE, state)
-	elif VictoryManager.new().is_defense_won(war, loser_id, annexed):
-		_change_war_prestige(war.defender_id, war.attacker_id, DEFENSE_PRESTIGE, state)
+		return -PROVINCE_LOSS_PRESTIGE
+	return DEFENSE_PRESTIGE if VictoryManager.new().is_defense_won(war, loser_id, annexed) else 0
+
+# Prognoza dla UI: o ile zmieni się prestiż tej strony, jeśli pokój na tych warunkach stanie teraz.
+func peace_prestige_change(war: War, terms: Dictionary, religion_id: String, state: Node) -> int:
+	var delta := _war_prestige(war, religion_id, "", demanded_provinces(war, terms, state).size())
+	return maxi(delta, -state.get_religion(religion_id).prestige)
 
 # Zdarzenie podaje faktyczną zmianę: prestiż nie spada poniżej zera.
 func _change_war_prestige(religion_id: String, opponent_id: String, delta: int, state: Node) -> void:
