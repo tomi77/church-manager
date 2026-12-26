@@ -805,7 +805,7 @@ Odstępstwa od planu:
 - Powód koalicji „zaanektował w ostatnich 20 turach w wojnie, którą sam wypowiedział” nie ma jeszcze danych: potrzebne pole ustawiane w `WarManager._end_war`, gdy `annexed > 0` i `taker_id == attacker_id`.
 - Koniec wsparcia podpiąć w `_end_war`; nowe pola `GameState` czyścić w `reset()`.
 - Wsparcie liczyć w `win_chance` / `compute_army_strength`, żeby UI, gracz i NPC widzieli tę samą szansę.
-- **Pokonana religia:** dziś religia, która już przegrała, a okupuje cudzą ziemię, nadal żąda aneksji i może ją dostać. Decyzja użytkownika z 2026-12-26: zabronić, taka religia zawiera tylko biały pokój. Do zrobienia na początku 7b. Do rozstrzygnięcia w planie: klęska przeciwnika z wyczerpania, gdy okupuje go pokonana religia, oraz wspieranie (propozycja: pokonana religia nie wspiera i nie jest wzywana, bo nie bierze już udziału w dyplomacji).
+- **Pokonana religia:** dziś religia, która już przegrała, a okupuje cudzą ziemię, nadal żąda aneksji i może ją dostać. Decyzja użytkownika z 2026-12-26: zabronić, taka religia zawiera tylko biały pokój. Do zrobienia na początku 7b. Dwa szczegóły przyjęte przez użytkownika 2026-12-26: pokonana religia nie dostaje ziemi także wtedy, gdy przeciwnik padnie z wyczerpania (prowincje zostają u właściciela); nie wspiera innych w wojnie i nikt jej nie wzywa ani nie zaprasza do koalicji.
 - `test_war_reachability.gd` jest kruchy: po zmianie losowań najpierw zmierzyć trudność podboju.
 
 ### 7b: wezwanie sojuszników
