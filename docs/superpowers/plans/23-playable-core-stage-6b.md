@@ -19,31 +19,32 @@ Plan działa bez odpowiedzi: przyjęte rozwiązanie jest w kodzie. Zmiana każde
 1. **Co robi NPC, gdy z najlepszym partnerem nic się nie da.** Spec: „najpierw religia ze wspólnym wrogiem, potem najwyższe zaufanie”, a „gdy żaden [krok] nie jest możliwy, NPC nie robi nic”. Przyjęte: NPC przechodzi do następnego kandydata i nie robi nic dopiero wtedy, gdy z nikim nie ma kroku. Alternatywa (jeden partner): NPC może utknąć przy wspólnym wrogu, któremu nie ufa. W pomiarze porównawczym alternatywa dała 11,9 wymiany misjonarzy na partię zamiast 15,0; sojusze (3,7 i 3,9), sobory (1,0 i 1,1) i patronaty (1,5 i 1,4) prawie bez zmian.
 2. **Prośba o patronat nie wymaga 50 prestiżu.** Spec wymaga 50 od każdej akcji, ale patronat jest darmowy, a prosi o niego religia słaba. Przyjęte: korzysta z tego samego losu 20% i tej samej jednej akcji na turę, ma pierwszeństwo przed resztą i nie sprawdza prestiżu. Alternatywa: próg 50 także tutaj.
 3. **Bunt wasala też zaczyna 10 tur przerwy w patronacie.** Decyzja użytkownika wymienia wypowiedzenie i zwolnienie. Przyjęte: bunt to również rozstanie, inaczej zbuntowany wasal mógłby wrócić do patrona w następnej turze. Alternatywa: przerwa tylko po dwóch wymienionych.
+4. **Wasal NPC odchodzi po około 15 turach, także od gracza.** Wynika to z reguły ze specu „do porażki przez wasalstwo zostało 5 tur”. Zmierzone w 70 partiach z graczem, który przyjmuje propozycje: z 64 zakończonych patronatów 60 trwało 15–16 tur, a 4 trwały 2–3 tury (zagrożenie minęło). Od gracza odeszło 8 wasali, w tym 7 po 15–16 turach. Wasal może od razu przejść do innego patrona, a każdy nowy patron dostaje pełną premię (+20 prestiżu, +20 współpracy ekonomicznej). Przyjęte: zostaje zgodnie ze specem, a ewentualna zmiana należy do etapu 9. Okienko prośby o patronat uprzedza, że wasal może odejść.
 
 ### Uwagi z recenzji 6a
 
-4. **Filtr zdarzeń.** `TurnManager.PLAYER_TURN_KINDS` wymienia rodzaje, które z tury gracza przechodzą do najbliższego podsumowania: `war_prestige` i sześć rodzajów zmian więzi. Misjonarzy tam nie ma: gracz sam ich wysłał, a dziesiątki takich linii zagłuszyłyby resztę.
-5. **Oś soboru NPC** wybiera `AIManager.choose_council_axis`: spośród osi, które przepuszcza bramka, tę z największym poparciem frakcji zwołującego; nigdy oś z poparciem ujemnym; przy remisie większe przesunięcie.
-6. **Prognoza soboru** w okienku jest liczona przy każdym otwarciu z bieżących osi, wspólną funkcją z wyborem osi w panelu. Odpowiedź sprawdza bramkę ponownie, a propozycja, której warunki zniknęły, nie otwiera okienka.
-7. **Bramki zakładają relację badanej pary**, dlatego przegląd partnerów i patronów pyta najpierw `find_relation` (dotąd `_find_relation`; teraz publiczna, bo woła ją `AIManager`) i pomija pary bez relacji. Pętle idą po religiach, nie po `state.relations`.
-8. **Patron, który sam ma patrona:** nie wolno, dla gracza, NPC i UI (kod `patron_is_vassal`). To reguła, którą UI stosowało od początku. W drugą stronę nic się nie zmienia: patron może sam uznać zwierzchnictwo i zachować swoich wasali.
-9. **Nowe pola `GameState`** (`pending_proposals`, `next_proposal_turn`, `proposal_refused_until`) czyści `reset()`; `process_turn` czyści tylko `pending_proposals`, bo dwa pozostałe to terminy.
+5. **Filtr zdarzeń.** `TurnManager.PLAYER_TURN_KINDS` wymienia rodzaje, które z tury gracza przechodzą do najbliższego podsumowania: `war_prestige` i sześć rodzajów zmian więzi. Misjonarzy tam nie ma: gracz sam ich wysłał, a dziesiątki takich linii zagłuszyłyby resztę.
+6. **Oś soboru NPC** wybiera `AIManager.choose_council_axis`: spośród osi, które przepuszcza bramka, tę z największym poparciem frakcji zwołującego; nigdy oś z poparciem ujemnym; przy remisie większe przesunięcie.
+7. **Prognoza soboru** w okienku jest liczona przy każdym otwarciu z bieżących osi, wspólną funkcją z wyborem osi w panelu. Odpowiedź sprawdza bramkę ponownie, a propozycja, której warunki zniknęły, nie otwiera okienka.
+8. **Bramki zakładają relację badanej pary**, dlatego przegląd partnerów i patronów pyta najpierw `find_relation` (dotąd `_find_relation`; teraz publiczna, bo woła ją `AIManager`) i pomija pary bez relacji. Pętle idą po religiach, nie po `state.relations`.
+9. **Patron, który sam ma patrona:** nie wolno, dla gracza, NPC i UI (kod `patron_is_vassal`). To reguła, którą UI stosowało od początku. W drugą stronę nic się nie zmienia: patron może sam uznać zwierzchnictwo i zachować swoich wasali.
+10. **Nowe pola `GameState`** (`pending_proposals`, `next_proposal_turn`, `proposal_refused_until`) czyści `reset()`; `process_turn` czyści tylko `pending_proposals`, bo dwa pozostałe to terminy.
 
 ### Przyjęte, gdy spec milczy albo jest nieścisły
 
-10. **Termin propozycji.** Limit i odmowa liczą się od tury, w której propozycja powstała: propozycja w T → następna od kogokolwiek od T+10; od religii, której gracz odmówił, od T+20.
-11. **Wygaśnięcie to nie odmowa.** Okienko blokuje End Turn, więc bez odpowiedzi zostaje tylko propozycja, której warunki zniknęły, zanim gracz ją zobaczył. Dodatkowych 10 tur nie nalicza.
-12. **Zamknięta kolejka gracza nie zatrzymuje NPC.** Pomija sojusz, sobór i patronat z graczem, ale może wysłać mu misjonarzy albo zwrócić się do innego NPC.
-13. **Sojusznicy nie są partnerami** (spec: „bez sojuszu”), więc NPC nie zwołuje soborów i nie wysyła misjonarzy do sojusznika.
-14. **Najsilniejszy patron:** najwięcej prowincji, potem prestiż, potem kolejność religii. Bramka i tak mierzy przewagę prowincjami.
-15. **Wyjście z więzi nie zajmuje akcji** i nie zależy od losu 20%: wypowiedzenie zwierzchnictwa jest pewne, gdy warunek zachodzi. Zerwanie sojuszu ma osobny los na każdego wrogiego sojusznika. Oba sojusznicze NPC losują niezależnie, więc taki sojusz rozpada się szybciej niż sojusz z graczem.
-16. **„Zagrożenie minęło”** to zaprzeczenie warunku prośby (`is_threatened` z pominięciem patrona). „Zostało 5 tur” oznacza `vassalage_turns` ≥ 15.
-17. **Miejsce w turze:** po wojnach i interdyktach NPC, przed misjonarzami. NPC nie proponuje przyjaźni religii, którą właśnie zaatakował, a zaatakowany może od razu prosić o patronat.
-18. **Odnawianie premii za patronat (etap 5b) wypada.** `suzerainty_bonus_turn` i `release_relief_turn` pilnowały, żeby para nie zbierała premii w kółko. Przerwa 10 tur robi to samo, więc premia i spadek napięcia należą się przy każdym patronacie, a pola, funkcje i `%VassalBonusLabel` znikają.
-19. **Limit misjonarzy** liczy wymiany według nowego pola `MissionaryMission.initiator_id`. Powód `target_limit` znika, bo pełny limit odbiorcy już nie przeszkadza.
-20. **Prestiż w okienku pokoju** dotyczy tylko tego okienka, zgodnie ze zdaniem w specu; przyciski pokoju w panelu prowincji się nie zmieniają. Liczba uwzględnia, że prestiż nie spada poniżej zera.
-21. **Podsumowanie.** Umowy między NPC trafiają do części „świat”. Misjonarze między NPC nie są pokazywani (14,6 wymiany na partię, a zmieniają tylko zaufanie). Misjonarzy wysłanych do gracza widzi gracz. Bunt wasala między NPC, dotąd niewidoczny, dochodzi do listy.
-22. **Teksty zdarzeń** nie odmieniają nazw religii, bo część jest w liczbie mnogiej: „Nowy sojusz: A, B.”, a nie „A zawiera sojusz z B”.
+11. **Termin propozycji.** Limit i odmowa liczą się od tury, w której propozycja powstała: propozycja w T → następna od kogokolwiek od T+10; od religii, której gracz odmówił, od T+20.
+12. **Wygaśnięcie to nie odmowa.** Okienko blokuje End Turn, więc bez odpowiedzi zostaje tylko propozycja, której warunki zniknęły, zanim gracz ją zobaczył. Dodatkowych 10 tur nie nalicza.
+13. **Zamknięta kolejka gracza nie zatrzymuje NPC.** Pomija sojusz, sobór i patronat z graczem, ale może wysłać mu misjonarzy albo zwrócić się do innego NPC.
+14. **Sojusznicy nie są partnerami** (spec: „bez sojuszu”), więc NPC nie zwołuje soborów i nie wysyła misjonarzy do sojusznika.
+15. **Najsilniejszy patron:** najwięcej prowincji, potem prestiż, potem kolejność religii. Bramka i tak mierzy przewagę prowincjami.
+16. **Wyjście z więzi nie zajmuje akcji** i nie zależy od losu 20%: wypowiedzenie zwierzchnictwa jest pewne, gdy warunek zachodzi. Zerwanie sojuszu ma osobny los na każdego wrogiego sojusznika. Oba sojusznicze NPC losują niezależnie, więc taki sojusz rozpada się szybciej niż sojusz z graczem.
+17. **„Zagrożenie minęło”** to zaprzeczenie warunku prośby (`is_threatened` z pominięciem patrona). „Zostało 5 tur” oznacza `vassalage_turns` ≥ 15.
+18. **Miejsce w turze:** po wojnach i interdyktach NPC, przed misjonarzami. NPC nie proponuje przyjaźni religii, którą właśnie zaatakował, a zaatakowany może od razu prosić o patronat.
+19. **Odnawianie premii za patronat (etap 5b) wypada.** `suzerainty_bonus_turn` i `release_relief_turn` pilnowały, żeby para nie zbierała premii w kółko. Przerwa 10 tur robi to samo, więc premia i spadek napięcia należą się przy każdym patronacie, a pola, funkcje i `%VassalBonusLabel` znikają.
+20. **Limit misjonarzy** liczy wymiany według nowego pola `MissionaryMission.initiator_id`. Powód `target_limit` znika, bo pełny limit odbiorcy już nie przeszkadza.
+21. **Zmiana prestiżu w okienku pokoju** dotyczy tylko tego okienka, zgodnie ze zdaniem w specu; przyciski pokoju w panelu prowincji się nie zmieniają. Liczba uwzględnia, że prestiż nie spada poniżej zera.
+22. **Podsumowanie.** Umowy między NPC trafiają do części „świat”. Misjonarze między NPC nie są pokazywani (14,6 wymiany na partię, a zmieniają tylko zaufanie). Misjonarzy wysłanych do gracza widzi gracz. Bunt wasala między NPC, dotąd niewidoczny, dochodzi do listy.
+23. **Teksty zdarzeń** nie odmieniają nazw religii, bo część jest w liczbie mnogiej: „Nowy sojusz: A, B.”, a nie „A zawiera sojusz z B”.
 
 ## Zasady
 
@@ -63,10 +64,10 @@ Plan działa bez odpowiedzi: przyjęte rozwiązanie jest w kodzie. Zmiana każde
 | 4 | 84 | 1262 (+2) |
 | 5 | 84 | 1264 (+2) |
 | 6 | 84 | 1268 (+4) |
-| 7 | 85 | 1278 (+10) |
-| 8 | 85 | 1281 (+3) |
-| 9 | 86 | 1295 (+14) |
-| 10 | 86 | 1304 (+9) |
+| 7 | 85 | 1280 (+12) |
+| 8 | 85 | 1284 (+4) |
+| 9 | 86 | 1298 (+14) |
+| 10 | 86 | 1308 (+10) |
 
 - `tests/engine/test_full_game.gd` ma przechodzić **bez zmian**. Jeśli bierna partia kończy się przed turą 40, zatrzymaj się i zgłoś; nie zmieniaj progów.
 - Nigdy `git add -A`; pliki dodawaj po nazwie. `cmux-assets/` zostaje poza repo. Bez push.
@@ -78,9 +79,10 @@ Plan działa bez odpowiedzi: przyjęte rozwiązanie jest w kodzie. Zmiana każde
 Sprawdzone na kopii repo (`/tmp/s6b-proto`):
 - cały kod z Tasków 1–10: pełna suita zielona po każdym zadaniu, z liczbami z tabeli;
 - testy każdego zadania na kodzie sprzed niego: nie przechodzą dokładnie te, które podają kroki „FAIL”;
-- losowość: pełna suita 5 razy po Tasku 10, za każdym razem zielona (potem zmieniło się tylko wygasanie propozycji w Tasku 7 i suita przeszła jeszcze raz). Testy silnika z szansami podniesionymi z 20% do 100%: nie przechodzi tylko test samych 20%. Tak znalezione zostały testy z ostatnich wierszy tabeli niżej;
-- 70 biernych partii przed i po, a po zmianach także z graczem, który przyjmuje każdą propozycję (wyniki w Tasku 11): najwcześniejszy koniec w turze 48, tak samo jak przed zmianami;
-- skrypt okna z Tasku 11, ale tylko z `--headless`: wszystkie asercje przeszły. NPC sam złożył graczowi propozycję w ciągu pierwszych 10 tur w każdym z odczytanych przebiegów.
+- losowość: pełna suita 5 razy na końcowym kodzie, za każdym razem zielona. Testy silnika z szansami podniesionymi z 20% do 100%: nie przechodzi tylko test samych 20%. Tak znalezione zostały testy z ostatnich wierszy tabeli niżej;
+- 70 biernych partii przed i po, a po zmianach także z graczem, który przyjmuje każdą propozycję (wyniki w Tasku 11): najwcześniejszy koniec w turze 48, tak samo jak przed zmianami. Po tym pomiarze zmieniły się tylko teksty okienek i testy;
+- długość patronatów w tych samych partiach (osobny skrypt, wyniki w pytaniu 4 i w uwagach do etapu 9);
+- skrypt okna z Tasku 11, ale tylko z `--headless`: wszystkie asercje przeszły. NPC sam złożył graczowi propozycję w ciągu pierwszych 10 tur w każdym z odczytanych przebiegów. Rozmiar w pikselach (1280x720) podaje w tym trybie atrapa ekranu, więc niczego nie dowodzi.
 
 Niesprawdzone:
 - prawdziwe okno 1280x720: brak zrzutów i oceny wyglądu (w trybie `--headless` okno miało wysokość 1280, więc wynik „w oknie” nic nie mówi o wysokości 720);
@@ -123,6 +125,8 @@ Nowa treść jest w blokach podanego zadania.
 ```
 rm -f /tmp/s6b-gut/*.log; find tests/ui -name 'test_*.gd' | sort | sed 's|^|res://|' > /tmp/s6b-gut/ui.txt; g() { godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gexit "$1" > /tmp/s6b-gut/$2.log 2>&1; echo "$2 exit $?"; }; (g -gdir=res://tests/engine engine & g "-gtest=$(awk 'NR%5==0' /tmp/s6b-gut/ui.txt | paste -sd, -)" ui0 & g "-gtest=$(awk 'NR%5==1' /tmp/s6b-gut/ui.txt | paste -sd, -)" ui1 & g "-gtest=$(awk 'NR%5==2' /tmp/s6b-gut/ui.txt | paste -sd, -)" ui2 & g "-gtest=$(awk 'NR%5==3' /tmp/s6b-gut/ui.txt | paste -sd, -)" ui3 & g "-gtest=$(awk 'NR%5==4' /tmp/s6b-gut/ui.txt | paste -sd, -)" ui4 & wait); grep -hE 'Failing Tests|\[Failed\]|SCRIPT ERROR|Parse Error' /tmp/s6b-gut/*.log; cat /tmp/s6b-gut/*.log | awk '/^Scripts/{s+=$2} /^Tests/{t+=$2} /^Passing Tests/{p+=$3} END{print "SUMA skrypty",s,"testy",t,"przechodzi",p}'
 ```
+
+  Gdy katalog logów jest pusty (pierwsze uruchomienie), zsh wypisze na początku `no matches found`; to nieszkodliwe, reszta polecenia się wykona.
 
   PASS = sześć razy `exit 0`, brak linii o błędach, `przechodzi` równe `testy`, liczby jak w tabeli. Oczekiwane teraz: 84 / 1259.
 - [ ] **Step 3: skrypt pomiaru.** Zapisz jako `/tmp/s6b-measure.gd` (działa na kodzie przed 6b i po nim):
@@ -1085,26 +1089,38 @@ index 8f3f4db..29d3b73 100644
  	var gs: Node = GameStateScript.new()
  	autofree(gs)
 diff --git a/tests/ui/test_war_decision_dialog.gd b/tests/ui/test_war_decision_dialog.gd
-index 8422e29..476933a 100644
+index 8422e29..25fa9ad 100644
 --- a/tests/ui/test_war_decision_dialog.gd
 +++ b/tests/ui/test_war_decision_dialog.gd
-@@ -61,6 +61,20 @@ func test_accepting_the_offer_hands_over_the_province() -> void:
+@@ -61,6 +61,32 @@ func test_accepting_the_offer_hands_over_the_province() -> void:
  	assert_null(shell._war_dialog)
  	assert_false(shell.is_end_turn_disabled())
  
 +func test_peace_offer_shows_the_prestige_change_before_the_click() -> void:
-+	for annexation: bool in [true, false]:
-+		var state := _state("eastern_christianity")
-+		var war := _annexation_offer(state)
-+		if not annexation:
-+			state.pending_peace_offers[0].terms = {}
++	# [gracz, czy żądają prowincji, tekst, zmiana prestiżu gracza]; Słowianie zawsze atakują, bitwa już była.
++	for row: Array in [
++			["eastern_christianity", true, "Ty -15, oni +30.", -15],
++			["eastern_christianity", false, "Ty +20, oni bez zmian.", 20],
++			["slavic_paganism", false, "Ty bez zmian, oni +20.", 0]]:
++		var state := _state(row[0])
++		var war := War.new()
++		war.attacker_id = "slavic_paganism"
++		war.defender_id = "eastern_christianity"
++		war.state = "BATTLING"
++		war.battles_won = 1
++		war.contested_provinces = ["tracja"]
++		state.active_wars.append(war)
++		var offer := PeaceOffer.new()
++		offer.war = war
++		offer.from_id = war.defender_id if row[0] == war.attacker_id else war.attacker_id
++		offer.terms = WarManager.new().annexation_terms(war, state) if row[1] else {}
++		state.pending_peace_offers.append(offer)
 +		state.get_player_religion().prestige = 100
 +		var shell := await _shell(state)
-+		assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
-+			"Prestiż po pokoju: Ty -15, oni +30." if annexation else "Prestiż po pokoju: Ty +20, oni bez zmian.")
++		assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, "Zmiana prestiżu po pokoju: " + row[2])
 +		_option(shell, 0).emit_signal("pressed")
 +		assert_eq(war.state, "ENDED")
-+		assert_eq(state.get_player_religion().prestige, 85 if annexation else 120)
++		assert_eq(state.get_player_religion().prestige, 100 + row[3], row[2])
 +
  func test_rejecting_the_offer_keeps_the_war() -> void:
  	var state := _state("eastern_christianity")
@@ -1147,14 +1163,14 @@ index 4e42f0c..6b54d58 100644
  # Zdarzenie podaje faktyczną zmianę: prestiż nie spada poniżej zera.
  func _change_war_prestige(religion_id: String, opponent_id: String, delta: int, state: Node) -> void:
 diff --git a/scripts/ui/dialogs/WarDecisionDialog.gd b/scripts/ui/dialogs/WarDecisionDialog.gd
-index a4628cf..e9ee017 100644
+index a4628cf..6887d18 100644
 --- a/scripts/ui/dialogs/WarDecisionDialog.gd
 +++ b/scripts/ui/dialogs/WarDecisionDialog.gd
 @@ -32,6 +32,9 @@ func show_peace_offer(offer: PeaceOffer) -> void:
  			lines.append("Granice się nie zmienią.")
  		else:
  			lines.append("Okupowane prowincje wrócą do właściciela: %s." % UIConstants.province_names(occupied, _state))
-+	lines.append("Prestiż po pokoju: Ty %s, oni %s." % [player.id, sender.id].map(func(id: String) -> String:
++	lines.append("Zmiana prestiżu po pokoju: Ty %s, oni %s." % [player.id, sender.id].map(func(id: String) -> String:
 +		var delta := wm.peace_prestige_change(offer.war, offer.terms, id, _state)
 +		return "bez zmian" if delta == 0 else "%+d" % delta))
  	lines.append("Zmęczenie wojną: Ty %d, oni %d. Klęska przy %d." % [
@@ -1172,6 +1188,8 @@ index a4628cf..e9ee017 100644
 **Files:** Modify `scripts/engine/DiplomacyManager.gd`, `scripts/engine/TurnManager.gd`, `scripts/engine/GameState.gd`, `scripts/ui/TurnSummary.gd`; Test `tests/engine/test_turn_events.gd`, `tests/ui/test_turn_summary.gd`
 
 W `vassalage_accepted` i `vassalage_renounced` pierwszy jest wasal, w `vassal_released` patron.
+
+Tekst „Wysyłasz misjonarzy: …” jest w `TurnSummary` tylko dla kompletu: zdarzenie powstaje w turze gracza, a filtr `PLAYER_TURN_KINDS` je usuwa, więc gracz go nie zobaczy.
 
 - [ ] **Step 1: testy**
 
@@ -1556,6 +1574,30 @@ func test_the_gate_is_checked_again_at_the_answer() -> void:
 	assert_eq(gs.pending_proposals.size(), 0)
 	assert_eq(gs.get_religion(COPTS).prestige, 1000)
 
+func test_a_proposer_who_lost_in_the_meantime_makes_no_deal() -> void:
+	for kind: String in ["alliance", "council", "patronage"]:
+		var gs := _state()
+		assert_true(pm.submit(gs, kind, COPTS, EAST, "A" if kind == "council" else ""), kind)
+		gs.get_religion(COPTS).defeated_at_turn = 30
+		var offer: Dictionary = gs.pending_proposals[0]
+		assert_eq(pm.block_reason(gs, offer), "target_defeated" if kind == "patronage" else "game_over", kind)
+		assert_false(pm.answer(gs, offer, true), kind)
+		assert_false(_rel(gs, COPTS, EAST).alliance_active)
+		assert_eq(gs.get_religion(COPTS).suzerain_id, "")
+		assert_eq(gs.get_player_religion().prestige, 1000, kind)
+
+func test_a_proposer_who_can_no_longer_pay_makes_no_deal() -> void:
+	for kind: String in ["alliance", "council"]:
+		var gs := _state()
+		assert_true(pm.submit(gs, kind, COPTS, EAST, "A" if kind == "council" else ""), kind)
+		gs.get_religion(COPTS).prestige = 10
+		var offer: Dictionary = gs.pending_proposals[0]
+		assert_eq(pm.block_reason(gs, offer), "prestige", kind)
+		assert_false(pm.answer(gs, offer, true), kind)
+		assert_false(_rel(gs, COPTS, EAST).alliance_active)
+		assert_eq(gs.get_religion(COPTS).prestige, 10, kind)
+		assert_eq(gs.get_player_religion().prestige, 1000, kind)
+
 func test_an_impossible_proposal_is_not_made() -> void:
 	var gs := _state()
 	_rel(gs, COPTS, EAST).theological_trust = 10.0
@@ -1727,7 +1769,7 @@ index f383975..84e1ffc 100644
  	_apply_passive_pressure(state.province_graph)
 ```
 
-- [ ] **Step 4:** `godot --headless --path . --import`, `TEST` — PASS, 85 / 1278.
+- [ ] **Step 4:** `godot --headless --path . --import`, `TEST` — PASS, 85 / 1280.
 - [ ] **Step 5:** `git add` plików z listy oraz `scripts/engine/ProposalManager.gd.uid` i `tests/engine/test_proposals.gd.uid`, commit `feat: propozycje dyplomatyczne dla gracza (spec 23)`.
 
 ### Task 8: okienko propozycji
@@ -1740,10 +1782,10 @@ Linia prognozy osi przechodzi z `CouncilAxisPicker` do `DiplomacyTexts.council_f
 
 ```diff
 diff --git a/tests/ui/test_war_decision_dialog.gd b/tests/ui/test_war_decision_dialog.gd
-index 476933a..85be7d8 100644
+index 25fa9ad..9855c60 100644
 --- a/tests/ui/test_war_decision_dialog.gd
 +++ b/tests/ui/test_war_decision_dialog.gd
-@@ -456,3 +456,65 @@ func test_outdated_condemnation_opens_no_dialog() -> void:
+@@ -468,3 +468,77 @@ func test_outdated_condemnation_opens_no_dialog() -> void:
  	var shell := await _shell(state)
  	assert_null(shell._war_dialog)
  	assert_false(shell.is_end_turn_disabled())
@@ -1770,7 +1812,8 @@ index 476933a..85be7d8 100644
 +			["alliance", "", "Propozycja sojuszu: ", ["wyklucza wojnę", "obniża napięcie o 15", "Koszt ponosi druga strona"]],
 +			["council", "A", "Zaproszenie na sobór: ", ["Dogmatyzm / Mistycyzm: Ty 70 → 62, druga strona 50 → 58",
 +				"po 15 prestiżu", "Koszt ponosi druga strona"]],
-+			["patronage", "", "Prośba o patronat: ", ["+20 prestiżu"]]]:
++			["patronage", "", "Prośba o patronat: ", ["+20 prestiżu",
++				"Wasal może później wypowiedzieć zwierzchnictwo; napięcie między wami wzrośnie wtedy o 30."]]]:
 +		for accept: bool in [true, false]:
 +			var state := _proposal_state()
 +			assert_true(ProposalManager.new().submit(state, row[0], copts, "eastern_christianity", row[1]), row[0])
@@ -1809,9 +1852,20 @@ index 476933a..85be7d8 100644
 +	var shell := await _shell(state)
 +	assert_null(shell._war_dialog)
 +	assert_false(shell.is_end_turn_disabled())
++
++func test_an_open_proposal_closes_when_the_game_is_decided() -> void:
++	var state := _proposal_state()
++	assert_true(ProposalManager.new().submit(state, "alliance", "coptic_christianity", "eastern_christianity"))
++	var shell := await _shell(state)
++	assert_not_null(shell._war_dialog)
++	state.game_outcome = GameOutcome.new()
++	shell.refresh()
++	assert_null(shell._war_dialog)
++	assert_true(shell.is_end_turn_disabled())
++	assert_false(DiplomacyManager.new().get_or_create_relation(state, "coptic_christianity", "eastern_christianity").alliance_active)
 ```
 
-- [ ] **Step 2:** Uruchom plik — FAIL (24 z 26): `test_each_proposal_says_what_it_changes_and_waits_for_the_answer`, `test_the_proposal_comes_after_the_condemnation`.
+- [ ] **Step 2:** Uruchom plik — FAIL (24 z 27): `test_each_proposal_says_what_it_changes_and_waits_for_the_answer`, `test_the_proposal_comes_after_the_condemnation`, `test_an_open_proposal_closes_when_the_game_is_decided`.
 - [ ] **Step 3: kod**
 
 ```diff
@@ -1853,7 +1907,7 @@ index 64ca247..a43f42e 100644
  func _open_war_dialog() -> WarDecisionDialog:
  	_war_dialog = WarDecisionDialogScene.instantiate()
 diff --git a/scripts/ui/dialogs/WarDecisionDialog.gd b/scripts/ui/dialogs/WarDecisionDialog.gd
-index e9ee017..2cff16e 100644
+index 6887d18..68e04d3 100644
 --- a/scripts/ui/dialogs/WarDecisionDialog.gd
 +++ b/scripts/ui/dialogs/WarDecisionDialog.gd
 @@ -1,7 +1,8 @@
@@ -1866,7 +1920,7 @@ index e9ee017..2cff16e 100644
  # Nie ma przycisku zamknięcia: decyzja jest wymagana przed zakończeniem tury.
  signal resolved
  
-@@ -65,6 +66,37 @@ func show_condemnation(offer: Dictionary) -> void:
+@@ -65,6 +66,38 @@ func show_condemnation(offer: Dictionary) -> void:
  	_add_option("Dołącz", func() -> void: dm.answer_condemnation(_state, offer, true))
  	_add_option("Nie", func() -> void: dm.answer_condemnation(_state, offer, false))
  
@@ -1895,6 +1949,7 @@ index e9ee017..2cff16e 100644
 +			_title.text = "Prośba o patronat: %s" % sender
 +			lines = ["Ta religia czuje się zagrożona i chce zostać Twoim wasalem. Zyskasz +%d prestiżu i +%d współpracy ekonomicznej, a wojna między wami będzie wykluczona. %s" % [
 +					DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, int(DiplomacyManager.SUZERAINTY_ECON_GAIN), relation],
++				"Wasal może później wypowiedzieć zwierzchnictwo; napięcie między wami wzrośnie wtedy o %d." % int(DiplomacyManager.RENOUNCE_TENSION_INCREASE),
 +				"Odmowa nic nie kosztuje."]
 +	_body.text = "\n".join(lines)
 +	var pm := ProposalManager.new()
@@ -1935,7 +1990,7 @@ index 19fa43b..a6e1bcd 100644
  	return get_node("%%%sButton" % axis)
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 85 / 1281.
+- [ ] **Step 4:** `TEST` — PASS, 85 / 1284.
 - [ ] **Step 5:** `git add` pięciu plików, commit `feat: okienko propozycji dyplomatycznych NPC (spec 23)`.
 
 ## Chunk 3: inicjatywa NPC
@@ -2346,7 +2401,7 @@ index a2dee29..a1e3392 100644
  			return true
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 86 / 1295.
+- [ ] **Step 4:** `TEST` — PASS, 86 / 1298.
 - [ ] **Step 5:** `git add` trzech plików oraz `tests/engine/test_npc_initiative.gd.uid`, commit `feat: NPC wybiera partnera, krok i patrona (spec 23)`.
 
 ### Task 10: dyplomacja NPC w turze
@@ -2420,10 +2475,10 @@ index e059c9e..a260b7d 100644
  	var dm := DiplomacyManager.new()
  	# Setup: start trust=0 (default), islam ↔ western_christianity (same family abrahamic, baseline 35)
 diff --git a/tests/engine/test_npc_initiative.gd b/tests/engine/test_npc_initiative.gd
-index b55682d..5f08929 100644
+index b55682d..d3eb388 100644
 --- a/tests/engine/test_npc_initiative.gd
 +++ b/tests/engine/test_npc_initiative.gd
-@@ -207,3 +207,108 @@ func test_both_chances_are_20_percent() -> void:
+@@ -207,3 +207,118 @@ func test_both_chances_are_20_percent() -> void:
  		hits += int(expected)
  		assert_eq(seeded.should_break_alliance(), reference.randf() < 0.2)
  	assert_between(hits, 1, 99, "próba obejmuje oba wyniki")
@@ -2532,9 +2587,19 @@ index b55682d..5f08929 100644
 +		_turns(IdleDiplomatAI.new())._npc_diplomacy(gs)
 +		assert_false(dm.find_relation(gs, EAST, WEST).alliance_active)
 +		assert_eq(_kinds(gs), [["alliance_broken", row[1], row[2]]])
++
++func test_a_schism_religion_without_relations_does_nothing() -> void:
++	var gs := _state()
++	_faction(gs.get_religion(EAST), "A", 1, 0.5)
++	var child: Religion = SchismManager.new().trigger_schism(gs.get_religion(EAST).factions[0], gs.get_religion(EAST), gs)
++	_only(gs, child.id)
++	gs.turn_events.clear()
++	_turns()._npc_diplomacy(gs)
++	assert_eq(_kinds(gs), [])
++	assert_eq(gs.relations.size(), 0, "samo rozejrzenie się nie zakłada relacji")
 ```
 
-- [ ] **Step 2:** Uruchom oba pliki — FAIL (153 z 162): dziewięć nowych testów z sekcji „Tura” w `test_npc_initiative.gd`.
+- [ ] **Step 2:** Uruchom oba pliki — FAIL (153 z 163): dziesięć nowych testów z sekcji „Tura” w `test_npc_initiative.gd`.
 - [ ] **Step 3: kod**
 
 ```diff
@@ -2589,7 +2654,7 @@ index 84e1ffc..cb172c7 100644
  	return state.current_turn <= NPC_GRACE_TURNS and not state.provoked_by_player.has(religion.id)
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 86 / 1304. `test_full_game.gd` bez zmian.
+- [ ] **Step 4:** `TEST` — PASS, 86 / 1308. `test_full_game.gd` bez zmian.
 - [ ] **Step 5: losowość.** Zmień chwilowo w `AIManager.gd` obie szanse (`AI_DIPLOMACY_CHANCE`, `AI_BREAK_ALLIANCE_CHANCE`) na `1.0` i uruchom `TEST`: nie przechodzi tylko `test_both_chances_are_20_percent`. Przywróć `0.2` i sprawdź to przez `git diff scripts/engine/AIManager.gd` (pusty). Jeśli padł inny test, zależy od dyplomacji NPC: daj mu AI z wyłączoną inicjatywą, nie osłabiaj asercji.
 - [ ] **Step 6:** `git add` trzech plików, commit `feat: NPC prowadzą dyplomację w swojej turze (spec 23)`.
 
@@ -2635,6 +2700,7 @@ func _run() -> void:
 	await _forced_proposals()
 	await _peace_prestige()
 	await _patronage_terms()
+	await _panel_texts()
 	await _world_news()
 	finished = true
 	print("KONIEC doszedł=", finished, " błędy=", failures)
@@ -2720,7 +2786,8 @@ func _start(player_id: String) -> void:
 	await _click(menu.get_node("%StartButton"))
 	await _frames(10)
 	shell = current_scene
-	print("okno=", root.get_visible_rect(), " gracz=", gs.player_religion_id)
+	# Rozmiar logiczny nie dowodzi rozmiaru okna: projekt skaluje zawartość (canvas_items + expand).
+	print("okno=", root.get_visible_rect(), " piksele=", DisplayServer.window_get_size(), " gracz=", gs.player_religion_id)
 
 func _panel() -> Node:
 	return shell.get_node("%WorldTab").get_node("%ActionPanel")
@@ -2751,14 +2818,12 @@ func _natural_proposal() -> void:
 		await _click(shell.get_node("%Header").get_node("%EndTurnButton"))
 		await _unlock()
 		for j in 6:
-			if gs.pending_proposals.is_empty() or shell._war_dialog == null \
-					or shell._war_dialog.get_node("%TitleLabel").text.contains("ropo") \
-					or shell._war_dialog.get_node("%TitleLabel").text.contains("sobór"):
+			if gs.pending_proposals.is_empty() or shell._war_dialog == null or _is_proposal():
 				break
 			var options: Array = shell._war_dialog.get_node("%OptionsBox").get_children()
 			await _click(options[options.size() - 1])
 			await _unlock()
-		if not gs.pending_proposals.is_empty() and shell._war_dialog != null:
+		if shell._war_dialog != null and _is_proposal():
 			print("tura ", gs.current_turn, ": ", gs.pending_proposals[0])
 			print(shell._war_dialog.get_node("%TitleLabel").text, "\n", shell._war_dialog.get_node("%BodyLabel").text)
 			await _shot("1-natural-proposal")
@@ -2768,6 +2833,11 @@ func _natural_proposal() -> void:
 			return
 		await _close_dialogs()
 	_expect(false, "NPC złożył propozycję w 40 turach")
+
+func _is_proposal() -> bool:
+	var title: String = shell._war_dialog.get_node("%TitleLabel").text
+	return ["Propozycja sojuszu", "Zaproszenie na sobór", "Prośba o patronat"].any(
+		func(start: String) -> bool: return title.begins_with(start))
 
 func _answer(index: int) -> void:
 	await _unlock()
@@ -2800,15 +2870,18 @@ func _forced_proposals() -> void:
 		if shell._war_dialog == null:
 			continue
 		print(shell._war_dialog.get_node("%TitleLabel").text, "\n", shell._war_dialog.get_node("%BodyLabel").text)
-		await _in_window(shell._war_dialog.get_node("%BodyLabel"), "treść " + row[0])
-		for button: Button in shell._war_dialog.get_node("%OptionsBox").get_children():
-			await _in_window(button, button.text)
+		await _dialog_in_window(row[0])
 		await _shot("2-" + row[0])
 		await _answer(row[2])
 		await _unlock()
 	_expect(not _rel(COPTS, EAST).alliance_active, "odmowa: bez sojuszu")
 	_expect(is_equal_approx(player.get_axis("A"), 62.0), "sobór przesunął naszą oś o 8")
 	_expect(copts.suzerain_id == EAST, "Koptowie są wasalem gracza")
+
+func _dialog_in_window(what: String) -> void:
+	await _in_window(shell._war_dialog.get_node("%BodyLabel"), "treść " + what)
+	for button: Button in shell._war_dialog.get_node("%OptionsBox").get_children():
+		await _in_window(button, button.text)
 
 # STAN WYMUSZONY: Słowianie okupują Trację i proponują pokój.
 func _peace_prestige() -> void:
@@ -2832,7 +2905,8 @@ func _peace_prestige() -> void:
 		return
 	var text: String = shell._war_dialog.get_node("%BodyLabel").text
 	print(text)
-	_expect(text.contains("Prestiż po pokoju: Ty -15, oni +30."), "prognoza prestiżu")
+	_expect(text.contains("Zmiana prestiżu po pokoju: Ty -15, oni +30."), "prognoza prestiżu")
+	await _dialog_in_window("pokój")
 	await _shot("3-peace-prestige")
 	await _answer(0)
 	_expect(gs.get_player_religion().prestige == 85, "prestiż zgodny z prognozą")
@@ -2856,8 +2930,60 @@ func _patronage_terms() -> void:
 	await _in_window(label, "warunki")
 	await _shot("5-parted")
 
-# STAN WYMUSZONY: po jednym zdarzeniu każdego rodzaju między NPC, pokazane razem z prawdziwą turą.
+# STAN WYMUSZONY: Religie Arabskie mają patrona, gracz ma trzy wysłane wymiany, a z Zachodem da się zwołać sobór.
+func _panel_texts() -> void:
+	var label: Label = _panel().get_node("%TermsLabel")
+	var player: Religion = gs.get_player_religion()
+	var arabs: Religion = gs.get_religion(ARABS)
+	player.suzerain_id = ""
+	player.prestige = 300
+	arabs.suzerain_id = ISLAM
+	gs.active_wars.clear()
+	gs.missionary_missions.clear()
+	for id: String in [WEST, SLAVS, COPTS]:
+		_rel(EAST, id).theological_trust = 60.0
+		_rel(EAST, id).military_tension = 0.0
+		_expect(DiplomacyManager.new().send_missionaries(gs, EAST, id), "misjonarze: " + id)
+	shell.refresh()
+	await _select(ARABS)
+	print(label.text)
+	_expect(label.text.contains("Ty jako wasal: Religia, która sama ma patrona, nie może przyjmować wasali."), "powód: patron ma patrona")
+	_expect(label.text.contains("Misjonarze: Twoje misje w toku: 3. Więcej naraz nie wyślesz."), "powód: limit misjonarzy")
+	await _in_window(label, "warunki z patronem i limitem")
+	await _shot("6-patron-and-limit")
+	arabs.suzerain_id = ""
+
+	var west: Religion = gs.get_religion(WEST)
+	player.axes = {"A": 70.0, "B": 60.0, "C": 50.0, "D": 50.0}
+	west.axes = {"A": 40.0, "B": 62.0, "C": 90.0, "D": 58.0}
+	west.factions.clear()
+	_rel(EAST, WEST).council_turn = -1
+	shell.refresh()
+	await _select(WEST)
+	await _click(_panel().get_node("%EcuCouncilButton"))
+	var picker: Node = _panel()._council_picker
+	_expect(picker.is_visible_in_tree(), "wybór osi otwarty")
+	for axis: String in ["A", "B", "C", "D"]:
+		var button: Button = picker.get_node("%" + axis + "Button")
+		print(button.text)
+		await _in_window(button, "oś " + axis)
+	_expect(picker.get_node("%AButton").text == "Dogmatyzm / Mistycyzm: Ty 70 → 62, druga strona 40 → 48", "prognoza osi A")
+	_expect(picker.get_node("%BButton").disabled, "oś B za blisko")
+	await _shot("7-council-picker")
+
+# STAN WYMUSZONY: po jednym zdarzeniu każdego rodzaju. Sześć rodzajów z tury gracza przechodzi przez prawdziwy End Turn.
+# Bunt i misjonarze NPC powstają tylko w rozliczeniu, więc dochodzą po nim, a podsumowanie otwiera się drugi raz.
 func _world_news() -> void:
+	var west: String = gs.get_religion(WEST).display_name
+	var islam: String = gs.get_religion(ISLAM).display_name
+	var world: Array[String] = [
+		"Nowy sojusz: %s, %s." % [islam, west],
+		"Zerwany sojusz, zrywa: %s, dawny sojusznik: %s." % [islam, west],
+		"Sobór ekumeniczny: %s, %s." % [islam, west],
+		"Nowy wasal: %s, patron: %s." % [islam, west],
+		"Wypowiedziane zwierzchnictwo, dawny wasal: %s, dawny patron: %s." % [islam, west],
+		"Zwolniony wasal: %s, dawny patron: %s." % [west, islam],
+		"Bunt wasala: %s, dawny patron: %s." % [islam, west]]
 	for kind: String in ["alliance_made", "alliance_broken", "council_held", "vassalage_accepted",
 			"vassalage_renounced", "vassal_released"]:
 		gs.record_event(kind, ISLAM, WEST)
@@ -2866,17 +2992,41 @@ func _world_news() -> void:
 	while shell._war_dialog != null:
 		await _answer(shell._war_dialog.get_node("%OptionsBox").get_child_count() - 1)
 		await _unlock()
-	_expect(shell._summary_dialog != null, "podsumowanie tury")
-	if shell._summary_dialog != null:
-		var text: String = shell._summary_dialog.get_node("%WorldLabel").text
-		print(text)
-		_expect(text.contains("Nowy sojusz: ") and text.contains("Nowy wasal: "), "więzi NPC w podsumowaniu")
-		await _shot("6-summary")
+	_expect(shell._summary_dialog != null, "podsumowanie po End Turn")
+	if shell._summary_dialog == null:
+		return
+	for line: String in world.slice(0, 6):
+		_expect(shell._summary_dialog.get_node("%WorldLabel").text.contains(line), "po End Turn: " + line)
+	await _click(shell._summary_dialog.get_node("%CloseButton"))
+	await _unlock()
+	gs.record_event("vassal_revolt", ISLAM, WEST)
+	gs.record_event("missionaries_sent", WEST, EAST)
+	shell._pending_summary = TurnSummary.build(gs)
+	shell.refresh()
+	await _unlock()
+	var dialog: Node = shell._summary_dialog
+	_expect(dialog != null, "podsumowanie ze wszystkimi rodzajami")
+	if dialog == null:
+		return
+	var own: Label = dialog.get_node("%OwnLabel")
+	var label: Label = dialog.get_node("%WorldLabel")
+	print(own.text, "\n--- świat\n", label.text)
+	_expect(own.text.contains("Obcy misjonarze zaczynają z Tobą wymianę: %s." % west), "misjonarze NPC u gracza")
+	for line: String in world:
+		_expect(label.text.contains(line), "wiadomość: " + line)
+	await _shot("8-summary-top")
+	# Lista bywa wyższa niż obszar przewijania, więc sprawdzamy jej koniec: ostatnia linia musi być osiągalna.
+	var scroll: ScrollContainer = dialog.get_node("%Scroll")
+	print("obszar=", scroll.size.y, " świat=", label.size.y)
+	await _in_window(label, "wiadomości o świecie")
+	await _shot("9-summary-bottom")
 ```
 
-- [ ] **Step 3: okno.** W tle, z wyjściem do pliku, **bez** `--headless`: `godot --path . -s /tmp/s6b-window.gd -- "$PWD/cmux-assets/spec-23-stage-6b"`. Oczekiwane: `okno=[P: (0.0, 0.0), S: (1280.0, 720.0)]`, `KONIEC doszedł=true błędy=0`, brak `SCRIPT ERROR` i `WATCHDOG` (błąd skryptu przerywa jedną scenę, a licznik błędów go nie widzi). Pierwsza scena gra prawdziwe tury, aż NPC sam coś zaproponuje; pozostałe wymuszają stan, co zaznaczają komentarze.
+- [ ] **Step 3: okno.** W tle, z wyjściem do pliku, **bez** `--headless`: `godot --path . -s /tmp/s6b-window.gd -- "$PWD/cmux-assets/spec-23-stage-6b"`. Oczekiwane: `okno=[P: (0.0, 0.0), S: (1280.0, 720.0)] piksele=(1280, 720)`, `KONIEC doszedł=true błędy=0`, brak `SCRIPT ERROR` i `WATCHDOG` (błąd skryptu przerywa jedną scenę, a licznik błędów go nie widzi). Liczą się oba rozmiary: projekt skaluje zawartość (`canvas_items` + `expand`) i domyślnie otwiera okno 1600x900, więc samo logiczne 1280x720 nie dowodzi rozmiaru okna. Na ekranie Retina piksele mogą być podwojone; zapisz to w raporcie.
 
-  Obejrzyj wszystkie zrzuty. Sprawdź: teksty po polsku i nieucięte, brak ID w rodzaju `western_christianity`, treść soboru i patronatu się zawija, przyciski `Przyjmij` / `Odmów` są w oknie, w podsumowaniu widać umowy między NPC. Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
+  Pierwsza scena gra prawdziwe tury, aż NPC sam coś zaproponuje. Pozostałe wymuszają stan, co zaznaczają komentarze: trzy propozycje, okienko pokoju, przerwa w patronacie, powody „patron ma patrona” i „limit misjonarzy”, wybór osi soboru, podsumowanie ze wszystkimi rodzajami zdarzeń.
+
+  Obejrzyj wszystkie zrzuty. Sprawdź: teksty po polsku i nieucięte, brak ID w rodzaju `western_christianity`, treść soboru i patronatu się zawija, przyciski `Przyjmij` / `Odmów` są w oknie. Podsumowanie ma dwa zrzuty, bo lista jest wyższa niż jej obszar (300 px): `8-summary-top` pokazuje górę, `9-summary-bottom` listę „Na świecie” po przewinięciu; razem mają pokazać wszystkie siedem wiadomości. Błąd wyglądu naprawiaj osobnym cyklem test → poprawka → commit. Zrzutów nie commituj.
 - [ ] **Step 4: pomiar „po”.** Polecenie z Tasku 0, Step 5, z `/tmp/s6b-after` zamiast `/tmp/s6b-before` (w obu miejscach). Potem drugi raz z `/tmp/s6b-accept` i słowem `accept` po `$r`. **Tylko raport, bez strojenia.** Prototyp dał (70 partii, 10 ziaren na religię):
 
 | | Przed | Po, gracz bierny | Po, gracz przyjmuje propozycje |
@@ -2905,24 +3055,33 @@ func _world_news() -> void:
   Bierny gracz w tym pomiarze nie odpowiada na propozycje; wygasają. Odpowiedz: czy któraś partia kończy się przed turą 40 (jeśli tak, zgłoś to na początku raportu i nie zamykaj etapu); czy wyniki zgadzają się z tabelą, a jeśli nie, co je zmieniło.
 - [ ] **Step 5: spec.**
   - W „6a: misjonarze” zmień nawias na „(od etapu 6b liczą się tylko wymiany wysłane)”.
+  - W „Etap 5b”, „Rozstrzygnięcia z wdrożenia”, punkt „Do strojenia w etapie 9”, zastąp dwa ostatnie podpunkty (o przyjmowaniu i zwalnianiu wasala oraz o wypowiedzeniu zwierzchnictwa):
+
+  > - przyjmowanie i zwalnianie wasala daje za darmo +20 prestiżu patrona i +20 ekonomii, od etapu 6b najwyżej raz na 10 tur na parę (`VASSALAGE_REPEAT_TURNS`, liczone od rozstania), o ile bramka `suzerainty_block_reason` pozwala;
+  > - wypowiedzenie zwierzchnictwa zeruje licznik porażki za 10 prestiżu i +30 napięcia. Od etapu 6b do tego samego patrona można wrócić dopiero po 10 turach, ale do innego od razu.
+
+  - W „Znane ograniczenie” dopisz: „Zmierzone w 6b: w 70 partiach Zoroastryzm nie miał ani jednego sojuszu, soboru, wymiany misjonarzy ani patronatu.” (z faktycznym wynikiem).
+  - W „Lista mechanik do decyzji” w kolumnie „Stan” wierszy 8, 9 i 13 dopisz „(załatwione w etapie 6)”.
   - W sekcji „Etap 5b”, przy regule odnawiania premii za zwierzchnictwo, dopisz: „Od etapu 6b zastępuje ją 10 tur przerwy w patronacie.”
   - W „6a: rozstrzygnięcia z wdrożenia” zmień `DiplomacyManager._find_relation` na `DiplomacyManager.find_relation`.
-  - Po podsekcjach 6b dodaj `### 6b: pomiar po wdrożeniu` (tabela i udział religii z faktycznymi wynikami) i `### 6b: rozstrzygnięcia z wdrożenia` (punkty 1–3 z tego planu z decyzją użytkownika, punkty 8 i 10–21 oraz odstępstwa).
+  - Po podsekcjach 6b dodaj `### 6b: pomiar po wdrożeniu` (tabela i udział religii z faktycznymi wynikami) i `### 6b: rozstrzygnięcia z wdrożenia` (punkty 1–4 z tego planu z decyzją użytkownika, punkty 9 i 11–22 oraz odstępstwa).
   - W „Strojenie balansu na końcu” dopisz:
 
   > - **Zoroastryzm nie prowadzi dyplomacji** (0 umów w 70 partiach): zaufanie dochodzi najwyżej do 20, a najniższy próg wynosi ponad 30.
   > - **NPC nie zrywają sojuszy:** ani razu w 70 partiach, więc ta reguła jest na razie martwa. Koalicje, dotąd rzadkie (7 w 70 partiach), zniknęły.
-  > - **Krążenie między patronami:** w jednej partii było 13 patronatów i 12 wypowiedzeń. Prawdopodobna przyczyna: wasal wypowiada zwierzchnictwo na 5 tur przed porażką albo gdy zagrożenie na chwilę minie, i szuka następnego patrona.
+  > - **Wasal NPC odchodzi po około 15 turach.** W 70 partiach (gracz przyjmuje propozycje) z 64 zakończonych patronatów 60 trwało 15–16 tur, a 4 trwały 2–3 tury. Z tych 60 wasali 59 było nadal zagrożonych, więc przyczyną jest reguła „5 tur przed porażką”, a nie próg napięcia 70. Dłużej trwały tylko patronaty nad wasalami, którzy już przegrali. Wasal krąży między patronami (do 13 patronatów w jednej partii), a każdy nowy patron dostaje pełną premię.
+  > - **Zwycięstwa liczone wasalami:** Pentarchia wymaga 3 wasali naraz, a Reformacja 4, i to niepokonanych. Skoro wasal NPC zostaje najwyżej około 16 tur, wszystkich trzeba zebrać w tym czasie. W pomiarze żaden patron nie miał naraz więcej niż jednego. Możliwości: późniejszy próg wypowiedzenia, brak licznika porażki u wasala NPC albo niższe wymagania obu zwycięstw.
 
   - W „Plany” dopisz „dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`.”
 - [ ] **Step 6: `CLAUDE.md`.**
   - Liczbę w `# Full suite (currently … tests)` zmień na faktyczną.
   - Do listy klas `Manager` dopisz `ProposalManager`.
   - W opisie `process_turn`: do czyszczonych pól dopisz `pending_proposals`; „(świeże `war_prestige` zostają)” zmień na „(świeże zdarzenia z `PLAYER_TURN_KINDS` zostają)”; „NPC interdicts → missionaries” zmień na „NPC interdicts → NPC diplomacy → missionaries”.
+  - W akapicie „Etap 5a” zmień „NPC nie zaczynają wojen, misji ani interdyktów” na „NPC nie zaczynają wojen, kaznodziejów ani interdyktów”: misje dyplomatyczne działają od pierwszej tury.
   - W akapicie „Etap 5b” usuń zdanie o premii za przyjęcie zwierzchnictwa odnawianej po `SUZERAINTY_BONUS_RENEWAL_TURNS` turach (stałej i obu funkcji `*_wait` już nie ma).
   - W akapicie „Etap 6a” zdanie o zdarzeniach `war_prestige` przechodzących przez czyszczenie zakończ słowami „a od etapu 6b wszystkie rodzaje z `TurnManager.PLAYER_TURN_KINDS`”.
   - Na końcu akapitu „Spec 23” dopisz:
 
   > Etap 6b: `TurnManager._npc_diplomacy` działa od pierwszej tury. NPC najpierw wychodzi ze szkodliwych więzi (`AIManager.should_renounce_suzerainty`, `hostile_allies`), potem z szansą `AI_DIPLOMACY_CHANCE` wykonuje jedną akcję z `AIManager.choose_diplomatic_action` (patronat → sojusz → sobór → misjonarze). `AIManager` tylko wybiera; zakaz sprawdza bramka `*_block_reason`. Bramki zakładają relację pary, więc przegląd partnerów pyta najpierw `DiplomacyManager.find_relation`. Oś soboru NPC wybiera `choose_council_axis`, nigdy wbrew frakcjom zwołującego. Umowy wymagające zgody idą przez `ProposalManager.submit`: między NPC od razu, do gracza przez `GameState.pending_proposals` i okienko; najwyżej jedna na `INTERVAL_TURNS` tur, po odmowie ta sama religia po dwukrotności. Wygaśnięcie to nie odmowa. Każdy koniec patronatu musi przejść przez `DiplomacyManager.end_vassalage` (przerwa `VASSALAGE_REPEAT_TURNS` tur dla pary). Religia z patronem nie przyjmuje wasali. Limit misjonarzy liczy wymiany według `MissionaryMission.initiator_id`. Wasali do zwycięstwa liczy `VictoryManager._vassal_count` (bez pokonanych). Zdarzenie z tury gracza, które ma trafić do podsumowania, wymaga wpisu w `PLAYER_TURN_KINDS`, a między NPC także w `TurnSummary.WORLD_KINDS`. Test z całymi turami, który bada więzi albo zaufanie, wyłącza inicjatywę NPC przez `set_ai_override` (wzór: `NoDiplomacyAI` w `test_diplomacy_manager.gd`).
 - [ ] **Step 7:** `TEST` — PASS, liczba jak w Stepie 1. `git add CLAUDE.md docs/superpowers/specs/23-playable-core-design.md`, commit `docs: etap 6b w specu i CLAUDE.md (spec 23)`.
-- [ ] **Step 8:** Zgłoś użytkownikowi ścieżki zrzutów, liczbę testów, wyniki pomiaru, odstępstwa od planu i pytania 1–3 z sekcji „Do decyzji użytkownika”, jeśli są nadal otwarte.
+- [ ] **Step 8:** Zgłoś użytkownikowi ścieżki zrzutów, liczbę testów, wyniki pomiaru, odstępstwa od planu i pytania 1–4 z sekcji „Do decyzji użytkownika”, jeśli są nadal otwarte.
