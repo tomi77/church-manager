@@ -195,14 +195,18 @@ func victory_progress_list(state: Node) -> Array[Dictionary]:
 
 # Za ile tur evaluate_defeat pokona religię, jeśli nic się nie zmieni; TURN_LIMIT = nie grozi.
 # Bez total_schism: process_turn zwykle rozładowuje napięcie przed check, więc ta porażka jest
-# niepewna, a filtr ukryłby prawdziwe zagrożenie.
+# niepewna, a filtr ukryłby prawdziwe zagrożenie. long_vassalage liczy się tylko graczowi: NPC wypowiada
+# zwierzchnictwo przed porażką (AIManager.should_renounce_suzerainty).
 func _turns_to_defeat(religion: Religion, state: Node) -> int:
 	var result := TURN_LIMIT
 	if not religion.ever_owned_province:
 		return result
+	var skipped: Array[String] = ["total_schism"]
+	if not WarManager.new().player_decides(religion.id, state):
+		skipped.append("long_vassalage")
 	var progress: Dictionary = state.defeat_progress.get(religion.id, {})
 	for counter: Dictionary in DEFEAT_COUNTERS:
-		if counter["reason"] != "total_schism" and _defeat_condition_met(counter["reason"], religion, state):
+		if not counter["reason"] in skipped and _defeat_condition_met(counter["reason"], religion, state):
 			var turns: int = progress.get(counter["counter"], 0)
 			var required: int = counter["required"]
 			result = mini(result, maxi(1, required - turns))

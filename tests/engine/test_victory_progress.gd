@@ -295,8 +295,8 @@ func test_list_is_read_only() -> void:
 	VictoryManager.new().update_counters(gs)
 	assert_true(slavs.homeland_secured)
 
-func _hegemon(left: int) -> Node:
-	var gs := _game()
+func _hegemon(left: int, player_id: String = "islam") -> Node:
+	var gs := _game(player_id)
 	gs.get_religion(EAST).prestige = 100000
 	gs.victory_progress = {EAST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - left}}
 	return gs
@@ -319,7 +319,8 @@ func test_religion_defeated_before_winning_is_skipped() -> void:
 			assert_null(gs.game_outcome)
 			assert_eq(gs.get_religion(EAST).defeated_reason, "elimination")
 
-	var vassal := _hegemon(4)
+	# Wasalstwo grozi tylko graczowi: NPC wychodzi z niego wcześniej.
+	var vassal := _hegemon(4, EAST)
 	vassal.get_religion(EAST).suzerain_id = WEST
 	vassal.defeat_progress = {EAST: {"vassalage_turns": VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED - 3}}
 	assert_eq(_entries(vassal).size(), 0, "wasalstwo")
@@ -411,10 +412,20 @@ func test_grace_shorter_than_the_counter_is_not_reported() -> void:
 
 # Wygrana i porażka przez wasalstwo w tej samej turze: wpis zostaje.
 func test_vassal_tie_keeps_the_entry() -> void:
-	var gs := _hegemon(3)
+	var gs := _hegemon(3, EAST)
 	gs.get_religion(EAST).suzerain_id = WEST
 	gs.defeat_progress = {EAST: {"vassalage_turns": VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED - 3}}
 	assert_eq(_keys(_entries(gs)), [EAST + "/prestige_hegemony/3"])
+
+# NPC wypowiada zwierzchnictwo przed porażką, więc jego późniejsza wygrana jest prawdziwym zagrożeniem.
+func test_vassalage_hides_a_later_win_only_for_the_player() -> void:
+	for player_id: String in ["islam", "slavic_paganism"]:
+		var gs := _game(player_id)
+		var id := _prepare(gs, "slavic_sacred_groves")
+		gs.get_religion(id).suzerain_id = EAST
+		gs.victory_progress = {id: {"slavic_sacred_groves_turns": 1}}
+		gs.defeat_progress = {id: {"vassalage_turns": 4}}
+		assert_eq(_entry(gs, id, "slavic_sacred_groves").is_empty(), player_id == id, "gracz %s" % player_id)
 
 func test_nothing_is_listed_after_the_game_ends() -> void:
 	var gs := _game()
