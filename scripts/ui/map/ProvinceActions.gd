@@ -279,7 +279,8 @@ func _on_attack_pressed() -> void:
 	var result := wm.attack_province(war, player_id, province_id, state)
 	if result["error"] == "":
 		var won_text := "Zwycięstwo! Odbita prowincja: %s." if is_own else "Zwycięstwo! Okupujesz: %s."
-		_attack_result = won_text % prov.display_name if result["victory"] else "Atak odparty."
+		var lost_text: String = "Atak odparty. Bronił się: %s." % state.get_religion(war.other_side(player_id)).display_name
+		_attack_result = won_text % prov.display_name if result["victory"] else lost_text
 		_attack_result_war = war
 		_guard_next_click()
 		emit_signal("province_attacked", province_id)

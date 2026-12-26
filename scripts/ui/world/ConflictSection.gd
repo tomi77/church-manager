@@ -10,7 +10,7 @@ const WAR_STATE_TEXTS: Dictionary = {
 # Po udanej akcji wiersze przebudowują się i przesuwają pod kursorem, więc drugie
 # kliknięcie dwukliku nie może zakończyć kolejnej wojny ani zwołać drugiego soboru.
 const ACTION_GUARD_MSEC: int = 400
-# Trzy wiersze z przyciskami; dalsze wojny się przewija, żeby relacje zostały na ekranie 720p.
+# Mieszczą się niepełne trzy zwykłe wiersze albo niepełne dwa pełne; reszta się przewija, żeby relacje zostały na ekranie 720p.
 const LIST_MAX_HEIGHT: float = 330.0
 
 var state: Node = null
@@ -102,10 +102,10 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 	if not lost.is_empty():
 		lines.append("Okupują Twoje: %s.%s" % [UIConstants.province_names(lost, state),
 			" Możesz je odbić (mapa → Odbij)." if closed == "" else ""])
-	for row_text: Array in [[player_id, "Umacniasz się"], [other_id, "Oni umacniają się"]]:
-		var rest: int = war.resting_until.get(row_text[0], 0) - state.current_turn
-		if rest > 0:
-			lines.append("%s po wygranej jeszcze przez %s." % [row_text[1], UIConstants.turns_text(rest)])
+	for side_and_text: Array in [[player_id, "Umacniasz się"], [other_id, "Oni się umacniają"]]:
+		var rest: int = war.resting_until.get(side_and_text[0], 0) - state.current_turn
+		if rest > 0 and closed == "":
+			lines.append("%s po wygranej jeszcze przez %s." % [side_and_text[1], UIConstants.turns_text(rest)])
 	if closed != "":
 		lines.append(closed)
 	elif council.disabled:

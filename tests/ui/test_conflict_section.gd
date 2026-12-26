@@ -197,14 +197,18 @@ func test_nobody_is_told_to_recapture_when_it_is_too_late():
 	for defeated: bool in [true, false]:
 		var state := _make_state()
 		add_child_autofree(state)
-		_war(state, "zoroastrianism", "islam").contested_provinces = ["mezopotamia"]
+		var war := _war(state, "zoroastrianism", "islam")
+		war.contested_provinces = ["mezopotamia"]
+		war.resting_until = {"islam": state.current_turn + 2, "zoroastrianism": state.current_turn + 1}
 		if defeated:
 			state.get_player_religion().defeated_at_turn = 1
 		else:
 			state.game_outcome = GameOutcome.new()
 		var s := await _instance(state)
 		assert_string_contains(_details(s), "Okupują Twoje: Mezopotamia.")
-		assert_false(_details(s).contains("odbić"), _details(s))
+		var details := _details(s).to_lower()
+		assert_false(details.contains("odbić") or details.contains("odbij"), _details(s))
+		assert_false(details.contains("po wygranej"), _details(s))
 
 func test_battles_and_rest_are_shown_for_the_right_side():
 	for player_attacks: bool in [true, false]:
@@ -217,7 +221,7 @@ func test_battles_and_rest_are_shown_for_the_right_side():
 		var s := await _instance(state)
 		assert_string_contains(_details(s), "Bitwy wygrane: Ty 3, oni 1 ")
 		assert_string_contains(_details(s), "Umacniasz się po wygranej jeszcze przez 2 tury.")
-		assert_string_contains(_details(s), "Oni umacniają się po wygranej jeszcze przez 1 turę.")
+		assert_string_contains(_details(s), "Oni się umacniają po wygranej jeszcze przez 1 turę.")
 		state.current_turn += 2
 		s.refresh()
 		await get_tree().process_frame
