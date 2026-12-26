@@ -18,7 +18,7 @@ Przyczyny i braki:
 
 ## Cel
 
-Dla każdej z 7 religii da się rozegrać partię z UI: gracz podejmuje decyzje, może wygrać i przegrać, a bierna gra nie kończy się sama (po etapie 4 nie jest to spełnione dla chrześcijaństwa wschodniego: hegemonia w turach 131–173, odłożone do strojenia w etapie 9).
+Dla każdej z 7 religii da się rozegrać partię z UI: gracz podejmuje decyzje, może wygrać i przegrać, a bierna gra nie kończy się sama (po etapie 4 nie jest to spełnione dla chrześcijaństwa wschodniego: hegemonia w turach 131–173; po etapie 5b bierne partie kończą się same u wszystkich 7 religii, w turach 48–115; odłożone do strojenia w etapie 9).
 
 **Definicja ukończenia etapu:** mechaniki da się użyć z UI w prawdziwej grze. Zielone testy managera nie wystarczą.
 
@@ -481,7 +481,7 @@ Czego pomiar nie pokazuje: jak często NPC potępiają gracza, który wysyła ka
   - przyjmowanie i zwalnianie wasala co 10 tur daje za darmo +20 prestiżu patrona i +20 ekonomii na parę, o ile przyjęcie jest dozwolone: zaufanie powyżej 40, Dogmatyzm (oś A) klienta poniżej 80, brak innego patrona i brak wojny między stronami;
   - wypowiedzenie zwierzchnictwa i powrót pod patronat w tej samej turze zeruje licznik porażki za 10 prestiżu i +30 napięcia, bo przyjęcie nie sprawdza napięcia (pozostałe warunki przyjęcia jak w punkcie wyżej).
 - **Do etapu 8:** trzy opisy cech w `UIConstants.TRAIT_INFO` nadal mówią o złocie albo żywności, które zniknęły z UI: `diaspora`, `dharma_and_varna` i `blood_and_soil`. W grze widać tylko ostatni (Słowianie), bo dwie pierwsze cechy mają religie spoza gry.
-- **Do decyzji przy etapie 6:** bramka `WarManager.declare_block_reason` nie sprawdza, czy obrońca już przegrał, więc Rewanż wobec autora, który odpadł, pozostaje dostępny.
+- **Do zrobienia w etapie 6 (decyzja użytkownika):** nie można wypowiedzieć wojny religii, która już przegrała. Bramka `WarManager.declare_block_reason` dziś tego nie sprawdza, więc Rewanż wobec autora, który odpadł, pozostaje dostępny.
 - **Akcje progowe doktryn:** `DoctrineManager.available_threshold_actions` i `AXIS_THRESHOLDS` wołają dziś tylko testy; silnik zostawia je celowo.
 - **Do sprawdzenia w etapie 9:** w symulacji z losowym, bardzo agresywnym graczem islam przegrał we wszystkich 15 partiach, średnio około tury 13 (prestiż gracza był sztucznie podnoszony, udziału interdyktu nie wydzielono).
 
@@ -521,7 +521,7 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 | 7 | Zapowiedzi Kalifatu, Pentarchii, Reformacji, porażek i limitu tur (12, 23) | brak | M | przed strojeniem | przed strojeniem |
 | 8 | NPC prowadzą dyplomację: sojusze, sobory, misje, patronat (03) | inicjuje tylko gracz | D | do decyzji | przed strojeniem |
 | 9 | Zgoda drugiej strony na sojusz i wasalstwo (03) | klik gracza działa od razu | Ś | do decyzji (razem z 8) | przed strojeniem |
-| 10 | Akcje progowe doktryn: Inkwizycja, Klątwa, Kanon, Sobór Ludowy i inne (01, 06) | lista w UI bez aktywacji | D | do decyzji | wypada |
+| 10 | Akcje progowe doktryn: Inkwizycja, Klątwa, Kanon, Sobór Ludowy i inne (01, 06) | brak aktywacji; lista usunięta z UI w etapie 5b | D | do decyzji | wypada |
 | 11 | Gospodarka: zasoby, złoto, żywność, wzrost ludności, Sojusz Handlowy, trybut w pokoju (02, 03, 04) | zasoby płyną tylko w trybucie wasali; złoto i żywność są wyświetlane (wyświetlanie załatwione w etapie 5b: liczby zniknęły z UI) | D | do decyzji | wypada |
 | 12 | Edykty i sobory NPC (23) | tylko gracz | Ś | do decyzji | wypada |
 | 13 | Drobne reguły dyplomacji: wspólna granica, prestiż za wojnę i pokój, limit misji, pełny sobór ekumeniczny (03, 04, 05) | brak lub częściowo | Ś | do decyzji | przed strojeniem |
