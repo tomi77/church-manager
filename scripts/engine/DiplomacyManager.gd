@@ -260,6 +260,7 @@ func break_alliance(state: Node, source_id: String, target_id: String) -> bool:
 	if state.is_game_over() or source.defeated_at_turn != -1 or not rel.alliance_active:
 		return false
 	rel.alliance_active = false
+	rel.alliance_ended_turn = state.current_turn
 	source.add_prestige(-BREAK_ALLIANCE_PRESTIGE_LOSS)
 	rel.military_tension = clampf(rel.military_tension + BREAK_ALLIANCE_TENSION_INCREASE, 0.0, 100.0)
 	state.record_event("alliance_broken", source_id, target_id)

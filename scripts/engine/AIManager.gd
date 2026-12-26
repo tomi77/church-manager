@@ -258,7 +258,7 @@ func choose_diplomatic_action(state: Node, religion: Religion) -> Dictionary:
 	return {}
 
 # Najwięcej prowincji, potem prestiż. Czy NPC jest dość słaby i zagrożony, sprawdza bramka; napięcie sprawdza ona
-# tylko w imieniu patrona NPC, więc żeby NPC nie prosił wrogiego gracza, pilnuje tego ten wybór.
+# tylko w imieniu patrona NPC, więc żeby NPC nie prosił wrogiego gracza, pilnuje tego ten wybór. Były sojusznik czeka do następnej tury.
 func choose_patron(state: Node, client: Religion) -> String:
 	var dm := DiplomacyManager.new()
 	var pm := ProposalManager.new()
@@ -271,6 +271,7 @@ func choose_patron(state: Node, client: Religion) -> String:
 		# Bramka zakłada relację, więc pyta się ją tylko o pary, które już coś łączy.
 		var rel := dm.find_relation(state, client.id, patron.id)
 		if rel == null or rel.military_tension >= AI_DIPLOMACY_TENSION \
+				or rel.alliance_ended_turn == state.current_turn \
 				or dm.suzerainty_block_reason(state, client.id, patron.id) != "" \
 				or not pm.is_open(state, client.id, patron.id):
 			continue
@@ -289,9 +290,9 @@ func diplomatic_partners(state: Node, religion: Religion) -> Array[String]:
 		if other.id == religion.id or other.defeated_at_turn != -1:
 			continue
 		var rel := dm.find_relation(state, religion.id, other.id)
-		# W turze rozstania były wasal i dawny patron nie zabiegają o siebie (napięcie po karze bywa niskie).
+		# W turze rozstania były wasal i dawny patron ani byli sojusznicy nie zabiegają o siebie (napięcie po karze bywa niskie).
 		if rel == null or rel.alliance_active or rel.military_tension >= AI_DIPLOMACY_TENSION \
-				or rel.vassalage_ended_turn == state.current_turn \
+				or state.current_turn in [rel.vassalage_ended_turn, rel.alliance_ended_turn] \
 				or wm.find_war(religion.id, other.id, state) != null:
 			continue
 		found.append({"id": other.id, "trust": rel.theological_trust,

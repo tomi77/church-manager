@@ -345,6 +345,25 @@ func test_an_npc_does_not_ask_a_hostile_ally_for_patronage() -> void:
 	assert_eq(gs.pending_proposals, [])
 	assert_eq(_kinds(gs), [["alliance_broken", COPTS, EAST], ["vassalage_accepted", COPTS, SLAVS]])
 
+func test_a_former_ally_proposes_nothing_until_the_next_turn() -> void:
+	var gs := _state(EAST)
+	_rel(gs, COPTS, EAST, 60.0).alliance_active = true
+	_only(gs, COPTS)
+	assert_true(dm.break_alliance(gs, EAST, COPTS))
+	_turns()._npc_diplomacy(gs)
+	assert_eq(_kinds(gs), [["alliance_broken", EAST, COPTS]], "także bez misjonarzy")
+	assert_eq(gs.pending_proposals, [])
+	gs.advance_turn()
+	_turns()._npc_diplomacy(gs)
+	assert_eq(gs.pending_proposals.map(func(p: Dictionary) -> String: return p["kind"]), ["alliance"])
+	# Zagrożony były sojusznik też czeka; o patronat prosi kogoś innego.
+	var threatened := _threatened_copts(EAST)
+	_rel(threatened, COPTS, EAST, 60.0).alliance_active = true
+	assert_true(dm.break_alliance(threatened, EAST, COPTS))
+	assert_eq(_action(threatened, COPTS), {"kind": "patronage", "to_id": SLAVS, "axis": ""})
+	threatened.advance_turn()
+	assert_eq(_action(threatened, COPTS), {"kind": "patronage", "to_id": EAST, "axis": ""})
+
 func test_a_schism_religion_without_relations_does_nothing() -> void:
 	var gs := _state()
 	_faction(gs.get_religion(EAST), "A", 1, 0.5)
