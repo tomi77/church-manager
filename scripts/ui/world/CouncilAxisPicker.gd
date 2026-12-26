@@ -24,8 +24,9 @@ func show_axes(state: Node, player_id: String, target_id: String) -> void:
 			button.text = "%s: %s" % [poles, blocked]
 			continue
 		var shift := dm.council_shift(state, player_id, target_id, axis)
-		button.text = "%s: Ty %.1f → %.1f, druga strona %.1f → %.1f" % [poles,
-			player.get_axis(axis), player.get_axis(axis) + shift, target.get_axis(axis), target.get_axis(axis) - shift]
+		var values: Array = [player.get_axis(axis), player.get_axis(axis) + shift,
+			target.get_axis(axis), target.get_axis(axis) - shift].map(UIConstants.format_number)
+		button.text = "%s: Ty %s → %s, druga strona %s → %s" % ([poles] + values)
 
 func _button(axis: String) -> Button:
 	return get_node("%%%sButton" % axis)

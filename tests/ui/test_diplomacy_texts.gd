@@ -131,6 +131,12 @@ func test_panel_shows_terms_and_real_costs_before_the_click() -> void:
 		assert_string_contains(_terms(panel), line)
 	assert_false(_terms(panel).contains("Brak kontaktu"))
 	assert_eq(panel.get_node("%AllianceButton").text, "🔗 Sojusz (20⚑)")
+	assert_eq(panel.get_node("%TrustLabel").text, "Zaufanie 60")
+	dm.get_or_create_relation(state, "islam", EAST).theological_trust = 49.96
+	panel.refresh()
+	assert_eq(panel.get_node("%TrustLabel").text, "Zaufanie 49.9")
+	assert_string_contains(_terms(panel), "(jest 49.9)")
+	dm.get_or_create_relation(state, "islam", EAST).theological_trust = 60.0
 	panel.set_target("western_christianity")
 	assert_string_contains(_terms(panel), "Brak kontaktu: sojusz, sobór i misjonarze kosztują więcej (×1.5).")
 	assert_eq(panel.get_node("%AllianceButton").text, "🔗 Sojusz (30⚑)")

@@ -181,6 +181,11 @@ static func turns_text(n: int) -> String:
 	var teen: bool = n % 100 >= 12 and n % 100 <= 14
 	return "%d %s" % [n, "tury" if n % 10 >= 2 and n % 10 <= 4 and not teen else "tur"]
 
+# Liczba całkowita bez „.0”. Obcinamy zamiast zaokrąglać: 49.96 przy progu 50 to „49.9”, nie „50”.
+# Poprawka 1e-9 łapie błąd zapisu (34.9 * 10 = 348.999…).
+static func format_number(value: float) -> String:
+	var tenths := floori(value * 10.0 + 1e-9)
+	return str(roundi(tenths / 10.0)) if tenths % 10 == 0 else "%.1f" % (tenths / 10.0)
 # „Transcendencja o 6.0”: biegun, w którego stronę idzie oś, i wielkość zmiany.
 static func axis_shift_text(axis: String, delta: float) -> String:
 	return "%s o %.1f" % [AXIS_POLE_NAMES[axis][1 if delta > 0.0 else -1], absf(delta)]

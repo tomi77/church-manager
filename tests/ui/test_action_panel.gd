@@ -230,8 +230,8 @@ func test_council_picker_shows_both_shifts_and_why_an_axis_is_closed():
 	DiplomacyManager.new().get_or_create_relation(state, "islam", west.id).theological_trust = 70.0
 	var p := await _instance(state, west.id)
 	p.get_node("%EcuCouncilButton").emit_signal("pressed")
-	for row: Array in [["A", "Dogmatyzm / Mistycyzm: Ty 60.0 → 66.5, druga strona 73.0 → 66.5", false],
-			["B", "Hierarchia / Równouprawnienie: Ty 50.0 → 58.0, druga strona 90.0 → 82.0", false],
+	for row: Array in [["A", "Dogmatyzm / Mistycyzm: Ty 60 → 66.5, druga strona 73 → 66.5", false],
+			["B", "Hierarchia / Równouprawnienie: Ty 50 → 58, druga strona 90 → 82", false],
 			["C", "Synkretyzm / Ekskluzywizm: różnica poniżej 6", true],
 			["D", "Transcendencja / Doczesność: jej frakcje są przeciw", true]]:
 		var button: Button = p._council_picker.get_node("%" + row[0] + "Button")
@@ -245,7 +245,7 @@ func test_open_council_picker_follows_the_state():
 	p.get_node("%EcuCouncilButton").emit_signal("pressed")
 	state.get_player_religion().axes["A"] = 10.0
 	p.refresh()
-	assert_string_contains(p._council_picker.get_node("%AButton").text, "Ty 10.0 → 18.0")
+	assert_string_contains(p._council_picker.get_node("%AButton").text, "Ty 10 → 18")
 	state.get_player_religion().prestige = 0
 	p.refresh()
 	assert_false(p.get_node("%PickerContainer").visible, "wybór znika razem z prawem do soboru")
@@ -271,7 +271,7 @@ func test_council_picker_closes_after_an_interdict_and_survives_a_cancelled_one(
 			continue
 		player.axes["A"] = 10.0
 		p.refresh()
-		assert_string_contains(p._council_picker.get_node("%AButton").text, "Ty 10.0 → 18.0")
+		assert_string_contains(p._council_picker.get_node("%AButton").text, "Ty 10 → 18")
 		p._council_picker.get_node("%AButton").emit_signal("pressed")
 		assert_almost_eq(player.get_axis("A"), 18.0, 0.001)
 		assert_false(p.get_node("%PickerContainer").visible)

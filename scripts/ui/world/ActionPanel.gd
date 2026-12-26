@@ -89,7 +89,7 @@ func refresh() -> void:
 
 	_name_label.text = "%s %s" % [target.icon, target.display_name]
 	var rel := _get_rel()
-	_trust_label.text = "Zaufanie %.1f" % rel.theological_trust
+	_trust_label.text = "Zaufanie %s" % UIConstants.format_number(rel.theological_trust)
 	_econ_label.text = "Ekonomia %d" % int(rel.economic_cooperation)
 	_tension_label.text = "Napięcie %d" % int(rel.military_tension)
 	_subtitle_label.text = _build_subtitle(target, player)
