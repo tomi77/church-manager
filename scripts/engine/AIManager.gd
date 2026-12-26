@@ -40,15 +40,15 @@ func decide_accept_idea(religion: Religion, idea: Idea) -> bool:
 
 # Σ faction.influence × (pref.direction × sign(delta)) po frakcjach z preferencją na tej osi.
 static func net_support(religion: Religion, axis: String, delta: float) -> float:
-	var net_support: float = 0.0
+	var total: float = 0.0
 	var shift_direction: int = 1 if delta > 0.0 else -1
 	for faction: Faction in religion.factions:
 		for pref: Dictionary in faction.axis_preferences:
 			if pref.get("axis", "") == axis:
 				var pref_dir: int = pref.get("direction", 0)
-				net_support += faction.influence * pref_dir * shift_direction
+				total += faction.influence * pref_dir * shift_direction
 				break
-	return net_support
+	return total
 
 # Spec 23: teologia klęski z największym poparciem frakcji; przy remisie pierwsza.
 func choose_defeat_option(religion: Religion, event: DefeatEvent) -> int:

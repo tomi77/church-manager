@@ -48,8 +48,8 @@ const COUNCIL_PRESTIGE_COST := 30
 const COUNCIL_PRESTIGE_GAIN := 15			   # dla obu stron, po opłaceniu kosztu
 const COUNCIL_TRUST_THRESHOLD := 40.0		   # zaufanie powyżej
 const COUNCIL_SYNKRETYZM_THRESHOLD := 35.0	   # Synkretyzm zwołującego co najmniej
-const COUNCIL_MIN_AXIS_DELTA := 3.0			   # przesunięcie każdej ze stron…
-const COUNCIL_MAX_AXIS_DELTA := 8.0			   # …czyli różnica osi mniejsza niż 2 × minimum niczego nie zbliży
+const COUNCIL_MIN_AXIS_DELTA := 3.0			   # najmniejsze przesunięcie strony; różnica osi poniżej 2 × tyle blokuje sobór
+const COUNCIL_MAX_AXIS_DELTA := 8.0			   # największe przesunięcie strony
 const COUNCIL_TRUST_GAIN := 15.0
 const COUNCIL_REPEAT_TURNS := 10			   # po soborze w turze T ta sama para znowu od T+10
 const COUNCIL_TENSION_DROP := 10.0
@@ -748,7 +748,7 @@ func vassal_council(state: Node, patron_id: String, client_id: String, axis: Str
 	var patron: Religion = state.get_religion(patron_id)
 	var client: Religion = state.get_religion(client_id)
 	var rel := get_or_create_relation(state, patron_id, client_id)
-	# Delta clampowana z zachowaniem znaku (jak w ecumenical_council)
+	# Delta clampowana z zachowaniem znaku
 	var sign_val := signf(delta)
 	var clamped_abs := clampf(absf(delta), VASSAL_COUNCIL_MIN_AXIS_DELTA, VASSAL_COUNCIL_MAX_AXIS_DELTA)
 	var final_delta := clamped_abs * sign_val

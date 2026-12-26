@@ -299,7 +299,7 @@ func test_npc_refuses_a_shift_against_its_factions() -> void:
 		var gs := _council_state(20.0, row[0])
 		assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), row[1], str(row))
 		assert_eq(dm.council_block_reason(gs, ISLAM, EAST), row[1], "bez osi %s" % str(row))
-		# Gdy zwołuje NPC, a decyduje gracz, jego frakcje i napięcie poniżej 85 nie są przeszkodą.
+		# Gdy zwołuje NPC, a decyduje gracz, jego frakcje i napięcie do 85 włącznie nie są przeszkodą.
 		gs.player_religion_id = EAST
 		_rel(gs, ISLAM, EAST, 40.1, DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
 		assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "", "gracz %s" % str(row))
@@ -311,4 +311,5 @@ func test_another_axis_can_still_open_the_council() -> void:
 	gs.get_religion(EAST).axes["D"] = 80.0
 	assert_eq(dm.council_block_reason(gs, ISLAM, EAST, "A"), "npc_axis")
 	assert_eq(dm.council_block_reason(gs, ISLAM, EAST), "")
+	assert_false(dm.ecumenical_council(gs, ISLAM, EAST, "A"), "otwarta oś D nie otwiera osi A")
 	assert_true(dm.ecumenical_council(gs, ISLAM, EAST, "D"))
