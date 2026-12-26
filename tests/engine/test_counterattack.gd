@@ -187,3 +187,25 @@ func test_at_most_one_side_occupies_in_a_long_war() -> void:
 			occupiers[wm.occupier_id(war, gs)] = true
 		gs.advance_turn()
 	assert_eq(occupiers.size(), 3, "okupowała każda ze stron i był czas bez okupacji")
+
+# Premia terenu jest po stronie, która trzyma prowincję, niezależnie od tego, kto zaczął wojnę.
+func test_terrain_helps_whoever_holds_the_province() -> void:
+	var gs := _state()
+	gs.province_graph.get_province("panonia").terrain = "mountains"
+	gs.province_graph.get_province("tracja").terrain = "desert"
+	var war := _war(gs)
+	var panonia: Province = gs.province_graph.get_province("panonia")
+	var tracja: Province = gs.province_graph.get_province("tracja")
+	var east: Religion = gs.get_religion(EAST)
+	var slavs: Religion = gs.get_religion(SLAVS)
+	var east_base := wm.compute_army_strength(east, null, war, gs)
+	var slavs_base := wm.compute_army_strength(slavs, null, war, gs)
+	# [prowincja, okupujący napastnik, premia Słowian, premia Bizancjum]
+	for row: Array in [[panonia, false, 1.15, 1.0], [tracja, false, 1.0, 1.10], [tracja, true, 1.10, 1.0]]:
+		war.contested_provinces.assign(["tracja"] if row[1] else [])
+		assert_almost_eq(wm.compute_army_strength(slavs, row[0], war, gs), slavs_base * row[2], 0.01, str(row))
+		assert_almost_eq(wm.compute_army_strength(east, row[0], war, gs), east_base * row[3], 0.01, str(row))
+	war.contested_provinces.clear()
+	war.counter_provinces = ["panonia"]
+	assert_almost_eq(wm.compute_army_strength(east, panonia, war, gs), east_base * 1.15, 0.01, "obrońca jako okupant")
+	assert_almost_eq(wm.compute_army_strength(slavs, panonia, war, gs), slavs_base, 0.01, "właściciel odbija bez premii")

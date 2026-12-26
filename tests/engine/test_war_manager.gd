@@ -229,8 +229,8 @@ func test_compute_strength_base_no_modifiers() -> void:
 	_pin_axes(rel, 50.0, 50.0, 50.0, 50.0)
 	rel.prestige = 300
 	rel.war_weariness = 0.0
-	# islam vladnie mezopotamia (pop=400) wg JSON
-	var target: Province = gs.province_graph.get_province("mezopotamia")
+	# islam ma mezopotamia (pop=400) wg JSON; celem jest cudza prowincja bez premii terenu
+	var target: Province = gs.province_graph.get_province("lewant")
 	var war := _make_war_for("islam", "eastern_christianity", "wojna_sprawiedliwa", gs)
 	war.casus_belli = ""  # neutralne CB żeby wyłączyć bonus
 	# Baza: 400 * 0.1 + 300 * 2.0 = 40 + 600 = 640
@@ -244,7 +244,7 @@ func test_compute_strength_with_dogmatyzm_modifier() -> void:
 	_pin_axes(rel, 70.0, 50.0, 50.0, 50.0)	# Dogmatyzm >60 → +0.15
 	rel.prestige = 300
 	rel.war_weariness = 0.0
-	var target: Province = gs.province_graph.get_province("mezopotamia")
+	var target: Province = gs.province_graph.get_province("lewant")
 	var war := _make_war_for("islam", "eastern_christianity", "", gs)
 	# 640 * 1.15 = 736
 	var strength := wm.compute_army_strength(rel, target, war, gs)
@@ -257,7 +257,7 @@ func test_compute_strength_with_cb_bonus() -> void:
 	_pin_axes(rel, 50.0, 50.0, 50.0, 50.0)
 	rel.prestige = 300
 	rel.war_weariness = 0.0
-	var target: Province = gs.province_graph.get_province("mezopotamia")
+	var target: Province = gs.province_graph.get_province("lewant")
 	var war := _make_war_for("islam", "eastern_christianity", "dzihad", gs)  # +0.40
 	# 640 * 1.40 = 896
 	var strength := wm.compute_army_strength(rel, target, war, gs)
@@ -270,13 +270,13 @@ func test_compute_strength_with_weariness_penalty() -> void:
 	_pin_axes(rel, 50.0, 50.0, 50.0, 50.0)
 	rel.prestige = 300
 	rel.war_weariness = 60.0  # >55 → -0.20
-	var target: Province = gs.province_graph.get_province("mezopotamia")
+	var target: Province = gs.province_graph.get_province("lewant")
 	var war := _make_war_for("islam", "eastern_christianity", "", gs)
 	# 640 * 0.80 = 512
 	var strength := wm.compute_army_strength(rel, target, war, gs)
 	assert_almost_eq(strength, 512.0, 0.5)
 
-func test_compute_strength_terrain_modifier_only_for_defender() -> void:
+func test_compute_strength_terrain_modifier_for_the_owner() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
 	var rel: Religion = gs.get_religion("eastern_christianity")
@@ -289,12 +289,12 @@ func test_compute_strength_terrain_modifier_only_for_defender() -> void:
 	# Suma populacji eastern_christianity (Plan 15): lewant(300) + jerozolima(150) + anatolia(400)
 	# + konstantynopol(600) + armenia(200) + libia(200) + karthago(300) + tracja(300) = 2450
 	# Baza: 2450 * 0.1 + 100 * 2.0 = 245 + 200 = 445
-	# Modyfikator terenu (mountains): +0.15 dla broniącego
+	# Modyfikator terenu (mountains): +0.15 dla właściciela
 	# 445 * 1.15 = 511.75
 	var strength := wm.compute_army_strength(rel, target, war, gs)
 	assert_almost_eq(strength, 511.75, 0.5)
 
-func test_compute_strength_terrain_modifier_skipped_for_attacker() -> void:
+func test_compute_strength_terrain_modifier_skipped_for_the_striker() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
 	var rel: Religion = gs.get_religion("islam")

@@ -260,11 +260,17 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 			weariness_penalty = rule["penalty"]
 			break  # WEARINESS_PENALTIES posortowane od max do min
 	var strength := base * (1.0 + axis_modifier) * (1.0 + cb_modifier) * (1.0 - weariness_penalty)
-	# Modyfikator terenu tylko dla broniącego
-	if religion.id == war.defender_id and target_province != null:
+	# Teren pomaga stronie, która trzyma prowincję: właścicielowi albo okupantowi (spec 23)
+	if target_province != null and religion.id == _holder_id(war, target_province, state):
 		var terrain_bonus: float = TERRAIN_DEFENDER_MODIFIERS.get(target_province.terrain, 0.0)
 		strength *= (1.0 + terrain_bonus)
 	return strength
+
+func _holder_id(war: War, province: Province, state: Node) -> String:
+	for side_id: String in [war.attacker_id, war.defender_id]:
+		if provinces_occupied_by(war, side_id, state).has(province.id):
+			return side_id
+	return province.owner
 
 func annexation_terms(war: War, state: Node) -> Dictionary:
 	return {"annexation": {"provinces": occupied_provinces(war, state), "policy": "nawracaj"}}
