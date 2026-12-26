@@ -432,6 +432,7 @@ func test_breaking_an_alliance_needs_confirmation():
 	assert_true(rel.alliance_active, "dopiero po potwierdzeniu")
 	assert_string_contains(p.get_node("%ConfirmDialog").dialog_text, "10 prestiżu")
 	assert_string_contains(p.get_node("%ConfirmDialog").dialog_text, "napięcie rośnie o 20")
+	assert_eq(p.get_node("%ConfirmDialog").get_cancel_button().text, "Anuluj")
 	p.get_node("%ConfirmDialog").emit_signal("confirmed")
 	p.get_node("%ConfirmDialog").hide()
 	assert_false(rel.alliance_active)

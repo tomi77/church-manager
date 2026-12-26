@@ -130,3 +130,4 @@ dialog_text = "?"
 dialog_autowrap = true
 min_size = Vector2i(560, 0)
 title = "Potwierdź"
+cancel_button_text = "Anuluj"
