@@ -93,6 +93,17 @@ func test_a_defeated_religion_is_nobodys_common_enemy() -> void:
 	gs.get_religion(COPTS).defeated_at_turn = 1
 	assert_eq(dm.common_enemy(gs, ISLAM, EAST), "")
 
+	# Sprawdzanie warunków tylko czyta: brakująca relacja nie powstaje i nie zaczyna dryfować.
+	gs = _state()
+	_rel(gs, ISLAM, EAST, 40.0)
+	_rel(gs, COPTS, EAST, 40.1)
+	var before: int = gs.relations.size()
+	assert_eq(dm.common_enemy(gs, ISLAM, EAST), "")
+	assert_false(dm.is_threatened(gs, COPTS, EAST))
+	assert_eq(dm.alliance_block_reason(gs, ISLAM, EAST), "closeness")
+	assert_eq(dm.suzerainty_block_reason(gs, COPTS, EAST), "npc_threat")
+	assert_eq(gs.relations.size(), before)
+
 func test_alliance_gate_names_the_reason() -> void:
 	var gs := _state()
 	var rel := _rel(gs, ISLAM, EAST, 80.0, 49.9)
