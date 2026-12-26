@@ -59,12 +59,14 @@ func test_annexation_pays_the_attacker_up_to_the_limit_and_costs_the_defender() 
 		_assert_prestige(gs, 100 + row[1], 85, "prowincje: %d" % row[0])
 
 func test_defender_who_lost_nothing_after_a_battle_gains_prestige() -> void:
-	for row: Array in [[0, 100], [1, 120]]:
+	# [bitwy wygrane, przegrane, prestiż Bizancjum]; [0, 1] to odparty atak
+	for row: Array in [[0, 0, 100], [1, 0, 120], [0, 1, 120]]:
 		var gs := _state()
 		var war := _war(gs, row[0], ["tracja"] as Array[String])	# okupacja bez aneksji to nie strata
+		war.battles_lost = row[1]
 		assert_true(wm.conclude_peace(war, {}, gs))
-		_assert_prestige(gs, 100, row[1], "bitwy: %d" % row[0])
-		assert_eq(gs.get_religion(EAST).homeland_secured, row[1] > 100, "ta sama definicja co homeland_secured")
+		_assert_prestige(gs, 100, row[2], "bitwy: %d/%d" % [row[0], row[1]])
+		assert_eq(gs.get_religion(EAST).homeland_secured, row[2] > 100, "ta sama definicja co homeland_secured")
 
 func test_a_collapse_from_exhaustion_pays_like_a_peace() -> void:
 	# [kto padł, okupowane, prestiż Słowian, prestiż Bizancjum]
