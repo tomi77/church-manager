@@ -374,15 +374,24 @@ func test_grievance_box_shows_the_real_last_turn():
 	p.refresh()
 	assert_false(p.get_node("%RewanzButton").visible)
 	assert_false(p.get_node("%GrievanceBox").visible)
+	state.current_turn = 10
+	p.set_target("eastern_christianity")
+	assert_false(p.get_node("%RewanzButton").visible, "uraza dotyczy innej religii")
+	assert_false(p.get_node("%GrievanceBox").visible, "uraza dotyczy innej religii")
 
 func test_blocked_rewanz_stays_visible_with_the_shared_reason():
-	for reason: String in ["prestige", "alliance", "vassal", "at_war", "attacker_exhausted", "defender_exhausted"]:
+	for reason: String in ["prestige", "alliance", "vassal", "coalition", "at_war", "attacker_exhausted", "defender_exhausted"]:
 		var state := _grieved_state()
 		var player: Religion = state.get_player_religion()
 		match reason:
 			"prestige": player.prestige = 0
 			"alliance": DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity").alliance_active = true
 			"vassal": player.suzerain_id = "western_christianity"
+			"coalition":
+				var coalition: Coalition = CoalitionScript.new()
+				coalition.target_id = "eastern_christianity"
+				coalition.members = ["islam", "western_christianity"]
+				state.active_coalitions.append(coalition)
 			"at_war":
 				var war := War.new()
 				war.attacker_id = "western_christianity"
