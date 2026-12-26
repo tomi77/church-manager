@@ -41,8 +41,8 @@ func test_renders_zen_values():
 
 func test_renders_marker():
 	var item := await _instance()
-	item.set_data(_make_relation(0, 0, 0), _make_religion("x", "X", "?"), "🤝")
-	assert_eq(item.get_node("%MarkerLabel").text, "🤝")
+	item.set_data(_make_relation(0, 0, 0), _make_religion("x", "X", "?"), "🔗")
+	assert_eq(item.get_node("%MarkerLabel").text, "🔗")
 
 func test_click_emits_pressed_with_religion_id():
 	var item := await _instance()

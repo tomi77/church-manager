@@ -18,7 +18,8 @@ func show_axes(state: Node, player_id: String, target_id: String) -> void:
 		var blocked := DiplomacyTexts.council_axis(state, player_id, target_id, axis)
 		var button := _button(axis)
 		button.disabled = blocked != ""
-		var poles := "%s / %s" % [UIConstants.AXIS_POLE_NAMES[axis][-1], UIConstants.AXIS_POLE_NAMES[axis][1]]
+		# Jak w zakładce Wiara: pierwszy biegun wysoki, bo liczba rośnie w jego stronę.
+		var poles := "%s / %s" % [UIConstants.AXIS_POLE_NAMES[axis][1], UIConstants.AXIS_POLE_NAMES[axis][-1]]
 		if blocked != "":
 			button.text = "%s: %s" % [poles, blocked]
 			continue

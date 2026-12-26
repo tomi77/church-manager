@@ -45,8 +45,12 @@ func test_alliance_text_lists_all_three_paths_and_the_common_enemy() -> void:
 	for id: String in ["islam", EAST]:
 		dm.get_or_create_relation(state, id, COPTS).military_tension = 60.0
 	assert_eq(DiplomacyTexts.alliance(state, "islam", EAST),
-		"Nie zgodzi się: potrzeba zaufania od 50 (jest 34.0), ekonomii od 60 (jest 12.5) albo zaufania od 35 przy wspólnym wrogu (%s)."
+		"Nie zgodzi się: potrzeba zaufania od 50 (jest 34), ekonomii od 60 (jest 12.5) albo zaufania od 35 przy wspólnym wrogu (%s)."
 			% state.get_religion(COPTS).display_name)
+	# Obcinamy zamiast zaokrąglać, żeby wartość pod progiem nie wyglądała na spełniającą go.
+	rel.theological_trust = 34.9
+	rel.economic_cooperation = 59.96
+	assert_string_contains(DiplomacyTexts.alliance(state, "islam", EAST), "(jest 34.9), ekonomii od 60 (jest 59.9)")
 	rel.theological_trust = 35.0
 	assert_eq(DiplomacyTexts.alliance(state, "islam", EAST), "")
 
@@ -58,7 +62,7 @@ func test_refusals_of_the_npc_say_what_is_missing() -> void:
 	rel.military_tension = 50.0
 	for text: String in [DiplomacyTexts.alliance(state, "islam", COPTS), DiplomacyTexts.council(state, "islam", COPTS),
 			DiplomacyTexts.suzerainty(state, "islam", COPTS)]:
-		assert_eq(text, "Nie zgodzi się: napięcie 50.0, a musi być poniżej 50.")
+		assert_eq(text, "Nie zgodzi się: napięcie 50, a musi być poniżej 50.")
 	rel.military_tension = 0.0
 	state.get_religion(COPTS).axes["A"] = 50.0
 	# islam ma jedną prowincję, Koptowie trzy.
@@ -81,10 +85,12 @@ func test_refusals_of_the_npc_say_what_is_missing() -> void:
 	var east: Religion = state.get_religion(EAST)
 	var council_rel := dm.get_or_create_relation(state, "islam", EAST)
 	player.axes["C"] = 30.0
-	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Twój Synkretyzm jest za niski (30.0, potrzeba 35).")
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Twój Synkretyzm jest za niski (30, potrzeba 35).")
+	player.axes["C"] = 34.96
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Twój Synkretyzm jest za niski (34.9, potrzeba 35).")
 	player.axes["C"] = 50.0
 	council_rel.theological_trust = 40.0
-	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Za małe zaufanie (40.0, potrzeba ponad 40).")
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Za małe zaufanie (40, potrzeba ponad 40).")
 	council_rel.theological_trust = 60.0
 	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Na żadnej osi nie różnicie się o co najmniej 6.")
 	east.axes["A"] = 70.0
@@ -124,10 +130,10 @@ func test_panel_shows_terms_and_real_costs_before_the_click() -> void:
 			"Ty jako patron: Nie zgodzi się: masz za mało prowincji"]:
 		assert_string_contains(_terms(panel), line)
 	assert_false(_terms(panel).contains("Brak kontaktu"))
-	assert_eq(panel.get_node("%AllianceButton").text, "🤝 Sojusz (20⚑)")
+	assert_eq(panel.get_node("%AllianceButton").text, "🔗 Sojusz (20⚑)")
 	panel.set_target("western_christianity")
 	assert_string_contains(_terms(panel), "Brak kontaktu: sojusz, sobór i misjonarze kosztują więcej (×1.5).")
-	assert_eq(panel.get_node("%AllianceButton").text, "🤝 Sojusz (30⚑)")
+	assert_eq(panel.get_node("%AllianceButton").text, "🔗 Sojusz (30⚑)")
 	assert_eq(panel.get_node("%EcuCouncilButton").text, "⚖ Sobór ekum. (45⚑)")
 	assert_eq(panel.get_node("%MissionariesButton").text, "📜 Misjonarze (15⚑)")
 	dm.get_or_create_relation(state, "islam", "western_christianity").alliance_active = true

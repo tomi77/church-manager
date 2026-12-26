@@ -230,10 +230,10 @@ func test_council_picker_shows_both_shifts_and_why_an_axis_is_closed():
 	DiplomacyManager.new().get_or_create_relation(state, "islam", west.id).theological_trust = 70.0
 	var p := await _instance(state, west.id)
 	p.get_node("%EcuCouncilButton").emit_signal("pressed")
-	for row: Array in [["A", "Mistycyzm / Dogmatyzm: Ty 60.0 → 66.5, druga strona 73.0 → 66.5", false],
-			["B", "Równouprawnienie / Hierarchia: Ty 50.0 → 58.0, druga strona 90.0 → 82.0", false],
-			["C", "Ekskluzywizm / Synkretyzm: różnica poniżej 6", true],
-			["D", "Doczesność / Transcendencja: jej frakcje są przeciw", true]]:
+	for row: Array in [["A", "Dogmatyzm / Mistycyzm: Ty 60.0 → 66.5, druga strona 73.0 → 66.5", false],
+			["B", "Hierarchia / Równouprawnienie: Ty 50.0 → 58.0, druga strona 90.0 → 82.0", false],
+			["C", "Synkretyzm / Ekskluzywizm: różnica poniżej 6", true],
+			["D", "Transcendencja / Doczesność: jej frakcje są przeciw", true]]:
 		var button: Button = p._council_picker.get_node("%" + row[0] + "Button")
 		assert_eq(button.text, row[1])
 		assert_eq(button.disabled, row[2], row[0])

@@ -202,7 +202,7 @@ Param `title` ustawiany w `_ready()` z eksportu w `.tscn`.
      - Ikona + nazwa religii
      - Pasek mini Z/E/N (po 6px wysokie) z liczbą
      - Marker statusu po prawej:
-       - `🤝` (sojusznik) · `⚔` (aktywna wojna) · `↑👑` (nasz klient) · `⛰` (nasz patron)
+       - `🔗` (sojusznik) · `⚔` (aktywna wojna) · `↑👑` (nasz klient) · `⛰` (nasz patron)
        - `●` (członek koalicji przeciw nam) · `⚠` (CB Rewanż dostępne)
    - Klik wiersza: emit `religion_selected(id)`, wiersz dostaje lewy border w kolorze religii
    - Sortowanie: aktywne wojny → koalicja przeciw → sojusznicy → wasale → reszta alfabetycznie
@@ -224,7 +224,7 @@ Gdy `state.all_religions().size() == 1` (tylko gracz, edge case testowy): Relati
 [Subtitle: sąsiad · pokój · koalicja · wasal]
 
 ┌─ Wskaźniki relacji ──┐  ┌─ Akcje ──────────────┐
-│ Z: ████████░░ 65     │  │ [🤝 Sojusz 20⚑]      │
+│ Z: ████████░░ 65     │  │ [🔗 Sojusz 20⚑]      │
 │ E: █████░░░░░ 40     │  │ [⛔ Interdykt 15⚑]   │
 │ N: ███░░░░░░░ 35     │  │ [📜 Misjon. 10⚑]     │
 │                      │  │ [⚖ Sob.ekum. 30⚑]    │
@@ -245,7 +245,7 @@ Gdy `state.all_religions().size() == 1` (tylko gracz, edge case testowy): Relati
 
 | # | Akcja | Engine call | Warunki włączenia | Confirm | Tooltip gdy disabled |
 |---|---|---|---|---|---|
-| 1 | **Sojusz** 🤝 | `DiplomacyManager.declare_alliance(state, player_id, target_id)` | prestiż ≥ 20 · brak aktywnej wojny · `rel.trust > 50` OR `rel.economy > 60` · NIE (player.C<20 AND target.C>60) | nie | "Wymaga zaufania >50 lub ekonomii >60" · "Brak prestiżu (20⚑)" · "Zablokowane przez Ekskluzywizm" |
+| 1 | **Sojusz** 🔗 | `DiplomacyManager.declare_alliance(state, player_id, target_id)` | prestiż ≥ 20 · brak aktywnej wojny · `rel.trust > 50` OR `rel.economy > 60` · NIE (player.C<20 AND target.C>60) | nie | "Wymaga zaufania >50 lub ekonomii >60" · "Brak prestiżu (20⚑)" · "Zablokowane przez Ekskluzywizm" |
 | 2 | **Interdykt** ⛔ | `DiplomacyManager.proclaim_interdict(state, player_id, target_id)` | prestiż ≥ 15 · `target.interdict_immunity_until ≤ state.current_turn` | **tak** | "Brak prestiżu (15⚑)" · "Target ma immunitet do tury X" |
 | 3 | **Misjonarze** 📜 | `DiplomacyManager.send_missionaries(state, player_id, target_id)` | prestiż ≥ 10 · `rel.trust > 30` · `player.C ≥ 20` | nie | "Wymaga zaufania >30" · "Twój Ekskluzywizm blokuje (C<20)" |
 | 4 | **Sobór ekum.** ⚖ | `DiplomacyManager.ecumenical_council(state, player_id, target_id, axis, delta)` | prestiż ≥ 30 · `rel.trust > 60` · `rel.military_tension < 85` · `player.C > 40` · `\|delta\| ∈ [3,8]` | nie | "Wymaga zaufania >60" · "Napięcie za wysokie (>85)" · "Twój Synkretyzm <40" |

@@ -42,7 +42,7 @@ func test_full_loop_alliance():
 	assert_eq(shell.get_node("%Header").get_node("%PrestigeLabel").text, "⚑ 76")
 	# Marker w liście (po refreshu)
 	var list: RelationList = world.get_node("%RelationList")
-	assert_eq(list._items["western_christianity"].marker, "🤝")
+	assert_eq(list._items["western_christianity"].marker, "🔗")
 
 func test_full_loop_rewanz():
 	var state := _make_state()

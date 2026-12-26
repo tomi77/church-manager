@@ -252,7 +252,15 @@ func test_refusal_reasons_are_visible_text() -> void:
 	var actions := await _select(shell, "konstantynopol")
 	assert_true(actions.get_node("%WarButton").disabled)
 	assert_true(actions.get_node("%WarReasonLabel").visible)
-	assert_string_contains(actions.get_node("%WarReasonLabel").text, "Brak sąsiedztwa")
+	assert_eq(actions.get_node("%WarReasonLabel").text,
+		"Brak sąsiedztwa: żadna Twoja prowincja nie sąsiaduje z tą prowincją.")
+	# Pokonanemu nie pomoże sąsiedztwo, więc to jest powód, także daleko od granicy.
+	var east: Religion = state.get_religion("eastern_christianity")
+	east.defeated_at_turn = 1
+	actions.refresh()
+	assert_true(actions.get_node("%WarButton").disabled)
+	assert_eq(actions.get_node("%WarReasonLabel").text, UIConstants.TARGET_DEFEATED_TEXT)
+	east.defeated_at_turn = -1
 	state.get_player_religion().prestige = 0
 	actions = await _select(shell, "tracja")
 	assert_eq(actions.get_node("%WarReasonLabel").text, "Za mało prestiżu, by wypowiedzieć wojnę.")

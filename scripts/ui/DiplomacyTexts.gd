@@ -21,9 +21,9 @@ static func alliance(state: Node, player_id: String, target_id: String) -> Strin
 			return "Twój Ekskluzywizm jest za wysoki dla religii o takim Synkretyzmie."
 		"closeness":
 			var enemy: Religion = state.get_religion(dm.common_enemy(state, player_id, target_id))
-			return "Nie zgodzi się: potrzeba zaufania od %d (jest %.1f), ekonomii od %d (jest %.1f) albo zaufania od %d przy wspólnym wrogu (%s)." % [
-				int(DiplomacyManager.ALLIANCE_TRUST_THRESHOLD), rel.theological_trust,
-				int(DiplomacyManager.ALLIANCE_ECONOMIC_THRESHOLD), rel.economic_cooperation,
+			return "Nie zgodzi się: potrzeba zaufania od %d (jest %s), ekonomii od %d (jest %s) albo zaufania od %d przy wspólnym wrogu (%s)." % [
+				int(DiplomacyManager.ALLIANCE_TRUST_THRESHOLD), _number(rel.theological_trust),
+				int(DiplomacyManager.ALLIANCE_ECONOMIC_THRESHOLD), _number(rel.economic_cooperation),
 				int(DiplomacyManager.ALLIANCE_COMMON_ENEMY_TRUST), "brak" if enemy == null else enemy.display_name]
 		"prestige":
 			return _prestige(dm.action_cost(state, DiplomacyManager.ALLIANCE_PRESTIGE_COST, player_id, target_id))
@@ -35,8 +35,8 @@ static func council(state: Node, player_id: String, target_id: String) -> String
 	var rel := dm.get_or_create_relation(state, player_id, target_id)
 	match reason:
 		"syncretism":
-			return "Twój Synkretyzm jest za niski (%.1f, potrzeba %d)." % [
-				state.get_religion(player_id).get_axis("C"), int(DiplomacyManager.COUNCIL_SYNKRETYZM_THRESHOLD)]
+			return "Twój Synkretyzm jest za niski (%s, potrzeba %d)." % [
+				_number(state.get_religion(player_id).get_axis("C")), int(DiplomacyManager.COUNCIL_SYNKRETYZM_THRESHOLD)]
 		"trust":
 			return _trust(rel, DiplomacyManager.COUNCIL_TRUST_THRESHOLD)
 		"repeat":
@@ -140,8 +140,14 @@ static func _prestige(cost: int) -> String:
 	return "Brak prestiżu (potrzeba %d)." % cost
 
 static func _trust(rel: RelationState, threshold: float) -> String:
-	return "Za małe zaufanie (%.1f, potrzeba ponad %d)." % [rel.theological_trust, int(threshold)]
+	return "Za małe zaufanie (%s, potrzeba ponad %d)." % [_number(rel.theological_trust), int(threshold)]
 
 static func _npc_tension(rel: RelationState) -> String:
-	return "Nie zgodzi się: napięcie %.1f, a musi być poniżej %d." % [
-		rel.military_tension, int(DiplomacyManager.CONSENT_TENSION_LIMIT)]
+	return "Nie zgodzi się: napięcie %s, a musi być poniżej %d." % [
+		_number(rel.military_tension), int(DiplomacyManager.CONSENT_TENSION_LIMIT)]
+
+# Liczba całkowita bez „.0”. Obcinamy zamiast zaokrąglać: 49.96 przy progu 50 to „49.9”, nie „50”.
+# Poprawka 1e-9 łapie błąd zapisu (34.9 * 10 = 348.999…).
+static func _number(value: float) -> String:
+	var tenths := floori(value * 10.0 + 1e-9)
+	return str(roundi(tenths / 10.0)) if tenths % 10 == 0 else "%.1f" % (tenths / 10.0)

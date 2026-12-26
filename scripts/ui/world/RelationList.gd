@@ -86,7 +86,7 @@ func _compute_marker(r: Religion) -> String:
 			return "●"
 	var rel := _get_relation(r.id)
 	if rel != null and rel.alliance_active:
-		return "🤝"
+		return "🔗"
 	if r.suzerain_id == player_id:
 		return "↑👑"
 	if player != null and player.suzerain_id == r.id:

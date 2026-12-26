@@ -66,7 +66,7 @@ columns = 2
 
 [node name="AllianceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true
-text = "🤝 Sojusz"
+text = "🔗 Sojusz"
 
 [node name="BreakAllianceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true

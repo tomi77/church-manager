@@ -138,8 +138,11 @@ func _refresh_war(player: Religion, target: Religion, prov: Province) -> void:
 	_war_reason.visible = text != ""
 
 func _declare_block_text(wm: WarManager, player: Religion, target: Religion, prov: Province) -> String:
+	# Pokonanemu nie pomoże sąsiedztwo, więc to sprawdzamy najpierw.
+	if target.defeated_at_turn != -1:
+		return UIConstants.TARGET_DEFEATED_TEXT
 	if not wm.borders_province(player.id, prov.id, state):
-		return "Brak sąsiedztwa: żadna Twoja prowincja nie sąsiaduje z %s." % prov.display_name
+		return "Brak sąsiedztwa: żadna Twoja prowincja nie sąsiaduje z tą prowincją."
 	if not wm.declarable_casus_belli(player, target, state).is_empty():
 		return ""
 	# Sąsiad ma zawsze co najmniej spór graniczny, więc zostaje powód ogólny.

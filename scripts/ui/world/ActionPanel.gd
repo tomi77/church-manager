@@ -199,7 +199,7 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_break_alliance_btn.tooltip_text = "Wymaga potwierdzenia"
 	var dm := DiplomacyManager.new()
 	var terms: Array[String] = []
-	_refresh_action(_alliance_btn, "🤝 Sojusz", "Sojusz", DiplomacyTexts.alliance(state, player.id, target.id), terms,
+	_refresh_action(_alliance_btn, "🔗 Sojusz", "Sojusz", DiplomacyTexts.alliance(state, player.id, target.id), terms,
 		dm.action_cost(state, DiplomacyManager.ALLIANCE_PRESTIGE_COST, player.id, target.id))
 	_refresh_action(_ecu_council_btn, "⚖ Sobór ekum.", "Sobór", DiplomacyTexts.council(state, player.id, target.id), terms,
 		dm.action_cost(state, DiplomacyManager.COUNCIL_PRESTIGE_COST, player.id, target.id))
