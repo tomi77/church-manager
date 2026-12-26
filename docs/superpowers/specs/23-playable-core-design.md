@@ -433,7 +433,7 @@ Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby
 
 - Wasal: `Wypowiedz zwierzchnictwo`, −10 prestiżu (nie poniżej zera), napięcie z patronem +30, bez karencji. Licznik porażki od wasalstwa się zeruje.
 - Patron: `Zwolnij wasala`, bez kosztu, napięcie −10.
-- Premia za przyjęcie zwierzchnictwa (+20 prestiżu patrona i +20 współpracy ekonomicznej) oraz spadek napięcia po zwolnieniu należą się raz na parę religii i odnawiają się po 10 turach od tury, w której dany bonus ostatnio przyznano (każdy liczony osobno). Przed odnowieniem przyjęcie i zwolnienie działają, ale bez bonusu, i nie przesuwają terminu. UI mówi o tym przed kliknięciem.
+- Premia za przyjęcie zwierzchnictwa (+20 prestiżu patrona i +20 współpracy ekonomicznej) oraz spadek napięcia po zwolnieniu należą się raz na parę religii i odnawiają się po 10 turach od tury, w której dany bonus ostatnio przyznano (każdy liczony osobno). Przed odnowieniem przyjęcie i zwolnienie działają, ale bez bonusu, i nie przesuwają terminu. UI mówi o tym przed kliknięciem. Od etapu 6b zastępuje ją 10 tur przerwy w patronacie.
 - Obie akcje z potwierdzeniem. NPC nie zrywają sojuszy ani nie zwalniają wasali przed etapem 6.
 
 ### Sprzątanie UI
@@ -478,8 +478,8 @@ Czego pomiar nie pokazuje: jak często NPC potępiają gracza, który wysyła ka
 - **Okno potwierdzenia** ma przycisk „Anuluj” zamiast „Cancel”.
 - **Do strojenia w etapie 9:**
   - +15 zagrożenia podtrzymuje istniejącą koalicję już przy jednej wojnie zaczepnej (20 + 15 = 35, a próg rozpadu to 30);
-  - przyjmowanie i zwalnianie wasala co 10 tur daje za darmo +20 prestiżu patrona i +20 ekonomii na parę, o ile przyjęcie jest dozwolone: zaufanie powyżej 40, Dogmatyzm (oś A) klienta poniżej 80, brak innego patrona i brak wojny między stronami; od etapu 6a klient NPC wymaga też, żeby patron miał co najmniej dwa razy więcej prowincji i żeby klient był zagrożony przez kogoś innego niż patron, a patron NPC napięcia poniżej 50;
-  - wypowiedzenie zwierzchnictwa zeruje licznik porażki za 10 prestiżu i +30 napięcia. Powrót pod patronat NPC w tej samej turze często się nie uda: od etapu 6a patron NPC odmawia od napięcia 50, więc przed wypowiedzeniem napięcie musi być poniżej 20 (pozostałe warunki przyjęcia jak w punkcie wyżej).
+  - przyjmowanie i zwalnianie wasala daje za darmo +20 prestiżu patrona i +20 ekonomii, od etapu 6b najwyżej raz na 10 tur na parę (`VASSALAGE_REPEAT_TURNS`, liczone od rozstania), o ile bramka `suzerainty_block_reason` pozwala;
+  - wypowiedzenie zwierzchnictwa zeruje licznik porażki za 10 prestiżu i +30 napięcia. Od etapu 6b do tego samego patrona można wrócić dopiero po 10 turach, ale do innego od razu.
 - **Do etapu 8:** trzy opisy cech w `UIConstants.TRAIT_INFO` nadal mówią o złocie albo żywności, które zniknęły z UI: `diaspora`, `dharma_and_varna` i `blood_and_soil`. W grze widać tylko ostatni (Słowianie), bo dwie pierwsze cechy mają religie spoza gry.
 - **Do zrobienia w etapie 6 (decyzja użytkownika):** nie można wypowiedzieć wojny religii, która już przegrała. Przed etapem 6a bramka `WarManager.declare_block_reason` tego nie sprawdzała, więc Rewanż wobec autora, który odpadł, pozostawał dostępny (zrobione w 6a).
 - **Akcje progowe doktryn:** `DoctrineManager.available_threshold_actions` i `AXIS_THRESHOLDS` wołają dziś tylko testy; silnik zostawia je celowo.
@@ -520,7 +520,7 @@ Zgoda jest deterministyczna. UI przed kliknięciem pokazuje, czy NPC się zgodzi
 
 ### 6a: misjonarze
 
-Bez zgody drugiej strony. Najwyżej 3 wymiany w toku na religię (liczy się udział po obu stronach; etap 6b zmienia to na wymiany wysłane) i jedna w toku na parę.
+Bez zgody drugiej strony. Najwyżej 3 wymiany w toku na religię (od etapu 6b liczą się tylko wymiany wysłane) i jedna w toku na parę.
 
 ### 6a: prestiż za wojnę i pokój
 
@@ -566,11 +566,11 @@ Przyjęte tam, gdzie spec milczy albo jest nieścisły:
 - **Napięcie powyżej 85 blokuje sobór tylko wtedy, gdy odpowiada gracz.** NPC odmawia już od 50, a graczowi zostaje dotychczasowa twarda granica.
 - **Sobór „raz na 10 tur”:** po soborze w turze T następny od T+10, jak przy interdykcie. Termin trzyma `RelationState.council_turn`, jedno na parę.
 - **Klient NPC jest „zagrożony” także wtedy, gdy sam zaczął wojnę.** Religia, która przegrała, nikomu nie zagraża i nie jest wspólnym wrogiem.
-- **Pętla patronatu** jest sprawdzana przez cały łańcuch: A nie podda się B, jeśli B podlega A choćby pośrednio.
+- **Pętla patronatu** jest sprawdzana przez cały łańcuch: A nie podda się B, jeśli B podlega A choćby pośrednio. Od etapu 6b religia, która ma patrona, w ogóle nie przyjmuje wasali (`patron_is_vassal`).
 - **Misjonarze podczas wojny** pozostają dozwoleni (napięcie do 85).
 - **Religie, które przegrały:** zablokowane jest wypowiedzenie wojny, sojusz, sobór, misjonarze, wasalstwo, sobór wasalski i interdykt. Dozwolone zostaje wychodzenie z istniejących więzi (zerwanie sojuszu, wypowiedzenie i zwolnienie) oraz dokończenie trwającej wojny. Kaznodzieje nie są dyplomacją i się nie zmieniają.
 - **Utrata prowincji** oznacza aneksję w traktacie. Prowincje nawrócone w trakcie wojny się nie liczą.
-- **Prestiż z pokoju zawartego w turze gracza** trafia do najbliższego podsumowania. `process_turn` czyści zdarzenia na początku, ale zdarzenie ma numer tury i świeże `war_prestige` przechodzi przez czyszczenie.
+- **Prestiż z pokoju zawartego w turze gracza** trafia do najbliższego podsumowania. `process_turn` czyści zdarzenia na początku, ale zdarzenie ma numer tury i świeże `war_prestige` przechodzi przez czyszczenie (od etapu 6b wszystkie rodzaje z `TurnManager.PLAYER_TURN_KINDS`).
 - **Przycisk `Wasal: klient` jest widoczny także dla silniejszego gracza.** Dotąd znikał, gdy gracz miał co najmniej 1,5 raza więcej prestiżu niż partner (heurystyka UI ze spec 09, sek. 7). Oba przyciski wasalstwa pozostają ukryte, gdy gracz ma już patrona albo partner jest jego wasalem.
 - **Pierwsza premia pokojowa przychodzi w 11. turze pokoju**, po 10 pełnych turach bez wojny. Wojna zakończona w turze 20 → pierwsza premia w rozliczeniu tury 31. Religia ze schizmy w turze 25 → 36. Start gry → 11.
 - **Premia +20 za wygraną obronę ma dokładnie te same zasady co `homeland_secured`.** Liczy się tylko wynik tej wojny. Dostaje ją więc także obrońca, który w jej trakcie przegrał grę albo stracił prowincje inaczej niż w jej traktacie (inna wojna, schizma, nawrócenie).
@@ -579,7 +579,7 @@ Przyjęte tam, gdzie spec milczy albo jest nieścisły:
 
 Odstępstwa od planu:
 
-- **Sprawdzanie warunków nie zakłada relacji z osobami trzecimi** (`DiplomacyManager._find_relation`): inaczej samo obejrzenie panelu ruszałoby ich dryf.
+- **Sprawdzanie warunków nie zakłada relacji z osobami trzecimi** (`DiplomacyManager.find_relation`): inaczej samo obejrzenie panelu ruszałoby ich dryf.
 - **Kwoty na przyciskach zerwania sojuszu i wypowiedzenia zwierzchnictwa oraz w potwierdzeniu interdyktu** pochodzą ze stałych silnika.
 - **Znak sojuszu to 🔗** (przycisk i lista religii) zamiast 🤝, który w oknie rysował się jako puste miejsce.
 - **Kolejność biegunów w wyborze osi soboru** jak w zakładce Wiara, pierwszy jest biegun wysoki (np. „Dogmatyzm / Mistycyzm”).
@@ -617,9 +617,68 @@ Odstępstwa od planu:
 - `_clear_turn_events` przepuszcza tylko świeże `war_prestige`; nowe zdarzenia z tury gracza trzeba dopisać do filtra i `TurnSummary` (między NPC także `WORLD_KINDS`).
 - Bramka soboru nie pyta o frakcje zwołującego NPC, więc oś musi wybrać `AIManager`.
 - Prognozę soboru w propozycji liczyć na bieżąco, a przy odpowiedzi ponownie sprawdzić bramkę.
-- Bramki zakładają relację badanej pary: do przeglądu partnerów używać `_find_relation` i nie wołać bramek w pętli po `state.relations`.
+- Bramki zakładają relację badanej pary: do przeglądu partnerów używać `find_relation` i nie wołać bramek w pętli po `state.relations`.
 - Silnik pozwala graczowi z patronem przyjąć wasala, UI nie: wybrać jedną regułę.
 - Nowe pola `GameState` dopisać do `reset()` i do czyszczenia w `process_turn`.
+
+### 6b: pomiar po wdrożeniu (kod `71375a0`, 2026-12-26)
+
+Bez okna, 7 religii × 10 ziaren, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 6b. Bierny gracz nie odpowiada na propozycje, więc wygasają. **Żadna z 70 partii nie kończy się przed turą 40**, w żadnym wariancie (najkrótsza: 48, tak samo jak przed).
+
+| | Przed | Po, gracz bierny | Po, gracz przyjmuje propozycje |
+|---|---|---|---|
+| najwcześniejszy koniec | tura 48 | tura 48 | tura 48 |
+| mediana / najpóźniejszy koniec | 58,5 / 123 | 61,5 / 181 | 63 / 181 |
+| Ziemia Świętych Gajów (Słowianie) | 44 | 40 | 38 |
+| odrodzenie Zoroastryzmu | 21 | 21 | 22 |
+| Ziemia Święta (Bizancjum / Koptowie) | 2 / 3 | 6 / 3 | 6 / 3 |
+| inne | – | – | 1 (hegemonia prestiżu Zachodu) |
+| sojusze na partię | 0 | 3,9 | 5,5 |
+| sobory na partię | 0 | 1,1 | 2,0 |
+| wymiany misjonarzy na partię | 0 | 14,6 | 10,2 |
+| patronaty na partię (najwięcej w jednej) | 0 | 1,5 (13) | 1,6 (13) |
+| wypowiedziane patronaty / bunty na partię | 0 / 0 | 0,9 / 0 | 0,9 / 0 |
+| zerwane sojusze / porażki przez wasalstwo | 0 / 0 | 0 / 0 | 0 / 0 |
+| propozycje dla gracza na partię: sojusz / sobór / patronat | – | 2,5 / 0,7 / 0,2 | 1,4 / 0,8 / 0,2 |
+| wojny na partię (rozpoczęte / zakończone) | 4,0 / 3,1 | 5,2 / 4,4 | 5,3 / 4,4 |
+| interdykty / koalicje na partię | 5,9 / 0,1 | 7,3 / 0 | 7,1 / 0 |
+| średni prestiż NPC na końcu | 338 | 316 | 311 |
+| linie o świecie w podsumowaniach na partię | 9,8 | 18,0 | 18,0 |
+| tury z samymi wiadomościami o świecie / wszystkie | 7,9 / 61,5 | 12,2 / 66,4 | 12,8 / 66,7 |
+
+Udział w sojuszach, soborach, wymianach i patronatach na partię (gracz bierny): Koptowie 11,2, Chrześcijaństwo Zachodnie 8,7, islam 7,5, Bizancjum 6,7, Słowianie 4,0, Religie Arabskie 4,0, **Zoroastryzm 0**.
+
+Nie zmierzono, jak zmienia się balans, gdy gracz sam prowadzi dyplomację.
+
+### 6b: rozstrzygnięcia z wdrożenia
+
+Decyzje użytkownika (przyjęte 2026-12-26):
+
+- **Gdy z najlepszym partnerem nic się nie da zrobić,** NPC przechodzi do następnego kandydata. Nie robi nic dopiero wtedy, gdy z nikim nie ma kroku.
+- **Prośba o patronat nie wymaga 50 prestiżu,** bo jest darmowa, a prosi o nią religia słaba. Korzysta z tego samego losu 20% i tej samej jednej akcji na turę, z pierwszeństwem przed resztą.
+- **Bunt wasala też zaczyna 10 tur przerwy w patronacie,** tak jak wypowiedzenie i zwolnienie.
+- **Wasal NPC odchodzi po około 15 turach, także od gracza.** Zostaje zgodnie ze specem; ewentualna zmiana należy do etapu 9. Okienko prośby o patronat uprzedza, że wasal może odejść.
+
+Przyjęte tam, gdzie spec milczy albo jest nieścisły:
+
+- **Patron, który sam ma patrona,** nie przyjmuje wasali: gracz, NPC i UI (`patron_is_vassal`). W drugą stronę bez zmian: patron może uznać zwierzchnictwo i zachować swoich wasali.
+- **Termin propozycji** liczy się od tury, w której powstała: propozycja w T → następna od kogokolwiek od T+10; od religii, której gracz odmówił, od T+20.
+- **Wygaśnięcie to nie odmowa.** Okienko blokuje End Turn, więc bez odpowiedzi zostaje tylko propozycja, której warunki zniknęły, zanim gracz ją zobaczył.
+- **Zamknięta kolejka gracza nie zatrzymuje NPC:** może wysłać graczowi misjonarzy albo zwrócić się do innego NPC.
+- **Sojusznicy nie są partnerami,** więc NPC nie zwołuje soborów z sojusznikiem i nie wysyła mu misjonarzy.
+- **Najsilniejszy patron:** najwięcej prowincji, potem prestiż, potem kolejność religii.
+- **Wyjście z więzi nie zajmuje akcji.** Wypowiedzenie zwierzchnictwa jest pewne, gdy warunek zachodzi; zerwanie sojuszu ma osobny los na każdego wrogiego sojusznika. Oba sojusznicze NPC losują niezależnie, więc taki sojusz rozpada się szybciej niż sojusz z graczem.
+- **„Zagrożenie minęło”** to zaprzeczenie warunku prośby (`is_threatened` z pominięciem patrona). „Zostało 5 tur” oznacza `vassalage_turns` co najmniej 15.
+- **Miejsce w turze:** po wojnach i interdyktach NPC, przed misjonarzami. NPC nie proponuje przyjaźni religii, którą właśnie zaatakował, a zaatakowany może od razu prosić o patronat.
+- **Odnawianie premii za patronat (etap 5b) wypada.** To samo robi 10 tur przerwy, więc premia i spadek napięcia należą się przy każdym patronacie.
+- **Limit misjonarzy** liczy wymiany według `MissionaryMission.initiator_id`; pełny limit odbiorcy nie przeszkadza.
+- **Zmiana prestiżu przy pokoju** jest tylko w okienku propozycji pokoju, nie w panelu prowincji. Uwzględnia, że prestiż nie spada poniżej zera.
+- **Podsumowanie:** umowy między NPC i bunt wasala między NPC są w części „Na świecie”. Misjonarze między NPC nie są pokazywani; tych wysłanych do gracza gracz widzi.
+
+Odstępstwa od planu:
+
+- **Para, która rozstała się w patronacie, nie jest dla siebie partnerem dyplomatycznym do następnej tury** (`AIManager.diplomatic_partners`, `71375a0`). Bez tego były wasal mógł w tej samej turze zabiegać o dawnego patrona. Pomiar kodu sprzed tej zmiany daje dokładnie wyniki prototypu z planu, więc wszystkie różnice względem tabeli w planie pochodzą od niej. Zmieniła partie w trzech seriach (gracz jako Słowianie, zoroastryzm i Religie Arabskie); m.in. jedna wygrana Bizancjum przez dominację zmieniła się w Ziemię Świętą.
+- **Propozycja soboru bez osi jest odrzucana** (`ProposalManager.block_reason`, `25cf925`). Bramka soboru z pustą osią pyta o dowolną oś, a propozycja musi mieć konkretną.
 
 ### Testy i sprawdzenie
 
@@ -629,7 +688,7 @@ Odstępstwa od planu:
 
 ### Znane ograniczenie
 
-Zoroastryzm będzie miał mało dyplomacji: jego zaufanie do innych samo dochodzi najwyżej do 20, a misjonarze wymagają ponad 30. Zmierzyć w 6b; próg ewentualnie zmienić w etapie 9.
+Zoroastryzm będzie miał mało dyplomacji: jego zaufanie do innych samo dochodzi najwyżej do 20, a misjonarze wymagają ponad 30. Zmierzone w 6b: w 70 partiach Zoroastryzm nie miał ani jednego sojuszu, soboru, wymiany misjonarzy ani patronatu. Próg ewentualnie zmienić w etapie 9.
 
 ### Poza zakresem
 
@@ -659,6 +718,16 @@ Uwagi z etapu 6a do etapu 9:
 - **Krótkie wojny o jedną prowincję dają więcej prestiżu niż jedna duża.** Przy koszcie wypowiedzenia 10: 4 wojny w 8 tur to +80 netto dla atakującego i −60 dla obrońcy, a jedna o 4 prowincje to +40 i −15, bo po pokoju nie ma rozejmu. Możliwości: rozejm albo premia +20 raz na parę na N tur.
 - **Premia pokojowa podnosi średni prestiż NPC z 255 do 338:** zmierzyć ponownie hegemonię i próg 600 (`WESTERN_PRESTIGE_REQUIRED`) przy aktywnym graczu.
 
+Uwagi z etapu 6b do etapu 9:
+
+- **Zoroastryzm nie prowadzi dyplomacji** (0 umów w 70 partiach): zaufanie dochodzi najwyżej do 20, a najniższy próg wynosi ponad 30.
+- **NPC nie zrywają sojuszy:** ani razu w 70 partiach, więc ta reguła jest na razie martwa. Koalicje, dotąd rzadkie (7 w 70 partiach), zniknęły.
+- **Wasal NPC odchodzi po około 15 turach.** W 70 partiach (gracz przyjmuje propozycje) z 65 zakończonych patronatów 60 trwało 15–16 tur, a 5 krócej (2–12 tur, zagrożenie minęło). Z tych 60 wasali 59 było nadal zagrożonych, więc przyczyną jest reguła „5 tur przed porażką”, a nie próg napięcia 70. Dłużej trwały tylko patronaty nad wasalami, którzy już przegrali. Od gracza odeszło 8 wasali, w tym 6 po 16 turach. Wasal krąży między patronami (do 13 patronatów w jednej partii), a każdy nowy patron dostaje pełną premię.
+- **Zwycięstwa liczone wasalami:** Pentarchia wymaga 3 wasali naraz, a Reformacja 4, i to niepokonanych. Skoro wasal NPC zostaje najwyżej około 16 tur, wszystkich trzeba zebrać w tym czasie. W pomiarze żaden patron nie miał naraz więcej niż jednego. Możliwości: późniejszy próg wypowiedzenia, brak licznika porażki u wasala NPC albo niższe wymagania obu zwycięstw.
+- **Patronat i bunt w jednym rozliczeniu:** `suzerainty_block_reason` nie patrzy na napięcie frakcji, a `_process_vassal_revolts` działa po `_npc_diplomacy`. NPC z dominującą frakcją powyżej 80 może więc zostać wasalem i od razu się zbuntować; patron zatrzymuje premię (+20 prestiżu, +20 współpracy ekonomicznej). Ustalone z kodu; w pomiarze nie było żadnego buntu.
+- **Zerwanie sojuszu z pokonanym:** `AIManager.hostile_allies` i `break_alliance` nie sprawdzają, czy sojusznik już przegrał, więc NPC może zapłacić 10 prestiżu za zerwanie martwego sojuszu. Ustalone z kodu; w pomiarze nie wystąpiło.
+- **Dwa progi napięcia 50 stroić razem:** `AIManager.AI_DIPLOMACY_TENSION` (wybór partnera i zerwanie sojuszu) i `DiplomacyManager.CONSENT_TENSION_LIMIT` (zgoda na sojusz, sobór i patronat). Gdy pierwszy będzie niższy, NPC zerwie sojusz przy napięciu, przy którym zgadza się na nowy; gdy wyższy, będzie wybierać partnerów, z którymi sojusz jest niemożliwy.
+
 ## Lista mechanik do decyzji (przegląd speców 01–23, 2026-12-25)
 
 Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził niezależnie Codex (tylko odczyt, analiza statyczna). Wielkość: M, Ś, D. Kolumna „Decyzja”: `przed strojeniem` albo `wypada`; pusta = nierozstrzygnięta.
@@ -672,12 +741,12 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 | 5 | Kontratak obrońcy (02, 19, 20) | atakuje tylko strona, która wypowiedziała wojnę | Ś | przed strojeniem | przed strojeniem |
 | 6 | Unikalne cechy 7 religii (05) | sam tekst na karcie | D | przed strojeniem | przed strojeniem |
 | 7 | Zapowiedzi Kalifatu, Pentarchii, Reformacji, porażek i limitu tur (12, 23) | brak | M | przed strojeniem | przed strojeniem |
-| 8 | NPC prowadzą dyplomację: sojusze, sobory, misje, patronat (03) | inicjuje tylko gracz | D | do decyzji | przed strojeniem |
-| 9 | Zgoda drugiej strony na sojusz i wasalstwo (03) | klik gracza działa od razu | Ś | do decyzji (razem z 8) | przed strojeniem |
+| 8 | NPC prowadzą dyplomację: sojusze, sobory, misje, patronat (03) | inicjuje tylko gracz (załatwione w etapie 6) | D | do decyzji | przed strojeniem |
+| 9 | Zgoda drugiej strony na sojusz i wasalstwo (03) | klik gracza działa od razu (załatwione w etapie 6) | Ś | do decyzji (razem z 8) | przed strojeniem |
 | 10 | Akcje progowe doktryn: Inkwizycja, Klątwa, Kanon, Sobór Ludowy i inne (01, 06) | brak aktywacji; lista usunięta z UI w etapie 5b | D | do decyzji | wypada |
 | 11 | Gospodarka: zasoby, złoto, żywność, wzrost ludności, Sojusz Handlowy, trybut w pokoju (02, 03, 04) | zasoby płyną tylko w trybucie wasali; złoto i żywność są wyświetlane (wyświetlanie załatwione w etapie 5b: liczby zniknęły z UI) | D | do decyzji | wypada |
 | 12 | Edykty i sobory NPC (23) | tylko gracz | Ś | do decyzji | wypada |
-| 13 | Drobne reguły dyplomacji: wspólna granica, prestiż za wojnę i pokój, limit misji, pełny sobór ekumeniczny (03, 04, 05) | brak lub częściowo | Ś | do decyzji | przed strojeniem |
+| 13 | Drobne reguły dyplomacji: wspólna granica, prestiż za wojnę i pokój, limit misji, pełny sobór ekumeniczny (03, 04, 05) | brak lub częściowo (załatwione w etapie 6) | Ś | do decyzji | przed strojeniem |
 | 14 | Frakcje: żądania, reakcje na wojnę, ciągnięcie osi, weto soboru wobec wojny, wchłonięcie schizmy (01, 02, 06) | brak | Ś | wypada | wypada |
 | 15 | Wielka Krucjata i Dżihad, obowiązkowe wojny, wymuszony sobór i unia w pokoju, odrębne zasady CB (02) | brak; zwykłe CB z bonusem | D | wypada | wypada |
 | 16 | Zdarzenia losowe: kryzysy i objawienia (01) | brak | D | wypada | wypada |
@@ -704,7 +773,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`, dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 

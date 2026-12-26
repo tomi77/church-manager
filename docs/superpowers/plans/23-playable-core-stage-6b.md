@@ -2654,7 +2654,7 @@ index 84e1ffc..cb172c7 100644
  	return state.current_turn <= NPC_GRACE_TURNS and not state.provoked_by_player.has(religion.id)
 ```
 
-- [ ] **Step 4:** `TEST` — PASS, 86 / 1308. `test_full_game.gd` bez zmian.
+- [ ] **Step 4:** `TEST` — PASS, 86 / 1309. `test_full_game.gd` bez zmian.
 - [ ] **Step 5: losowość.** Zmień chwilowo w `AIManager.gd` obie szanse (`AI_DIPLOMACY_CHANCE`, `AI_BREAK_ALLIANCE_CHANCE`) na `1.0` i uruchom `TEST`: nie przechodzi tylko `test_both_chances_are_20_percent`. Przywróć `0.2` i sprawdź to przez `git diff scripts/engine/AIManager.gd` (pusty). Jeśli padł inny test, zależy od dyplomacji NPC: daj mu AI z wyłączoną inicjatywą, nie osłabiaj asercji.
 - [ ] **Step 6:** `git add` trzech plików, commit `feat: NPC prowadzą dyplomację w swojej turze (spec 23)`.
 
