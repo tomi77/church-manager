@@ -22,7 +22,7 @@ static func wait_out(shell: MainShell) -> void:
 static func _timer(shell: MainShell) -> Timer:
 	return shell._click_blocker.get_child(0)
 
-# Blokada panelu prowincji (ProvinceActions, DefenseActions). Musi już działać.
+# Blokada panelu (ProvinceActions, DefenseActions, ConflictSection). Musi już działać.
 static func prolong(panel: Control) -> void:
 	assert(panel._guard_until_msec > 0, "akcja nie włączyła blokady")
 	panel._guard_until_msec = Time.get_ticks_msec() + 600000

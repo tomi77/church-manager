@@ -4,6 +4,7 @@ const ConflictSectionScene := preload("res://scenes/ui/world/ConflictSection.tsc
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const WarScript := preload("res://scripts/engine/War.gd")
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -145,7 +146,7 @@ func test_annexation_button_takes_the_occupied_province():
 	war.contested_provinces = ["persja"]
 	state.get_religion("zoroastrianism").war_weariness = 61.0
 	var s := await _instance(state)
-	assert_string_contains(_details(s), "Okupowane: Persja")
+	assert_string_contains(_details(s), "Okupujesz: Persja")
 	watch_signals(s)
 	_row(s).get_child(3).emit_signal("pressed")
 	assert_eq(state.province_graph.get_province("persja").owner, "islam")
@@ -164,12 +165,63 @@ func test_white_peace_button_ends_the_war_without_annexation():
 	assert_eq(state.active_wars.size(), 0)
 	assert_eq(state.province_graph.get_province("persja").owner, "zoroastrianism")
 
-func test_defender_has_no_annexation_button():
+func test_defender_annexes_what_it_occupies():
 	var state := _make_state()
 	add_child_autofree(state)
-	_war(state, "zoroastrianism", "islam")
+	var war := _war(state, "zoroastrianism", "islam")
 	var s := await _instance(state)
-	assert_eq(_row(s).get_child_count(), 3)
+	assert_eq(_row(s).get_child(3).text, "Pokój z aneksją")
+	assert_true(_row(s).get_child(3).disabled)
+	assert_string_contains(_details(s), "Pokój z aneksją: najpierw zdobądź prowincję (mapa → Kontratakuj).")
+	war.counter_provinces = ["persja"]
+	state.get_religion("zoroastrianism").war_weariness = 61.0
+	s.refresh()
+	await get_tree().process_frame
+	assert_string_contains(_details(s), "Okupujesz: Persja")
+	_row(s).get_child(3).emit_signal("pressed")
+	assert_eq(state.province_graph.get_province("persja").owner, "islam")
+
+func test_own_occupied_land_is_named_with_the_way_out():
+	for player_attacks: bool in [true, false]:
+		var state := _make_state()
+		add_child_autofree(state)
+		var war := _war(state) if player_attacks else _war(state, "zoroastrianism", "islam")
+		war.taken_by("zoroastrianism").append("mezopotamia")
+		var s := await _instance(state)
+		assert_string_contains(_details(s), "Okupują Twoje: Mezopotamia. Możesz je odbić (mapa → Odbij).")
+		assert_false(_details(s).contains("Okupujesz"))
+		assert_true(_row(s).get_child(3).disabled, "cudzej okupacji nie da się zaanektować")
+		assert_string_contains(_details(s), "Pokój z aneksją: najpierw odbij własne prowincje.")
+
+func test_nobody_is_told_to_recapture_when_it_is_too_late():
+	for defeated: bool in [true, false]:
+		var state := _make_state()
+		add_child_autofree(state)
+		_war(state, "zoroastrianism", "islam").contested_provinces = ["mezopotamia"]
+		if defeated:
+			state.get_player_religion().defeated_at_turn = 1
+		else:
+			state.game_outcome = GameOutcome.new()
+		var s := await _instance(state)
+		assert_string_contains(_details(s), "Okupują Twoje: Mezopotamia.")
+		assert_false(_details(s).contains("odbić"), _details(s))
+
+func test_battles_and_rest_are_shown_for_the_right_side():
+	for player_attacks: bool in [true, false]:
+		var state := _make_state()
+		add_child_autofree(state)
+		var war := _war(state) if player_attacks else _war(state, "zoroastrianism", "islam")
+		war.battles_won = 3 if player_attacks else 1
+		war.battles_lost = 1 if player_attacks else 3
+		war.resting_until = {"islam": state.current_turn + 2, "zoroastrianism": state.current_turn + 1}
+		var s := await _instance(state)
+		assert_string_contains(_details(s), "Bitwy wygrane: Ty 3, oni 1 ")
+		assert_string_contains(_details(s), "Umacniasz się po wygranej jeszcze przez 2 tury.")
+		assert_string_contains(_details(s), "Oni umacniają się po wygranej jeszcze przez 1 turę.")
+		state.current_turn += 2
+		s.refresh()
+		await get_tree().process_frame
+		assert_false(_details(s).contains("po wygranej"))
 
 # Wojna, w której każdy z trzech przycisków pokoju jest aktywny.
 func _open_war_state() -> Node:
@@ -246,11 +298,6 @@ func _world_shell(state: Node) -> MainShell:
 	await _settle()
 	return shell
 
-# Klatki testu trwają dłużej na obciążonym komputerze, więc drugie kliknięcie nie może ścigać się z zegarem.
-func _prolong_guard(s: ConflictSection) -> void:
-	assert_gt(s._guard_until_msec, 0, "udana akcja włącza blokadę")
-	s._guard_until_msec = Time.get_ticks_msec() + 600000
-
 func test_double_click_on_the_council_costs_one_council():
 	var state := _make_state()
 	add_child_autofree(state)
@@ -273,7 +320,7 @@ func test_double_click_on_the_council_costs_one_council():
 	assert_eq(state.get_player_religion().prestige, 75)
 	assert_gt(during_refresh.size(), 0)
 	assert_gt(during_refresh.max(), 0, "blokada działa już w trakcie odświeżania")
-	_prolong_guard(s)
+	InputGuard.prolong(s)
 	assert_true(_row(s).get_child(1).get_global_rect().has_point(position),
 		"test ma sens tylko, gdy pod kursorem jest nadal Sobór")
 	await _click_at(viewport, position)
@@ -385,7 +432,7 @@ func test_double_click_on_peace_does_not_end_the_next_war():
 	assert_false(next.disabled)
 	var guard_until := s._guard_until_msec
 	assert_lte(guard_until, Time.get_ticks_msec() + ConflictSection.ACTION_GUARD_MSEC)
-	_prolong_guard(s)
+	InputGuard.prolong(s)
 	await _click_at(viewport, position)
 	assert_eq(state.active_wars.size(), 1)
 	s._guard_until_msec = guard_until

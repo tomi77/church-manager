@@ -67,7 +67,7 @@ func _closed_text() -> String:
 func _build_row(war: War, player_id: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var is_attacker := war.attacker_id == player_id
-	var other_id: String = war.defender_id if is_attacker else war.attacker_id
+	var other_id := war.other_side(player_id)
 	var other: Religion = state.get_religion(other_id)
 	var player: Religion = state.get_player_religion()
 	var wm := WarManager.new()
@@ -92,18 +92,26 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 	var council := _add_button(row, "Sobór Pokojowy (%d⚑)" % council_cost, _on_peace_council_pressed.bind(war))
 	council.disabled = closed != "" or player.prestige < council_cost
 
-	var lines: Array[String] = ["Bitwy wygrane przez atakującego: %d z %d · zmęczenie: Ty %d, oni %d" % [
-		war.battles_won, war.battles_won + war.battles_lost, int(player.war_weariness), int(other.war_weariness)]]
-	var occupied := wm.occupied_provinces(war, state)
-	if not occupied.is_empty():
-		lines.append("Okupowane: " + UIConstants.province_names(occupied, state))
+	var lines: Array[String] = ["Bitwy wygrane: Ty %d, oni %d · zmęczenie: Ty %d, oni %d" % [
+		war.battles_won if is_attacker else war.battles_lost, war.battles_lost if is_attacker else war.battles_won,
+		int(player.war_weariness), int(other.war_weariness)]]
+	var gained := wm.provinces_occupied_by(war, player_id, state)
+	if not gained.is_empty():
+		lines.append("Okupujesz: " + UIConstants.province_names(gained, state))
+	var lost := wm.provinces_occupied_by(war, other_id, state)
+	if not lost.is_empty():
+		lines.append("Okupują Twoje: %s.%s" % [UIConstants.province_names(lost, state),
+			" Możesz je odbić (mapa → Odbij)." if closed == "" else ""])
+	for row_text: Array in [[player_id, "Umacniasz się"], [other_id, "Oni umacniają się"]]:
+		var rest: int = war.resting_until.get(row_text[0], 0) - state.current_turn
+		if rest > 0:
+			lines.append("%s po wygranej jeszcze przez %s." % [row_text[1], UIConstants.turns_text(rest)])
 	if closed != "":
 		lines.append(closed)
 	elif council.disabled:
 		lines.append("Sobór Pokojowy: potrzeba %d prestiżu, masz %d." % [council_cost, player.prestige])
 	_add_peace_button(row, wm, war, "Biały pokój", {}, lines, closed != "")
-	if is_attacker:
-		_add_peace_button(row, wm, war, "Pokój z aneksją", wm.annexation_terms(war, state), lines, closed != "")
+	_add_peace_button(row, wm, war, "Pokój z aneksją", wm.annexation_terms(war, state), lines, closed != "")
 
 	var details := Label.new()
 	details.name = "Details"
@@ -127,15 +135,18 @@ func _add_peace_button(row: HBoxContainer, wm: WarManager, war: War, text: Strin
 	var reason := wm.peace_block_reason(war, state.player_religion_id, terms, state)
 	btn.disabled = closed or reason != ""
 	if btn.disabled and not closed:	# po klęsce lub końcu gry jeden wspólny powód zamiast osobnych
-		lines.append("%s: %s" % [text, _peace_block_text(reason, terms)])
+		lines.append("%s: %s" % [text, _peace_block_text(reason, war, terms)])
 
-func _peace_block_text(reason: String, terms: Dictionary) -> String:
+func _peace_block_text(reason: String, war: War, terms: Dictionary) -> String:
 	match reason:
 		"refused":
 			return "odmówią, dopóki ich zmęczenie nie przekroczy %d." % int(
 				WarManager.ACCEPT_ANNEXATION_WEARINESS if terms.has("annexation") else WarManager.ACCEPT_WHITE_PEACE_WEARINESS)
 		"no_occupation":
-			return "najpierw zdobądź prowincję (mapa → Atakuj)."
+			if WarManager.new().occupier_id(war, state) != "":
+				return "najpierw odbij własne prowincje."
+			return "najpierw zdobądź prowincję (mapa → %s)." % (
+				"Atakuj" if war.attacker_id == state.player_religion_id else "Kontratakuj")
 	return "niedostępne."
 
 # Silnik nie sprawdza klęski proponującego pokój, a przy soborze także końca gry.
