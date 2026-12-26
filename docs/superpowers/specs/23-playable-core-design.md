@@ -520,7 +520,7 @@ Zgoda jest deterministyczna. UI przed kliknięciem pokazuje, czy NPC się zgodzi
 
 ### 6a: misjonarze
 
-Bez zgody drugiej strony. Najwyżej 3 wymiany w toku na religię (liczy się udział po obu stronach) i jedna w toku na parę.
+Bez zgody drugiej strony. Najwyżej 3 wymiany w toku na religię (liczy się udział po obu stronach; etap 6b zmienia to na wymiany wysłane) i jedna w toku na parę.
 
 ### 6a: prestiż za wojnę i pokój
 
@@ -605,18 +605,21 @@ Odstępstwa od planu:
 - Misjonarze NPC nie wymagają zgody; o przyjęciu idei gracz decyduje jak dotąd.
 - Podsumowanie tury pokazuje sojusze, sobory, patronaty i zerwania, także między NPC.
 
+### 6b: decyzje użytkownika po recenzji 6a (2026-12-26)
+
+- **Misjonarze:** do limitu 3 wymian w toku liczą się tylko te, które religia sama wysłała (w 6a liczył się udział po obu stronach). Jedna wymiana w toku na parę zostaje.
+- **Pokonany wasal nie liczy się patronowi do zwycięstwa** (Pentarchia, Reformacja i każdy inny warunek liczący wasali).
+- **Przerwa w patronacie:** po rozstaniu (wypowiedzenie albo zwolnienie) ta sama para może wrócić do patronatu dopiero po 10 turach. Dotyczy NPC i gracza; UI podaje powód.
+- Okienko pokoju pokazuje zmianę prestiżu przed kliknięciem.
+
 #### Uwagi z recenzji 6a do rozstrzygnięcia w planie 6b
 
-- Wymiana misjonarzy zajmuje miejsce obu stronom (`missionary_exchanges`), więc trzy NPC mogą zająć wszystkie miejsca gracza.
-- NPC, który wypowiada patronat 5 tur przed porażką i nadal jest zagrożony, może od razu prosić znowu: licznik się zeruje, a patron dostaje kolejne +20 po odnowieniu premii. Potrzebna karencja pary.
-- Pokonani wasale liczą się do Pentarchii i Reformacji (`VictoryManager`).
 - `_clear_turn_events` przepuszcza tylko świeże `war_prestige`; nowe zdarzenia z tury gracza trzeba dopisać do filtra i `TurnSummary` (między NPC także `WORLD_KINDS`).
 - Bramka soboru nie pyta o frakcje zwołującego NPC, więc oś musi wybrać `AIManager`.
 - Prognozę soboru w propozycji liczyć na bieżąco, a przy odpowiedzi ponownie sprawdzić bramkę.
 - Bramki zakładają relację badanej pary: do przeglądu partnerów używać `_find_relation` i nie wołać bramek w pętli po `state.relations`.
 - Silnik pozwala graczowi z patronem przyjąć wasala, UI nie: wybrać jedną regułę.
 - Nowe pola `GameState` dopisać do `reset()` i do czyszczenia w `process_turn`.
-- Okienko decyzji o pokoju nie pokazuje zmiany prestiżu (−15 / +20) przed kliknięciem.
 
 ### Testy i sprawdzenie
 
