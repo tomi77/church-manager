@@ -508,7 +508,7 @@ Zgoda jest deterministyczna. UI przed kliknięciem pokazuje, czy NPC się zgodzi
 - Kontakt: wspólna granica albo jedna prowincja pomiędzy. Bez kontaktu sojusz, misjonarze i sobór ekumeniczny kosztują 1,5 raza więcej prestiżu. Dyplomacja działa z każdym (decyzja użytkownika; odstępstwo od spec 04, który bez kontaktu ją blokuje).
 - Patronat nie ma kosztu, więc kontakt go nie dotyczy. Koszt interdyktu się nie zmienia.
 - Zniżka 20% za Hierarchię powyżej 60 obejmuje też sojusz (spec 03).
-- Na starcie kontakt ma 10 z 21 par: 8 przez granicę, 2 przez jedną prowincję (islam–wschodnie, arabskie–zoroastryzm). Chrześcijaństwo Zachodnie i Słowianie mają kontakt tylko ze Wschodnim.
+- Na starcie kontakt ma 11 z 21 par: 9 przez granicę, 2 przez jedną prowincję (islam–Koptowie, arabskie–zoroastryzm). Chrześcijaństwo Zachodnie i Słowianie mają kontakt tylko ze Wschodnim.
 
 ### 6a: sobór ekumeniczny
 
@@ -533,6 +533,54 @@ Bez zgody drugiej strony. Najwyżej 3 wymiany w toku na religię (liczy się udz
 ### 6a: religie, które przegrały
 
 Nie można wypowiedzieć im wojny ani prowadzić z nimi dyplomacji; UI podaje powód. Dotyczy to gracza i NPC.
+
+### 6a: pomiar po wdrożeniu (kod `50f23d2`, 2026-12-26)
+
+Bez okna, bierny gracz, 7 religii × 10 ziaren, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 6a. **Żadna z 70 partii nie kończy się przed turą 40** (najkrótsza: 48, tak samo jak przed).
+
+| | Przed | Po |
+|---|---|---|
+| najwcześniejszy koniec | tura 48 | tura 48 |
+| mediana / najpóźniejszy koniec | 58,5 / 115 | 58,5 / 123 |
+| Ziemia Świętych Gajów (Słowianie) | 44 | 44 |
+| odrodzenie Zoroastryzmu | 20 | 21 |
+| Ziemia Święta (Bizancjum / Koptowie) | 3 / 3 | 2 / 3 |
+| wojny na partię (rozpoczęte / zakończone) | 4,4 / 3,6 | 4,0 / 3,1 |
+| interdykty / koalicje na partię | 5,8 / 0,1 | 5,9 / 0,1 |
+| prestiż za wojny na partię (zyski / straty) | – | +58,3 / −17,2 |
+| średni prestiż NPC na końcu | 255 | 338 |
+
+Wojny między NPC nie używają jeszcze zgody, więc różnice pochodzą tylko z prestiżu i z blokady wojny z pokonanymi.
+
+### 6a: rozstrzygnięcia z wdrożenia
+
+Decyzje użytkownika (przyjęte 2026-12-26):
+
+- **Wielkość przesunięcia w soborze:** zawsze najwięcej, ile wolno, czyli połowa różnicy, najwyżej 8 (różnica 6 → 3, 16 i więcej → 8). Gracz wybiera tylko oś.
+- **Pokój od startu gry:** początek gry liczy się jak początek pokoju, więc od tury 11 premię dostaje każdy, kto nie walczy, także bierny gracz.
+- **Klęska obrońcy ze zmęczenia, gdy atakujący niczego nie okupuje:** nikt nic nie dostaje i nie traci. Atakujący ma zapisaną wygraną wojnę (`homeland_secured`), ale bez aneksji nie ma premii +20.
+
+Przyjęte tam, gdzie spec milczy albo jest nieścisły:
+
+- **Sojusz nie ma osobnej zgody NPC.** Wszystkie jego warunki dotyczą pary, więc obowiązują obie strony, także gdy proponuje NPC, a odpowiada gracz (6b).
+- **Napięcie powyżej 85 blokuje sobór tylko wtedy, gdy odpowiada gracz.** NPC odmawia już od 50, a graczowi zostaje dotychczasowa twarda granica.
+- **Sobór „raz na 10 tur”:** po soborze w turze T następny od T+10, jak przy interdykcie. Termin trzyma `RelationState.council_turn`, jedno na parę.
+- **Klient NPC jest „zagrożony” także wtedy, gdy sam zaczął wojnę.** Religia, która przegrała, nikomu nie zagraża i nie jest wspólnym wrogiem.
+- **Pętla patronatu** jest sprawdzana przez cały łańcuch: A nie podda się B, jeśli B podlega A choćby pośrednio.
+- **Misjonarze podczas wojny** pozostają dozwoleni (napięcie do 85).
+- **Religie, które przegrały:** zablokowane jest wypowiedzenie wojny, sojusz, sobór, misjonarze, wasalstwo, sobór wasalski i interdykt. Dozwolone zostaje wychodzenie z istniejących więzi (zerwanie sojuszu, wypowiedzenie i zwolnienie) oraz dokończenie trwającej wojny. Kaznodzieje nie są dyplomacją i się nie zmieniają.
+- **Utrata prowincji** oznacza aneksję w traktacie. Prowincje nawrócone w trakcie wojny się nie liczą.
+- **Prestiż z pokoju zawartego w turze gracza** trafia do najbliższego podsumowania. `process_turn` czyści zdarzenia na początku, ale zdarzenie ma numer tury i świeże `war_prestige` przechodzi przez czyszczenie.
+- **Przycisk `Wasal: klient` jest widoczny także dla silniejszego gracza.** Dotąd znikał, gdy gracz miał co najmniej 1,5 raza więcej prestiżu niż partner (heurystyka UI ze spec 09, sek. 7). Oba przyciski wasalstwa pozostają ukryte, gdy gracz ma już patrona albo partner jest jego wasalem.
+- **Pierwsza premia pokojowa przychodzi w 11. turze pokoju**, po 10 pełnych turach bez wojny. Wojna zakończona w turze 20 → pierwsza premia w rozliczeniu tury 31. Religia ze schizmy w turze 25 → 36. Start gry → 11.
+- **Premia +20 za wygraną obronę ma dokładnie te same zasady co `homeland_secured`.** Liczy się tylko wynik tej wojny. Dostaje ją więc także obrońca, który w jej trakcie przegrał grę albo stracił prowincje inaczej niż w jej traktacie (inna wojna, schizma, nawrócenie).
+- **Powód blokady soboru wasalskiego i interdyktu** stoi w `%TermsLabel`, jak przy pozostałych akcjach.
+- **Otwarty wybór soboru** (oba rodzaje) znika, gdy jego przycisk staje się nieaktywny albo ukryty, także po innej akcji z tego samego panelu. W pozostałych przypadkach zostaje, a prognoza osi się odświeża.
+
+Odstępstwa od planu:
+
+- **Sprawdzanie warunków nie zakłada relacji z osobami trzecimi** (`DiplomacyManager._find_relation`): inaczej samo obejrzenie panelu ruszałoby ich dryf.
+- **Kwoty na przyciskach zerwania sojuszu i wypowiedzenia zwierzchnictwa oraz w potwierdzeniu interdyktu** pochodzą ze stałych silnika.
 
 ### 6b: inicjatywa NPC
 
@@ -584,6 +632,11 @@ Warunek „wojna lub prowincja” Słowianie spełnili w 53 partiach obecnego ko
 
 Do strojenia trafia też hegemonia przez koszt uczonych (przeniesiona z etapu 5b).
 
+Uwagi z etapu 6a do etapu 9:
+
+- **Wasale a zwycięstwa:** próg „patron ma co najmniej 2 razy więcej prowincji” (`VASSAL_PROVINCE_RATIO`) utrudnia zwycięstwa liczone wasalami. Na starcie Chrześcijaństwo Zachodnie (2 prowincje) spełnia go tylko wobec islamu (1 prowincja), a Reformacja Apostolska wymaga 4 wasali. Sprawdzić, czy ta droga jest osiągalna.
+- **`Wasal: klient` bez potwierdzenia:** przycisk działa od jednego kliknięcia, choć wyjście ze zwierzchnictwa kosztuje 10 prestiżu (i podnosi napięcie o 30). Rozważyć okno potwierdzenia.
+
 ## Lista mechanik do decyzji (przegląd speców 01–23, 2026-12-25)
 
 Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził niezależnie Codex (tylko odczyt, analiza statyczna). Wielkość: M, Ś, D. Kolumna „Decyzja”: `przed strojeniem` albo `wypada`; pusta = nierozstrzygnięta.
@@ -629,7 +682,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 

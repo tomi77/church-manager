@@ -250,7 +250,7 @@ Gdy `state.all_religions().size() == 1` (tylko gracz, edge case testowy): Relati
 | 3 | **Misjonarze** 📜 | `DiplomacyManager.send_missionaries(state, player_id, target_id)` | prestiż ≥ 10 · `rel.trust > 30` · `player.C ≥ 20` | nie | "Wymaga zaufania >30" · "Twój Ekskluzywizm blokuje (C<20)" |
 | 4 | **Sobór ekum.** ⚖ | `DiplomacyManager.ecumenical_council(state, player_id, target_id, axis, delta)` | prestiż ≥ 30 · `rel.trust > 60` · `rel.military_tension < 85` · `player.C > 40` · `\|delta\| ∈ [3,8]` | nie | "Wymaga zaufania >60" · "Napięcie za wysokie (>85)" · "Twój Synkretyzm <40" |
 | 5 | **Wasal: patron** 👑 | `DiplomacyManager.recognize_suzerainty(state, client_id=target_id, patron_id=player_id)` | engine guardy: `target.suzerain_id == ""` · `target.A < SUZERAINTY_DOGMATYZM_BLOCK (80)` · `rel.trust > SUZERAINTY_TRUST_THRESHOLD (40)` · brak aktywnej wojny gracz↔target · UI policy: ukryj gdy `player.suzerain_id != ""` (chains-of-vassalage zabronione w UI) | nie | "NPC ma już patrona" · "Dogmatyzm NPC za wysoki (≥80)" · "Wymaga zaufania >40" |
-| 6 | **Wasal: klient** ⛰ | `DiplomacyManager.recognize_suzerainty(state, client_id=player_id, patron_id=target_id)` | engine guardy: `player.suzerain_id == ""` · `player.A < 80` · `rel.trust > 40` · brak aktywnej wojny | nie | (ukryty gdy gracz silniejszy — heurystyka UI: `player.prestige > target.prestige × 1.5`) |
+| 6 | **Wasal: klient** ⛰ | `DiplomacyManager.recognize_suzerainty(state, client_id=player_id, patron_id=target_id)` | engine guardy: `player.suzerain_id == ""` · `player.A < 80` · `rel.trust > 40` · brak aktywnej wojny | nie | (ukryty gdy gracz silniejszy — heurystyka UI: `player.prestige > target.prestige × 1.5`) (zniesione w spec 23, etap 6a) |
 | 7 | **Sobór wasalski** ⚖↓ | `DiplomacyManager.vassal_council(state, patron_id=player_id, client_id=target_id, axis, delta)` | tylko gdy `target.suzerain_id == player_id` · `player.B > VASSAL_COUNCIL_HIERARCHIA_THRESHOLD (75)` · `state.current_turn > rel.vassal_council_cooldown_until` · prestiż ≥ 30 · `\|delta\| ∈ [3,8]` | nie | (niewidoczny gdy nie patron tego target) · "Wymaga Hierarchii >75" · "Cooldown do tury X" |
 | 8 | **Rewanż** ⚔ | `WarManager.new().declare_war(player_id, target_id, "rewanz", state)` | `"rewanz" in WarManager.new().available_casus_belli(player, target, state)` (per Plan 07) | **tak** | (niewidoczny gdy brak CB) |
 
@@ -273,7 +273,7 @@ Widoczny tylko gdy klik "Sobór ekum." lub "Sobór wasalski":
 - **Ukryte** tylko gdy akcja **fundamentalnie nie ma sensu**:
   - Sobór wasalski: gdy target nie jest naszym klientem
   - Rewanż: gdy CB niedostępne
-  - Wasal: klient: gdy gracz silniejszy
+  - Wasal: klient: gdy gracz silniejszy (zniesione w spec 23, etap 6a)
 
 ### Confirm dialog
 
