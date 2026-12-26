@@ -29,7 +29,6 @@ var _pending_action: String = ""	# akcja czekająca na potwierdzenie; otwarty wy
 @onready var _vassal_council_btn: Button = %VassalCouncilButton
 @onready var _renounce_btn: Button = %RenounceButton
 @onready var _release_btn: Button = %ReleaseButton
-@onready var _vassal_bonus_label: Label = %VassalBonusLabel
 @onready var _terms_label: Label = %TermsLabel
 @onready var _rewanz_btn: Button = %RewanzButton
 @onready var _closed_label: Label = %ClosedLabel
@@ -226,12 +225,6 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	for button: Button in [_renounce_btn, _release_btn]:
 		button.disabled = false
 		button.tooltip_text = "Wymaga potwierdzenia"
-	# Przyjęcie działa od razu po kliknięciu, więc brak premii musi być widać wcześniej.
-	var wait := dm.suzerainty_bonus_wait(state, rel)
-	_vassal_bonus_label.visible = wait > 0 and (_vassal_patron_btn.visible or _vassal_client_btn.visible)
-	_vassal_bonus_label.text = "Wasalstwo z tą religią nie da teraz premii (+%d prestiżu patrona, +%d ekonomii). Premia odnowi się za %s." % [
-		DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, int(DiplomacyManager.SUZERAINTY_ECON_GAIN),
-		UIConstants.turns_text(wait)]
 	_rewanz_btn.visible = _grievance_active(player, target)
 	_rewanz_btn.tooltip_text = _rewanz_block_text(player, target) if _rewanz_btn.visible else ""
 	_rewanz_btn.disabled = _rewanz_btn.tooltip_text != ""
@@ -346,16 +339,16 @@ func _request_confirm(kind: String) -> void:
 		_confirm_dialog.dialog_text = "Zerwać sojusz? Sojusznik: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d." % [
 			name, DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)]
 	elif kind == "renounce":
-		_confirm_dialog.dialog_text = "Wypowiedzieć zwierzchnictwo? Patron: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d." % [
-			name, DiplomacyManager.RENOUNCE_PRESTIGE_LOSS, int(DiplomacyManager.RENOUNCE_TENSION_INCREASE)]
+		_confirm_dialog.dialog_text = "Wypowiedzieć zwierzchnictwo? Patron: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d.\n%s" % [
+			name, DiplomacyManager.RENOUNCE_PRESTIGE_LOSS, int(DiplomacyManager.RENOUNCE_TENSION_INCREASE), _patronage_break_text()]
 	elif kind == "release":
-		var wait := DiplomacyManager.new().release_relief_wait(state, _get_rel())
-		var relief := "napięcie spada o %d" % int(DiplomacyManager.RELEASE_TENSION_DROP)
-		if wait > 0:
-			relief = "napięcie nie spadnie (spadek odnowi się za %s)" % UIConstants.turns_text(wait)
-		_confirm_dialog.dialog_text = "Zwolnić wasala: %s?\nBez kosztu, %s." % [name, relief]
+		_confirm_dialog.dialog_text = "Zwolnić wasala: %s?\nBez kosztu, napięcie spada o %d.\n%s" % [
+			name, int(DiplomacyManager.RELEASE_TENSION_DROP), _patronage_break_text()]
 	_confirm_dialog.reset_size()
 	_confirm_dialog.popup_centered()
+
+func _patronage_break_text() -> String:
+	return "Do patronatu możecie wrócić od tury %d." % (state.current_turn + DiplomacyManager.VASSALAGE_REPEAT_TURNS)
 
 func _on_confirmed() -> void:
 	if _is_closed():

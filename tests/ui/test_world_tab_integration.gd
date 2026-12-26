@@ -187,7 +187,7 @@ func test_action_panel_stays_inside_1280_in_every_bond():
 			"patron": west.suzerain_id = player.id
 			"alliance":
 				rel.alliance_active = true
-				rel.suzerainty_bonus_turn = state.current_turn	# widać też informację o odnowieniu premii
+				rel.vassalage_ended_turn = state.current_turn	# widać też powód blokady patronatu
 			"grievance":
 				player.interdict_grievance_from_id = west.id
 				player.interdict_grievance_until = state.current_turn + 5

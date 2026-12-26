@@ -410,8 +410,7 @@ func _process_vassal_revolts(state: Node) -> void:
 		if dom.tension <= DiplomacyManager.REVOLT_FACTION_TENSION_THRESHOLD:
 			continue
 		var patron_id := client.suzerain_id
-		client.suzerain_id = ""
-		var rel := dm.get_or_create_relation(state, client.id, patron_id)
+		var rel := dm.end_vassalage(state, client)
 		rel.military_tension = clampf(rel.military_tension + DiplomacyManager.REVOLT_TENSION_INCREASE, 0.0, 100.0)
 		dom.add_tension(-DiplomacyManager.REVOLT_TENSION_RELIEF)
 		state.record_event("vassal_revolt", client.id, patron_id)

@@ -592,29 +592,29 @@ func test_leaving_vassalage_needs_confirmation():
 		assert_false(p.get_node("%RenounceButton").visible)
 		assert_false(p.get_node("%ReleaseButton").visible)
 
-func test_missing_suzerainty_bonuses_are_announced_before_the_click():
+func test_the_break_in_patronage_is_announced_before_and_after_the_click():
 	var state := _make_state()
 	add_child_autofree(state)
-	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity")
+	state.current_turn = 30
 	var west: Religion = state.get_religion("western_christianity")
-	var p := await _instance(state, "western_christianity")
-	var label: Label = p.get_node("%VassalBonusLabel")
-	var dialog: ConfirmationDialog = p.get_node("%ConfirmDialog")
-	assert_false(label.visible, "premia czeka na pierwsze przyjęcie")
-	rel.suzerainty_bonus_turn = state.current_turn
-	rel.release_relief_turn = state.current_turn
-	p.refresh()
-	assert_true(label.visible)
-	assert_string_contains(label.text, "za 10 tur")
 	west.suzerain_id = "islam"
-	p.refresh()
-	assert_false(label.visible, "nie ma czego przyjmować")
-	p.get_node("%ReleaseButton").emit_signal("pressed")
-	assert_string_contains(dialog.dialog_text, "napięcie nie spadnie (spadek odnowi się za 10 tur)")
-	state.current_turn += DiplomacyManager.SUZERAINTY_BONUS_RENEWAL_TURNS
+	DiplomacyManager.new().get_or_create_relation(state, "islam", west.id).theological_trust = 60.0
+	var p := await _instance(state, west.id)
+	var dialog: ConfirmationDialog = p.get_node("%ConfirmDialog")
 	p.get_node("%ReleaseButton").emit_signal("pressed")
 	assert_string_contains(dialog.dialog_text, "napięcie spada o 10")
+	assert_string_contains(dialog.dialog_text, "Do patronatu możecie wrócić od tury 40.")
+	dialog.emit_signal("confirmed")
 	dialog.hide()
-	west.suzerain_id = ""
+	for button: String in ["VassalPatronButton", "VassalClientButton"]:
+		assert_true(p.get_node("%" + button).visible, button)
+		assert_true(p.get_node("%" + button).disabled, button)
+		assert_eq(p.get_node("%" + button).tooltip_text, "Po rozstaniu możecie wrócić do patronatu od tury 40.")
+	state.current_turn = 40
 	p.refresh()
-	assert_false(label.visible, "premia się odnowiła")
+	assert_false(p.get_node("%TermsLabel").text.contains("Po rozstaniu"))
+	state.get_player_religion().suzerain_id = west.id
+	p.refresh()
+	p.get_node("%RenounceButton").emit_signal("pressed")
+	assert_string_contains(dialog.dialog_text, "Do patronatu możecie wrócić od tury 50.")
+	dialog.hide()

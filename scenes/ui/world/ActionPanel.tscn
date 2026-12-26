@@ -115,11 +115,6 @@ text = "⚔ Rewanż"
 unique_name_in_owner = true
 autowrap_mode = 3
 
-[node name="VassalBonusLabel" type="Label" parent="IndicatorsHBox/RightCol"]
-unique_name_in_owner = true
-visible = false
-autowrap_mode = 3
-
 [node name="PickerContainer" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 visible = false

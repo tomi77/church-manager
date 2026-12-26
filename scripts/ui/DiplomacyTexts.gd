@@ -91,6 +91,9 @@ static func suzerainty(state: Node, client_id: String, patron_id: String) -> Str
 			return "Klient ma już patrona."
 		"loop":
 			return "Patron nie może podlegać własnemu wasalowi."
+		"parted":
+			return "Po rozstaniu możecie wrócić do patronatu od tury %d." % (
+				rel.vassalage_ended_turn + DiplomacyManager.VASSALAGE_REPEAT_TURNS)
 		"dogmatism":
 			return "Dogmatyzm klienta jest za wysoki (≥%d)." % int(DiplomacyManager.SUZERAINTY_DOGMATYZM_BLOCK)
 		"trust":

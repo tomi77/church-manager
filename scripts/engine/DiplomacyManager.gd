@@ -82,8 +82,7 @@ const SUZERAINTY_ECON_GAIN := 20.0			   # one-time bonus economic_cooperation
 const RENOUNCE_PRESTIGE_LOSS := 10
 const RENOUNCE_TENSION_INCREASE := 30.0
 const RELEASE_TENSION_DROP := 10.0
-# Premia za przyjęcie i spadek napięcia po zwolnieniu: raz na parę, znowu po tylu turach od ostatniego przyznania.
-const SUZERAINTY_BONUS_RENEWAL_TURNS := 10
+const VASSALAGE_REPEAT_TURNS := 10			   # po rozstaniu w turze T ta sama para znowu od T+10; chroni też przed zbieraniem premii
 
 # --- Stałe ekonomii (Plan 06) ---
 const PASSIVE_INCOME_PER_TURN := 5			   # bazowy dochód zasobów wszystkich religii
@@ -652,7 +651,7 @@ func is_threatened(state: Node, religion_id: String, except_id: String = "") -> 
 	return false
 
 # "" = można zawrzeć; inaczej "invalid" | "game_over" | "target_defeated" (któraś ze stron) | "has_patron" | "loop"
-# | "at_war" | "dogmatism" | "trust", a gdy odmawia NPC: "npc_advantage" | "npc_threat" (klient) | "npc_tension" (patron).
+# | "at_war" | "parted" | "dogmatism" | "trust", a gdy odmawia NPC: "npc_advantage" | "npc_threat" (klient) | "npc_tension" (patron).
 # Kto proponuje, nie ma znaczenia. Gracz o swoją stronę dba sam, więc odmowa dotyczy tylko NPC.
 func suzerainty_block_reason(state: Node, client_id: String, patron_id: String) -> String:
 	var client: Religion = state.get_religion(client_id)
@@ -670,9 +669,11 @@ func suzerainty_block_reason(state: Node, client_id: String, patron_id: String) 
 	var wm := WarManager.new()
 	if wm.find_war(client_id, patron_id, state) != null:
 		return "at_war"
+	var rel := get_or_create_relation(state, client_id, patron_id)
+	if rel.vassalage_ended_turn != -1 and state.current_turn < rel.vassalage_ended_turn + VASSALAGE_REPEAT_TURNS:
+		return "parted"
 	if client.get_axis("A") >= SUZERAINTY_DOGMATYZM_BLOCK:
 		return "dogmatism"
-	var rel := get_or_create_relation(state, client_id, patron_id)
 	if rel.theological_trust <= SUZERAINTY_TRUST_THRESHOLD:
 		return "trust"
 	if not wm.player_decides(client_id, state):
@@ -703,32 +704,16 @@ func recognize_suzerainty(state: Node, client_id: String, patron_id: String) -> 
 	var patron: Religion = state.get_religion(patron_id)
 	var rel := get_or_create_relation(state, client_id, patron_id)
 	client.suzerain_id = patron_id
-	if suzerainty_bonus_wait(state, rel) == 0:
-		rel.suzerainty_bonus_turn = state.current_turn
-		patron.add_prestige(SUZERAINTY_PATRON_PRESTIGE_GAIN)
-		rel.economic_cooperation = clampf(rel.economic_cooperation + SUZERAINTY_ECON_GAIN, 0.0, 100.0)
+	patron.add_prestige(SUZERAINTY_PATRON_PRESTIGE_GAIN)
+	rel.economic_cooperation = clampf(rel.economic_cooperation + SUZERAINTY_ECON_GAIN, 0.0, 100.0)
 	return true
-
-# Za ile tur przyjęcie zwierzchnictwa znowu da premię; 0 = da ją teraz. Wspólne z UI.
-func suzerainty_bonus_wait(state: Node, rel: RelationState) -> int:
-	return _renewal_wait(state, rel.suzerainty_bonus_turn)
-
-# To samo dla spadku napięcia po zwolnieniu wasala.
-func release_relief_wait(state: Node, rel: RelationState) -> int:
-	return _renewal_wait(state, rel.release_relief_turn)
-
-func _renewal_wait(state: Node, granted_turn: int) -> int:
-	if granted_turn == -1:
-		return 0
-	return maxi(0, granted_turn + SUZERAINTY_BONUS_RENEWAL_TURNS - state.current_turn)
 
 # Wasal zrywa sam: płaci prestiżem i napięciem. Bez karencji: wasalstwo od razu przestaje blokować wojnę; inne bramki działają dalej (spec 23).
 func renounce_suzerainty(state: Node, client_id: String) -> bool:
 	var client: Religion = state.get_religion(client_id)
 	if client == null or client.suzerain_id == "" or state.is_game_over() or client.defeated_at_turn != -1:
 		return false
-	var rel := get_or_create_relation(state, client_id, client.suzerain_id)
-	_end_vassalage(state, client)
+	var rel := end_vassalage(state, client)
 	client.add_prestige(-RENOUNCE_PRESTIGE_LOSS)
 	rel.military_tension = clampf(rel.military_tension + RENOUNCE_TENSION_INCREASE, 0.0, 100.0)
 	return true
@@ -740,18 +725,19 @@ func release_vassal(state: Node, patron_id: String, client_id: String) -> bool:
 		return false
 	if state.is_game_over() or patron.defeated_at_turn != -1:
 		return false
-	_end_vassalage(state, client)
-	var rel := get_or_create_relation(state, patron_id, client_id)
-	if release_relief_wait(state, rel) == 0:
-		rel.release_relief_turn = state.current_turn
-		rel.military_tension = clampf(rel.military_tension - RELEASE_TENSION_DROP, 0.0, 100.0)
+	var rel := end_vassalage(state, client)
+	rel.military_tension = clampf(rel.military_tension - RELEASE_TENSION_DROP, 0.0, 100.0)
 	return true
 
-# Licznik zeruje się od razu: powrót pod patronat w tej samej turze zaczyna go od nowa.
-func _end_vassalage(state: Node, client: Religion) -> void:
+# Wspólne dla wypowiedzenia, zwolnienia i buntu: zaczyna przerwę pary i zeruje licznik porażki, bo klient może od razu
+# przejść pod innego patrona. Zwraca relację z dawnym patronem.
+func end_vassalage(state: Node, client: Religion) -> RelationState:
+	var rel := get_or_create_relation(state, client.id, client.suzerain_id)
 	client.suzerain_id = ""
+	rel.vassalage_ended_turn = state.current_turn
 	if state.defeat_progress.has(client.id):
 		state.defeat_progress[client.id]["vassalage_turns"] = 0
+	return rel
 
 # "" = można zwołać; inaczej powód z _parties_block_reason | "not_vassal" | "hierarchy" | "cooldown" | "prestige".
 func vassal_council_block_reason(state: Node, patron_id: String, client_id: String) -> String:
