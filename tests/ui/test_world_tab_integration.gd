@@ -75,6 +75,69 @@ func test_full_loop_rewanz():
 	var list: RelationList = world.get_node("%RelationList")
 	assert_eq(list._items["western_christianity"].marker, "⚔")
 
+# Poza interdyktem NPC nic nie losują, więc tura ma jeden możliwy przebieg.
+class InterdictOnlyAI extends AIManager:
+	func should_interdict() -> bool:
+		return true
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+	func should_preach(_religion: Religion) -> bool:
+		return false
+	func should_react() -> bool:
+		return false
+	func choose_war_target(_state: Node, _attacker: Religion, _only_id: String = "") -> Dictionary:
+		return {}
+
+func test_full_loop_npc_interdict_to_rewanz_war():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.current_turn = TurnManager.NPC_GRACE_TURNS + 5
+	var player: Religion = state.get_player_religion()
+	player.prestige = 100
+	var author: Religion = state.get_religion("zoroastrianism")
+	author.prestige = 100
+	var war: War = WarScript.new()
+	war.attacker_id = "islam"
+	war.defender_id = author.id
+	state.active_wars.append(war)
+	WarManager.new().conclude_peace(war, {}, state)
+	DiplomacyManager.new().get_or_create_relation(state, "islam", author.id).military_tension = 60.0
+
+	var shell := await _shell(state)
+	# „Zakończ turę” tworzy własny TurnManager bez wstrzykniętego losu, więc test
+	# wykonuje te same kroki co Header: rozliczenie i sygnał turn_ended.
+	var tm := TurnManager.new()
+	tm.set_ai_override(InterdictOnlyAI.new())
+	tm.process_turn(state)
+	shell.get_node("%Header").emit_signal("turn_ended")
+
+	var summary: TurnSummaryDialog = shell._summary_dialog
+	assert_not_null(summary)
+	assert_string_contains(summary.get_node("%OwnLabel").text,
+		"Interdykt przeciw Tobie, autor: %s." % author.display_name)
+	summary.get_node("%CloseButton").emit_signal("pressed")
+
+	shell.set_current_tab("world")
+	var world: WorldTab = shell.get_node("%WorldTab")
+	world._on_religion_selected(author.id)
+	var panel: ActionPanel = world.get_node("%ActionPanel")
+	var rewanz_btn: Button = panel.get_node("%RewanzButton")
+	assert_true(panel.get_node("%GrievanceBox").visible)
+	assert_true(rewanz_btn.visible)
+	assert_false(rewanz_btn.disabled)
+
+	rewanz_btn.emit_signal("pressed")
+	assert_true(panel.get_node("%ConfirmDialog").visible)
+	panel.get_node("%ConfirmDialog").emit_signal("confirmed")
+
+	var found: War = WarManager.new().find_war("islam", author.id, state)
+	assert_not_null(found)
+	if found != null:
+		assert_eq(found.attacker_id, "islam")
+		assert_eq(found.casus_belli, "rewanz")
+	assert_false(panel.get_node("%GrievanceBox").visible)
+	panel.get_node("%ConfirmDialog").hide()
+
 func test_full_loop_peace_council_ends_war():
 	var state := _make_state()
 	add_child_autofree(state)
