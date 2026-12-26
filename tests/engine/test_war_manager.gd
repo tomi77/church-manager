@@ -303,7 +303,7 @@ func test_compute_strength_terrain_modifier_skipped_for_the_striker() -> void:
 	rel.war_weariness = 0.0
 	var target: Province = gs.province_graph.get_province("armenia")  # mountains
 	var war := _make_war_for("islam", "eastern_christianity", "", gs)
-	# islam jest atakującym — modyfikator terenu pomijany
+	# islam nie trzyma Armenii, więc nie ma premii terenu
 	# Baza 640
 	var strength := wm.compute_army_strength(rel, target, war, gs)
 	assert_almost_eq(strength, 640.0, 0.5)

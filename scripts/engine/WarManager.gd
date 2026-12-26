@@ -50,7 +50,7 @@ const AXIS_STRENGTH_MODIFIERS: Array = [
 	{"axis": "C", "min": 60.0, "bonus": 0.10},	  # Synkretyzm >60
 ]
 
-# --- Modyfikatory terenu (broniący prowincji) ---
+# --- Modyfikatory terenu (strona, która trzyma prowincję) ---
 const TERRAIN_DEFENDER_MODIFIERS: Dictionary = {
 	"mountains": 0.15,
 	"desert": 0.10,
