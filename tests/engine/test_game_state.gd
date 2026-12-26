@@ -212,3 +212,9 @@ func test_reset_clears_turn_events():
 	gs.record_event("schism", "islam", "x")
 	gs.reset()
 	assert_eq(gs.turn_events.size(), 0)
+
+func test_reset_clears_pending_condemnations():
+	var gs := _fresh_state()
+	gs.pending_condemnations.append({"from_id": "islam", "target_id": "x"})
+	gs.reset()
+	assert_eq(gs.pending_condemnations.size(), 0)

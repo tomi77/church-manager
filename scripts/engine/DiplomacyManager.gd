@@ -99,6 +99,9 @@ const GRIEVANCE_WINDOW_TURNS := 10
 # --- Potępienie (spec 23, etap 5b) ---
 const CONDEMNATION_THREAT := 15.0
 const CONDEMNATION_TURNS := 10	# rozliczenia tur T..T+9; granica wyłączna
+const CONDEMNATION_JOIN_TENSION := 50.0
+const CONDEMNATION_JOIN_PRESTIGE := 5
+const CONDEMNATION_JOIN_TENSION_INCREASE := 10.0
 const INTERDICT_REPEAT_TURNS := 10	# po interdykcie w turze T ten sam autor potępi tę religię znowu od T+10
 
 # --- Stałe trust bootstrap (Plan 21) ---
@@ -205,6 +208,11 @@ func proclaim_interdict(state: Node, source_id: String, target_id: String) -> bo
 	target.interdict_grievance_from_id = source_id
 	target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS + 1
 	target.condemned_until = state.current_turn + CONDEMNATION_TURNS
+	for joiner_id: String in condemnation_joiners(state, source_id, target_id):
+		if joiner_id == state.player_religion_id:
+			state.pending_condemnations.append({"from_id": source_id, "target_id": target_id})
+		else:
+			join_condemnation(state, joiner_id, source_id, target_id)
 	return true
 
 # Sojusz albo wasalstwo w dowolną stronę. Obie religie muszą istnieć.
@@ -212,6 +220,41 @@ func has_bond(state: Node, a_id: String, b_id: String) -> bool:
 	if state.get_religion(a_id).suzerain_id == b_id or state.get_religion(b_id).suzerain_id == a_id:
 		return true
 	return get_or_create_relation(state, a_id, b_id).alliance_active
+
+# Religie z powodem, by dołączyć: NPC dołączają od razu, gracz dostaje propozycję.
+func condemnation_joiners(state: Node, from_id: String, target_id: String) -> Array[String]:
+	var result: Array[String] = []
+	for rel: RelationState in state.relations:
+		if rel.military_tension < CONDEMNATION_JOIN_TENSION or not target_id in [rel.religion_a_id, rel.religion_b_id]:
+			continue
+		var other_id := rel.religion_b_id if rel.religion_a_id == target_id else rel.religion_a_id
+		if can_join_condemnation(state, other_id, from_id, target_id):
+			result.append(other_id)
+	return result
+
+# Bez progu napięcia: ten liczy się tylko w chwili rzucenia interdyktu.
+func can_join_condemnation(state: Node, religion_id: String, from_id: String, target_id: String) -> bool:
+	var religion: Religion = state.get_religion(religion_id)
+	var target: Religion = state.get_religion(target_id)
+	if religion == null or target == null or religion_id == from_id or religion_id == target_id:
+		return false
+	if state.is_game_over() or religion.defeated_at_turn != -1 or target.defeated_at_turn != -1:
+		return false
+	return not has_bond(state, religion_id, target_id)
+
+func join_condemnation(state: Node, religion_id: String, from_id: String, target_id: String) -> bool:
+	if not can_join_condemnation(state, religion_id, from_id, target_id):
+		return false
+	state.get_religion(religion_id).add_prestige(CONDEMNATION_JOIN_PRESTIGE)
+	var rel := get_or_create_relation(state, religion_id, target_id)
+	rel.military_tension = clampf(rel.military_tension + CONDEMNATION_JOIN_TENSION_INCREASE, 0.0, 100.0)
+	return true
+
+func answer_condemnation(state: Node, offer: Dictionary, accept: bool) -> bool:
+	if not state.pending_condemnations.has(offer):
+		return false
+	state.pending_condemnations.erase(offer)
+	return accept and join_condemnation(state, state.player_religion_id, offer["from_id"], offer["target_id"])
 
 func evaluate_coalitions(state: Node) -> void:
 	var aggressors: Dictionary = {}	 # agresor_id -> Array[String] (ofiary)

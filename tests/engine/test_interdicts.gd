@@ -270,3 +270,62 @@ func test_condemned_neighbour_answers_the_player_with_rewanz_in_the_grace_turns(
 	assert_eq(gs.active_wars[0].attacker_id, EAST)
 	assert_eq(gs.active_wars[0].defender_id, ISLAM)
 	assert_eq(gs.active_wars[0].casus_belli, "rewanz")
+
+# === Dołączanie do potępienia ===
+
+func test_hostile_npc_joins_unless_bound_to_the_condemned() -> void:
+	for case: String in ["joins", "low_tension", "alliance", "patron", "vassal", "defeated"]:
+		var gs := _state()
+		var rel := _tension(gs, SLAVS, EAST, 50.0)
+		var slavs: Religion = gs.get_religion(SLAVS)
+		match case:
+			"low_tension": rel.military_tension = 49.9
+			"alliance": rel.alliance_active = true
+			"patron": gs.get_religion(EAST).suzerain_id = SLAVS
+			"vassal": slavs.suzerain_id = EAST
+			"defeated": slavs.defeated_at_turn = 1
+		var before := rel.military_tension
+		assert_true(dm.proclaim_interdict(gs, WEST, EAST))
+		var joined := case == "joins"
+		assert_eq(slavs.prestige, 1005 if joined else 1000, case)
+		assert_eq(rel.military_tension, before + 10.0 if joined else before, case)
+		assert_eq(_prestige(gs, WEST), 1000 - DiplomacyManager.INTERDICT_PRESTIGE_COST, "autor nie dołącza do siebie")
+		assert_eq(_prestige(gs, EAST), 1000)
+		assert_eq(gs.get_religion(EAST).interdict_grievance_from_id, WEST, "Rewanż tylko przeciw autorowi")
+
+func test_npcs_join_the_players_interdict_too() -> void:
+	var gs := _state()
+	_tension(gs, SLAVS, EAST, 60.0)
+	_tension(gs, COPTS, EAST, 60.0)
+	assert_eq(dm.condemnation_joiners(gs, ISLAM, EAST), [SLAVS, COPTS] as Array[String])
+	assert_true(dm.proclaim_interdict(gs, ISLAM, EAST))
+	assert_eq(_prestige(gs, SLAVS), 1005)
+	assert_eq(_prestige(gs, COPTS), 1005)
+	assert_eq(gs.pending_condemnations.size(), 0)
+
+func test_the_player_gets_a_proposal_valid_for_one_turn() -> void:
+	var gs := _state()
+	var rel := _tension(gs, ISLAM, EAST, 49.0)
+	assert_true(dm.proclaim_interdict(gs, COPTS, EAST))	# inny autor, bo ten sam mógłby dopiero po 10 turach
+	assert_eq(gs.pending_condemnations.size(), 0, "bez powodu nie ma propozycji")
+	rel.military_tension = 50.0
+	assert_true(dm.proclaim_interdict(gs, WEST, EAST))
+	assert_eq(gs.pending_condemnations, [{"from_id": WEST, "target_id": EAST}] as Array[Dictionary])
+	assert_eq(_prestige(gs, ISLAM), 1000, "gracz decyduje sam")
+	_turn_manager().process_turn(gs)
+	assert_eq(gs.pending_condemnations.size(), 0)
+
+func test_answering_the_proposal() -> void:
+	for case: String in ["join", "refuse", "allied_since"]:
+		var gs := _state()
+		var rel := _tension(gs, ISLAM, EAST, 50.0)
+		assert_true(dm.proclaim_interdict(gs, WEST, EAST))
+		var offer: Dictionary = gs.pending_condemnations[0]
+		rel.military_tension = 49.0	# spadek na koniec tury nie unieważnia propozycji
+		rel.alliance_active = case == "allied_since"
+		var joined := case == "join"
+		assert_eq(dm.answer_condemnation(gs, offer, case != "refuse"), joined, case)
+		assert_eq(_prestige(gs, ISLAM), 1005 if joined else 1000, case)
+		assert_eq(rel.military_tension, 59.0 if joined else 49.0, case)
+		assert_false(dm.answer_condemnation(gs, offer, true), "odpowiada się raz")
+		assert_true(gs.provoked_by_player.is_empty(), "dołączenie nie zdejmuje ochrony")

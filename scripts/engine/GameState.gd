@@ -11,6 +11,7 @@ var fruitless_returns: Array[String] = []	# religie, od których gracz nie dosta
 var active_wars: Array[War] = []
 var pending_defeat_events: Array[DefeatEvent] = []
 var pending_peace_offers: Array[PeaceOffer] = []	# od NPC do gracza; ważne do najbliższego End Turn
+var pending_condemnations: Array[Dictionary] = []	# {from_id: autor, target_id: potępiony}; do najbliższego End Turn
 var relations: Array[RelationState] = []
 var active_coalitions: Array[Coalition] = []
 var missionary_missions: Array[MissionaryMission] = []
@@ -81,6 +82,7 @@ func reset() -> void:
 	active_wars.clear()
 	pending_defeat_events.clear()
 	pending_peace_offers.clear()
+	pending_condemnations.clear()
 	relations.clear()
 	active_coalitions.clear()
 	missionary_missions.clear()
