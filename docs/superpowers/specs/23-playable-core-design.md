@@ -784,7 +784,7 @@ Decyzje użytkownika (przyjęte wszystkie 2026-12-26):
 6. **W rozliczeniu tury najpierw uderza napastnik, potem obrońca.** Gracz uderza w swojej turze, przed NPC.
 7. **Okupujący NPC od razu żąda aneksji i nie proponuje białego pokoju,** ale przyjmuje go od gracza powyżej zmęczenia 40. NPC bez prowincji przyjmuje od gracza biały pokój przy każdym zmęczeniu, także gdy sam coś okupuje (reguła „NPC bez prowincji przyjmuje każdy pokój”).
 8. **Biały pokój, gdy okupuje obrońca, to wygrana obrona:** obrońca oddaje zajęte prowincje i dostaje 20 prestiżu.
-9. **Podsumowanie tury** pokazuje tylko okupacje i odbicia, których wróg dokonał przeciw graczowi; wynik własnego uderzenia gracz widzi od razu w panelu mapy.
+9. **Podsumowanie tury** z okupacji i odbić pokazuje tylko te, których wróg dokonał przeciw graczowi; wynik własnego uderzenia gracz widzi od razu w panelu mapy.
 10. **Mapa nie oznacza okupowanych prowincji;** mówią o tym panel prowincji, sekcja konfliktów i podsumowanie.
 11. **Bonus casus belli nic nie daje** (dostają go obie strony). Do etapu 9.
 12. **Premię za sojusznika w świętej wojnie** ma tylko ten, kto wypowiedział wojnę. Do 7b.
@@ -801,7 +801,7 @@ Odstępstwa od planu:
 
 ### Uwagi z recenzji 7a do planu 7b
 
-- Czy sojusznik pomaga obrońcy utrzymać zajętą ziemię napastnika, gdy ten ją odbija?
+- Czy sojusznik pomaga obrońcy utrzymać zajętą ziemię napastnika, gdy ten ją odbija? Reguły 7b tego nie rozstrzygają; do decyzji użytkownika.
 - Powód koalicji „zaanektował w ostatnich 20 turach w wojnie, którą sam wypowiedział” nie ma jeszcze danych: potrzebne pole ustawiane w `WarManager._end_war`, gdy `annexed > 0` i `taker_id == attacker_id`.
 - Koniec wsparcia podpiąć w `_end_war`; nowe pola `GameState` czyścić w `reset()`.
 - Wsparcie liczyć w `win_chance` / `compute_army_strength`, żeby UI, gracz i NPC widzieli tę samą szansę.
@@ -899,9 +899,9 @@ Uwagi z etapu 7a do etapu 9:
 - **Zdobycie prowincji przez gracza.** Słowianom i Religiom Arabskim rzadko się udaje, bo NPC odbija ziemię przez około 20 tur, zanim zmęczenie pozwoli mu ją oddać. Do rozważenia: `ACCEPT_ANNEXATION_WEARINESS`, `OCCUPATION_TURNS`, `WEARINESS_PER_TURN`.
 - **Remis zmęczenia:** pierwszy pada napastnik i traci zajęte przez obrońcę prowincje. Religia z jedną prowincją może tak przegrać grę.
 - **Bonus casus belli** dostają obie strony, więc na szansę wygranej nie wpływa.
-- **Losowo grający gracz** bez wymuszeń nie zaanektował niczego w 37 partiach (pomiar z końcowej recenzji).
+- **Gracz klikający losowo** nie zaanektował niczego w 37 partiach, choć wygrał 141 uderzeń (pomiar z końcowej recenzji, bez sztucznego podnoszenia zmęczenia, schizm i nawróceń).
 - **NPC wybiera cel uderzenia losowo,** a nie według szansy.
-- **NPC ponawia żądanie pokoju co 5 tur w każdej wojnie:** w 37 partiach z końcowej recenzji 93 odrzucone propozycje.
+- **NPC ponawia graczowi propozycję pokoju co 5 tur, osobno w każdej wojnie:** w 37 partiach z końcowej recenzji gracz odrzucił 93 (83 żądania ziem, 10 białych pokojów).
 - **Kilka klęsk naraz** otwiera po kolei osobne okienko na każdą wojnę.
 
 ## Lista mechanik do decyzji (przegląd speców 01–23, 2026-12-25)
