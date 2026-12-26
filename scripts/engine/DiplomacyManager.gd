@@ -96,7 +96,6 @@ const PEOPLE_COUNCIL_IMMUNITY_TURNS := 5   # uwaga: proclaim_interdict używa `>
 # jest granicą wyłączną, więc ostatnia tura to wartość minus 1.
 const GRIEVANCE_WINDOW_TURNS := 10
 
-
 # --- Stałe trust bootstrap (Plan 21) ---
 const AFFINITY_SAME_FAMILY := 35.0
 const AFFINITY_RELATED_FAMILY := 20.0

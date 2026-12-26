@@ -690,7 +690,6 @@ func test_cb_rewanz_unlocked_when_grievance_active() -> void:
 	var wm := WarManager.new()
 	var att: Religion = gs.get_religion("islam")
 	var def: Religion = gs.get_religion("western_christianity")
-	_pin_axes(att, 50.0, 50.0, 20.0, 50.0)	# C=20 → Ekskluzywizm 80
 	att.interdict_grievance_from_id = "western_christianity"
 	att.interdict_grievance_until = gs.current_turn + 5
 	var cbs := wm.available_casus_belli(att, def, gs)
@@ -951,7 +950,7 @@ const TurnManagerScript := preload("res://scripts/engine/TurnManager.gd")
 
 func test_integration_interdict_to_rewanz_cycle() -> void:
 	# Spec sek.6 (Cykl Interdykt → Rewanż):
-	# 1. islam rzuca Interdykt na judaism (judaism ma C<30 → kwalifikuje się do Rewanżu)
+	# 1. islam rzuca Interdykt na judaism
 	# 2. Grievance ustawione na judaism
 	# 3. Przewijamy 5 tur — grievance nadal aktywne
 	# 4. judaism deklaruje wojnę Rewanż przeciw islam — sukces
@@ -964,7 +963,6 @@ func test_integration_interdict_to_rewanz_cycle() -> void:
 
 	var attacker: Religion = gs.get_religion("islam")
 	var victim: Religion = gs.get_religion("judaism")
-	_pin_axes(victim, 50.0, 50.0, 20.0, 50.0)  # C=20 → Ekskluzywizm 80
 	attacker.prestige = 100
 	victim.prestige = 100
 
@@ -974,7 +972,7 @@ func test_integration_interdict_to_rewanz_cycle() -> void:
 	assert_eq(victim.interdict_grievance_from_id, "islam")
 	assert_eq(grievance_turn, gs.current_turn + DiplomacyManager.GRIEVANCE_WINDOW_TURNS + 1)
 
-	# 2. Po 5 turach grievance nadal aktywne (10 - 5 = 5 tur do końca)
+	# 2. Po 5 turach grievance nadal aktywne (zostaje jeszcze 5 pełnych tur po bieżącej)
 	for _t in range(5):
 		tm.process_turn(gs)
 	assert_true(victim.interdict_grievance_until > gs.current_turn, "grievance nadal aktywne po 5 turach")
