@@ -154,30 +154,32 @@ func _npc_dispatch_preachers(state: Node) -> void:
 			pm.dispatch(state, religion.id, target_id)
 
 func _npc_attack_wars(state: Node) -> void:
-	# Plan 19 §6.1: NPC attacker performs 1 attack per war per turn (gdy BATTLING).
+	# Spec 23 etap 7a: w każdej wojnie uderza raz na turę każda strona NPC. Najpierw napastnik,
+	# więc obrońca może odbić świeżo zajętą prowincję w tym samym rozliczeniu.
 	var ai := _get_ai()
 	var wm := WarManager.new()
 	for war: War in state.active_wars.duplicate():
 		if war.state != "BATTLING":
 			continue
-		if war.attacker_id == state.player_religion_id:
-			continue
-		var attacker: Religion = state.get_religion(war.attacker_id)
-		if attacker == null:
-			continue
-		if not ai.should_attack_in_war(attacker, war):
-			continue
-		var target_id: String = ai.choose_attack_target(war, war.attacker_id, state)
-		if target_id != "":
-			wm.attack_province(war, war.attacker_id, target_id, state, ai.rng)
+		for side_id: String in [war.attacker_id, war.defender_id]:
+			var striker: Religion = state.get_religion(side_id)
+			if side_id == state.player_religion_id or not ai.should_attack_in_war(striker, war):
+				continue
+			var target_id: String = ai.choose_attack_target(war, side_id, state)
+			if target_id != "":
+				wm.attack_province(war, side_id, target_id, state, ai.rng)
 
 func _npc_offer_peace(state: Node) -> void:
-	# Plan 20 §5.1 + spec 23: propozycja wymaga zgody drugiej strony. Najpierw atakujący, potem obrońca.
+	# Plan 20 §5.1 + spec 23: propozycja wymaga zgody drugiej strony. Najpierw proponuje okupant, bo biały pokój
+	# drugiej strony odebrałby mu aneksję; gdy nikt nie okupuje, najpierw napastnik.
 	# active_wars.duplicate() — zawarty pokój usuwa wojnę z tablicy.
 	var ai := _get_ai()
 	var wm := WarManager.new()
 	for war: War in state.active_wars.duplicate():
-		for side_id: String in [war.attacker_id, war.defender_id]:
+		var sides: Array[String] = [war.attacker_id, war.defender_id]
+		if wm.occupier_id(war, state) == war.defender_id:
+			sides.reverse()
+		for side_id: String in sides:
 			if wm.player_decides(side_id, state) or not ai.should_offer_peace(war, side_id, state):
 				continue
 			if wm.propose_peace(war, side_id, ai.compose_peace_terms(war, side_id, state), state):

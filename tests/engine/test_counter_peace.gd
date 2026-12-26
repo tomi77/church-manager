@@ -106,3 +106,63 @@ func test_a_counter_annexation_secures_the_homeland_of_the_winner_only() -> void
 	wm.conclude_peace(_war(gs, ["panonia"]), {"annexation": {"provinces": ["panonia"], "policy": "nawracaj"}}, gs)
 	assert_false(gs.get_religion(SLAVS).homeland_secured)
 	assert_true(gs.get_religion(EAST).homeland_secured)
+
+class QuietAI extends AIManager:
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+	func should_attack_in_war(_striker: Religion, _war: War) -> bool:
+		return false
+	func choose_war_target(_state: Node, _attacker: Religion, _only_id: String = "") -> Dictionary:
+		return {}
+
+# Od okupacji do zmiany właściciela w prawdziwym rozliczeniu tury, bez udziału gracza.
+func test_npc_defender_annexes_when_the_attacker_gets_tired() -> void:
+	var gs := _state()
+	var war := _war(gs, ["panonia"])
+	var tm := TurnManager.new()
+	tm.set_ai_override(QuietAI.new())
+	tm.process_turn(gs)
+	assert_eq(war.state, "BATTLING", "napastnik nie jest zmęczony")
+	gs.get_religion(SLAVS).war_weariness = WarManager.ACCEPT_ANNEXATION_WEARINESS	# w turze jeszcze urośnie
+	tm.process_turn(gs)
+	assert_eq(war.state, "ENDED")
+	assert_eq(_owner(gs, "panonia"), EAST)
+
+# Oba warunki naraz: napastnik chce już białego pokoju, a obrońca by go przyjął. Pierwszeństwo ma okupant.
+func test_the_occupier_proposes_before_the_other_side_can_ask_for_white_peace() -> void:
+	var gs := _state()
+	var war := _war(gs, ["panonia"])
+	gs.get_religion(SLAVS).war_weariness = AIManager.AI_PEACE_ATTACKER_WEARINESS_GIVE_UP + 5.0
+	gs.get_religion(EAST).war_weariness = WarManager.ACCEPT_WHITE_PEACE_WEARINESS + 5.0
+	assert_eq(wm.peace_block_reason(war, SLAVS, {}, gs), "", "biały pokój też byłby możliwy")
+	var tm := TurnManager.new()
+	tm.set_ai_override(QuietAI.new())
+	tm._npc_offer_peace(gs)
+	assert_eq(war.state, "ENDED")
+	assert_eq(_owner(gs, "panonia"), EAST)
+
+func test_an_npc_defender_offers_the_player_peace_with_annexation() -> void:
+	var gs := _state(SLAVS)
+	var war := _war(gs, ["panonia"])
+	var tm := TurnManager.new()
+	tm.set_ai_override(QuietAI.new())
+	tm.process_turn(gs)
+	assert_eq(gs.pending_peace_offers.size(), 1)
+	assert_eq(gs.pending_peace_offers[0].from_id, EAST)
+	assert_eq(_owner(gs, "panonia"), SLAVS, "czeka na odpowiedź")
+	assert_true(wm.answer_peace_offer(gs.pending_peace_offers[0], true, gs))
+	assert_eq(_owner(gs, "panonia"), EAST)
+	assert_eq(war.state, "ENDED")
+
+# Gracz może odbić ziemię, zanim odpowie; żądanie traci wtedy ważność.
+func test_a_recapture_voids_the_demand() -> void:
+	var gs := _state(SLAVS)
+	var war := _war(gs, ["panonia"])
+	assert_true(wm.propose_peace(war, EAST, wm.annexation_terms(war, gs), gs))
+	gs.get_religion(SLAVS).prestige = 100000000
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	assert_true(wm.attack_province(war, SLAVS, "panonia", gs, rng)["victory"])
+	assert_false(wm.answer_peace_offer(gs.pending_peace_offers[0], true, gs))
+	assert_eq(_owner(gs, "panonia"), SLAVS)
+	assert_eq(war.state, "BATTLING")

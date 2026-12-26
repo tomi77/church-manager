@@ -51,6 +51,11 @@ func test_nobody_declares_war_on_an_exhausted_defender() -> void:
 	assert_true(AIManager.new().should_declare_war(slavs, east, gs))
 	assert_not_null(wm.declare_war(slavs.id, east.id, "border_dispute", gs))
 
+# Bada same klęski z wyczerpania, bez utraty ziemi w kontrataku.
+class NoStrikesAI extends AIManager:
+	func should_attack_in_war(_striker: Religion, _war: War) -> bool:
+		return false
+
 # Cała pętla przez silnik tury: wojna, klęska, teologia klęski, próba następnej wojny.
 func test_player_cannot_farm_defeats_one_after_another() -> void:
 	var gs := _state("islam")
@@ -59,7 +64,7 @@ func test_player_cannot_farm_defeats_one_after_another() -> void:
 	var turns := TurnManager.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	turns.set_ai_override(AIManager.new(rng))
+	turns.set_ai_override(NoStrikesAI.new(rng))
 	player.war_weariness = _exhaustion_limit() - 1.0
 	assert_not_null(wm.declare_war("islam", "zoroastrianism", "border_dispute", gs), "tuż pod progiem wolno")
 	for _i in range(WarManager.MOBILIZATION_TURNS + 2):

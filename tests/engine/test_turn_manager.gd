@@ -376,19 +376,60 @@ func test_npc_attacker_attacks_during_battling_state() -> void:
 	var after_battles: int = war.battles_won + war.battles_lost
 	assert_gt(after_battles, initial_battles, "NPC attacker wykonał >=1 attack")
 
-func test_npc_does_not_attack_when_player_is_attacker() -> void:
+func test_npc_defender_strikes_back_but_nobody_strikes_for_the_player() -> void:
+	# Gracz (islam) jest w obu wojnach: raz napada, raz się broni. Mezopotamia graniczy z Lewantem.
+	for player_attacks: bool in [true, false]:
+		var tm := TurnManager.new()
+		tm.set_ai_override(AIManager.new(RandomNumberGenerator.new()))
+		var gs := _make_state()
+		var war := _make_npc_attacker_war(gs, "islam" if player_attacks else "eastern_christianity",
+			"eastern_christianity" if player_attacks else "islam")
+		tm._npc_attack_wars(gs)
+		assert_eq(war.battles_won + war.battles_lost, 1, "jedna bitwa, NPC")
+		assert_eq(war.last_strike_turn, {"eastern_christianity": gs.current_turn})
+
+func test_both_npc_sides_strike_in_one_turn() -> void:
+	var gs := _make_state()
+	var war := _make_npc_attacker_war(gs, "slavic_paganism", "eastern_christianity")
+	for id: String in ["slavic_paganism", "eastern_christianity"]:
+		gs.get_religion(id).prestige = 1000000
 	var tm := TurnManager.new()
-	var gs := _make_state()  # player = islam
-	# Player (islam) atakuje Eastern. NPC powinno skipnąć tę wojnę.
+	tm.set_ai_override(AIManager.new(RandomNumberGenerator.new()))
+	tm._npc_attack_wars(gs)
+	assert_eq(war.battles_won + war.battles_lost, 2)
+	assert_eq(war.last_strike_turn.size(), 2)
+
+class OrderAI extends AIManager:
+	var asked: Array[String] = []
+	func should_attack_in_war(striker: Religion, _war: War) -> bool:
+		asked.append(striker.id)
+		return false
+
+# Od kolejności zależy, czy obrońca może odbić prowincję w rozliczeniu, w którym ją stracił.
+func test_the_attacker_strikes_before_the_defender() -> void:
+	var gs := _make_state()
+	_make_npc_attacker_war(gs, "slavic_paganism", "eastern_christianity")
+	_make_npc_attacker_war(gs, "eastern_christianity", "zoroastrianism")
+	var ai := OrderAI.new()
+	var tm := TurnManager.new()
+	tm.set_ai_override(ai)
+	tm._npc_attack_wars(gs)
+	assert_eq(ai.asked, ["slavic_paganism", "eastern_christianity", "eastern_christianity", "zoroastrianism"] as Array[String])
+
+func test_npc_defender_recaptures_before_it_counterattacks() -> void:
+	var gs := _make_state()
 	var war := _make_npc_attacker_war(gs, "islam", "eastern_christianity")
-	# Pin NPC prestige=0 by isolation.
-	for r: Religion in gs.all_religions():
-		if r.id != gs.player_religion_id:
-			r.prestige = 0
-	var initial_battles: int = war.battles_won + war.battles_lost
-	tm.process_turn(gs)
-	var after_battles: int = war.battles_won + war.battles_lost
-	assert_eq(after_battles, initial_battles, "Player attacker -> AI skip -> no battles")
+	war.contested_provinces = ["lewant"]
+	gs.get_religion("eastern_christianity").prestige = 100000000
+	var tm := TurnManager.new()
+	tm.set_ai_override(AIManager.new(RandomNumberGenerator.new()))
+	tm._npc_attack_wars(gs)
+	assert_eq(war.contested_provinces, [] as Array[String])
+	assert_eq(war.counter_provinces, [] as Array[String], "najpierw odbicie")
+	for i in WarManager.OCCUPATION_TURNS:
+		gs.advance_turn()
+		tm._npc_attack_wars(gs)
+	assert_eq(war.counter_provinces, ["mezopotamia"] as Array[String], "po umocnieniu kontratak")
 
 func test_npc_does_not_attack_during_mobilizing_state() -> void:
 	var tm := TurnManager.new()

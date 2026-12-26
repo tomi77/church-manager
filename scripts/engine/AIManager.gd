@@ -89,10 +89,9 @@ func choose_scholar_target(state: Node, religion: Religion) -> String:
 		return ""
 	return candidates[rng.randi() % candidates.size()]
 
-func should_attack_in_war(attacker: Religion, war: War) -> bool:
-	# Plan 19 §4.1: gating attacker AI per war.
-	# MVP: zawsze true gdy attacker żyje + war.state == BATTLING.
-	if attacker == null or attacker.defeated_at_turn != -1:
+# Jedna reguła dla napastnika i obrońcy: żywa religia NPC uderza zawsze, gdy trwają walki.
+func should_attack_in_war(striker: Religion, war: War) -> bool:
+	if striker == null or striker.defeated_at_turn != -1:
 		return false
 	if war.state != "BATTLING":
 		return false
@@ -151,15 +150,15 @@ func choose_war_target(state: Node, attacker: Religion, only_id: String = "") ->
 	return {"defender_id": best_target_id, "cb": cbs[0]}
 
 func should_offer_peace(war: War, npc_id: String, state: Node) -> bool:
-	# Plan 20 §4.4: per-role peace decision.
+	# Kto okupuje, od razu żąda aneksji; pozostali proszą o biały pokój dopiero ze zmęczenia.
 	if war.state == "ENDED":
 		return false
 	var npc: Religion = state.get_religion(npc_id)
 	if npc == null:
 		return false
+	if WarManager.new().occupier_id(war, state) == npc_id:
+		return true
 	if war.attacker_id == npc_id:
-		if WarManager.new().occupied_provinces(war, state).size() > 0:
-			return true
 		if npc.war_weariness > AI_PEACE_ATTACKER_WEARINESS_GIVE_UP:
 			return true
 		return false
@@ -168,9 +167,8 @@ func should_offer_peace(war: War, npc_id: String, state: Node) -> bool:
 	return false
 
 func compose_peace_terms(war: War, npc_id: String, state: Node) -> Dictionary:
-	# Plan 20 §4.5: terms depend on role + contested status.
 	var wm := WarManager.new()
-	if war.attacker_id == npc_id and wm.occupied_provinces(war, state).size() > 0:
+	if wm.occupier_id(war, state) == npc_id:
 		return wm.annexation_terms(war, state)
 	return {}
 

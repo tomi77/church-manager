@@ -435,3 +435,25 @@ func test_compose_peace_terms_empty_when_no_contested() -> void:
 	var ai := AIManagerScript.new()
 	assert_eq(ai.compose_peace_terms(war, "islam", gs), {}, "Attacker no contested → empty")
 	assert_eq(ai.compose_peace_terms(war, "eastern_christianity", gs), {}, "Defender → empty")
+
+# === Spec 23 etap 7a: pokój zależy od tego, kto okupuje, nie od roli ===
+
+func test_an_occupying_defender_demands_annexation_at_once() -> void:
+	var gs := _make_state()
+	var ai := AIManagerScript.new()
+	var war := _make_war("islam", "eastern_christianity", "BATTLING")
+	war.counter_provinces = ["mezopotamia"]
+	gs.get_religion("eastern_christianity").war_weariness = 0.0
+	assert_true(ai.should_offer_peace(war, "eastern_christianity", gs))
+	assert_eq(ai.compose_peace_terms(war, "eastern_christianity", gs)["annexation"]["provinces"], ["mezopotamia"] as Array[String])
+
+func test_an_attacker_whose_land_is_occupied_only_asks_for_white_peace() -> void:
+	var gs := _make_state()
+	var ai := AIManagerScript.new()
+	var war := _make_war("islam", "eastern_christianity", "BATTLING")
+	war.counter_provinces = ["mezopotamia"]
+	gs.get_religion("islam").war_weariness = 70.0
+	assert_false(ai.should_offer_peace(war, "islam", gs), "cudza okupacja nie jest zdobyczą")
+	gs.get_religion("islam").war_weariness = 71.0
+	assert_true(ai.should_offer_peace(war, "islam", gs))
+	assert_eq(ai.compose_peace_terms(war, "islam", gs), {})

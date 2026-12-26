@@ -98,6 +98,7 @@ func test_npc_attack_uses_the_injected_rng() -> void:
 			war.resting_until.clear()
 			war.contested_provinces.clear()
 			var won := war.battles_won
+			war.last_strike_turn["eastern_christianity"] = gs.current_turn	# badamy tylko napastnika
 			tm._npc_attack_wars(gs)
 			gs.advance_turn()
 			battles.append(war.battles_won > won)
