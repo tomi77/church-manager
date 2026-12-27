@@ -126,7 +126,8 @@ func convene(state: Node, convener_id: String, target_id: String) -> bool:
 
 # false = powód, zwołujący, cel albo koalicja zniknęły przed odpowiedzią.
 func is_invite_valid(state: Node, offer: Dictionary) -> bool:
-	if not state.pending_coalition_invites.has(offer) or state.is_game_over():
+	# Powód sprawdzamy zawsze: działająca koalicja żyje jeszcze DISSOLUTION_TURNS tur po jego zniknięciu.
+	if not state.pending_coalition_invites.has(offer) or state.is_game_over() or reason(state, offer["target_id"]) == "":
 		return false
 	var coalition := find_against(state, offer["target_id"])
 	if coalition != null:

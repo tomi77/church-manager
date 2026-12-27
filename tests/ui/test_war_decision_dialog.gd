@@ -808,6 +808,31 @@ func test_an_outdated_invite_opens_no_dialog() -> void:
 	assert_null(shell._war_dialog)
 	assert_false(shell.is_end_turn_disabled())
 
+# Biały pokój w okienku przed zaproszeniem kończy jedyny powód działającej już koalicji.
+func test_peace_that_removes_the_reason_leaves_no_invite_dialog() -> void:
+	var state := _state("eastern_christianity")
+	var dm := DiplomacyManager.new()
+	for id: String in ["coptic_christianity", "western_christianity", "eastern_christianity"]:
+		dm.get_or_create_relation(state, id, "slavic_paganism").military_tension = 100.0
+	state.get_religion("coptic_christianity").prestige = 100
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "eastern_christianity"
+	war.state = "BATTLING"
+	state.active_wars.append(war)
+	var offer := PeaceOffer.new()
+	offer.war = war
+	offer.from_id = war.attacker_id
+	state.pending_peace_offers.append(offer)
+	var cm := CoalitionManager.new()
+	assert_true(cm.convene(state, "coptic_christianity", "slavic_paganism"))
+	var shell := await _shell(state)
+	_option(shell, 0).emit_signal("pressed")
+	assert_eq(war.state, "ENDED")
+	assert_not_null(cm.find_against(state, "slavic_paganism"))
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
 func test_an_open_proposal_closes_when_the_game_is_decided() -> void:
 	var state := _proposal_state()
 	assert_true(ProposalManager.new().submit(state, "alliance", "coptic_christianity", "eastern_christianity"))

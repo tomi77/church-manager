@@ -161,6 +161,31 @@ func test_an_outdated_invite_does_nothing() -> void:
 		assert_null(cm.find_against(gs, SLAVS), how)
 		assert_eq(gs.get_religion(COPTS).prestige >= 100, true, "bez kary: " + how)
 
+# Działająca koalicja żyje jeszcze kilka tur po zniknięciu powodu, ale nikogo już do niej nie zaprasza.
+func _assert_invite_expired(gs: Node) -> void:
+	var coalition := cm.find_against(gs, SLAVS)
+	assert_eq(cm.reason(gs, SLAVS), "")
+	var offer: Dictionary = gs.pending_coalition_invites[0]
+	var prestige: int = gs.get_religion(COPTS).prestige
+	assert_false(cm.is_invite_valid(gs, offer))
+	assert_false(cm.answer_invite(gs, offer, true))
+	assert_does_not_have(coalition.members, COPTS)
+	assert_eq(gs.get_religion(COPTS).prestige, prestige)
+
+func test_an_invite_to_a_working_coalition_expires_with_its_reason() -> void:
+	var gs := _state(COPTS)
+	_tense(gs, WEST, 45.0)
+	assert_true(cm.convene(gs, EAST, SLAVS))
+	gs.get_religion(SLAVS).condemned_until = 0
+	_assert_invite_expired(gs)
+
+func test_an_invite_expires_when_the_reason_runs_out_at_the_end_of_the_turn() -> void:
+	var gs := _state(COPTS)
+	_tense(gs, WEST, 45.0)
+	gs.get_religion(SLAVS).condemned_until = gs.current_turn + 1
+	_turn(gs)
+	_assert_invite_expired(gs)
+
 # === Prognoza przed wojną ===
 
 func _ally(gs: Node, a: String, b: String) -> void:
