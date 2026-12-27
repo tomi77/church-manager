@@ -60,8 +60,9 @@ func _player_wars(player_id: String) -> Array[War]:
 func _build_support_label(war: War, player_id: String) -> Label:
 	var side_id := war.defender_id if player_id in SupportManager.new().supporters(war, war.defender_id) else war.attacker_id
 	var label := Label.new()
-	label.text = "Wspierasz w wojnie: %s (przeciwnik: %s). +%d zmęczenia na turę, koniec przy %d (teraz %d)." % [
+	label.text = "Wspierasz w wojnie: %s (przeciwnik: %s)%s. +%d zmęczenia na turę, koniec przy %d (teraz %d)." % [
 		state.get_religion(side_id).display_name, state.get_religion(war.other_side(side_id)).display_name,
+		"" if war.coalition_supporters.has(player_id) else ", tylko w walce o jej ziemie",
 		int(SupportManager.WEARINESS_PER_TURN), int(SupportManager.WEARINESS_LIMIT), int(state.get_player_religion().war_weariness)]
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label

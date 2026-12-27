@@ -222,7 +222,8 @@ func test_rewanz_confirmation_warns_only_without_a_shared_border():
 		var p := await _instance(state, target_id)
 		p.get_node("%RewanzButton").emit_signal("pressed")
 		var text: String = p.get_node("%ConfirmDialog").dialog_text
-		assert_string_contains(text, "Rewanż")
+		assert_string_contains(text, "Wypowiedzieć wojnę? Przeciwnik: %s. Powód: Rewanż, koszt %d prestiżu. Prawo do Rewanżu jest jednorazowe." % [
+			state.get_religion(target_id).display_name, WarManager.new().declare_cost("rewanz")])
 		assert_eq(text.contains("nie macie wspólnej granicy"), target_id == "western_christianity", target_id)
 		p.get_node("%ConfirmDialog").hide()
 

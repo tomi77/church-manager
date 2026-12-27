@@ -65,9 +65,13 @@ func show_support_call(offer: Dictionary) -> void:
 	var enemy: Religion = _state.get_religion(sm.enemy_id(offer))
 	var rel := DiplomacyManager.new().find_relation(_state, player.id, enemy.id)
 	_title.text = "Wezwanie na pomoc: %s" % side
-	var lines: Array[String] = [
-		"Trwa wojna, przeciwnik: %s. Dołożysz %d%% swojej siły, ale sam nie wchodzisz w wojnę." % [
-			enemy.display_name, roundi(sm.share(offer["war"], player.id, _state) * 100.0)]]
+	var lines: Array[String] = []
+	var can_help := sm.can_accept(_state, offer)
+	if not can_help:
+		lines.append("Twoje zmęczenie wojną to %d: od %d nie można pomagać." % [
+			int(player.war_weariness), int(SupportManager.WEARINESS_LIMIT)])
+	lines.append("Trwa wojna, przeciwnik: %s. Dołożysz %d%% swojej siły, ale sam nie wchodzisz w wojnę." % [
+		enemy.display_name, roundi(sm.share(offer["war"], player.id, _state) * 100.0)])
 	if not offer["as_member"]:
 		lines.append("Jako sojusznik pomagasz tylko bronić i odbijać ziemie zaatakowanego.")
 	lines.append("Koszt: +%d zmęczenia na turę za tę wojnę, a napięcie z przeciwnikiem wzrośnie najwyżej o %d (teraz %s). Pomoc kończy się sama z końcem wojny albo przy zmęczeniu %d." % [
@@ -90,10 +94,6 @@ func show_support_call(offer: Dictionary) -> void:
 	var dropped := sm.dropped_calls(_state, offer)
 	if not dropped.is_empty():
 		lines.append("Odmowa odwoła też, bez osobnej kary, wezwania do wojen: %s." % DiplomacyTexts.war_names(_state, dropped))
-	var can_help := sm.can_accept(_state, offer)
-	if not can_help:
-		lines.append("Twoje zmęczenie wojną to %d: od %d nie można pomagać." % [
-			int(player.war_weariness), int(SupportManager.WEARINESS_LIMIT)])
 	_body.text = "\n".join(lines)
 	_add_option("Pomóż", func() -> void: sm.answer(_state, offer, true)).disabled = not can_help
 	_add_option("Odmów", func() -> void: sm.answer(_state, offer, false))
@@ -124,7 +124,7 @@ func show_coalition_invite(offer: Dictionary) -> void:
 	_title.text = "Koalicja przeciw: %s" % target.display_name
 	var lines: Array[String] = ["Zwołuje: %s. %s" % [_state.get_religion(convener_id).display_name, who],
 		"Powód: cel %s." % DiplomacyTexts.COALITION_REASONS[cm.reason(_state, target.id)],
-		"Członkowie wspierają się w wojnach z celem i nie wypowiadają wojen sobie nawzajem. Wsparcie to %d%% siły (%d%% bez kontaktu z walczącymi), +%d zmęczenia na turę za każdą wojnę i +%d napięcia z celem.%s" % [
+		"Członkowie wspierają się w wojnach z celem i nie wypowiadają wojen sobie nawzajem. Wsparcie to %d%% siły (%d%% bez kontaktu z walczącymi), +%d zmęczenia na turę za każdą wojnę, a napięcie z celem wzrośnie najwyżej o %d.%s" % [
 			roundi(SupportManager.SHARE * 100.0), roundi(SupportManager.SHARE_WITHOUT_CONTACT * 100.0),
 			int(SupportManager.WEARINESS_PER_TURN), int(SupportManager.TENSION_INCREASE),
 			DiplomacyTexts.coalition_starts_now(_state, target.id, members)]]

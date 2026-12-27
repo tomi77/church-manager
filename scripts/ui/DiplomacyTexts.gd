@@ -215,9 +215,18 @@ static func coalition_leave(state: Node, player_id: String, target_id: String) -
 		var leaving := SupportManager.new().lost_helpers(own_war, player_id, "", target_id)
 		if not leaving.is_empty():
 			lines.append("W trwającej wojnie stracisz wsparcie: %s." % names(state, leaving))
+		# Bez koalicji zostaje rola sojusznika, a ten pomaga tylko w walce o ziemie zaatakowanego.
+		var staying := SupportManager.new().supporters(own_war, player_id).filter(
+			func(id: String) -> bool: return id not in leaving)
+		if not staying.is_empty():
+			lines.append("Tylko w walce o Twoje ziemie pomogą Ci nadal: %s." % names(state, staying))
 	var lost := SupportManager.new().lost_support(state, player_id, "", target_id)
 	if not lost.is_empty():
 		lines.append("Przestaniesz pomagać w wojnach: %s." % war_names(state, lost))
+	var kept: Array[War] = state.active_wars.filter(func(war: War) -> bool:
+		return war.attacker_id == target_id and war.ally_supporters.has(player_id))
+	if not kept.is_empty():
+		lines.append("Tylko w walce o ziemie zaatakowanego pomożesz nadal w wojnach: %s." % war_names(state, kept))
 	if CoalitionManager.new().find_against(state, target_id).members.size() == CoalitionManager.MIN_MEMBERS:
 		lines.append("Zostanie w niej jedna religia, więc koalicja się rozpadnie.")
 	return "\n".join(lines)
@@ -263,8 +272,9 @@ static func ally_help(state: Node, player_id: String, ally_id: String) -> String
 		return "Pomoc w obronie: możesz na nią liczyć."
 	return "Pomoc w obronie: możesz na nią liczyć, chyba że napadnie Cię ktoś, z kim łączy ją więź (%s)." % names(state, friends)
 
-# Kto wesprze którą stronę, gdy gracz wypowie tę wojnę, i jak zmieni to szansę. Szansa liczy się po zapłacie, więc
-# zależy od kosztu i premii powodu; `cbs` to powody, na które gracza stać. province_id: szansa ataku na tę prowincję,
+# Kto wesprze którą stronę, gdy gracz wypowie tę wojnę, i jak zmieni to szansę. Między powodami
+# różni się dziś tylko przez ich koszt (liczy się po zapłacie), bo premia CB mnoży siłę wszystkich stron tak samo.
+# `cbs` to powody, na które gracza stać. province_id: szansa ataku na tę prowincję,
 # "" = w najlepszym ataku. Wojna jest tymczasowa, więc pytanie niczego nie zmienia.
 static func war_forecast(state: Node, defender_id: String, cbs: Array[String], province_id: String = "") -> String:
 	var player_id: String = state.player_religion_id
@@ -278,14 +288,19 @@ static func war_forecast(state: Node, defender_id: String, cbs: Array[String], p
 	lines.append("Obrońcę wesprą: %s." % names(state, enemy) if not enemy.is_empty() else "Obrońcy nikt nie wesprze.")
 	if province_id == "" and WarManager.new().attackable_provinces(war, player_id, state).is_empty():
 		return "\n".join(lines)	# nie ma czego atakować
+	var supported := not own.is_empty() or not enemy.is_empty()
+	var title := "Szansa najlepszego ataku dziś" if province_id == "" else "Szansa ataku dziś"
+	if cbs.size() > 1:
+		lines.append(title + (" (w nawiasie bez wsparcia):" if supported else ":"))
 	for cb: String in cbs:
 		war = sm.forecast(state, player_id, defender_id, cb)
 		var chance := _attack_chance(state, war, province_id)
 		sm.end_war(state, war)	# zdejmuje wsparcie z tymczasowej wojny, żeby policzyć szansę bez niego
-		lines.append("%s dziś%s: %d%%%s." % [
-			"Szansa najlepszego ataku" if province_id == "" else "Szansa ataku",
-			"" if cbs.size() == 1 else " (%s)" % UIConstants.casus_belli_label(cb), chance,
-			"" if own.is_empty() and enemy.is_empty() else ", bez wsparcia %d%%" % _attack_chance(state, war, province_id)])
+		var alone := _attack_chance(state, war, province_id)
+		if cbs.size() > 1:
+			lines.append("%s: %d%%%s" % [UIConstants.casus_belli_label(cb), chance, " (%d%%)" % alone if supported else ""])
+		else:
+			lines.append("%s: %d%%%s." % [title, chance, ", bez wsparcia %d%%" % alone if supported else ""])
 	return "\n".join(lines)
 
 static func _attack_chance(state: Node, war: War, province_id: String) -> int:

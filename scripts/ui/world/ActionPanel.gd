@@ -375,7 +375,8 @@ func _request_confirm(kind: String) -> void:
 		if warning != "":
 			_confirm_dialog.dialog_text += "\n" + warning
 	elif kind == "rewanz":
-		_confirm_dialog.dialog_text = "Wypowiedzieć wojnę %s z CB Rewanż? Akcja jednorazowa." % name
+		_confirm_dialog.dialog_text = "Wypowiedzieć wojnę? Przeciwnik: %s. Powód: Rewanż, koszt %d prestiżu. Prawo do Rewanżu jest jednorazowe." % [
+			name, WarManager.new().declare_cost("rewanz")]
 		_confirm_dialog.dialog_text += "\n" + DiplomacyTexts.war_forecast(state, target_id, ["rewanz"])
 		if not WarManager.new().shares_border(state.player_religion_id, target_id, state):
 			_confirm_dialog.dialog_text += "\nUwaga: nie macie wspólnej granicy, więc nie zaatakujesz żadnej prowincji."

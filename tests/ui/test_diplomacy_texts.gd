@@ -273,6 +273,21 @@ func test_leaving_names_only_the_support_that_really_ends() -> void:
 				id in helpers, id)
 		assert_eq(text.contains("Przestaniesz pomagać w wojnach: "), not allied, "sojusznik pomaga dalej")
 		assert_false(text.contains("się rozpadnie"), "zostają dwie religie")
+		# Koptowie i gracz są też sojusznikami, więc po wyjściu dalej bronią się nawzajem, ale nie pomagają w ataku.
+		var copts: String = state.get_religion(COPTS).display_name
+		assert_eq(text.contains("Tylko w walce o Twoje ziemie pomogą Ci nadal: %s." % copts), allied)
+		assert_eq(text.contains("Tylko w walce o ziemie zaatakowanego pomożesz nadal w wojnach: %s – %s." % [
+			state.get_religion(EAST).display_name, copts]), allied)
+		assert_eq(text.contains("nadal"), allied)
+		if allied:
+			assert_eq(state.active_wars[0].coalition_supporters.size(), 2, "przed wyjściem pomaga też koalicja")
+		assert_true(CoalitionManager.new().leave(state, "islam", EAST))
+		var sm := SupportManager.new()
+		assert_eq(sm.supporters(state.active_wars[0], "islam"), ([COPTS] if allied else []) as Array[String])
+		assert_eq("islam" in sm.supporters(state.active_wars[1], COPTS), allied)
+		for war: War in state.active_wars:
+			assert_false(war.coalition_supporters.has("islam"), "w ataku gracz już nie pomaga")
+		assert_eq(state.active_wars[0].coalition_supporters, {})
 
 func _add_war(state: Node, attacker_id: String, defender_id: String) -> War:
 	var war := War.new()
@@ -510,8 +525,25 @@ func test_the_forecast_counts_the_cost_of_each_reason() -> void:
 		var war := WarManager.new().declare_war("islam", EAST, cb, state)
 		assert_not_null(war)
 		chances.append(roundi(100.0 * WarManager.new().win_chance(war, "islam", "lewant", state)))
-		assert_string_contains(both, "Szansa ataku dziś (%s): %d%%." % [UIConstants.casus_belli_label(cb), chances[-1]])
+		assert_string_contains(both, "\nSzansa ataku dziś:\n")
+		assert_string_contains(both, "\n%s: %d%%" % [UIConstants.casus_belli_label(cb), chances[-1]])
+		assert_false(both.contains("bez wsparcia"), "nikt nie wspiera")
 	assert_gt(chances[0], chances[1])
+
+func test_several_reasons_share_one_header() -> void:
+	var state := _state()
+	dm.get_or_create_relation(state, COPTS, EAST).alliance_active = true
+	var sm := SupportManager.new()
+	var wm := WarManager.new()
+	var expected := "Obrońcę wesprą: %s.\nSzansa ataku dziś (w nawiasie bez wsparcia):" % state.get_religion(COPTS).display_name
+	for cb: String in ["rewanz", "border_dispute"]:
+		var war := sm.forecast(state, "islam", EAST, cb)
+		var with_help := roundi(100.0 * wm.win_chance(war, "islam", "lewant", state))
+		sm.end_war(state, war)
+		var alone := roundi(100.0 * wm.win_chance(war, "islam", "lewant", state))
+		assert_ne(with_help, alone)
+		expected += "\n%s: %d%% (%d%%)" % [UIConstants.casus_belli_label(cb), with_help, alone]
+	assert_eq(DiplomacyTexts.war_forecast(state, EAST, ["rewanz", "border_dispute"], "lewant"), expected)
 
 func test_the_forecast_is_shown_before_both_ways_of_declaring_a_war() -> void:
 	var state := _state()

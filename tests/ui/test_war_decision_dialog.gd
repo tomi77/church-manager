@@ -778,7 +778,7 @@ func test_a_tired_player_sees_why_only_refusal_is_left() -> void:
 	var shell := await _shell(state)
 	assert_true(_option(shell, 0).disabled)
 	assert_false(_option(shell, 1).disabled)
-	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, "Twoje zmęczenie wojną to 75")
+	assert_true(shell._war_dialog.get_node("%BodyLabel").text.begins_with("Twoje zmęczenie wojną to 75"), "powód na początku")
 	await _settle()
 	assert_eq(shell.get_viewport().gui_get_focus_owner(), _option(shell, 1), "fokus na jedynym aktywnym przycisku")
 
@@ -883,6 +883,7 @@ func test_an_invitation_gives_its_reason_and_says_that_all_depends_on_the_player
 		assert_string_contains(body, "Zwołuje: %s. Bez Twojej zgody koalicja nie powstanie."
 			% state.get_religion("coptic_christianity").display_name)
 		assert_false(body.contains("Członkowie:"))
+		assert_string_contains(body, "a napięcie z celem wzrośnie najwyżej o %d." % int(SupportManager.TENSION_INCREASE))
 		await _assert_dialog_on_screen(shell)
 
 # Zapraszają Koptowie, ale koalicję zwołał przed odpowiedzią zmęczony Zachód, który walczy z celem.
