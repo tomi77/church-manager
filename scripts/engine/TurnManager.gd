@@ -11,7 +11,8 @@ const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, k
 
 # Zdarzenia z tury gracza, które pokazuje najbliższe podsumowanie; pozostałe gracz widział od razu (spec 23).
 const PLAYER_TURN_KINDS: Array[String] = ["war_prestige", "alliance_made", "alliance_broken", "council_held",
-	"vassalage_accepted", "vassalage_renounced", "vassal_released", "support_given", "support_refused"]
+	"vassalage_accepted", "vassalage_renounced", "vassal_released", "support_given", "support_refused",
+	"coalition_formed", "coalition_left", "coalition_dissolved"]
 
 # Plan 18: AI override dla test isolation.
 # Produkcja: _get_ai zwraca świeży AIManager (jak inne managery — per-step).
@@ -368,6 +369,7 @@ func _process_diplomacy(state: Node) -> void:
 		var affinity := dm.compute_affinity(rel_a, rel_b)
 		if rel.theological_trust < affinity:
 			rel.theological_trust = minf(affinity, rel.theological_trust + DiplomacyManager.TRUST_AFFINITY_DRIFT_PER_TURN)
+	CoalitionManager.new().process(state)
 
 func _pair_in_active_war(state: Node, a: String, b: String) -> bool:
 	for war: War in state.active_wars:

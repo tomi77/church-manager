@@ -288,7 +288,8 @@ func proclaim_interdict(state: Node, source_id: String, target_id: String) -> bo
 func has_bond(state: Node, a_id: String, b_id: String) -> bool:
 	if state.get_religion(a_id).suzerain_id == b_id or state.get_religion(b_id).suzerain_id == a_id:
 		return true
-	return get_or_create_relation(state, a_id, b_id).alliance_active
+	var rel := find_relation(state, a_id, b_id)
+	return rel != null and rel.alliance_active
 
 # Religie z powodem, by dołączyć: NPC dołączają od razu, gracz dostaje propozycję.
 func condemnation_joiners(state: Node, from_id: String, target_id: String) -> Array[String]:

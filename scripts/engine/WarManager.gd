@@ -361,6 +361,8 @@ func _end_war(war: War, outcome: String, loser_id: String, taker_id: String, ann
 		if offer.war == war:
 			state.pending_peace_offers.erase(offer)
 	state.record_event("war_ended", war.attacker_id, war.defender_id)
+	if annexed > 0 and taker_id == war.attacker_id:
+		state.get_religion(taker_id).offensive_annexation_turn = state.current_turn
 	VictoryManager.new().record_war_result(war, loser_id, taker_id, annexed, state)
 	for side_id: String in [war.attacker_id, war.defender_id]:
 		_change_war_prestige(side_id, war.other_side(side_id), _war_prestige(war, side_id, loser_id, taker_id, annexed), state)

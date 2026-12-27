@@ -21,6 +21,7 @@ extends Resource
 @export var interdict_grievance_until: int = 0			# tura do której (wyłącznie) CB Rewanż jest dostępny
 @export var condemned_until: int = 0		# tura, do której (wyłącznie) religia jest potępiona interdyktem
 @export var last_interdicts: Dictionary = {}	# potępiona religia → tura naszego ostatniego interdyktu
+@export var offensive_annexation_turn: int = -1	# ostatnia aneksja w wojnie, którą sama wypowiedziała; -1 = nigdy (spec 23)
 @export var defeated_at_turn: int = -1					 # -1 = w grze, inaczej numer tury przegranej
 @export var defeated_reason: String = ""				 # spec 12 §5: zapisany reason gdy defeated_at_turn ustawiony (elimination/long_vassalage)
 @export var birth_turn: int = 0							 # 0 = od startu gry, inaczej numer tury narodzin ze schizmy

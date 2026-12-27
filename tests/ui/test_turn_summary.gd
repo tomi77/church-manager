@@ -112,7 +112,8 @@ func test_every_event_kind_has_a_text() -> void:
 			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed",
 			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "alliance_broken",
 			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured",
-			"support_called", "support_given", "support_refused", "support_ended"]:
+			"support_called", "support_given", "support_refused", "support_ended",
+			"coalition_formed", "coalition_left", "coalition_dissolved"]:
 		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
 			state.turn_events.clear()
 			state.record_event(kind, ids[0], ids[1], "karthago")
@@ -120,6 +121,31 @@ func test_every_event_kind_has_a_text() -> void:
 			assert_eq(lines.size(), 1)
 			assert_false(lines[0].contains(kind), kind)
 			assert_false(lines[0].contains("_christianity"), kind)
+
+# Koalicja gracza należy do jego spraw, także gdy zwołał ją kto inny; cudza to wiadomość ze świata.
+func test_a_coalition_lists_its_members() -> void:
+	for player_id: String in [EAST, WEST, "islam", "slavic_paganism"]:
+		var state := _state(player_id)
+		var coalition := Coalition.new()
+		coalition.target_id = "islam"
+		coalition.convener_id = WEST
+		coalition.members = [WEST, EAST]
+		state.active_coalitions.append(coalition)
+		var third: String = player_id if player_id in coalition.members else ""
+		state.record_event("coalition_formed", WEST, "islam", "", 0, third)
+		state.record_event("coalition_dissolved", WEST, "islam", "", 0, third)
+		var lines: Array = TurnSummary.build(state)["world" if player_id == "slavic_paganism" else "own"]
+		assert_eq(lines.size(), 2, player_id)
+		for id: String in [WEST, EAST]:
+			assert_string_contains(lines[0], state.get_religion(id).display_name)
+
+# Zwołujący, który wcześniej wyszedł, nie traci już swojej koalicji; third_id to gracz, dopóki do niej należy.
+func test_a_dissolved_coalition_is_the_players_only_while_a_member() -> void:
+	for third: String in [EAST, ""]:
+		var state := _state(EAST)
+		state.record_event("coalition_dissolved", EAST, "islam", "", 0, third)
+		assert_eq(TurnSummary.build(state)["own"], ["Rozpada się %s przeciw: %s." % [
+			"Twoja koalicja" if third == EAST else "zwołana przez Ciebie koalicja", state.get_religion("islam").display_name]])
 
 # Trzecia strona to przeciwnik wspieranego: gdy jest nim gracz, zdarzenie należy do jego spraw.
 func test_support_names_all_three_sides() -> void:

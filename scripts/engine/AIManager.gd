@@ -154,6 +154,9 @@ func choose_war_target(state: Node, attacker: Religion, only_id: String = "") ->
 static func accepts_support_call(state: Node, npc: Religion, enemy_id: String) -> bool:
 	return not SupportManager.new().is_tired(npc) and not DiplomacyManager.new().has_bond(state, npc.id, enemy_id)
 
+static func accepts_coalition(npc: Religion) -> bool:
+	return not SupportManager.new().is_tired(npc)
+
 func should_offer_peace(war: War, npc_id: String, state: Node) -> bool:
 	# Kto okupuje, od razu żąda aneksji; pozostali i religia już pokonana proszą o biały pokój dopiero ze zmęczenia.
 	if war.state == "ENDED":

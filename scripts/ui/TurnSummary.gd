@@ -7,7 +7,7 @@ extends RefCounted
 # Okupacji i odbić między NPC też nie: w długiej wojnie byłyby co turę, a granice zmienia dopiero aneksja.
 const WORLD_KINDS: Array[String] = ["war_declared", "annexed", "converted", "schism", "alliance_made", "alliance_broken",
 	"council_held", "vassalage_accepted", "vassalage_renounced", "vassal_released", "vassal_revolt",
-	"support_given", "support_refused", "support_ended"]
+	"support_given", "support_refused", "support_ended", "coalition_formed", "coalition_left", "coalition_dissolved"]
 
 static func build(state: Node) -> Dictionary:
 	var own: Array[String] = []
@@ -18,7 +18,7 @@ static func build(state: Node) -> Dictionary:
 		elif event["to_id"] == state.player_religion_id:
 			_append(own, _text_to_player(event, state))
 		elif event["third_id"] == state.player_religion_id:
-			_append(own, _text_against_player(event, state))
+			_append(own, _text_with_player(event, state))
 		elif event["kind"] in WORLD_KINDS:
 			_append(world, _world_text(event, state))
 	return {} if own.is_empty() and world.is_empty() else {"own": own, "world": world}
@@ -54,6 +54,10 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"vassalage_renounced": return "Wypowiadasz zwierzchnictwo, dawny patron: %s." % other
 		"vassal_released": return "Zwalniasz wasala: %s." % other
 		"support_given": return "Wspierasz w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
+		"coalition_formed": return _coalition_text("Zwołujesz koalicję przeciw: %s" % other, event, state)
+		"coalition_left": return "Występujesz z koalicji przeciw: %s." % other
+		"coalition_dissolved": return "Rozpada się %s przeciw: %s." % [
+			"Twoja koalicja" if event["third_id"] == event["from_id"] else "zwołana przez Ciebie koalicja", other]
 		"support_called": return "Wzywasz na pomoc: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"support_refused": return "Odmawiasz pomocy w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"support_ended": return "Zmęczenie kończy Twoje wsparcie w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
@@ -88,18 +92,23 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"vassalage_renounced": return "Wasal wypowiada Ci zwierzchnictwo: %s." % other
 		"vassal_released": return "Patron zwalnia Cię z zależności: %s." % other
 		"support_given": return "W wojnie wspiera Cię: %s (przeciwnik: %s)." % [other, _third(event, state)]
+		"coalition_formed": return _coalition_text("Powstaje koalicja przeciw Tobie, zwołuje: %s" % other, event, state)
+		"coalition_left": return "Z koalicji przeciw Tobie występuje: %s." % other
+		"coalition_dissolved": return "Rozpada się koalicja przeciw Tobie."
 		"support_called": return "Wezwanie na pomoc w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"support_refused": return "Odmawia Ci pomocy w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"support_ended": return "Zmęczenie kończy wsparcie dla Ciebie: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 	return _unknown_kind(event)
 
-# Gracz jest przeciwnikiem wspieranej strony (third_id).
-static func _text_against_player(event: Dictionary, state: Node) -> String:
+# Gracz jest trzecią stroną (third_id): przeciwnikiem wspieranego albo członkiem koalicji.
+static func _text_with_player(event: Dictionary, state: Node) -> String:
 	var helper := _religion(event["from_id"], state)
 	var side := _religion(event["to_id"], state)
 	match event["kind"]:
 		"support_given": return "W wojnie przeciw Tobie pomaga: %s (wspiera: %s)." % [helper, side]
+		"coalition_formed": return _coalition_text("Należysz do nowej koalicji przeciw: %s" % side, event, state)
+		"coalition_dissolved": return "Rozpada się Twoja koalicja przeciw: %s." % side
 		"support_refused": return "Odmawia pomocy przeciw Tobie: %s (wezwanie od: %s)." % [helper, side]
 		"support_ended": return "W wojnie przeciw Tobie przestaje pomagać: %s (dotąd po stronie: %s)." % [helper, side]
 	return _unknown_kind(event)
@@ -129,11 +138,22 @@ static func _world_text(event: Dictionary, state: Node) -> String:
 		"vassalage_renounced": return "Wypowiedziane zwierzchnictwo, dawny wasal: %s, dawny patron: %s." % [from_name, to_name]
 		"vassal_released": return "Zwolniony wasal: %s, dawny patron: %s." % [to_name, from_name]
 		"vassal_revolt": return "Bunt wasala: %s, dawny patron: %s." % [from_name, to_name]
+		"coalition_formed": return _coalition_text("Nowa koalicja przeciw: %s" % to_name, event, state)
+		"coalition_left": return "Z koalicji występuje: %s, cel koalicji: %s." % [from_name, to_name]
+		"coalition_dissolved": return "Rozpada się koalicja przeciw: %s." % to_name
 		"support_given": return "Wsparcie w wojnie, pomaga: %s, wspierana strona: %s, przeciwnik: %s." % [from_name, to_name, _third(event, state)]
 		"support_refused": return "Odmowa pomocy w wojnie: %s, wezwanie od: %s, przeciwnik: %s." % [from_name, to_name, _third(event, state)]
 		"support_ended": return "Koniec wsparcia ze zmęczenia: %s, wspierana strona: %s." % [from_name, to_name]
 		"schism": return "Schizma, %s. Nowa religia: %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
 	return _unknown_kind(event)
+
+# Skład bierze z trwającej koalicji; w tej samej turze mogła się już rozpaść.
+static func _coalition_text(text: String, event: Dictionary, state: Node) -> String:
+	var coalition := CoalitionManager.new().find_against(state, event["to_id"])
+	if coalition == null:
+		return text + "."
+	return "%s. Członkowie: %s." % [text, ", ".join(coalition.members.map(
+		func(id: String) -> String: return _religion(id, state)))]
 
 static func _unknown_kind(event: Dictionary) -> String:
 	push_error("TurnSummary: nieznany rodzaj zdarzenia '%s'" % event["kind"])

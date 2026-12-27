@@ -137,6 +137,7 @@ func check(state: Node) -> void:
 			religion.defeated_at_turn = state.current_turn
 			religion.defeated_reason = defeat_reason
 			SupportManager.new().on_defeat(state, religion.id)
+			CoalitionManager.new().on_defeat(state, religion.id)
 
 	# Krok 6: turn limit fallback. Gdy ranking pusty (wszyscy pokonani), wciąż ustaw outcome
 	# z pustym winner_id — inaczej TurnManager wpada w nieskończoną pętlę po TURN_LIMIT.
