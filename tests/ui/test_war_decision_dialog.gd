@@ -725,6 +725,29 @@ func test_a_call_kept_by_the_coalition_is_not_announced_as_gone() -> void:
 	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
 		"przeciwnik: " + state.get_religion("slavic_paganism").display_name)
 
+# Bez sojuszy: odmowa to wyjście z koalicji, a z nią znika też wezwanie do wojny drugiego członka.
+func test_a_member_refusing_one_call_loses_the_other_with_one_penalty() -> void:
+	var state := _state("eastern_christianity")
+	state.get_player_religion().prestige = 100
+	_coalition_against_slavs(state)
+	state.active_coalitions[0].members.append("western_christianity")
+	for defender_id: String in ["coptic_christianity", "western_christianity"]:
+		var war := War.new()
+		war.attacker_id = "slavic_paganism"
+		war.defender_id = defender_id
+		war.state = "MOBILIZING"
+		state.active_wars.append(war)
+		SupportManager.new().call_supporters(state, war)
+	assert_eq(state.pending_support_calls.size(), 2)
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
+		"Odmowa odwoła też, bez osobnej kary, wezwania do wojen: %s."
+		% _war_names(state, "slavic_paganism", "western_christianity"))
+	await _assert_dialog_on_screen(shell)
+	_option(shell, 1).emit_signal("pressed")
+	assert_null(shell._war_dialog)
+	assert_eq(state.get_player_religion().prestige, 100 - CoalitionManager.LEAVE_PRESTIGE_LOSS)
+
 func _coalition_against_slavs(state: Node) -> void:
 	var coalition := Coalition.new()
 	coalition.target_id = "slavic_paganism"

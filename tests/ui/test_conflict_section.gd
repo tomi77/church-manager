@@ -435,7 +435,7 @@ func test_double_click_on_peace_does_not_end_the_next_war():
 		"test ma sens tylko, gdy pod kursorem jest przycisk drugiej wojny")
 	assert_false(next.disabled)
 	var guard_until := s._guard_until_msec
-	assert_lte(guard_until, Time.get_ticks_msec() + ConflictSection.ACTION_GUARD_MSEC)
+	assert_lte(guard_until, Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC)
 	InputGuard.prolong(s)
 	await _click_at(viewport, position)
 	assert_eq(state.active_wars.size(), 1)
@@ -463,8 +463,8 @@ func test_a_war_lists_the_supporters_of_both_sides():
 		_supported_war(state, "zoroastrianism" if player_defends else "islam", "islam" if player_defends else "zoroastrianism")
 		var s := await _instance(state)
 		var details: Label = s.get_node("%ListVBox").get_child(0).find_child("Details", true, false)
-		assert_string_contains(details.text, ("Wspierają Cię: %s (tylko w obronie Twoich ziem)." if player_defends
-			else "Wspierają przeciwnika: %s (tylko w obronie jego ziem).") % state.get_religion("coptic_christianity").display_name)
+		assert_string_contains(details.text, ("Wspierają Cię: %s (tylko w walce o Twoje ziemie)." if player_defends
+			else "Wspierają przeciwnika: %s (tylko w walce o jego ziemie).") % state.get_religion("coptic_christianity").display_name)
 
 # Koalicja pomaga w każdej walce i po obu stronach, także gdy jej członek jest zarazem sojusznikiem obrońcy.
 func test_coalition_supporters_are_listed_without_the_limit():

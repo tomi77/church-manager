@@ -7,9 +7,6 @@ const WAR_STATE_TEXTS: Dictionary = {
 	"MOBILIZING": "mobilizacja",
 	"BATTLING": "walki",
 }
-# Po udanej akcji wiersze przebudowują się i przesuwają pod kursorem, więc drugie
-# kliknięcie dwukliku nie może zakończyć kolejnej wojny ani zwołać drugiego soboru.
-const ACTION_GUARD_MSEC: int = 400
 # Mieści prawie trzy zwykłe wiersze albo prawie dwa najwyższe; reszta się przewija, żeby relacje zostały na ekranie 720p.
 const LIST_MAX_HEIGHT: float = 330.0
 
@@ -115,12 +112,12 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 	if not lost.is_empty():
 		lines.append("Okupują Twoje: %s.%s" % [UIConstants.province_names(lost, state),
 			" Dopóki trwa okupacja, możesz je odbijać z mapy." if closed == "" else ""])
-	for row_texts: Array in [[player_id, "Wspierają Cię", "Twoich"], [other_id, "Wspierają przeciwnika", "jego"]]:
+	for row_texts: Array in [[player_id, "Wspierają Cię", "Twoje"], [other_id, "Wspierają przeciwnika", "jego"]]:
 		var helpers: Array[String] = []
 		for id: String in SupportManager.new().supporters(war, row_texts[0]):
-			# Sam sojusznik pomaga tylko obrońcy i tylko na jego ziemi; koalicja w każdej walce.
+			# Sam sojusznik pomaga tylko obrońcy: bronić i odbijać jego ziemie; koalicja w każdej walce.
 			helpers.append(state.get_religion(id).display_name + ("" if war.coalition_supporters.get(id, "") == row_texts[0]
-				else " (tylko w obronie %s ziem)" % row_texts[2]))
+				else " (tylko w walce o %s ziemie)" % row_texts[2]))
 		if not helpers.is_empty():
 			lines.append("%s: %s." % [row_texts[1], ", ".join(helpers)])
 	for side_and_text: Array in [[player_id, "Umacniasz się"], [other_id, "Oni się umacniają"]]:
@@ -174,8 +171,10 @@ func _peace_block_text(reason: String, war: War, terms: Dictionary) -> String:
 func _is_blocked() -> bool:
 	return Time.get_ticks_msec() < _guard_until_msec or _closed_text() != ""
 
+# Po udanej akcji wiersze przebudowują się i przesuwają pod kursorem, więc drugie
+# kliknięcie dwukliku nie może zakończyć kolejnej wojny ani zwołać drugiego soboru.
 func _guard_next_click() -> void:
-	_guard_until_msec = Time.get_ticks_msec() + ACTION_GUARD_MSEC
+	_guard_until_msec = Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC
 
 # Blokada działa już podczas sygnału, a czas liczy się od końca odświeżenia, bo dopiero wtedy są nowe przyciski.
 func _finish_action(ok: bool) -> void:

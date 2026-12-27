@@ -212,9 +212,9 @@ static func coalition_leave(state: Node, player_id: String, target_id: String) -
 	var lines: Array[String] = ["Tracisz %d prestiżu, a koalicja nie pomoże Ci już w wojnach z tym celem." % CoalitionManager.LEAVE_PRESTIGE_LOSS]
 	var own_war := WarManager.new().find_war(player_id, target_id, state)
 	if own_war != null:
-		var lost_helpers := SupportManager.new().lost_helpers(own_war, player_id, "", target_id)
-		if not lost_helpers.is_empty():
-			lines.append("W trwającej wojnie stracisz wsparcie: %s." % names(state, lost_helpers))
+		var leaving := SupportManager.new().lost_helpers(own_war, player_id, "", target_id)
+		if not leaving.is_empty():
+			lines.append("W trwającej wojnie stracisz wsparcie: %s." % names(state, leaving))
 	var lost := SupportManager.new().lost_support(state, player_id, "", target_id)
 	if not lost.is_empty():
 		lines.append("Przestaniesz pomagać w wojnach: %s." % war_names(state, lost))

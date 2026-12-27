@@ -223,6 +223,16 @@ func test_a_partner_leaving_is_the_players_news() -> void:
 			assert_eq(summary, {"own": [] as Array[String],
 				"world": ["Z koalicji występuje: %s, cel koalicji: %s." % [zoro, islam]] as Array[String]})
 
+# Zwołało ją Bizancjum, a gracz (Koptowie) jest tylko członkiem.
+func test_the_end_of_a_coalition_the_player_only_joined_is_the_players_news() -> void:
+	var gs := _state(COPTS)
+	_coalition(gs, ISLAM, [EAST, COPTS]).turns_without_reason = CoalitionManager.DISSOLUTION_TURNS - 1
+	gs.get_religion(ISLAM).condemned_until = 0
+	cm.process(gs)
+	assert_eq(TurnSummary.build(gs), {
+		"own": ["Rozpada się Twoja koalicja przeciw: %s." % gs.get_religion(ISLAM).display_name] as Array[String],
+		"world": [] as Array[String]})
+
 func test_breaking_an_alliance_does_not_remove_from_the_coalition() -> void:
 	var gs := _state()
 	dm.get_or_create_relation(gs, EAST, COPTS).alliance_active = true
