@@ -158,7 +158,7 @@ func test_support_names_all_three_sides() -> void:
 			var summary := TurnSummary.build(state)
 			assert_eq(summary[row[3]].size(), 1, str(row))
 			var line: String = summary[row[3]][0]
-			for id: String in [row[0], row[1]]:
+			for id: String in row.slice(0, 3):
 				if id != EAST:
 					assert_true(line.contains(state.get_religion(id).display_name), "%s: %s" % [kind, line])
 

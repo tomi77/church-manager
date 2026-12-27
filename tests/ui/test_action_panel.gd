@@ -86,6 +86,57 @@ func test_interdict_confirmed_invokes_manager():
 	assert_eq(target.interdict_grievance_from_id, "islam")
 	assert_true(target.interdict_grievance_until > state.current_turn)
 
+func _push_click(viewport: Viewport, position: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	viewport.push_input(motion, true)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = position
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		viewport.push_input(event, true)
+
+# Okienko otwiera się nad siatką przycisków, więc drugie kliknięcie dwukliku może trafić w jego OK.
+func test_the_second_click_of_a_double_click_does_not_confirm():
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_player_religion().prestige = 100
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.disable_3d = true
+	viewport.gui_embed_subwindows = true
+	add_child_autofree(viewport)
+	var p: ActionPanel = ActionPanelScene.instantiate()
+	viewport.add_child(p)
+	p.bind_state(state)
+	p.set_target("western_christianity")
+	for i in 4:
+		await get_tree().process_frame
+	_push_click(viewport, p.get_node("%InterdictButton").get_global_rect().get_center())
+	var dialog: ConfirmationDialog = p.get_node("%ConfirmDialog")
+	var timer: Timer = p._ok_guard
+	timer.paused = true	# drugie kliknięcie nie może ścigać się z zegarem
+	assert_true(dialog.visible)
+	assert_true(dialog.get_ok_button().disabled)
+	for i in 4:
+		await get_tree().process_frame
+	var position := Vector2(dialog.position) + dialog.get_ok_button().get_global_rect().get_center()
+	_push_click(viewport, position)
+	await get_tree().process_frame
+	assert_true(dialog.visible)
+	assert_eq(state.get_player_religion().prestige, 100)
+	timer.paused = false
+	for i in 10000:
+		if not dialog.get_ok_button().disabled:
+			break
+		await get_tree().process_frame
+	assert_eq(dialog.gui_get_focus_owner(), dialog.get_ok_button(), "Enter znowu potwierdza")
+	_push_click(viewport, position)
+	await get_tree().process_frame
+	assert_false(dialog.visible)
+	assert_eq(state.get_player_religion().prestige, 100 - DiplomacyManager.INTERDICT_PRESTIGE_COST)
+
 func test_missionaries_disabled_when_low_trust():
 	var state := _make_state()
 	add_child_autofree(state)

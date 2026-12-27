@@ -197,21 +197,22 @@ static func coalition_starts_now(state: Node, target_id: String, members: Array[
 	for id: String in members:
 		if id == player_id:
 			continue
+		var name: String = state.get_religion(id).display_name
+		# Sojusznik pomaga dotąd tylko bronić ziem zaatakowanego.
 		if own_war != null and sm.is_fit(state, own_war, id):
-			helpers.append(id)
+			helpers.append(name + (" (już pomaga; teraz także w ataku)" if own_war.is_supported_by(id) else ""))
 		var war := wm.find_war(id, target_id, state)
 		if war != null and sm.is_fit(state, war, player_id):
-			helped.append(id)
-	var text := "" if helpers.is_empty() else "\nWalczysz już z celem, więc od razu pomogą Ci: %s." % names(state, helpers)
-	return text if helped.is_empty() else text + "\nTrwa już wojna z celem, w której od razu pomożesz: %s." % names(state, helped)
+			helped.append(name + (" (już pomagasz; teraz także w ataku)" if war.is_supported_by(player_id) else ""))
+	var text := "" if helpers.is_empty() else "\nWalczysz już z celem, więc od razu pomogą Ci: %s." % ", ".join(helpers)
+	return text if helped.is_empty() else text + "\nTrwa już wojna z celem, w której od razu pomożesz: %s." % ", ".join(helped)
 
 # Co gracz traci, wychodząc z koalicji.
 static func coalition_leave(state: Node, player_id: String, target_id: String) -> String:
 	var lines: Array[String] = ["Tracisz %d prestiżu, a koalicja nie pomoże Ci już w wojnach z tym celem." % CoalitionManager.LEAVE_PRESTIGE_LOSS]
 	var own_war := WarManager.new().find_war(player_id, target_id, state)
 	if own_war != null:
-		var lost_helpers := SupportManager.new().supporters(own_war, player_id).filter(func(id: String) -> bool:
-			return own_war in SupportManager.new().lost_support(state, id, "", target_id))
+		var lost_helpers := SupportManager.new().lost_helpers(own_war, player_id, "", target_id)
 		if not lost_helpers.is_empty():
 			lines.append("W trwającej wojnie stracisz wsparcie: %s." % names(state, lost_helpers))
 	var lost := SupportManager.new().lost_support(state, player_id, "", target_id)
@@ -220,6 +221,30 @@ static func coalition_leave(state: Node, player_id: String, target_id: String) -
 	if CoalitionManager.new().find_against(state, target_id).members.size() == CoalitionManager.MIN_MEMBERS:
 		lines.append("Zostanie w niej jedna religia, więc koalicja się rozpadnie.")
 	return "\n".join(lines)
+
+# Co gracz traci, zrywając sojusz. Pomoc kończy się po obu stronach, chyba że wynika też z koalicji.
+static func alliance_break(state: Node, player_id: String, ally_id: String) -> String:
+	var lines: Array[String] = ["Tracisz %d prestiżu, a napięcie rośnie o %d." % [
+		DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)]]
+	var lost := SupportManager.new().lost_support(state, player_id, ally_id, "")
+	if not lost.is_empty():
+		lines.append("Przestaniesz pomagać w wojnach: %s." % war_names(state, lost))
+	var help := lost_help(state, player_id, ally_id, "")
+	if help != "":
+		lines.append("Stracisz wsparcie w swoich wojnach: %s." % help)
+	return "\n".join(lines)
+
+# Wojny gracza, w których straci pomoc razem z sojuszem z `ally_id` albo miejscem w koalicji przeciw `target_id`
+# ("" = ta więź zostaje), i kto przestanie pomagać; "" = żadna.
+static func lost_help(state: Node, player_id: String, ally_id: String, target_id: String) -> String:
+	var parts: Array[String] = []
+	for war: War in state.active_wars:
+		if not war.has_side(player_id):
+			continue
+		var lost := SupportManager.new().lost_helpers(war, player_id, ally_id, target_id)
+		if not lost.is_empty():
+			parts.append("%s (%s)" % [war_names(state, [war]), names(state, lost)])
+	return ", ".join(parts)
 
 # Czy sojusznik pomoże graczowi w wojnie, którą ktoś mu wypowie.
 static func ally_help(state: Node, player_id: String, ally_id: String) -> String:
@@ -232,7 +257,7 @@ static func ally_help(state: Node, player_id: String, ally_id: String) -> String
 	var friends: Array[String] = []
 	for religion: Religion in state.all_religions():
 		if religion.id not in [player_id, ally_id] and religion.defeated_at_turn == -1 \
-				and DiplomacyManager.new().has_bond(state, ally_id, religion.id):
+				and not AIManager.accepts_support_call(state, ally, religion.id):
 			friends.append(religion.id)
 	if friends.is_empty():
 		return "Pomoc w obronie: możesz na nią liczyć."
@@ -251,13 +276,14 @@ static func war_forecast(state: Node, defender_id: String, cbs: Array[String], p
 	if not own.is_empty():
 		lines.append("Wesprą Cię: %s." % names(state, own))
 	lines.append("Obrońcę wesprą: %s." % names(state, enemy) if not enemy.is_empty() else "Obrońcy nikt nie wesprze.")
+	if province_id == "" and WarManager.new().attackable_provinces(war, player_id, state).is_empty():
+		return "\n".join(lines)	# nie ma czego atakować
 	for cb: String in cbs:
 		war = sm.forecast(state, player_id, defender_id, cb)
 		var chance := _attack_chance(state, war, province_id)
-		if chance == 0:
-			continue
-		sm.end_war(state, war)
-		lines.append("Szansa ataku dziś%s: %d%%%s." % [
+		sm.end_war(state, war)	# zdejmuje wsparcie z tymczasowej wojny, żeby policzyć szansę bez niego
+		lines.append("%s dziś%s: %d%%%s." % [
+			"Szansa najlepszego ataku" if province_id == "" else "Szansa ataku",
 			"" if cbs.size() == 1 else " (%s)" % UIConstants.casus_belli_label(cb), chance,
 			"" if own.is_empty() and enemy.is_empty() else ", bez wsparcia %d%%" % _attack_chance(state, war, province_id)])
 	return "\n".join(lines)

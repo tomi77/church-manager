@@ -67,22 +67,29 @@ func show_support_call(offer: Dictionary) -> void:
 	_title.text = "Wezwanie na pomoc: %s" % side
 	var lines: Array[String] = [
 		"Trwa wojna, przeciwnik: %s. Dołożysz %d%% swojej siły, ale sam nie wchodzisz w wojnę." % [
-			enemy.display_name, roundi(sm.share(offer["war"], player.id, _state) * 100.0)],
-		"Koszt: +%d zmęczenia na turę za tę wojnę, a napięcie z przeciwnikiem wzrośnie o %d (teraz %s). Pomoc kończy się sama z końcem wojny albo przy zmęczeniu %d." % [
-			int(SupportManager.WEARINESS_PER_TURN), int(SupportManager.TENSION_INCREASE),
-			UIConstants.format_number(0.0 if rel == null else rel.military_tension), int(SupportManager.WEARINESS_LIMIT)]]
+			enemy.display_name, roundi(sm.share(offer["war"], player.id, _state) * 100.0)]]
 	if not offer["as_member"]:
-		lines.insert(1, "Jako sojusznik pomagasz tylko bronić i odbijać ziemie zaatakowanego.")
+		lines.append("Jako sojusznik pomagasz tylko bronić i odbijać ziemie zaatakowanego.")
+	lines.append("Koszt: +%d zmęczenia na turę za tę wojnę, a napięcie z przeciwnikiem wzrośnie najwyżej o %d (teraz %s). Pomoc kończy się sama z końcem wojny albo przy zmęczeniu %d." % [
+		int(SupportManager.WEARINESS_PER_TURN), int(SupportManager.TENSION_INCREASE),
+		UIConstants.format_number(0.0 if rel == null else rel.military_tension), int(SupportManager.WEARINESS_LIMIT)])
 	if offer["as_ally"]:
 		lines.append("Odmowa zrywa sojusz: −%d prestiżu, a napięcie między wami +%d." % [
 			DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)])
 	if offer["as_member"]:
 		lines.append("Odmowa oznacza wyjście z koalicji przeciw: %s, −%d prestiżu." % [
 			enemy.display_name, CoalitionManager.LEAVE_PRESTIGE_LOSS])
-	var lost := sm.lost_support(_state, player.id, offer["side_id"] if offer["as_ally"] else "",
-		enemy.id if offer["as_member"] else "")
+	var lost_ally: String = offer["side_id"] if offer["as_ally"] else ""
+	var lost_target := enemy.id if offer["as_member"] else ""
+	var lost := sm.lost_support(_state, player.id, lost_ally, lost_target)
 	if not lost.is_empty():
 		lines.append("Odmowa zakończy też Twoją pomoc w wojnach: %s." % DiplomacyTexts.war_names(_state, lost))
+	var lost_help := DiplomacyTexts.lost_help(_state, player.id, lost_ally, lost_target)
+	if lost_help != "":
+		lines.append("Odmowa odbierze Ci wsparcie w Twoich wojnach: %s." % lost_help)
+	var dropped := sm.dropped_calls(_state, offer)
+	if not dropped.is_empty():
+		lines.append("Odmowa odwoła też, bez osobnej kary, wezwania do wojen: %s." % DiplomacyTexts.war_names(_state, dropped))
 	var can_help := sm.can_accept(_state, offer)
 	if not can_help:
 		lines.append("Twoje zmęczenie wojną to %d: od %d nie można pomagać." % [
@@ -107,12 +114,15 @@ func show_coalition_invite(offer: Dictionary) -> void:
 	var cm := CoalitionManager.new()
 	var target: Religion = _state.get_religion(offer["target_id"])
 	var coalition := cm.find_against(_state, target.id)
-	var members: Array[String] = [offer["from_id"]]
+	var convener_id: String = offer["from_id"]
+	var members: Array[String] = [convener_id]
+	var who := "Bez Twojej zgody koalicja nie powstanie."
 	if coalition != null:
+		convener_id = coalition.convener_id	# mógł uprzedzić zapraszającego
 		members = coalition.members
+		who = "Członkowie: %s." % DiplomacyTexts.names(_state, members)
 	_title.text = "Koalicja przeciw: %s" % target.display_name
-	var lines: Array[String] = ["Zwołuje: %s. Członkowie: %s." % [_state.get_religion(offer["from_id"]).display_name,
-			DiplomacyTexts.names(_state, members)],
+	var lines: Array[String] = ["Zwołuje: %s. %s" % [_state.get_religion(convener_id).display_name, who],
 		"Powód: cel %s." % DiplomacyTexts.COALITION_REASONS[cm.reason(_state, target.id)],
 		"Członkowie wspierają się w wojnach z celem i nie wypowiadają wojen sobie nawzajem. Wsparcie to %d%% siły (%d%% bez kontaktu z walczącymi), +%d zmęczenia na turę za każdą wojnę i +%d napięcia z celem.%s" % [
 			roundi(SupportManager.SHARE * 100.0), roundi(SupportManager.SHARE_WITHOUT_CONTACT * 100.0),

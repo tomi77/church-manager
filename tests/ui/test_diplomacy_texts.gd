@@ -274,6 +274,75 @@ func test_leaving_names_only_the_support_that_really_ends() -> void:
 		assert_eq(text.contains("Przestaniesz pomagać w wojnach: "), not allied, "sojusznik pomaga dalej")
 		assert_false(text.contains("się rozpadnie"), "zostają dwie religie")
 
+func _add_war(state: Node, attacker_id: String, defender_id: String) -> War:
+	var war := War.new()
+	war.attacker_id = attacker_id
+	war.defender_id = defender_id
+	war.state = "BATTLING"
+	state.active_wars.append(war)
+	return war
+
+# Kto już pomaga jako sojusznik, w koalicji zyskuje tylko pomoc w ataku.
+func test_convening_names_the_running_wars_and_who_already_helps() -> void:
+	for allied: bool in [false, true]:
+		var state := _coalition_state()
+		var own := _add_war(state, EAST, "islam")
+		var others := _add_war(state, EAST, COPTS)
+		if allied:
+			var sm := SupportManager.new()
+			sm.add(state, own, COPTS, "islam", true)
+			sm.add(state, others, "islam", COPTS, true)
+		var panel := _panel(state, EAST)
+		panel.get_node("%ConveneButton").emit_signal("pressed")
+		var text: String = panel.get_node("%ConfirmDialog").dialog_text
+		var copts: String = state.get_religion(COPTS).display_name
+		assert_string_contains(text, "od razu pomogą Ci: %s%s." % [copts, " (już pomaga; teraz także w ataku)" if allied else ""])
+		assert_string_contains(text, "od razu pomożesz: %s%s." % [copts, " (już pomagasz; teraz także w ataku)" if allied else ""])
+		panel.get_node("%ConfirmDialog").hide()
+
+func test_breaking_an_alliance_names_the_wars_that_lose_support() -> void:
+	for how: String in ["ally", "also_member", "none"]:
+		var state := _state()
+		dm.get_or_create_relation(state, "islam", COPTS).alliance_active = true
+		if how == "also_member":
+			var coalition := Coalition.new()
+			coalition.target_id = EAST
+			coalition.members = ["islam", COPTS]
+			state.active_coalitions.append(coalition)
+		var sm := SupportManager.new()
+		if how != "none":
+			for pair: Array in [["islam", COPTS], [COPTS, "islam"]]:
+				var war := _add_war(state, EAST, pair[1])
+				sm.add(state, war, pair[0], pair[1], true)
+				if how == "also_member":
+					sm.add(state, war, pair[0], pair[1], false)
+		var panel := _panel(state, COPTS)
+		panel.get_node("%BreakAllianceButton").emit_signal("pressed")
+		var text: String = panel.get_node("%ConfirmDialog").dialog_text
+		var east: String = state.get_religion(EAST).display_name
+		var copts: String = state.get_religion(COPTS).display_name
+		var islam: String = state.get_religion("islam").display_name
+		assert_eq(text.contains("Przestaniesz pomagać w wojnach: %s – %s." % [east, copts]), how == "ally", how)
+		assert_eq(text.contains("Stracisz wsparcie w swoich wojnach: %s – %s (%s)." % [east, islam, copts]), how == "ally", how)
+		assert_eq(text.contains("wojnach"), how == "ally", how)
+		panel.get_node("%ConfirmDialog").hide()
+		panel._on_confirmed()
+		if how != "none":
+			assert_eq(sm.supporters(state.active_wars[0], COPTS).is_empty(), how == "ally")
+			assert_eq(sm.supporters(state.active_wars[1], "islam").is_empty(), how == "ally")
+
+# Licznik rusza się dopiero przy rozliczeniu tury, więc nowy powód od razu chowa odliczanie.
+func test_the_countdown_is_shown_only_without_a_reason() -> void:
+	var state := _coalition_state()
+	assert_true(CoalitionManager.new().convene(state, "islam", EAST))
+	state.active_coalitions[0].turns_without_reason = CoalitionManager.DISSOLUTION_TURNS - 1
+	var panel := _panel(state, EAST)
+	var label: Label = panel.get_node("%CoalitionLabel")
+	assert_false(label.text.contains("nie daje już powodu"), label.text)
+	state.get_religion(EAST).condemned_until = 0
+	panel.refresh()
+	assert_string_contains(label.text, "Cel nie daje już powodu. Rozpadnie się za 1 turę.")
+
 # OK okienka leży nad siatką przycisków, a część z nich działa bez potwierdzenia.
 func test_a_double_click_on_the_dialog_does_not_start_another_action() -> void:
 	for confirms: bool in [true, false]:
@@ -374,6 +443,24 @@ func test_a_forecast_without_helpers_shows_one_chance() -> void:
 	var text := DiplomacyTexts.war_forecast(_state(), EAST, ["border_dispute"], "lewant")
 	assert_true(text.begins_with("Obrońcy nikt nie wesprze.\nSzansa ataku dziś: "), text)
 	assert_false(text.contains("bez wsparcia"))
+
+# Rewanż nie wskazuje prowincji, więc pokazuje najlepszy atak; bez wspólnej granicy nie ma czego atakować.
+func test_the_rewanz_forecast_speaks_of_the_best_attack() -> void:
+	var state := _state()
+	var best := roundi(100.0 * AIManager.best_attack_chance(SupportManager.new().forecast(state, "islam", EAST, "rewanz"), state))
+	assert_eq(DiplomacyTexts.war_forecast(state, EAST, ["rewanz"]),
+		"Obrońcy nikt nie wesprze.\nSzansa najlepszego ataku dziś: %d%%." % best)
+	dm.get_or_create_relation(state, EAST, "western_christianity").alliance_active = true
+	assert_eq(DiplomacyTexts.war_forecast(state, "western_christianity", ["rewanz"]),
+		"Obrońcę wesprą: %s." % state.get_religion(EAST).display_name)
+
+func test_a_hopeless_attack_shows_zero_percent() -> void:
+	var state := _state()
+	state.get_player_religion().prestige = 0
+	for province: Province in state.province_graph.provinces_with_owner("islam"):
+		province.population = 0
+	assert_string_contains(DiplomacyTexts.war_forecast(state, EAST, ["rewanz"]), "Szansa najlepszego ataku dziś: 0%.")
+	assert_string_contains(DiplomacyTexts.war_forecast(state, EAST, ["rewanz"], "lewant"), "Szansa ataku dziś: 0%.")
 
 # Prestiż to część siły, więc droższy powód daje mniejszą szansę; zapowiedź ma się zgadzać z pierwszym uderzeniem.
 func test_the_forecast_counts_the_cost_of_each_reason() -> void:

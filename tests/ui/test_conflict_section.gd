@@ -463,8 +463,25 @@ func test_a_war_lists_the_supporters_of_both_sides():
 		_supported_war(state, "zoroastrianism" if player_defends else "islam", "islam" if player_defends else "zoroastrianism")
 		var s := await _instance(state)
 		var details: Label = s.get_node("%ListVBox").get_child(0).find_child("Details", true, false)
-		assert_string_contains(details.text, "%s: %s." % ["Wspierają Cię" if player_defends else "Wspierają przeciwnika",
-			state.get_religion("coptic_christianity").display_name])
+		assert_string_contains(details.text, ("Wspierają Cię: %s (tylko w obronie Twoich ziem)." if player_defends
+			else "Wspierają przeciwnika: %s (tylko w obronie jego ziem).") % state.get_religion("coptic_christianity").display_name)
+
+# Koalicja pomaga w każdej walce i po obu stronach, także gdy jej członek jest zarazem sojusznikiem obrońcy.
+func test_coalition_supporters_are_listed_without_the_limit():
+	for player_attacks: bool in [true, false]:
+		for supports_player: bool in [true, false]:
+			var state := _make_state()
+			add_child_autofree(state)
+			var war := _war(state) if player_attacks else _war(state, "zoroastrianism", "islam")
+			var side_id := "islam" if supports_player else "zoroastrianism"
+			var sm := SupportManager.new()
+			sm.add(state, war, "coptic_christianity", side_id, false)
+			if side_id == war.defender_id:
+				sm.add(state, war, "coptic_christianity", side_id, true)
+			var s := await _instance(state)
+			var copts: String = state.get_religion("coptic_christianity").display_name
+			assert_eq(_details(s).contains("Wspierają Cię: %s." % copts), supports_player)
+			assert_eq(_details(s).contains("Wspierają przeciwnika: %s." % copts), not supports_player)
 
 func test_a_war_the_player_only_supports_is_visible():
 	var state := _make_state()

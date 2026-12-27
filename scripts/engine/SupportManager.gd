@@ -82,6 +82,24 @@ func lost_support(state: Node, religion_id: String, ally_id: String, target_id: 
 			result.append(war)
 	return result
 
+# Kto przestanie pomagać tej stronie wojny, gdy straci ona sojusz z `ally_id` albo miejsce w koalicji przeciw
+# `target_id` ("" = ta więź zostaje).
+func lost_helpers(war: War, side_id: String, ally_id: String, target_id: String) -> Array[String]:
+	return supporters(war, side_id).filter(func(id: String) -> bool:
+		var stays_ally := side_id == war.defender_id and war.ally_supporters.has(id) and id != ally_id
+		var stays_member: bool = war.coalition_supporters.get(id, "") == side_id and war.other_side(side_id) != target_id
+		return not stays_ally and not stays_member)
+
+# Wojny, do których inne czekające wezwania znikną razem z rolami, które odbierze odmowa tego jednego.
+func dropped_calls(state: Node, offer: Dictionary) -> Array[War]:
+	var result: Array[War] = []
+	for other: Dictionary in state.pending_support_calls:
+		var stays_ally: bool = other["as_ally"] and not (offer["as_ally"] and other["side_id"] == offer["side_id"])
+		var stays_member: bool = other["as_member"] and not (offer["as_member"] and enemy_id(other) == enemy_id(offer))
+		if other["war"] != offer["war"] and not stays_ally and not stays_member:
+			result.append(other["war"])
+	return result
+
 # Wojna, której jeszcze nie ma, z tymi, którzy odpowiedzą na wezwanie: do oceny szans przed wypowiedzeniem.
 # Nigdy nie trafia do GameState, nic nie zmienia i nie losuje. Siłę napastnika liczy po zapłacie za to CB.
 # O graczu zakładamy, że pomoże, jeśli może.

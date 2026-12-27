@@ -5,7 +5,6 @@ signal state_changed
 
 const AxisDeltaPickerScene := preload("res://scenes/ui/world/AxisDeltaPicker.tscn")
 const CouncilAxisPickerScene := preload("res://scenes/ui/world/CouncilAxisPicker.tscn")
-const ACTION_GUARD_MSEC: int = 400	# drugie kliknięcie podwójnego kliknięcia w okienko nie trafia w przycisk pod nim
 
 var state: Node = null
 var target_id: String = ""
@@ -42,6 +41,7 @@ var _guard_until_msec: int = 0
 
 var _picker: AxisDeltaPicker = null			# sobór wasalski: oś i wielkość
 var _council_picker: CouncilAxisPicker = null	# sobór ekumeniczny: sama oś
+var _ok_guard: Timer = null	# do końca OK okienka potwierdzenia jest nieaktywne
 
 func _ready() -> void:
 	_picker = AxisDeltaPickerScene.instantiate()
@@ -67,6 +67,10 @@ func _ready() -> void:
 	_rewanz_btn.pressed.connect(_request_confirm.bind("rewanz"))
 	_confirm_dialog.confirmed.connect(_on_confirmed)
 	_confirm_dialog.canceled.connect(_on_confirm_canceled)
+	_ok_guard = Timer.new()
+	_ok_guard.one_shot = true
+	_ok_guard.timeout.connect(_on_ok_guard_timeout)
+	add_child(_ok_guard)
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -120,8 +124,22 @@ func _is_closed() -> bool:
 func _is_blocked() -> bool:
 	return Time.get_ticks_msec() < _guard_until_msec or _is_closed()
 
+# Drugie kliknięcie podwójnego kliknięcia w okienko nie trafia w przycisk pod nim.
 func _guard_next_click() -> void:
-	_guard_until_msec = Time.get_ticks_msec() + ACTION_GUARD_MSEC
+	_guard_until_msec = Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC
+
+# Okienko otwiera się nad przyciskami, więc drugie kliknięcie w przycisk nie może trafić w jego OK.
+func _open_confirm() -> void:
+	_confirm_dialog.reset_size()
+	_confirm_dialog.popup_centered()
+	_confirm_dialog.get_ok_button().disabled = true
+	_ok_guard.start(ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC / 1000.0)
+
+func _on_ok_guard_timeout() -> void:
+	var ok := _confirm_dialog.get_ok_button()
+	ok.disabled = false
+	if _confirm_dialog.visible and _confirm_dialog.gui_get_focus_owner() == null:
+		ok.grab_focus()
 
 func _cancel_pending() -> void:
 	_pending_action = ""
@@ -195,8 +213,9 @@ func _refresh_coalition(player: Religion, target: Religion) -> void:
 			continue
 		lines.append("🔻 Koalicja przeciw%s\nCzłonkowie (%d): %s" % [
 			row[1], c.members.size(), DiplomacyTexts.names(state, c.members)])
-		if c.turns_without_reason > 0:
-			lines.append("Cel nie daje już powodu. Do rozpadu: %s." % UIConstants.turns_text(
+		# Licznik zeruje dopiero rozliczenie tury, a nowy powód mógł już powstać.
+		if c.turns_without_reason > 0 and CoalitionManager.new().reason(state, c.target_id) == "":
+			lines.append("Cel nie daje już powodu. Rozpadnie się za %s." % UIConstants.turns_text(
 				CoalitionManager.DISSOLUTION_TURNS - c.turns_without_reason))
 	_coalition_box.visible = not lines.is_empty()
 	_coalition_label.text = "\n".join(lines)
@@ -361,8 +380,8 @@ func _request_confirm(kind: String) -> void:
 		if not WarManager.new().shares_border(state.player_religion_id, target_id, state):
 			_confirm_dialog.dialog_text += "\nUwaga: nie macie wspólnej granicy, więc nie zaatakujesz żadnej prowincji."
 	elif kind == "break_alliance":
-		_confirm_dialog.dialog_text = "Zerwać sojusz? Sojusznik: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d." % [
-			name, DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)]
+		_confirm_dialog.dialog_text = "Zerwać sojusz? Sojusznik: %s.\n%s" % [
+			name, DiplomacyTexts.alliance_break(state, state.player_religion_id, target_id)]
 	elif kind == "convene":
 		_confirm_dialog.dialog_text = "Zwołać koalicję przeciw: %s? Kosztuje %d prestiżu.\nPowód: %s" % [
 			name, CoalitionManager.PRESTIGE_COST, DiplomacyTexts.coalition_call(state, state.player_religion_id, target_id)]
@@ -378,8 +397,7 @@ func _request_confirm(kind: String) -> void:
 	elif kind == "release":
 		_confirm_dialog.dialog_text = "Zwolnić wasala: %s?\nBez kosztu, napięcie spada o %d.\n%s" % [
 			name, int(DiplomacyManager.RELEASE_TENSION_DROP), _patronage_break_text()]
-	_confirm_dialog.reset_size()
-	_confirm_dialog.popup_centered()
+	_open_confirm()
 
 func _patronage_break_text() -> String:
 	return "Do patronatu możecie wrócić od tury %d." % (state.current_turn + DiplomacyManager.VASSALAGE_REPEAT_TURNS)

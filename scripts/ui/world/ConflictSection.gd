@@ -115,10 +115,14 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 	if not lost.is_empty():
 		lines.append("Okupują Twoje: %s.%s" % [UIConstants.province_names(lost, state),
 			" Dopóki trwa okupacja, możesz je odbijać z mapy." if closed == "" else ""])
-	for side_and_text: Array in [[player_id, "Wspierają Cię"], [other_id, "Wspierają przeciwnika"]]:
-		var helpers := SupportManager.new().supporters(war, side_and_text[0])
+	for row_texts: Array in [[player_id, "Wspierają Cię", "Twoich"], [other_id, "Wspierają przeciwnika", "jego"]]:
+		var helpers: Array[String] = []
+		for id: String in SupportManager.new().supporters(war, row_texts[0]):
+			# Sam sojusznik pomaga tylko obrońcy i tylko na jego ziemi; koalicja w każdej walce.
+			helpers.append(state.get_religion(id).display_name + ("" if war.coalition_supporters.get(id, "") == row_texts[0]
+				else " (tylko w obronie %s ziem)" % row_texts[2]))
 		if not helpers.is_empty():
-			lines.append("%s: %s." % [side_and_text[1], DiplomacyTexts.names(state, helpers)])
+			lines.append("%s: %s." % [row_texts[1], ", ".join(helpers)])
 	for side_and_text: Array in [[player_id, "Umacniasz się"], [other_id, "Oni się umacniają"]]:
 		var rest: int = war.resting_until.get(side_and_text[0], 0) - state.current_turn
 		if rest > 0 and closed == "":

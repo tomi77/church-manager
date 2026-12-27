@@ -637,11 +637,15 @@ func test_a_call_says_what_help_and_refusal_mean() -> void:
 		var shell := await _shell(state)
 		assert_eq(shell._war_dialog.get_node("%TitleLabel").text,
 			"Wezwanie na pomoc: " + state.get_religion("coptic_christianity").display_name)
-		for part: String in [state.get_religion("slavic_paganism").display_name, "30%", "+1 zmęczenia na turę za tę wojnę",
-				"tylko bronić i odbijać ziemie zaatakowanego", "przy zmęczeniu 60",
-				"wzrośnie o 10", "Odmowa zrywa sojusz: −10 prestiżu", "+20"]:
+		var penalty := DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS
+		for part: String in [state.get_religion("slavic_paganism").display_name, "%d%%" % roundi(SupportManager.SHARE * 100.0),
+				"+%d zmęczenia na turę za tę wojnę" % int(SupportManager.WEARINESS_PER_TURN),
+				"tylko bronić i odbijać ziemie zaatakowanego", "przy zmęczeniu %d" % int(SupportManager.WEARINESS_LIMIT),
+				"wzrośnie najwyżej o %d" % int(SupportManager.TENSION_INCREASE), "Odmowa zrywa sojusz: −%d prestiżu" % penalty,
+				"+%d" % int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)]:
 			assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, part)
-		assert_false(shell._war_dialog.get_node("%BodyLabel").text.contains("Odmowa zakończy też"))
+		for absent: String in ["Odmowa zakończy też", "Odmowa odbierze Ci", "Odmowa odwoła też"]:
+			assert_false(shell._war_dialog.get_node("%BodyLabel").text.contains(absent), absent)
 		assert_eq(_option(shell, 0).text, "Pomóż")
 		assert_eq(_option(shell, 1).text, "Odmów")
 		assert_true(shell.is_end_turn_disabled())
@@ -650,7 +654,7 @@ func test_a_call_says_what_help_and_refusal_mean() -> void:
 		assert_null(shell._war_dialog)
 		assert_false(shell.is_end_turn_disabled())
 		assert_eq(SupportManager.new().supporters(war, "coptic_christianity").size(), 1 if helps else 0)
-		assert_eq(state.get_player_religion().prestige, 100 if helps else 90)
+		assert_eq(state.get_player_religion().prestige, 100 if helps else 100 - penalty)
 
 func test_a_call_warns_that_refusal_ends_earlier_help() -> void:
 	var state := _state("eastern_christianity")
@@ -663,6 +667,63 @@ func test_a_call_warns_that_refusal_ends_earlier_help() -> void:
 	await _assert_dialog_on_screen(shell)
 	_option(shell, 1).emit_signal("pressed")
 	assert_eq(SupportManager.new().supporters(first, "coptic_christianity"), [] as Array[String])
+
+func _war_names(state: Node, attacker_id: String, defender_id: String) -> String:
+	return "%s – %s" % [state.get_religion(attacker_id).display_name, state.get_religion(defender_id).display_name]
+
+# Zachód nie styka się ani z Zoroastryzmem, ani z islamem.
+func test_a_call_without_contact_offers_a_smaller_share() -> void:
+	var state := _state("western_christianity")
+	DiplomacyManager.new().get_or_create_relation(state, "western_christianity", "islam").alliance_active = true
+	var war := War.new()
+	war.attacker_id = "zoroastrianism"
+	war.defender_id = "islam"
+	state.active_wars.append(war)
+	SupportManager.new().call_supporters(state, war)
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
+		"Dołożysz %d%% swojej siły" % roundi(SupportManager.SHARE_WITHOUT_CONTACT * 100.0))
+
+# Koniec sojuszu działa w obie strony: sojusznik też przestaje pomagać graczowi, a jego pozostałe wezwania znikają.
+func test_a_call_warns_about_every_effect_of_a_refusal() -> void:
+	var state := _state("eastern_christianity")
+	var own_war := War.new()
+	own_war.attacker_id = "slavic_paganism"
+	own_war.defender_id = "eastern_christianity"
+	own_war.state = "BATTLING"
+	state.active_wars.append(own_war)
+	var sm := SupportManager.new()
+	sm.add(state, own_war, "coptic_christianity", "eastern_christianity", true)
+	_support_call(state, "zoroastrianism")
+	assert_true(sm.answer(state, state.pending_support_calls[0], true))
+	_support_call(state, "islam")
+	_support_call(state, "arabian_paganism")
+	state.get_player_religion().war_weariness = SupportManager.WEARINESS_LIMIT	# najdłuższa treść
+	var shell := await _shell(state)
+	var body: String = shell._war_dialog.get_node("%BodyLabel").text
+	assert_string_contains(body, "Odmowa zakończy też Twoją pomoc w wojnach: %s."
+		% _war_names(state, "zoroastrianism", "coptic_christianity"))
+	assert_string_contains(body, "Odmowa odbierze Ci wsparcie w Twoich wojnach: %s (%s)." % [
+		_war_names(state, "slavic_paganism", "eastern_christianity"), state.get_religion("coptic_christianity").display_name])
+	assert_string_contains(body, "Odmowa odwoła też, bez osobnej kary, wezwania do wojen: %s."
+		% _war_names(state, "arabian_paganism", "coptic_christianity"))
+	await _assert_dialog_on_screen(shell)
+	_option(shell, 1).emit_signal("pressed")
+	assert_eq(sm.supporters(own_war, "eastern_christianity"), [] as Array[String])
+	assert_null(shell._war_dialog, "drugie wezwanie zniknęło")
+
+# Drugie wezwanie ma też rolę członka koalicji przeciw Słowianom, więc zerwanie sojuszu go nie odwoła.
+func test_a_call_kept_by_the_coalition_is_not_announced_as_gone() -> void:
+	var state := _state("eastern_christianity")
+	_coalition_against_slavs(state)
+	_support_call(state, "islam")
+	_support_call(state)
+	var shell := await _shell(state)
+	assert_false(shell._war_dialog.get_node("%BodyLabel").text.contains("Odmowa odwoła też"))
+	_option(shell, 1).emit_signal("pressed")
+	assert_not_null(shell._war_dialog)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
+		"przeciwnik: " + state.get_religion("slavic_paganism").display_name)
 
 func _coalition_against_slavs(state: Node) -> void:
 	var coalition := Coalition.new()
@@ -776,6 +837,49 @@ func test_an_invitation_tells_a_player_at_war_who_will_help() -> void:
 	await _assert_dialog_on_screen(shell)
 	_option(shell, 0).emit_signal("pressed")
 	assert_eq(SupportManager.new().supporters(own_war, "eastern_christianity"), ["western_christianity"] as Array[String])
+
+# Bizancjum i Koptowie mają napięcie 60 ze Słowianami; poza graczem (Bizancjum) nikt chętny.
+func _only_the_player_is_willing(state: Node) -> void:
+	var dm := DiplomacyManager.new()
+	for id: String in ["coptic_christianity", "eastern_christianity"]:
+		dm.get_or_create_relation(state, id, "slavic_paganism").military_tension = 60.0
+	state.get_religion("coptic_christianity").prestige = 100
+	assert_true(CoalitionManager.new().convene(state, "coptic_christianity", "slavic_paganism"))
+
+func test_an_invitation_gives_its_reason_and_says_that_all_depends_on_the_player() -> void:
+	for reason: String in ["annexation", "condemned"]:
+		var state := _state("eastern_christianity")
+		if reason == "annexation":
+			state.get_religion("slavic_paganism").offensive_annexation_turn = state.current_turn
+		else:
+			state.get_religion("slavic_paganism").condemned_until = state.current_turn + 5
+		_only_the_player_is_willing(state)
+		var shell := await _shell(state)
+		var body: String = shell._war_dialog.get_node("%BodyLabel").text
+		assert_string_contains(body, "Powód: cel %s." % DiplomacyTexts.COALITION_REASONS[reason])
+		assert_string_contains(body, "Zwołuje: %s. Bez Twojej zgody koalicja nie powstanie."
+			% state.get_religion("coptic_christianity").display_name)
+		assert_false(body.contains("Członkowie:"))
+		await _assert_dialog_on_screen(shell)
+
+# Zapraszają Koptowie, ale koalicję zwołał przed odpowiedzią zmęczony Zachód, który walczy z celem.
+func test_an_invitation_names_who_really_convened() -> void:
+	var state := _state("eastern_christianity")
+	state.get_religion("slavic_paganism").condemned_until = state.current_turn + 5
+	_only_the_player_is_willing(state)
+	var west: Religion = state.get_religion("western_christianity")
+	west.prestige = 100
+	west.war_weariness = SupportManager.WEARINESS_LIMIT
+	DiplomacyManager.new().get_or_create_relation(state, west.id, "slavic_paganism").military_tension = 60.0
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = west.id
+	war.state = "BATTLING"
+	state.active_wars.append(war)
+	assert_true(CoalitionManager.new().convene(state, west.id, "slavic_paganism"))
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, "Zwołuje: %s. Członkowie: %s, %s." % [
+		west.display_name, west.display_name, state.get_religion("coptic_christianity").display_name])
 
 # Wszystkie decyzje naraz: każda się pokazuje i żadna nie blokuje następnej.
 func test_all_kinds_of_decisions_come_one_after_another() -> void:

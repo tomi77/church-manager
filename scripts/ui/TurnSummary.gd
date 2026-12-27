@@ -147,7 +147,7 @@ static func _world_text(event: Dictionary, state: Node) -> String:
 		"coalition_dissolved": return "Rozpada się koalicja przeciw: %s." % to_name
 		"support_given": return "Wsparcie w wojnie, pomaga: %s, wspierana strona: %s, przeciwnik: %s." % [from_name, to_name, _third(event, state)]
 		"support_refused": return "Odmowa pomocy w wojnie: %s, wezwanie od: %s, przeciwnik: %s." % [from_name, to_name, _third(event, state)]
-		"support_ended": return "Koniec wsparcia ze zmęczenia: %s, wspierana strona: %s." % [from_name, to_name]
+		"support_ended": return "Koniec wsparcia ze zmęczenia: %s, wspierana strona: %s, przeciwnik: %s." % [from_name, to_name, _third(event, state)]
 		"schism": return "Schizma, %s. Nowa religia: %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
 	return _unknown_kind(event)
 
