@@ -14,6 +14,8 @@ var pending_peace_offers: Array[PeaceOffer] = []	# od NPC do gracza; ważne do n
 var pending_condemnations: Array[Dictionary] = []	# {from_id: autor, target_id: potępiony}; do najbliższego End Turn
 var pending_support_calls: Array[Dictionary] = []	# wezwania do wsparcia (opis pól w SupportManager); bez odpowiedzi do End Turn = odmowa
 var pending_proposals: Array[Dictionary] = []	# sojusz, sobór albo patronat od NPC (opis pól w ProposalManager); do najbliższego End Turn
+var pending_coalition_invites: Array[Dictionary] = []	# {from_id: zwołujący, target_id: cel}; do najbliższego End Turn, brak odpowiedzi to nie odmowa
+var coalition_invite_after: Dictionary = {}	# cel → tura, od której ktoś znowu może zaprosić gracza przeciw niemu
 var next_proposal_turn: int = 0	# wcześniej żaden NPC nie zwróci się do gracza z propozycją
 var proposal_refused_until: Dictionary = {}	# religia, której gracz odmówił → tura, od której znowu może proponować
 var relations: Array[RelationState] = []
@@ -91,6 +93,8 @@ func reset() -> void:
 	pending_condemnations.clear()
 	pending_support_calls.clear()
 	pending_proposals.clear()
+	pending_coalition_invites.clear()
+	coalition_invite_after.clear()
 	next_proposal_turn = 0
 	proposal_refused_until.clear()
 	relations.clear()

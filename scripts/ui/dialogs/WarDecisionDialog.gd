@@ -1,8 +1,8 @@
 class_name WarDecisionDialog
 extends Control
 
-# Okienko decyzji gracza po turze: propozycja pokoju, teologia klęski, wezwanie sojusznika, dołączenie do potępienia
-# albo propozycja dyplomatyczna NPC (spec 23).
+# Okienko decyzji gracza po turze: propozycja pokoju, teologia klęski, wezwanie do wsparcia, dołączenie do potępienia
+# albo koalicji, propozycja dyplomatyczna NPC (spec 23).
 # Nie ma przycisku zamknięcia: decyzja jest wymagana przed zakończeniem tury.
 signal resolved
 
@@ -101,6 +101,27 @@ func show_condemnation(offer: Dictionary) -> void:
 		int(DiplomacyManager.CONDEMNATION_JOIN_TENSION_INCREASE), int(rel.military_tension)]
 	_add_option("Dołącz", func() -> void: dm.answer_condemnation(_state, offer, true))
 	_add_option("Nie", func() -> void: dm.answer_condemnation(_state, offer, false))
+
+# offer z GameState.pending_coalition_invites.
+func show_coalition_invite(offer: Dictionary) -> void:
+	var cm := CoalitionManager.new()
+	var target: Religion = _state.get_religion(offer["target_id"])
+	var coalition := cm.find_against(_state, target.id)
+	var members: Array[String] = [offer["from_id"]]
+	if coalition != null:
+		members = coalition.members
+	_title.text = "Koalicja przeciw: %s" % target.display_name
+	var lines: Array[String] = ["Zwołuje: %s. Członkowie: %s." % [_state.get_religion(offer["from_id"]).display_name,
+			DiplomacyTexts.names(_state, members)],
+		"Powód: cel %s." % DiplomacyTexts.COALITION_REASONS[cm.reason(_state, target.id)],
+		"Członkowie wspierają się w wojnach z celem i nie wypowiadają wojen sobie nawzajem. Wsparcie to %d%% siły (%d%% bez kontaktu z walczącymi), +%d zmęczenia na turę za każdą wojnę i +%d napięcia z celem.%s" % [
+			roundi(SupportManager.SHARE * 100.0), roundi(SupportManager.SHARE_WITHOUT_CONTACT * 100.0),
+			int(SupportManager.WEARINESS_PER_TURN), int(SupportManager.TENSION_INCREASE),
+			DiplomacyTexts.coalition_starts_now(_state, target.id, members)]]
+	lines.append("Odmowa teraz nic nie kosztuje. Późniejsze wyjście albo odmowa wsparcia: −%d prestiżu." % CoalitionManager.LEAVE_PRESTIGE_LOSS)
+	_body.text = "\n".join(lines)
+	_add_option("Dołącz", func() -> void: cm.answer_invite(_state, offer, true))
+	_add_option("Odmów", func() -> void: cm.answer_invite(_state, offer, false))
 
 # offer z GameState.pending_proposals. Prognoza soboru liczona teraz, bo osie mogły się zmienić od rozliczenia tury.
 func show_proposal(offer: Dictionary) -> void:

@@ -719,6 +719,95 @@ func test_an_outdated_call_opens_no_dialog() -> void:
 	assert_null(shell._war_dialog)
 	assert_false(shell.is_end_turn_disabled())
 
+# === Spec 23 etap 7b: zaproszenie do koalicji ===
+
+# Koptowie, Zachód i gracz (Bizancjum) mają napięcie 60 ze Słowianami, którzy napadli Koptów.
+func _coalition_invite(state: Node) -> War:
+	var dm := DiplomacyManager.new()
+	for id: String in ["coptic_christianity", "western_christianity", "eastern_christianity"]:
+		dm.get_or_create_relation(state, id, "slavic_paganism").military_tension = 60.0
+	state.get_religion("coptic_christianity").prestige = 100
+	var war := War.new()
+	war.attacker_id = "slavic_paganism"
+	war.defender_id = "coptic_christianity"
+	war.state = "BATTLING"
+	state.active_wars.append(war)
+	assert_true(CoalitionManager.new().convene(state, "coptic_christianity", "slavic_paganism"))
+	return war
+
+func test_joining_or_refusing_a_coalition() -> void:
+	for joins: bool in [true, false]:
+		var state := _state("eastern_christianity")
+		var war := _coalition_invite(state)
+		var before: int = state.get_player_religion().prestige
+		var shell := await _shell(state)
+		assert_eq(shell._war_dialog.get_node("%TitleLabel").text,
+			"Koalicja przeciw: " + state.get_religion("slavic_paganism").display_name)
+		for part: String in ["Zwołuje: " + state.get_religion("coptic_christianity").display_name,
+				state.get_religion("western_christianity").display_name, "Powód: cel prowadzi wojnę",
+				"30% siły (15%", "za każdą wojnę",
+				"w której od razu pomożesz: %s." % state.get_religion("coptic_christianity").display_name, "Odmowa teraz nic nie kosztuje", "−10 prestiżu"]:
+			assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, part)
+		assert_false(shell._war_dialog.get_node("%BodyLabel").text.contains("pomogą Ci"))
+		assert_eq(_option(shell, 0).text, "Dołącz")
+		assert_eq(_option(shell, 1).text, "Odmów")
+		assert_true(shell.is_end_turn_disabled())
+		await _assert_dialog_on_screen(shell)
+		_option(shell, 0 if joins else 1).emit_signal("pressed")
+		assert_null(shell._war_dialog)
+		assert_false(shell.is_end_turn_disabled())
+		assert_eq(state.get_player_religion().prestige, before)
+		var coalition := CoalitionManager.new().find_against(state, "slavic_paganism")
+		assert_eq("eastern_christianity" in coalition.members, joins)
+		assert_eq(war.is_supported_by("eastern_christianity"), joins)
+
+func test_an_invitation_tells_a_player_at_war_who_will_help() -> void:
+	var state := _state("eastern_christianity")
+	var own_war := War.new()
+	own_war.attacker_id = "slavic_paganism"
+	own_war.defender_id = "eastern_christianity"
+	own_war.state = "BATTLING"
+	state.active_wars.append(own_war)
+	_coalition_invite(state)
+	state.get_religion("coptic_christianity").war_weariness = SupportManager.WEARINESS_LIMIT	# ten nie pomoże
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
+		"Walczysz już z celem, więc od razu pomogą Ci: %s." % state.get_religion("western_christianity").display_name)
+	await _assert_dialog_on_screen(shell)
+	_option(shell, 0).emit_signal("pressed")
+	assert_eq(SupportManager.new().supporters(own_war, "eastern_christianity"), ["western_christianity"] as Array[String])
+
+# Wszystkie decyzje naraz: każda się pokazuje i żadna nie blokuje następnej.
+func test_all_kinds_of_decisions_come_one_after_another() -> void:
+	var state := _proposal_state()
+	for religion: Religion in state.all_religions():
+		religion.war_weariness = 0.0
+	_condemnation(state)
+	_annexation_offer(state)
+	_support_call(state)
+	_coalition_invite(state)
+	assert_true(ProposalManager.new().submit(state, "council", "coptic_christianity", "eastern_christianity", "A"))
+	_defeat(state)
+	var shell := await _shell(state)
+	for title: String in ["Klęska w wojnie", "żąda ziem", "Wezwanie na pomoc", "Potępienie", "Koalicja przeciw",
+			"Zaproszenie na sobór"]:
+		assert_not_null(shell._war_dialog, title)
+		if shell._war_dialog == null:
+			return
+		assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, title)
+		assert_true(shell.is_end_turn_disabled())
+		_option(shell, 1).emit_signal("pressed")
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
+func test_an_outdated_invite_opens_no_dialog() -> void:
+	var state := _state("eastern_christianity")
+	_coalition_invite(state)
+	DiplomacyManager.new().get_or_create_relation(state, "eastern_christianity", "slavic_paganism").military_tension = 0.0
+	var shell := await _shell(state)
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
 func test_an_open_proposal_closes_when_the_game_is_decided() -> void:
 	var state := _proposal_state()
 	assert_true(ProposalManager.new().submit(state, "alliance", "coptic_christianity", "eastern_christianity"))

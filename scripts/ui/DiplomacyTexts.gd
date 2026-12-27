@@ -11,6 +11,13 @@ const COMMON: Dictionary = {
 	"opposed": "Jedno z Was wspiera wroga drugiego w wojnie albo należy do koalicji przeciw niemu.",
 }
 
+# Powody z CoalitionManager.reason; uzupełniają „Powód: …”.
+const COALITION_REASONS: Dictionary = {
+	"offensive_war": "prowadzi wojnę, którą sam wypowiedział",
+	"annexation": "niedawno zabrał ziemię w wojnie, którą sam wypowiedział",
+	"condemned": "jest potępiony interdyktem",
+}
+
 static func alliance(state: Node, player_id: String, target_id: String) -> String:
 	var dm := DiplomacyManager.new()
 	var reason := dm.alliance_block_reason(state, player_id, target_id)
@@ -147,6 +154,28 @@ static func interdict(state: Node, player_id: String, target_id: String) -> Stri
 		"prestige":
 			return _prestige(DiplomacyManager.INTERDICT_PRESTIGE_COST)
 	return _common(reason)
+
+# Co dla gracza zmieni od razu koalicja o takich członkach, gdy z jej celem trwa już wojna. "" = nic.
+static func coalition_starts_now(state: Node, target_id: String, members: Array[String]) -> String:
+	var wm := WarManager.new()
+	var sm := SupportManager.new()
+	var player_id: String = state.player_religion_id
+	var own_war := wm.find_war(player_id, target_id, state)
+	var helpers: Array[String] = []
+	var helped: Array[String] = []
+	for id: String in members:
+		if id == player_id:
+			continue
+		if own_war != null and sm.is_fit(state, own_war, id):
+			helpers.append(id)
+		var war := wm.find_war(id, target_id, state)
+		if war != null and sm.is_fit(state, war, player_id):
+			helped.append(id)
+	var text := "" if helpers.is_empty() else "\nWalczysz już z celem, więc od razu pomogą Ci: %s." % names(state, helpers)
+	return text if helped.is_empty() else text + "\nTrwa już wojna z celem, w której od razu pomożesz: %s." % names(state, helped)
+
+static func names(state: Node, ids: Array[String]) -> String:
+	return ", ".join(ids.map(func(id: String) -> String: return state.get_religion(id).display_name))
 
 # „napastnik – obrońca” dla każdej wojny.
 static func war_names(state: Node, wars: Array[War]) -> String:

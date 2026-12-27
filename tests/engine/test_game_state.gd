@@ -225,6 +225,14 @@ func test_reset_clears_pending_condemnations():
 	gs.reset()
 	assert_eq(gs.pending_condemnations.size(), 0)
 
+func test_reset_clears_coalition_invites():
+	var gs := _fresh_state()
+	gs.pending_coalition_invites.append({"from_id": "islam", "target_id": "x"})
+	gs.coalition_invite_after["x"] = 11
+	gs.reset()
+	assert_eq(gs.pending_coalition_invites.size(), 0)
+	assert_eq(gs.coalition_invite_after.size(), 0)
+
 func test_reset_clears_proposals():
 	var gs := _fresh_state()
 	gs.pending_proposals.append({"kind": "alliance", "from_id": "islam", "to_id": "x", "axis": "", "turn": 1})

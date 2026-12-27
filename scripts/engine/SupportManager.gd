@@ -161,9 +161,12 @@ func start_coalition_support(state: Node, coalition: Coalition) -> void:
 	for war: War in state.active_wars:
 		for id: String in coalition.members:
 			var side_id := cm.supported_side(state, war, id)
-			if side_id != "" and not war.coalition_supporters.has(id) and not war.withdrawn.has(id) \
-					and not is_tired(state.get_religion(id)):
+			if side_id != "" and not war.coalition_supporters.has(id) and is_fit(state, war, id):
 				add(state, war, id, side_id, false)
+
+# Czy ta religia nie jest zbyt zmęczona, żeby zacząć pomagać w trwającej wojnie.
+func is_fit(state: Node, war: War, religion_id: String) -> bool:
+	return not war.withdrawn.has(religion_id) and not is_tired(state.get_religion(religion_id))
 
 # Po każdym wyjściu z koalicji i po jej rozpadzie: pomoc i wezwania, których nic już nie uzasadnia.
 func drop_stale_coalition_support(state: Node) -> void:

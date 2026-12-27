@@ -99,6 +99,68 @@ func test_npcs_convene_against_each_other_from_the_first_turn() -> void:
 	_turn(gs)
 	assert_not_null(cm.find_against(gs, SLAVS))
 
+# === Zaproszenie gracza ===
+
+# Gracz to Koptowie: poza nim chętny bywa tylko Zachód.
+func test_the_player_joins_a_coalition_that_already_works() -> void:
+	var gs := _state(COPTS)
+	_tense(gs, WEST, 45.0)
+	assert_true(cm.convene(gs, EAST, SLAVS))
+	var coalition := cm.find_against(gs, SLAVS)
+	assert_eq(coalition.members, [EAST, WEST] as Array[String])
+	var offer: Dictionary = gs.pending_coalition_invites[0]
+	assert_eq(offer, {"from_id": EAST, "target_id": SLAVS})
+	assert_true(cm.answer_invite(gs, offer, true))
+	assert_has(coalition.members, COPTS)
+	assert_eq(gs.pending_coalition_invites.size(), 0)
+	assert_false(cm.answer_invite(gs, offer, true), "drugi raz nic")
+	assert_eq(coalition.members.count(COPTS), 1)
+
+func test_with_only_the_player_willing_the_coalition_waits_for_the_answer() -> void:
+	for accept: bool in [true, false]:
+		var gs := _state(COPTS)
+		assert_true(cm.convene(gs, EAST, SLAVS))
+		assert_null(cm.find_against(gs, SLAVS))
+		assert_eq(gs.get_religion(EAST).prestige, 100, "płaci dopiero po zgodzie")
+		assert_eq(cm.answer_invite(gs, gs.pending_coalition_invites[0], accept), accept)
+		assert_eq(cm.find_against(gs, SLAVS) != null, accept)
+		assert_eq(gs.get_religion(EAST).prestige, 80 if accept else 100)
+
+func test_nobody_asks_the_player_about_the_same_target_again_for_ten_turns() -> void:
+	var gs := _state(COPTS)
+	assert_true(cm.convene(gs, EAST, SLAVS))
+	cm.answer_invite(gs, gs.pending_coalition_invites[0], false)
+	assert_eq(cm.block_reason(gs, EAST, SLAVS), "nobody")
+	gs.current_turn += CoalitionManager.INVITE_INTERVAL_TURNS - 1
+	assert_eq(cm.block_reason(gs, EAST, SLAVS), "nobody")
+	gs.current_turn += 1
+	assert_eq(cm.block_reason(gs, EAST, SLAVS), "")
+
+func test_a_tired_player_is_not_invited() -> void:
+	var gs := _state(COPTS)
+	gs.get_religion(COPTS).war_weariness = SupportManager.WEARINESS_LIMIT
+	assert_eq(cm.block_reason(gs, EAST, SLAVS), "nobody")
+
+func test_an_outdated_invite_does_nothing() -> void:
+	for how: String in ["reason", "prestige", "tension", "defeat", "game_over", "end_turn"]:
+		var gs := _state(COPTS)
+		assert_true(cm.convene(gs, EAST, SLAVS))
+		var offer: Dictionary = gs.pending_coalition_invites[0]
+		match how:
+			"reason": gs.get_religion(SLAVS).condemned_until = 0
+			"prestige": gs.get_religion(EAST).prestige = 0
+			"tension": _tense(gs, COPTS, 0.0)
+			"defeat": gs.get_religion(COPTS).defeated_at_turn = 1
+			"game_over": gs.game_outcome = GameOutcome.new()
+			"end_turn":
+				gs.get_religion(SLAVS).condemned_until = 0
+				_turn(gs)
+				assert_eq(gs.pending_coalition_invites.size(), 0)
+		assert_false(cm.is_invite_valid(gs, offer), how)
+		assert_false(cm.answer_invite(gs, offer, true), how)
+		assert_null(cm.find_against(gs, SLAVS), how)
+		assert_eq(gs.get_religion(COPTS).prestige >= 100, true, "bez kary: " + how)
+
 # === Prognoza przed wojną ===
 
 func _ally(gs: Node, a: String, b: String) -> void:

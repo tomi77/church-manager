@@ -10,6 +10,7 @@ const ANNEXATION_MEMORY_TURNS := 20	# tyle tur, licząc turę aneksji, jest ona 
 const DISSOLUTION_TURNS := 5		# tyle tur bez powodu rozwiązuje koalicję
 const LEAVE_PRESTIGE_LOSS := 10
 const MIN_MEMBERS := 2
+const INVITE_INTERVAL_TURNS := 10	# tyle tur przerwy między zaproszeniami gracza przeciw temu samemu celowi
 
 func find_against(state: Node, target_id: String) -> Coalition:
 	for coalition: Coalition in state.active_coalitions:
@@ -49,6 +50,13 @@ func reason(state: Node, target_id: String) -> String:
 # "" = można zwołać; inaczej "invalid" | "game_over" | "target_defeated" | "bond" | "partner" | "exists"
 # | "tension" | "no_reason" | "tired" | "prestige" | "nobody".
 func block_reason(state: Node, convener_id: String, target_id: String) -> String:
+	var own := _convener_block_reason(state, convener_id, target_id)
+	if own != "" or not willing(state, convener_id, target_id).is_empty():
+		return own
+	return "" if can_invite_player(state, convener_id, target_id, [convener_id]) else "nobody"
+
+# Wszystko oprócz chętnych.
+func _convener_block_reason(state: Node, convener_id: String, target_id: String) -> String:
 	var convener: Religion = state.get_religion(convener_id)
 	var target: Religion = state.get_religion(target_id)
 	if convener == null or target == null or convener_id == target_id:
@@ -72,7 +80,7 @@ func block_reason(state: Node, convener_id: String, target_id: String) -> String
 		return "tired"
 	if convener.prestige < PRESTIGE_COST:
 		return "prestige"
-	return "nobody" if willing(state, convener_id, target_id).is_empty() else ""
+	return ""
 
 # NPC, które przyjmą zaproszenie. Bez losowania, więc UI pokazuje to, co się naprawdę stanie.
 func willing(state: Node, convener_id: String, target_id: String) -> Array[String]:
@@ -95,12 +103,51 @@ func can_join(state: Node, religion_id: String, target_id: String, members: Arra
 	return not members.any(func(id: String) -> bool:
 		return wm.find_war(religion_id, id, state) != null or sm.are_opposed(state, religion_id, id))
 
+# Zmęczonego gracza nikt nie pyta, tak jak zmęczony NPC nie przyjmuje.
+func can_invite_player(state: Node, convener_id: String, target_id: String, members: Array[String]) -> bool:
+	var player: Religion = state.get_player_religion()
+	return player != null and player.id != convener_id and not SupportManager.new().is_tired(player) \
+			and state.current_turn >= int(state.coalition_invite_after.get(target_id, 0)) \
+			and can_join(state, player.id, target_id, members)
+
+# NPC odpowiadają od razu, gracz w okienku. Gdy zgodzić się może tylko gracz, koalicja czeka na jego odpowiedź.
 func convene(state: Node, convener_id: String, target_id: String) -> bool:
 	if block_reason(state, convener_id, target_id) != "":
 		return false
 	var members: Array[String] = [convener_id]
 	members.append_array(willing(state, convener_id, target_id))
-	_form(state, target_id, members)
+	var asks_player := can_invite_player(state, convener_id, target_id, members)
+	if members.size() >= MIN_MEMBERS:
+		_form(state, target_id, members)
+	if asks_player:
+		state.pending_coalition_invites.append({"from_id": convener_id, "target_id": target_id})
+		state.coalition_invite_after[target_id] = state.current_turn + INVITE_INTERVAL_TURNS
+	return true
+
+# false = powód, zwołujący, cel albo koalicja zniknęły przed odpowiedzią.
+func is_invite_valid(state: Node, offer: Dictionary) -> bool:
+	if not state.pending_coalition_invites.has(offer) or state.is_game_over():
+		return false
+	var coalition := find_against(state, offer["target_id"])
+	if coalition != null:
+		return coalition.convener_id == offer["from_id"] \
+				and can_join(state, state.player_religion_id, offer["target_id"], coalition.members)
+	return _convener_block_reason(state, offer["from_id"], offer["target_id"]) == "" \
+			and can_join(state, state.player_religion_id, offer["target_id"], [offer["from_id"]])
+
+func answer_invite(state: Node, offer: Dictionary, accept: bool) -> bool:
+	var joins := accept and is_invite_valid(state, offer)
+	state.pending_coalition_invites.erase(offer)
+	if not joins:
+		return false
+	var player_id: String = state.player_religion_id
+	var coalition := find_against(state, offer["target_id"])
+	if coalition == null:
+		_form(state, offer["target_id"], [offer["from_id"], player_id])
+		return true
+	coalition.members.append(player_id)
+	state.record_event("coalition_joined", player_id, offer["target_id"])
+	SupportManager.new().start_coalition_support(state, coalition)
 	return true
 
 func _form(state: Node, target_id: String, members: Array[String]) -> void:

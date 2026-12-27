@@ -55,6 +55,7 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"vassal_released": return "Zwalniasz wasala: %s." % other
 		"support_given": return "Wspierasz w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"coalition_formed": return _coalition_text("Zwołujesz koalicję przeciw: %s" % other, event, state)
+		"coalition_joined": return _coalition_text("Dołączasz do koalicji przeciw: %s" % other, event, state)
 		"coalition_left": return "Występujesz z koalicji przeciw: %s." % other
 		"coalition_dissolved": return "Rozpada się %s przeciw: %s." % [
 			"Twoja koalicja" if event["third_id"] == event["from_id"] else "zwołana przez Ciebie koalicja", other]
@@ -93,6 +94,8 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"vassal_released": return "Patron zwalnia Cię z zależności: %s." % other
 		"support_given": return "W wojnie wspiera Cię: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"coalition_formed": return _coalition_text("Powstaje koalicja przeciw Tobie, zwołuje: %s" % other, event, state)
+		# Nie pojawia się w grze: później dołącza tylko gracz, a do koalicji przeciw sobie nie może.
+		"coalition_joined": return "Do koalicji przeciw Tobie dołącza: %s." % other
 		"coalition_left": return "Z koalicji przeciw Tobie występuje: %s." % other
 		"coalition_dissolved": return "Rozpada się koalicja przeciw Tobie."
 		"support_called": return "Wezwanie na pomoc w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]

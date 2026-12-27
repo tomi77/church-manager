@@ -113,7 +113,7 @@ func test_every_event_kind_has_a_text() -> void:
 			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "alliance_broken",
 			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured",
 			"support_called", "support_given", "support_refused", "support_ended",
-			"coalition_formed", "coalition_left", "coalition_dissolved"]:
+			"coalition_formed", "coalition_joined", "coalition_left", "coalition_dissolved"]:
 		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
 			state.turn_events.clear()
 			state.record_event(kind, ids[0], ids[1], "karthago")

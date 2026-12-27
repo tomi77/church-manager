@@ -147,6 +147,10 @@ func _show_next_war_decision(player: Religion) -> void:
 		if DiplomacyManager.new().can_join_condemnation(state, player.id, offer["from_id"], offer["target_id"]):
 			_open_war_dialog().show_condemnation(offer)
 			return
+	for offer: Dictionary in state.pending_coalition_invites:
+		if CoalitionManager.new().is_invite_valid(state, offer):
+			_open_war_dialog().show_coalition_invite(offer)
+			return
 	for offer: Dictionary in state.pending_proposals:
 		if ProposalManager.new().block_reason(state, offer) == "":
 			_open_war_dialog().show_proposal(offer)
