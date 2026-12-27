@@ -52,6 +52,7 @@ visible = false
 
 [node name="CoalitionLabel" type="Label" parent="IndicatorsHBox/LeftCol/CoalitionBox"]
 unique_name_in_owner = true
+autowrap_mode = 3
 text = "Koalicja"
 
 [node name="RightCol" type="VBoxContainer" parent="IndicatorsHBox"]
@@ -84,6 +85,15 @@ text = "📜 Misjonarze"
 [node name="EcuCouncilButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true
 text = "⚖ Sobór ekum."
+
+[node name="ConveneButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+unique_name_in_owner = true
+text = "🔻 Zwołaj koalicję"
+
+[node name="LeaveCoalitionButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+unique_name_in_owner = true
+visible = false
+text = "🔻 Wystąp z koalicji"
 
 [node name="VassalPatronButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true

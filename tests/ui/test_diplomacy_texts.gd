@@ -3,6 +3,7 @@ extends GutTest
 # Spec 23 etap 6a: przed kliknięciem widać, czy NPC się zgodzi i czego brakuje.
 const ActionPanelScene := preload("res://scenes/ui/world/ActionPanel.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 const EAST := "eastern_christianity"
 const COPTS := "coptic_christianity"
 const ARABS := "arabian_paganism"
@@ -201,3 +202,151 @@ func test_a_running_exchange_is_announced() -> void:
 		_add_mission(state, "islam", COPTS)
 	assert_eq(DiplomacyTexts.missionaries(state, "islam", EAST),
 		"Twoje misje w toku: 3. Więcej naraz nie wyślesz.")
+
+# === Spec 23 etap 7b: koalicje i pomoc sojusznika ===
+
+# Bizancjum jest potępione; islam (gracz) i Koptowie mają z nim napięcie 60.
+func _coalition_state() -> Node:
+	var state := _state()
+	state.get_religion(EAST).condemned_until = 100
+	for id: String in ["islam", COPTS]:
+		dm.get_or_create_relation(state, id, EAST).military_tension = 60.0
+	return state
+
+func test_the_coalition_button_shows_the_reason_and_who_agrees() -> void:
+	var state := _coalition_state()
+	var panel := _panel(state, EAST)
+	var button: Button = panel.get_node("%ConveneButton")
+	assert_eq(button.text, "🔻 Zwołaj koalicję (20⚑)")
+	assert_false(button.disabled)
+	var call_text := "cel jest potępiony interdyktem. Zgodzą się: %s." % state.get_religion(COPTS).display_name
+	assert_string_contains(_terms(panel), "Koalicja: " + call_text)
+	button.emit_signal("pressed")
+	assert_string_contains(panel.get_node("%ConfirmDialog").dialog_text, "Powód: " + call_text)
+	assert_eq(state.active_coalitions.size(), 0, "dopiero po potwierdzeniu")
+	panel._on_confirmed()
+	panel._on_confirmed()	# drugi raz nic
+	assert_eq(state.active_coalitions.size(), 1)
+	assert_eq(state.get_player_religion().prestige, 980)
+	assert_false(button.visible)
+	assert_string_contains(panel.get_node("%CoalitionLabel").text,
+		"Koalicja przeciw: %s\nCzłonkowie (2)" % state.get_religion(EAST).display_name)
+
+func test_leaving_the_coalition_needs_a_confirmation() -> void:
+	var state := _coalition_state()
+	assert_true(CoalitionManager.new().convene(state, "islam", EAST))
+	var panel := _panel(state, EAST)
+	var button: Button = panel.get_node("%LeaveCoalitionButton")
+	assert_true(button.visible)
+	assert_eq(button.text, "🔻 Wystąp z koalicji (−10⚑)")
+	button.emit_signal("pressed")
+	var text: String = panel.get_node("%ConfirmDialog").dialog_text
+	assert_string_contains(text, "Tracisz 10 prestiżu, a koalicja nie pomoże Ci już")
+	assert_string_contains(text, "koalicja się rozpadnie")
+	assert_false(text.contains("Przestaniesz pomagać") or text.contains("stracisz wsparcie"), "nie ma wojny")
+	panel._on_confirmed()
+	assert_null(CoalitionManager.new().find_against(state, EAST))
+	assert_eq(state.get_player_religion().prestige, 970)
+	assert_false(button.visible)
+
+func test_leaving_names_only_the_support_that_really_ends() -> void:
+	for allied: bool in [true, false]:
+		var state := _coalition_state()
+		dm.get_or_create_relation(state, ARABS, EAST).military_tension = 60.0
+		dm.get_or_create_relation(state, "islam", COPTS).alliance_active = allied
+		assert_true(CoalitionManager.new().convene(state, "islam", EAST))
+		for id: String in ["islam", COPTS]:
+			var war := War.new()
+			war.attacker_id = EAST
+			war.defender_id = id
+			war.state = "BATTLING"
+			state.active_wars.append(war)
+			SupportManager.new().call_supporters(state, war)
+		for offer: Dictionary in state.pending_support_calls.duplicate():
+			assert_true(SupportManager.new().answer(state, offer, true))
+		var text := DiplomacyTexts.coalition_leave(state, "islam", EAST)
+		var helpers: Array[String] = [ARABS]
+		if not allied:
+			helpers = [COPTS, ARABS]
+		for id: String in [COPTS, ARABS]:
+			assert_eq(text.get_slice("stracisz wsparcie: ", 1).get_slice("\n", 0).contains(state.get_religion(id).display_name),
+				id in helpers, id)
+		assert_eq(text.contains("Przestaniesz pomagać w wojnach: "), not allied, "sojusznik pomaga dalej")
+		assert_false(text.contains("się rozpadnie"), "zostają dwie religie")
+
+# OK okienka leży nad siatką przycisków, a część z nich działa bez potwierdzenia.
+func test_a_double_click_on_the_dialog_does_not_start_another_action() -> void:
+	for confirms: bool in [true, false]:
+		var state := _coalition_state()
+		var client: Religion = state.get_religion(EAST)
+		state.active_wars.clear()
+		var rel := dm.get_or_create_relation(state, "islam", EAST)
+		rel.military_tension = 40.0
+		rel.theological_trust = 90.0
+		var panel := _panel(state, EAST)
+		var alliance: Button = panel.get_node("%AllianceButton")
+		assert_false(alliance.disabled, alliance.tooltip_text)
+		panel.get_node("%InterdictButton").emit_signal("pressed")
+		panel.get_node("%ConfirmDialog").hide()
+		if confirms:
+			panel._pending_action = ""	# sama blokada, bez skutków interdyktu
+			panel._on_confirmed()
+		else:
+			panel._on_confirm_canceled()
+		InputGuard.prolong(panel)
+		for name: String in ["Alliance", "Missionaries", "VassalPatron", "VassalClient", "EcuCouncil", "Interdict"]:
+			panel.get_node("%" + name + "Button").emit_signal("pressed")
+		assert_false(rel.alliance_active)
+		assert_eq(state.missionary_missions.size(), 0)
+		assert_eq(client.suzerain_id + state.get_player_religion().suzerain_id, "")
+		assert_false(panel.get_node("%PickerContainer").visible)
+		assert_eq(panel._pending_action, "")
+		InputGuard.expire(panel)
+		alliance.emit_signal("pressed")
+		assert_true(rel.alliance_active)
+
+func test_the_guard_works_during_the_refresh_and_is_renewed_after_it() -> void:
+	var panel := _panel(_coalition_state(), EAST)
+	var during_refresh: Array[int] = []
+	panel.state_changed.connect(func() -> void:
+		during_refresh.append(panel._guard_until_msec)
+		panel._guard_until_msec = 0)
+	panel._on_confirmed()
+	assert_gt(during_refresh[0], 0)
+	assert_gt(panel._guard_until_msec, 0)
+
+func test_every_reason_against_a_coalition_has_a_text() -> void:
+	for code: String in ["target_defeated", "bond", "partner", "exists", "tension", "no_reason", "tired",
+			"prestige", "nobody"]:
+		var state := _coalition_state()
+		match code:
+			"target_defeated": state.get_religion(EAST).defeated_at_turn = 1
+			"bond": dm.get_or_create_relation(state, "islam", EAST).alliance_active = true
+			"partner", "exists":
+				var coalition := Coalition.new()
+				coalition.target_id = COPTS if code == "partner" else EAST
+				coalition.members.assign(["islam", EAST] if code == "partner" else [COPTS, ARABS])
+				state.active_coalitions.append(coalition)
+			"tension": dm.get_or_create_relation(state, "islam", EAST).military_tension = 39.0
+			"no_reason": state.get_religion(EAST).condemned_until = 0
+			"tired": state.get_player_religion().war_weariness = 60.0
+			"prestige": state.get_player_religion().prestige = 0
+			"nobody": dm.get_or_create_relation(state, COPTS, EAST).military_tension = 0.0
+		assert_eq(CoalitionManager.new().block_reason(state, "islam", EAST), code)
+		var text := DiplomacyTexts.coalition(state, "islam", EAST)
+		assert_ne(text, "", code)
+		assert_ne(text, DiplomacyTexts.UNAVAILABLE, code)
+		assert_string_contains(_terms(_panel(state, EAST)), "Koalicja: " + text)
+
+func test_an_ally_shows_whether_one_can_count_on_it() -> void:
+	var state := _state()
+	dm.get_or_create_relation(state, "islam", COPTS).alliance_active = true
+	assert_string_contains(_terms(_panel(state, COPTS)), "Pomoc w obronie: możesz na nią liczyć.")
+	dm.get_or_create_relation(state, COPTS, EAST).alliance_active = true
+	assert_string_contains(_terms(_panel(state, COPTS)), "chyba że napadnie Cię ktoś, z kim łączy ją więź (%s)"
+		% state.get_religion(EAST).display_name)
+	state.get_religion(COPTS).war_weariness = 65.0
+	assert_string_contains(_terms(_panel(state, COPTS)), "teraz odmówi, bo jej zmęczenie wojną to 65")
+	state.get_religion(COPTS).defeated_at_turn = 1
+	assert_string_contains(_terms(_panel(state, COPTS)), "Pomoc w obronie: żadnej, bo ta religia już przegrała.")
+	assert_false(_terms(_panel(state, EAST)).contains("Pomoc w obronie"), "tylko przy własnym sojuszniku")

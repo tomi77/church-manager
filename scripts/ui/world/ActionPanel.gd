@@ -5,10 +5,12 @@ signal state_changed
 
 const AxisDeltaPickerScene := preload("res://scenes/ui/world/AxisDeltaPicker.tscn")
 const CouncilAxisPickerScene := preload("res://scenes/ui/world/CouncilAxisPicker.tscn")
+const ACTION_GUARD_MSEC: int = 400	# drugie kliknięcie podwójnego kliknięcia w okienko nie trafia w przycisk pod nim
 
 var state: Node = null
 var target_id: String = ""
 var _pending_action: String = ""	# akcja czekająca na potwierdzenie; otwarty wybór soboru od niej nie zależy
+var _guard_until_msec: int = 0
 
 @onready var _name_label: Label = %TargetNameLabel
 @onready var _subtitle_label: Label = %SubtitleLabel
@@ -24,6 +26,8 @@ var _pending_action: String = ""	# akcja czekająca na potwierdzenie; otwarty wy
 @onready var _interdict_btn: Button = %InterdictButton
 @onready var _missionaries_btn: Button = %MissionariesButton
 @onready var _ecu_council_btn: Button = %EcuCouncilButton
+@onready var _convene_btn: Button = %ConveneButton
+@onready var _leave_coalition_btn: Button = %LeaveCoalitionButton
 @onready var _vassal_patron_btn: Button = %VassalPatronButton
 @onready var _vassal_client_btn: Button = %VassalClientButton
 @onready var _vassal_council_btn: Button = %VassalCouncilButton
@@ -53,6 +57,8 @@ func _ready() -> void:
 	_interdict_btn.pressed.connect(_request_confirm.bind("interdykt"))
 	_missionaries_btn.pressed.connect(_invoke_missionaries)
 	_ecu_council_btn.pressed.connect(_show_picker.bind("sobor_ekum"))
+	_convene_btn.pressed.connect(_request_confirm.bind("convene"))
+	_leave_coalition_btn.pressed.connect(_request_confirm.bind("leave_coalition"))
 	_vassal_patron_btn.pressed.connect(_invoke_vassal_patron)
 	_vassal_client_btn.pressed.connect(_invoke_vassal_client)
 	_vassal_council_btn.pressed.connect(_show_picker.bind("sobor_wasalski"))
@@ -94,7 +100,7 @@ func refresh() -> void:
 	_subtitle_label.text = _build_subtitle(target, player)
 
 	_refresh_grievance(player, target)
-	_refresh_coalition(player)
+	_refresh_coalition(player, target)
 	_refresh_buttons(player, target, rel)
 	if closed != "":
 		_disable_buttons(closed)
@@ -111,6 +117,12 @@ func _closed_text() -> String:
 func _is_closed() -> bool:
 	return state == null or _closed_text() != ""
 
+func _is_blocked() -> bool:
+	return Time.get_ticks_msec() < _guard_until_msec or _is_closed()
+
+func _guard_next_click() -> void:
+	_guard_until_msec = Time.get_ticks_msec() + ACTION_GUARD_MSEC
+
 func _cancel_pending() -> void:
 	_pending_action = ""
 	_picker_container.visible = false
@@ -118,7 +130,7 @@ func _cancel_pending() -> void:
 
 func _disable_buttons(reason: String) -> void:
 	for button: Button in [_alliance_btn, _break_alliance_btn, _interdict_btn, _missionaries_btn, _ecu_council_btn,
-			_vassal_patron_btn, _vassal_client_btn, _vassal_council_btn, _renounce_btn, _release_btn, _rewanz_btn]:
+			_convene_btn, _leave_coalition_btn, _vassal_patron_btn, _vassal_client_btn, _vassal_council_btn, _renounce_btn, _release_btn, _rewanz_btn]:
 		button.disabled = true
 		button.tooltip_text = reason
 
@@ -174,20 +186,20 @@ func _rewanz_block_text(player: Religion, target: Religion) -> String:
 				ProvinceActions.DECLARE_BLOCK_TEXTS[reason], player.interdict_grievance_until - 1]
 	return ProvinceActions.DECLARE_BLOCK_TEXTS.get(reason, "Niedostępne.")
 
-func _refresh_coalition(player: Religion) -> void:
-	var c: Coalition = null
-	for coalition: Coalition in state.active_coalitions:
-		if coalition.target_id == player.id:
-			c = coalition
-			break
-	_coalition_box.visible = c != null
-	if c != null:
-		var member_names: Array[String] = []
-		for m_id: String in c.members:
-			var r: Religion = state.get_religion(m_id)
-			if r != null:
-				member_names.append(r.display_name)
-		_coalition_label.text = "🔻 Koalicja przeciw nam\nCzłonkowie (%d): %s" % [c.members.size(), ", ".join(member_names)]
+# Koalicję przeciw graczowi widać przy każdej religii, a cudzą tylko przy jej celu.
+func _refresh_coalition(player: Religion, target: Religion) -> void:
+	var lines: Array[String] = []
+	for row: Array in [[player.id, " nam"], [target.id, ": " + target.display_name]]:
+		var c := CoalitionManager.new().find_against(state, row[0])
+		if c == null:
+			continue
+		lines.append("🔻 Koalicja przeciw%s\nCzłonkowie (%d): %s" % [
+			row[1], c.members.size(), DiplomacyTexts.names(state, c.members)])
+		if c.turns_without_reason > 0:
+			lines.append("Cel nie daje już powodu. Do rozpadu: %s." % UIConstants.turns_text(
+				CoalitionManager.DISSOLUTION_TURNS - c.turns_without_reason))
+	_coalition_box.visible = not lines.is_empty()
+	_coalition_label.text = "\n".join(lines)
 
 func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) -> void:
 	_alliance_btn.visible = not rel.alliance_active
@@ -206,6 +218,17 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 		dm.action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player.id, target.id))
 	_refresh_action(_interdict_btn, "⛔ Interdykt", "Interdykt", DiplomacyTexts.interdict(state, player.id, target.id), terms,
 		DiplomacyManager.INTERDICT_PRESTIGE_COST)
+	var coalition := CoalitionManager.new().find_against(state, target.id)
+	var is_member := coalition != null and player.id in coalition.members
+	_leave_coalition_btn.visible = is_member
+	_leave_coalition_btn.text = "🔻 Wystąp z koalicji (−%d⚑)" % CoalitionManager.LEAVE_PRESTIGE_LOSS
+	_leave_coalition_btn.disabled = false
+	_leave_coalition_btn.tooltip_text = "Wymaga potwierdzenia"
+	_convene_btn.visible = not is_member
+	_refresh_action(_convene_btn, "🔻 Zwołaj koalicję", "Koalicja", DiplomacyTexts.coalition(state, player.id, target.id), terms,
+		CoalitionManager.PRESTIGE_COST, DiplomacyTexts.coalition_call(state, player.id, target.id))
+	if rel.alliance_active:
+		terms.append(DiplomacyTexts.ally_help(state, player.id, target.id))
 	# O zostaniu wasalem decyduje sam gracz, więc jego przewaga nie chowa przycisku.
 	var can_bond := player.suzerain_id == "" and target.suzerain_id != player.id
 	_vassal_patron_btn.visible = can_bond
@@ -230,16 +253,17 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_rewanz_btn.disabled = _rewanz_btn.tooltip_text != ""
 
 # Akcja, której warunki widać przed kliknięciem: koszt na przycisku, odpowiedź NPC albo powód odmowy pod przyciskami.
-func _refresh_action(button: Button, caption: String, term: String, blocked: String, terms: Array[String], cost: int = 0) -> void:
+func _refresh_action(button: Button, caption: String, term: String, blocked: String, terms: Array[String], cost: int = 0,
+		allowed: String = "możliwe.") -> void:
 	button.text = caption if cost == 0 else "%s (%d⚑)" % [caption, cost]
 	button.disabled = blocked != ""
 	button.tooltip_text = blocked
 	if button.visible:
-		terms.append("%s: %s" % [term, blocked if blocked != "" else "możliwe."])
+		terms.append("%s: %s" % [term, blocked if blocked != "" else allowed])
 
 # === Akcje ===
 func _invoke_alliance() -> void:
-	if _is_closed():
+	if _is_blocked():
 		return
 	var dm := DiplomacyManager.new()
 	var _ok := dm.declare_alliance(state, state.player_religion_id, target_id)
@@ -247,7 +271,7 @@ func _invoke_alliance() -> void:
 	refresh()
 
 func _invoke_missionaries() -> void:
-	if _is_closed():
+	if _is_blocked():
 		return
 	var dm := DiplomacyManager.new()
 	var _ok := dm.send_missionaries(state, state.player_religion_id, target_id)
@@ -255,7 +279,7 @@ func _invoke_missionaries() -> void:
 	refresh()
 
 func _invoke_vassal_patron() -> void:
-	if _is_closed():
+	if _is_blocked():
 		return
 	var dm := DiplomacyManager.new()
 	var _ok := dm.recognize_suzerainty(state, target_id, state.player_religion_id)
@@ -263,7 +287,7 @@ func _invoke_vassal_patron() -> void:
 	refresh()
 
 func _invoke_vassal_client() -> void:
-	if _is_closed():
+	if _is_blocked():
 		return
 	var dm := DiplomacyManager.new()
 	var _ok := dm.recognize_suzerainty(state, state.player_religion_id, target_id)
@@ -271,7 +295,7 @@ func _invoke_vassal_client() -> void:
 	refresh()
 
 func _show_picker(kind: String) -> void:
-	if _is_closed():
+	if _is_blocked():
 		return
 	var ecumenical := kind == "sobor_ekum"
 	_picker.visible = not ecumenical
@@ -300,7 +324,7 @@ func _refresh_open_picker() -> void:
 		_refresh_council_picker()
 
 func _on_council_axis_chosen(axis: String) -> void:
-	if _is_closed():
+	if _is_blocked():
 		return
 	var _ok := DiplomacyManager.new().ecumenical_council(state, state.player_religion_id, target_id, axis)
 	_picker_container.visible = false
@@ -308,7 +332,7 @@ func _on_council_axis_chosen(axis: String) -> void:
 	refresh()
 
 func _on_picker_executed(axis: String, delta: float) -> void:
-	if _is_closed():
+	if _is_blocked():
 		return
 	var _ok := DiplomacyManager.new().vassal_council(state, state.player_religion_id, target_id, axis, delta)
 	_picker_container.visible = false
@@ -316,7 +340,7 @@ func _on_picker_executed(axis: String, delta: float) -> void:
 	refresh()
 
 func _request_confirm(kind: String) -> void:
-	if _is_closed():
+	if _is_blocked():
 		return
 	_pending_action = kind
 	var target: Religion = state.get_religion(target_id)
@@ -338,6 +362,15 @@ func _request_confirm(kind: String) -> void:
 	elif kind == "break_alliance":
 		_confirm_dialog.dialog_text = "Zerwać sojusz? Sojusznik: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d." % [
 			name, DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)]
+	elif kind == "convene":
+		_confirm_dialog.dialog_text = "Zwołać koalicję przeciw: %s? Kosztuje %d prestiżu.\nPowód: %s" % [
+			name, CoalitionManager.PRESTIGE_COST, DiplomacyTexts.coalition_call(state, state.player_religion_id, target_id)]
+		var members: Array[String] = [state.player_religion_id]
+		members.append_array(CoalitionManager.new().willing(state, state.player_religion_id, target_id))
+		_confirm_dialog.dialog_text += DiplomacyTexts.coalition_starts_now(state, target_id, members)
+	elif kind == "leave_coalition":
+		_confirm_dialog.dialog_text = "Wystąpić z koalicji przeciw: %s?\n%s" % [
+			name, DiplomacyTexts.coalition_leave(state, state.player_religion_id, target_id)]
 	elif kind == "renounce":
 		_confirm_dialog.dialog_text = "Wypowiedzieć zwierzchnictwo? Patron: %s.\nTracisz %d prestiżu, a napięcie rośnie o %d.\n%s" % [
 			name, DiplomacyManager.RENOUNCE_PRESTIGE_LOSS, int(DiplomacyManager.RENOUNCE_TENSION_INCREASE), _patronage_break_text()]
@@ -363,15 +396,22 @@ func _on_confirmed() -> void:
 		var _war := wm.declare_war(state.player_religion_id, target_id, "rewanz", state)
 	elif action == "break_alliance":
 		DiplomacyManager.new().break_alliance(state, state.player_religion_id, target_id)
+	elif action == "convene":
+		CoalitionManager.new().convene(state, state.player_religion_id, target_id)
+	elif action == "leave_coalition":
+		CoalitionManager.new().leave(state, state.player_religion_id, target_id)
 	elif action == "renounce":
 		DiplomacyManager.new().renounce_suzerainty(state, state.player_religion_id)
 	elif action == "release":
 		DiplomacyManager.new().release_vassal(state, state.player_religion_id, target_id)
+	_guard_next_click()	# przed sygnałem i ponownie po odświeżeniu, które trwa
 	emit_signal("state_changed")
 	refresh()
+	_guard_next_click()
 
 func _on_confirm_canceled() -> void:
 	_pending_action = ""
+	_guard_next_click()
 
 # === Helpers ===
 func _get_rel() -> RelationState:

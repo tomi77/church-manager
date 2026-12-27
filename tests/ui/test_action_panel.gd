@@ -2,6 +2,7 @@ extends GutTest
 
 const ActionPanelScene := preload("res://scenes/ui/world/ActionPanel.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 const CoalitionScript := preload("res://scripts/engine/Coalition.gd")
 
 func _make_state() -> Node:
@@ -269,6 +270,7 @@ func test_council_picker_closes_after_an_interdict_and_survives_a_cancelled_one(
 		assert_eq(p.get_node("%PickerContainer").visible, not confirmed)
 		if confirmed:
 			continue
+		InputGuard.expire(p)
 		player.axes["A"] = 10.0
 		p.refresh()
 		assert_string_contains(p._council_picker.get_node("%AButton").text, "Ty 10 → 18")
@@ -308,6 +310,7 @@ func test_vassal_council_works_after_a_cancelled_interdict():
 	p.get_node("%InterdictButton").emit_signal("pressed")
 	p.get_node("%ConfirmDialog").hide()
 	p.get_node("%ConfirmDialog").emit_signal("canceled")
+	InputGuard.expire(p)
 	p.refresh()
 	assert_true(p._picker.is_visible_in_tree())
 	p._picker.get_node("%ExecuteButton").emit_signal("pressed")
@@ -606,6 +609,7 @@ func test_the_break_in_patronage_is_announced_before_and_after_the_click():
 	assert_string_contains(dialog.dialog_text, "Do patronatu możecie wrócić od tury 40.")
 	dialog.emit_signal("confirmed")
 	dialog.hide()
+	InputGuard.expire(p)
 	for button: String in ["VassalPatronButton", "VassalClientButton"]:
 		assert_true(p.get_node("%" + button).visible, button)
 		assert_true(p.get_node("%" + button).disabled, button)

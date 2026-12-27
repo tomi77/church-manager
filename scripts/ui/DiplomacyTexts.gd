@@ -155,6 +155,37 @@ static func interdict(state: Node, player_id: String, target_id: String) -> Stri
 			return _prestige(DiplomacyManager.INTERDICT_PRESTIGE_COST)
 	return _common(reason)
 
+# Zwołującym jest gracz.
+static func coalition(state: Node, player_id: String, target_id: String) -> String:
+	var reason := CoalitionManager.new().block_reason(state, player_id, target_id)
+	match reason:
+		"bond":
+			return "Łączy Was sojusz albo zależność wasalna."
+		"partner":
+			return "Jesteście w tej samej koalicji."
+		"exists":
+			return "Działa już koalicja przeciw tej religii."
+		"tension":
+			return "Za małe napięcie (%s, potrzeba co najmniej %d)." % [UIConstants.format_number(
+				DiplomacyManager.new().get_or_create_relation(state, player_id, target_id).military_tension),
+				int(CoalitionManager.MIN_TENSION)]
+		"no_reason":
+			return "Brak powodu. Daje go religia, która prowadzi wypowiedzianą przez siebie wojnę, w ostatnich %d turach zabrała w takiej wojnie ziemię albo jest potępiona interdyktem." % CoalitionManager.ANNEXATION_MEMORY_TURNS
+		"nobody":
+			return "Nikt się nie zgodzi. Każda inna religia już przegrała, jest zmęczona wojną, ma z celem napięcie poniżej %d, łączy ją z nim sojusz, wasalstwo albo koalicja, walczy z Tobą albo jedno z Was działa przeciw drugiemu (wsparcie wroga, koalicja)." % int(CoalitionManager.MIN_TENSION)
+		"tired":
+			return "Twoje zmęczenie wojną to %d. Od %d możesz zwołać koalicję tylko przeciw religii, z którą sam toczysz wojnę." % [
+				int(state.get_religion(player_id).war_weariness), int(SupportManager.WEARINESS_LIMIT)]
+		"prestige":
+			return _prestige(CoalitionManager.PRESTIGE_COST)
+	return _common(reason)
+
+# Powód i zgody, gdy zwołać można; uzupełnia „Koalicja: …” i „Powód: …”.
+static func coalition_call(state: Node, player_id: String, target_id: String) -> String:
+	var cm := CoalitionManager.new()
+	return "" if cm.block_reason(state, player_id, target_id) != "" else "cel %s. Zgodzą się: %s." % [
+		COALITION_REASONS[cm.reason(state, target_id)], names(state, cm.willing(state, player_id, target_id))]
+
 # Co dla gracza zmieni od razu koalicja o takich członkach, gdy z jej celem trwa już wojna. "" = nic.
 static func coalition_starts_now(state: Node, target_id: String, members: Array[String]) -> String:
 	var wm := WarManager.new()
@@ -173,6 +204,39 @@ static func coalition_starts_now(state: Node, target_id: String, members: Array[
 			helped.append(id)
 	var text := "" if helpers.is_empty() else "\nWalczysz już z celem, więc od razu pomogą Ci: %s." % names(state, helpers)
 	return text if helped.is_empty() else text + "\nTrwa już wojna z celem, w której od razu pomożesz: %s." % names(state, helped)
+
+# Co gracz traci, wychodząc z koalicji.
+static func coalition_leave(state: Node, player_id: String, target_id: String) -> String:
+	var lines: Array[String] = ["Tracisz %d prestiżu, a koalicja nie pomoże Ci już w wojnach z tym celem." % CoalitionManager.LEAVE_PRESTIGE_LOSS]
+	var own_war := WarManager.new().find_war(player_id, target_id, state)
+	if own_war != null:
+		var lost_helpers := SupportManager.new().supporters(own_war, player_id).filter(func(id: String) -> bool:
+			return own_war in SupportManager.new().lost_support(state, id, "", target_id))
+		if not lost_helpers.is_empty():
+			lines.append("W trwającej wojnie stracisz wsparcie: %s." % names(state, lost_helpers))
+	var lost := SupportManager.new().lost_support(state, player_id, "", target_id)
+	if not lost.is_empty():
+		lines.append("Przestaniesz pomagać w wojnach: %s." % war_names(state, lost))
+	if CoalitionManager.new().find_against(state, target_id).members.size() == CoalitionManager.MIN_MEMBERS:
+		lines.append("Zostanie w niej jedna religia, więc koalicja się rozpadnie.")
+	return "\n".join(lines)
+
+# Czy sojusznik pomoże graczowi w wojnie, którą ktoś mu wypowie.
+static func ally_help(state: Node, player_id: String, ally_id: String) -> String:
+	var ally: Religion = state.get_religion(ally_id)
+	if ally.defeated_at_turn != -1:
+		return "Pomoc w obronie: żadnej, bo ta religia już przegrała."
+	if SupportManager.new().is_tired(ally):
+		return "Pomoc w obronie: teraz odmówi, bo jej zmęczenie wojną to %d (pomaga poniżej %d)." % [
+			int(ally.war_weariness), int(SupportManager.WEARINESS_LIMIT)]
+	var friends: Array[String] = []
+	for religion: Religion in state.all_religions():
+		if religion.id not in [player_id, ally_id] and religion.defeated_at_turn == -1 \
+				and DiplomacyManager.new().has_bond(state, ally_id, religion.id):
+			friends.append(religion.id)
+	if friends.is_empty():
+		return "Pomoc w obronie: możesz na nią liczyć."
+	return "Pomoc w obronie: możesz na nią liczyć, chyba że napadnie Cię ktoś, z kim łączy ją więź (%s)." % names(state, friends)
 
 static func names(state: Node, ids: Array[String]) -> String:
 	return ", ".join(ids.map(func(id: String) -> String: return state.get_religion(id).display_name))
