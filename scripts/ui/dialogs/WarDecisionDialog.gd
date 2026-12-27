@@ -1,8 +1,8 @@
 class_name WarDecisionDialog
 extends Control
 
-# Okienko decyzji gracza po turze: propozycja pokoju, teologia klęski, dołączenie do potępienia albo propozycja
-# dyplomatyczna NPC (spec 23).
+# Okienko decyzji gracza po turze: propozycja pokoju, teologia klęski, wezwanie sojusznika, dołączenie do potępienia
+# albo propozycja dyplomatyczna NPC (spec 23).
 # Nie ma przycisku zamknięcia: decyzja jest wymagana przed zakończeniem tury.
 signal resolved
 
@@ -57,6 +57,34 @@ func show_defeat(event: DefeatEvent) -> void:
 		_add_option("%s (%s +%d)" % [option["label"], pole, int(absf(delta))],
 			func() -> void: WarManager.new().resolve_defeat(event, i, _state))
 
+# offer z GameState.pending_support_calls.
+func show_support_call(offer: Dictionary) -> void:
+	var sm := SupportManager.new()
+	var player: Religion = _state.get_player_religion()
+	var side: String = _state.get_religion(offer["side_id"]).display_name
+	var enemy: Religion = _state.get_religion(sm.enemy_id(offer))
+	var rel := DiplomacyManager.new().find_relation(_state, player.id, enemy.id)
+	_title.text = "Wezwanie na pomoc: %s" % side
+	var lines: Array[String] = [
+		"Trwa wojna, przeciwnik: %s. Dołożysz %d%% swojej siły, ale sam nie wchodzisz w wojnę." % [
+			enemy.display_name, roundi(sm.share(offer["war"], player.id, _state) * 100.0)],
+		"Jako sojusznik pomagasz tylko bronić i odbijać ziemie zaatakowanego.",
+		"Koszt: +%d zmęczenia na turę za tę wojnę, a napięcie z przeciwnikiem wzrośnie o %d (teraz %s). Pomoc kończy się sama z końcem wojny albo przy zmęczeniu %d." % [
+			int(SupportManager.WEARINESS_PER_TURN), int(SupportManager.TENSION_INCREASE),
+			UIConstants.format_number(0.0 if rel == null else rel.military_tension), int(SupportManager.WEARINESS_LIMIT)],
+		"Odmowa zrywa sojusz: −%d prestiżu, a napięcie między wami +%d." % [
+			DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)]]
+	var lost := sm.lost_support(_state, player.id, offer["side_id"], "")
+	if not lost.is_empty():
+		lines.append("Odmowa zakończy też Twoją pomoc w wojnach: %s." % DiplomacyTexts.war_names(_state, lost))
+	var can_help := sm.can_accept(_state, offer)
+	if not can_help:
+		lines.append("Twoje zmęczenie wojną to %d: od %d nie można pomagać." % [
+			int(player.war_weariness), int(SupportManager.WEARINESS_LIMIT)])
+	_body.text = "\n".join(lines)
+	_add_option("Pomóż", func() -> void: sm.answer(_state, offer, true)).disabled = not can_help
+	_add_option("Odmów", func() -> void: sm.answer(_state, offer, false))
+
 # offer z GameState.pending_condemnations.
 func show_condemnation(offer: Dictionary) -> void:
 	var dm := DiplomacyManager.new()
@@ -101,12 +129,16 @@ func show_proposal(offer: Dictionary) -> void:
 	_add_option("Odmów", func() -> void: pm.answer(_state, offer, false))
 
 func focus_first_option() -> void:
-	(_options.get_child(0) as Button).grab_focus()
+	for option: Button in _options.get_children():
+		if not option.disabled:
+			option.grab_focus()
+			return
 
-func _add_option(text: String, action: Callable) -> void:
+func _add_option(text: String, action: Callable) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.pressed.connect(func() -> void:
 		action.call()
 		emit_signal("resolved"))
 	_options.add_child(btn)
+	return btn

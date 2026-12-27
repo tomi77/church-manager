@@ -61,6 +61,18 @@ func callees(state: Node, war: War) -> Array[Dictionary]:
 			result.append({"war": war, "religion_id": religion.id, "side_id": war.defender_id, "as_ally": true})
 	return result
 
+# Wojny, w których ta religia przestanie pomagać, gdy straci sojusz z `ally_id` albo miejsce w koalicji przeciw
+# `target_id` ("" = ta więź zostaje). Kto pomaga też w drugiej roli, pomaga dalej.
+func lost_support(state: Node, religion_id: String, ally_id: String, target_id: String) -> Array[War]:
+	var result: Array[War] = []
+	for war: War in state.active_wars:
+		var stays_ally := war.ally_supporters.has(religion_id) and war.defender_id != ally_id
+		var stays_member := war.coalition_supporters.has(religion_id) \
+				and war.other_side(war.coalition_supporters[religion_id]) != target_id
+		if war.is_supported_by(religion_id) and not stays_ally and not stays_member:
+			result.append(war)
+	return result
+
 func call_supporters(state: Node, war: War) -> void:
 	for offer: Dictionary in callees(state, war):
 		var religion: Religion = state.get_religion(offer["religion_id"])

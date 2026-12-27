@@ -147,6 +147,11 @@ static func interdict(state: Node, player_id: String, target_id: String) -> Stri
 			return _prestige(DiplomacyManager.INTERDICT_PRESTIGE_COST)
 	return _common(reason)
 
+# „napastnik – obrońca” dla każdej wojny.
+static func war_names(state: Node, wars: Array[War]) -> String:
+	return ", ".join(wars.map(func(war: War) -> String: return "%s – %s" % [
+		state.get_religion(war.attacker_id).display_name, state.get_religion(war.defender_id).display_name]))
+
 static func _common(reason: String) -> String:
 	return "" if reason == "" else COMMON.get(reason, UNAVAILABLE)
 

@@ -615,6 +615,87 @@ func test_an_outdated_proposal_opens_no_dialog() -> void:
 	assert_null(shell._war_dialog)
 	assert_false(shell.is_end_turn_disabled())
 
+# === Spec 23 etap 7b: wezwanie do wsparcia ===
+
+# Napastnik (Słowianie) napada Koptów, sojusznika gracza (Bizancjum).
+func _support_call(state: Node, attacker_id: String = "slavic_paganism") -> War:
+	var rel := DiplomacyManager.new().get_or_create_relation(state, "coptic_christianity", "eastern_christianity")
+	rel.alliance_active = true
+	var war := War.new()
+	war.attacker_id = attacker_id
+	war.defender_id = "coptic_christianity"
+	war.state = "MOBILIZING"
+	state.active_wars.append(war)
+	SupportManager.new().call_supporters(state, war)
+	return war
+
+func test_a_call_says_what_help_and_refusal_mean() -> void:
+	for helps: bool in [true, false]:
+		var state := _state("eastern_christianity")
+		state.get_player_religion().prestige = 100
+		var war := _support_call(state)
+		var shell := await _shell(state)
+		assert_eq(shell._war_dialog.get_node("%TitleLabel").text,
+			"Wezwanie na pomoc: " + state.get_religion("coptic_christianity").display_name)
+		for part: String in [state.get_religion("slavic_paganism").display_name, "30%", "+1 zmęczenia na turę za tę wojnę",
+				"tylko bronić i odbijać ziemie zaatakowanego", "przy zmęczeniu 60",
+				"wzrośnie o 10", "Odmowa zrywa sojusz: −10 prestiżu", "+20"]:
+			assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, part)
+		assert_false(shell._war_dialog.get_node("%BodyLabel").text.contains("Odmowa zakończy też"))
+		assert_eq(_option(shell, 0).text, "Pomóż")
+		assert_eq(_option(shell, 1).text, "Odmów")
+		assert_true(shell.is_end_turn_disabled())
+		await _assert_dialog_on_screen(shell)
+		_option(shell, 0 if helps else 1).emit_signal("pressed")
+		assert_null(shell._war_dialog)
+		assert_false(shell.is_end_turn_disabled())
+		assert_eq(SupportManager.new().supporters(war, "coptic_christianity").size(), 1 if helps else 0)
+		assert_eq(state.get_player_religion().prestige, 100 if helps else 90)
+
+func test_a_call_warns_that_refusal_ends_earlier_help() -> void:
+	var state := _state("eastern_christianity")
+	var first := _support_call(state)
+	assert_true(SupportManager.new().answer(state, state.pending_support_calls[0], true))
+	_support_call(state, "islam")
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, "Odmowa zakończy też Twoją pomoc w wojnach: %s – %s." % [
+		state.get_religion("slavic_paganism").display_name, state.get_religion("coptic_christianity").display_name])
+	await _assert_dialog_on_screen(shell)
+	_option(shell, 1).emit_signal("pressed")
+	assert_eq(SupportManager.new().supporters(first, "coptic_christianity"), [] as Array[String])
+
+func test_a_tired_player_sees_why_only_refusal_is_left() -> void:
+	var state := _state("eastern_christianity")
+	_support_call(state)
+	state.get_player_religion().war_weariness = 75.0
+	var shell := await _shell(state)
+	assert_true(_option(shell, 0).disabled)
+	assert_false(_option(shell, 1).disabled)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, "Twoje zmęczenie wojną to 75")
+	await _settle()
+	assert_eq(shell.get_viewport().gui_get_focus_owner(), _option(shell, 1), "fokus na jedynym aktywnym przycisku")
+
+func test_the_call_comes_after_peace_and_before_the_condemnation() -> void:
+	var state := _state("eastern_christianity")
+	_condemnation(state)
+	_annexation_offer(state)
+	_support_call(state)
+	var shell := await _shell(state)
+	for title: String in ["żąda ziem", "Wezwanie na pomoc", "Potępienie"]:
+		assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, title)
+		_option(shell, 1).emit_signal("pressed")
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
+# Wezwanie znika razem z wojną, której dotyczyło.
+func test_an_outdated_call_opens_no_dialog() -> void:
+	var state := _state("eastern_christianity")
+	var war := _support_call(state)
+	WarManager.new().conclude_peace(war, {}, state)
+	var shell := await _shell(state)
+	assert_null(shell._war_dialog)
+	assert_false(shell.is_end_turn_disabled())
+
 func test_an_open_proposal_closes_when_the_game_is_decided() -> void:
 	var state := _proposal_state()
 	assert_true(ProposalManager.new().submit(state, "alliance", "coptic_christianity", "eastern_christianity"))
