@@ -993,6 +993,11 @@ Uwagi z etapu 7b do etapu 9:
 - **Zwołujący wychodzi z własnej koalicji** 15 razy w 70 partiach. W 13 z nich zmęczył się dopiero po zwołaniu, w 2 zwołał ją zmęczony, a jego wojna z celem skończyła się przed wezwaniem do cudzej. Nigdy nie dzieje się to wcześniej niż 3 tury po zwołaniu (przyczyny i terminy z prototypu).
 - **NPC zrywają teraz sojusze** (0,9 na partię, przedtem 0), najwyżej 10 w jednej partii. Większość to odmowy pomocy.
 - **Podsumowanie tury jest dłuższe:** 30 linii o świecie na partię zamiast 17.
+- **Pomoc przeciw partnerowi z koalicji** (do decyzji użytkownika): NPC pomaga sojusznikowi także wtedy, gdy napastnik jest z tym NPC w jednej koalicji. Zostaje z nim w koalicji i nadal go w niej wspiera. Jest to zgodne z regułą wezwania, która wymienia tylko sojusz, patronat i wasalstwo, ale w odwrotnej kolejności `CoalitionManager.can_join` na to nie pozwala: kto już pomaga przeciw członkowi, nie dołączy do jego koalicji. Możliwa poprawka: `are_partners` w `AIManager.accepts_support_call`.
+
+Uwaga z etapu 7b do etapu 8:
+
+- **Test całych partii:** dodać do zestawu mały test z losowym graczem i niezmiennikami wsparcia i koalicji. W etapie 7b sprawdzały to tylko jednorazowe sondy.
 
 ## Lista mechanik do decyzji (przegląd speców 01–23, 2026-12-25)
 
