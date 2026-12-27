@@ -56,6 +56,7 @@ func process_turn(state: Node) -> void:
 	_npc_offer_peace(state)
 	_npc_declare_wars(state)
 	_npc_proclaim_interdicts(state)
+	_npc_call_coalitions(state)
 	_npc_diplomacy(state)
 	_process_missionaries(state)
 	_process_diplomacy(state)
@@ -212,6 +213,19 @@ func _npc_proclaim_interdicts(state: Node) -> void:
 		var target_id := ai.choose_interdict_target(state, religion, _only_target(state))
 		if target_id != "" and ai.should_interdict():
 			dm.proclaim_interdict(state, religion.id, target_id)
+
+# Po wojnach i interdyktach tej tury, bo to one dają powód. Przeciw NPC działa od pierwszej tury; gracza chroni
+# NPC_GRACE_TURNS, chyba że sprowokował tę religię.
+func _npc_call_coalitions(state: Node) -> void:
+	var ai := _get_ai()
+	var cm := CoalitionManager.new()
+	for religion: Religion in state.all_religions():
+		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1:
+			continue
+		var target_id := ai.choose_coalition_target(state, religion,
+			state.player_religion_id if _is_held_back(state, religion) else "")
+		if target_id != "" and ai.should_call_coalition():
+			cm.convene(state, religion.id, target_id)
 
 # Działa od pierwszej tury: NPC_GRACE_TURNS dotyczy tylko wrogich działań. Po wojnach i interdyktach, żeby NPC nie
 # szukał przyjaźni z religią, którą właśnie zaatakował, a zaatakowany od razu mógł prosić o patronat.

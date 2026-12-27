@@ -521,6 +521,7 @@ func test_npc_declares_war_when_tension_high() -> void:
 	for r: Religion in gs.all_religions():
 		if r.id != gs.player_religion_id and r.id != "western_christianity":
 			r.prestige = 0
+	gs.get_religion("eastern_christianity").war_weariness = 75.0	# słaby obrońca: próg szansy z etapu 7b
 	var initial_wars: int = gs.active_wars.size()
 	tm.process_turn(gs)
 	# Western should declare war.

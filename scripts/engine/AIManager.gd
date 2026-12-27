@@ -11,6 +11,7 @@ const AI_SCHOLAR_DISPATCH_CHANCE := 0.15
 # === Plan 20: war declarations + peace ===
 const AI_WAR_TENSION_THRESHOLD := 70.0
 const AI_WAR_DECLARE_CHANCE := 0.2
+const AI_WAR_MIN_WIN_CHANCE := 0.35	# w najlepszym ataku, razem ze wsparciem obu stron (spec 23, etap 7b)
 const AI_PEACE_ATTACKER_WEARINESS_GIVE_UP := 70.0
 const AI_PEACE_DEFENDER_WEARINESS := 60.0
 
@@ -31,6 +32,11 @@ const AI_DIPLOMACY_CHANCE := 0.2	# na turę: jedna akcja
 const AI_DIPLOMACY_TENSION := 50.0	# partner: napięcie poniżej; sojusznik: zerwanie od tej wartości; = DiplomacyManager.CONSENT_TENSION_LIMIT, stroić razem
 const AI_BREAK_ALLIANCE_CHANCE := 0.2	# na turę i wrogiego sojusznika
 const AI_RENOUNCE_TURNS_LEFT := 5	# tyle tur przed porażką przez wasalstwo NPC wypowiada zwierzchnictwo
+
+# === Spec 23 etap 7b: koalicje ===
+const AI_COALITION_TENSION := 50.0
+const AI_COALITION_MIN_PRESTIGE := 50
+const AI_COALITION_CHANCE := 0.2	# na turę, gdy jest przeciw komu
 
 var rng: RandomNumberGenerator
 
@@ -121,7 +127,19 @@ func should_declare_war(attacker: Religion, defender: Religion, state: Node) -> 
 	if rel.military_tension < AI_WAR_TENSION_THRESHOLD:
 		return false
 	# Wyczerpanie obu stron, traktaty, CB, prestiż na jego koszt i brak trwającej wojny tej pary — wspólna bramka z UI.
-	return not wm.declarable_casus_belli(attacker, defender, state).is_empty()
+	var cbs := wm.declarable_casus_belli(attacker, defender, state)
+	if cbs.is_empty():
+		return false
+	var war := SupportManager.new().forecast(state, attacker.id, defender.id, cbs[0])
+	return best_attack_chance(war, state) >= AI_WAR_MIN_WIN_CHANCE
+
+# Szansa napastnika w jego najlepszym ataku; 0 = nie ma czego atakować.
+static func best_attack_chance(war: War, state: Node) -> float:
+	var wm := WarManager.new()
+	var best := 0.0
+	for province_id: String in wm.attackable_provinces(war, war.attacker_id, state):
+		best = maxf(best, wm.win_chance(war, war.attacker_id, province_id, state))
+	return best
 
 # only_id != "" zawęża wybór do jednej religii.
 func choose_war_target(state: Node, attacker: Religion, only_id: String = "") -> Dictionary:
@@ -153,6 +171,26 @@ func choose_war_target(state: Node, attacker: Religion, only_id: String = "") ->
 # prognoza w UI pokazuje to, co NPC naprawdę zrobi.
 static func accepts_support_call(state: Node, npc: Religion, enemy_id: String) -> bool:
 	return not SupportManager.new().is_tired(npc) and not DiplomacyManager.new().has_bond(state, npc.id, enemy_id)
+
+func should_call_coalition() -> bool:
+	return rng.randf() < AI_COALITION_CHANCE
+
+# Przeciw komu ta religia może zwołać koalicję: największe napięcie; "" = przeciw nikomu. except_id = nietykalny.
+func choose_coalition_target(state: Node, religion: Religion, except_id: String = "") -> String:
+	if religion.prestige < AI_COALITION_MIN_PRESTIGE:
+		return ""
+	var dm := DiplomacyManager.new()
+	var cm := CoalitionManager.new()
+	var best := ""
+	var best_tension := 0.0
+	for target: Religion in state.all_religions():
+		var rel := dm.find_relation(state, religion.id, target.id)
+		if target.id in [religion.id, except_id] or rel == null or rel.military_tension < AI_COALITION_TENSION \
+				or rel.military_tension <= best_tension or cm.block_reason(state, religion.id, target.id) != "":
+			continue
+		best = target.id
+		best_tension = rel.military_tension
+	return best
 
 static func accepts_coalition(npc: Religion) -> bool:
 	return not SupportManager.new().is_tired(npc)

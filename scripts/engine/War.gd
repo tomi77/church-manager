@@ -17,6 +17,7 @@ extends Resource
 @export var coalition_supporters: Dictionary = {}	# członek koalicji → wspierana strona wojny
 @export var withdrawn: Array[String] = []	# wspierali, ale wyczerpali się; w tej wojnie już nie wracają
 @export var tension_raised: Array[String] = []	# "wspierający>przeciwnik": pomoc podnosi napięcie raz na wojnę
+@export var unpaid_prestige: int = 0		# tylko w prognozie: koszt wypowiedzenia, którego napastnik jeszcze nie zapłacił
 @export var outcome: String = ""			# "" | WIN | LOSS | DRAW (po ENDED)
 
 func has_side(religion_id: String) -> bool:

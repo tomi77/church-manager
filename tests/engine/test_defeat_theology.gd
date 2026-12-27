@@ -28,6 +28,7 @@ func test_npc_does_not_declare_a_war_it_would_lose_by_exhaustion() -> void:
 	var slavs: Religion = gs.get_religion("slavic_paganism")
 	var east: Religion = gs.get_religion("eastern_christianity")
 	DiplomacyManager.new().get_or_create_relation(gs, slavs.id, east.id).military_tension = 80.0
+	slavs.prestige = 2000	# dość siły na próg szansy mimo zmęczenia (spec 23, etap 7b)
 	var limit := _exhaustion_limit()
 	slavs.war_weariness = limit
 	assert_false(AIManager.new().should_declare_war(slavs, east, gs))
@@ -40,6 +41,7 @@ func test_nobody_declares_war_on_an_exhausted_defender() -> void:
 	var slavs: Religion = gs.get_religion("slavic_paganism")
 	var east: Religion = gs.get_religion("eastern_christianity")
 	DiplomacyManager.new().get_or_create_relation(gs, slavs.id, east.id).military_tension = 80.0
+	slavs.prestige = 2000	# dość siły na próg szansy (spec 23, etap 7b)
 	var limit := _exhaustion_limit()
 	var prestige := slavs.prestige
 	east.war_weariness = limit

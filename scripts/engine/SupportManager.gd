@@ -82,6 +82,26 @@ func lost_support(state: Node, religion_id: String, ally_id: String, target_id: 
 			result.append(war)
 	return result
 
+# Wojna, której jeszcze nie ma, z tymi, którzy odpowiedzą na wezwanie: do oceny szans przed wypowiedzeniem.
+# Nigdy nie trafia do GameState, nic nie zmienia i nie losuje. Siłę napastnika liczy po zapłacie za to CB.
+# O graczu zakładamy, że pomoże, jeśli może.
+func forecast(state: Node, attacker_id: String, defender_id: String, cb: String) -> War:
+	var war := War.new()
+	war.attacker_id = attacker_id
+	war.defender_id = defender_id
+	war.casus_belli = cb
+	war.unpaid_prestige = WarManager.new().declare_cost(cb)
+	war.state = "BATTLING"
+	for offer: Dictionary in callees(state, war):
+		var religion: Religion = state.get_religion(offer["religion_id"])
+		var helps := not is_tired(religion) if religion.id == state.player_religion_id \
+				else AIManager.accepts_support_call(state, religion, enemy_id(offer))
+		if helps and offer["as_ally"]:
+			war.ally_supporters.append(religion.id)
+		if helps and offer["as_member"]:
+			war.coalition_supporters[religion.id] = offer["side_id"]
+	return war
+
 func call_supporters(state: Node, war: War) -> void:
 	for offer: Dictionary in callees(state, war):
 		var religion: Religion = state.get_religion(offer["religion_id"])

@@ -231,7 +231,8 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 	var pop_total := 0
 	for p: Province in owned:
 		pop_total += p.population
-	var base := float(pop_total) * BASE_POPULATION_FACTOR + float(religion.prestige) * BASE_PRESTIGE_FACTOR
+	var prestige := maxi(0, religion.prestige - war.unpaid_prestige) if religion.id == war.attacker_id else religion.prestige
+	var base := float(pop_total) * BASE_POPULATION_FACTOR + float(prestige) * BASE_PRESTIGE_FACTOR
 	var axis_modifier := 0.0
 	for rule: Dictionary in AXIS_STRENGTH_MODIFIERS:
 		var axis: String = rule["axis"]

@@ -95,6 +95,8 @@ func test_npc_skips_a_casus_belli_it_cannot_afford() -> void:
 	var attacker: Religion = gs.get_religion("arabian_paganism")
 	var defender: Religion = gs.get_religion("islam")
 	DiplomacyManager.new().get_or_create_relation(gs, attacker.id, defender.id).military_tension = 80.0
+	defender.prestige = 0	# słaby obrońca: próg szansy tu nie przeszkadza (spec 23, etap 7b)
+	defender.war_weariness = 75.0
 	attacker.prestige = 2 * WarManager.DECLARE_WAR_PRESTIGE - 1
 	assert_false(AIManager.new().should_declare_war(attacker, defender, gs))
 	attacker.prestige = 2 * WarManager.DECLARE_WAR_PRESTIGE
