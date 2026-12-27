@@ -100,7 +100,7 @@ Od etapu 7a uderzają obie strony; zmienione reguły uderzeń, aneksji i klęski
 - Nie można wypowiedzieć wojny sojusznikowi, patronowi, wasalowi ani partnerowi z tej samej koalicji. Ta sama reguła dla gracza i NPC; gracz widzi powód.
 - Nikt, ani gracz, ani NPC, nie może wypowiedzieć wojny wyczerpanemu obrońcy, czyli takiemu, który padłby najpóźniej w turze po mobilizacji, po co najwyżej jednej turze walk (zmęczenie + 3 × (tury mobilizacji + 1) ≥ 90, dziś zmęczenie ≥81). Gracz widzi powód.
 - Religia, która nie prowadzi żadnej wojny, traci 1 zmęczenia na turę, najniżej do 0 (spec 02 §4). Po klęsce przy 90 można ją więc znów zaatakować po 10 turach pokoju. Szybciej obniża zmęczenie tylko Sobór Pokojowy; w UI jest dostępny wyłącznie podczas wojny, a NPC go nie zwołuje.
-- NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy sam nie jest tak wyczerpany (od etapu 3b także gracz). Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji. Rewanż jest dla gracza osiągalny od etapu 5b.
+- NPC wypowiada wojnę tylko sąsiadowi i tylko wtedy, gdy sam nie jest tak wyczerpany (od etapu 3b także gracz). Od etapu 7b musi też mieć co najmniej 35% szansy w najlepszym ataku. Gracz może użyć Rewanżu bez wspólnej granicy, ale potwierdzenie ostrzega, że nie zaatakuje żadnej prowincji. Rewanż jest dla gracza osiągalny od etapu 5b.
 - Atak: jeden na wojnę na turę, tylko na prowincje sąsiadujące z atakującym. Ta sama zasada dla NPC.
   - Liczą się prowincje posiadane, nie okupowane, więc jedna wojna sięga tylko prowincji przy granicy.
   - Prowincji już okupowanej nie atakuje się ponownie. NPC bez celu przy granicy nie atakuje.
@@ -121,7 +121,7 @@ Od etapu 7a uderzają obie strony; zmienione reguły uderzeń, aneksji i klęski
 - **Bonus CB działa po obu stronach** (`compute_army_strength`), więc nie zmienia szansy na wygraną; spór graniczny różni się od innych CB tylko kosztem.
 - **Upór się opłaca:** przy równym zmęczeniu klęskę sprawdza się najpierw u atakującego. Gracz, który odrzuca każde żądanie atakującego NPC, doprowadza więc do jego klęski i odzyskuje okupowane prowincje.
 - **Sobór Pokojowy nie ma limitu na turę** (25 prestiżu, −30 zmęczenia), więc bogaty gracz przetrzyma każdego NPC.
-- **Sojusze są wieczne:** nic nie ustawia `alliance_active = false`, więc po blokadzie wojny z sojusznikiem sojusz za 20 prestiżu wyklucza wojnę na zawsze.
+- **Sojusze są wieczne** — **Rozstrzygnięte, wdrożone w etapie 5b** (sojusz można zerwać). Stan z etapu 3: nic nie ustawia `alliance_active = false`, więc po blokadzie wojny z sojusznikiem sojusz za 20 prestiżu wyklucza wojnę na zawsze.
 - **Hodowanie klęsk** — **Rozstrzygnięte, wdrożone w etapie 3b** (wyczerpany gracz nie wypowiada wojen); seria klęsk z równoległych wojen zostaje, patrz następny punkt. Stan po etapie 3: wyczerpany gracz nadal może z UI wypowiadać wojny i zbierać klęski, żeby teologiami klęski przesuwać osie doktryny.
 - **`WarManager.is_exhausted` nie widzi trwających wojen:** liczy przyrost zmęczenia tylko z nowej wojny, więc religia może zacząć drugą wojnę, którą przegra z wyczerpania. Gracz, który naraz wypowie wojnę wszystkim sąsiadom, dostaje w jednej turze po klęsce od każdego (do 6 u chrześcijaństwa wschodniego), także po etapie 3b.
 - **Zmęczony NPC** może wypowiedzieć wojnę i turę później zaproponować pokój.
@@ -419,7 +419,7 @@ Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby
 
 - Potępiony (gracz i NPC) ma przez 10 pełnych tur po turze interdyktu T, czyli do tury T+10 włącznie, CB Rewanż przeciw autorowi interdyktu, bez warunku doktryny (odstępstwo od spec 03, który wymaga Ekskluzywizmu powyżej 70; żadna religia startowa go nie spełnia). Dołączający nie dają Rewanżu.
 - Nowy interdykt zastępuje poprzednią urazę.
-- NPC używa Rewanżu na zwykłych zasadach wypowiadania wojny: wspólna granica, napięcie co najmniej 70, szansa 20% na turę, pierwszy dostępny CB. CB z osi doktryn są na liście wcześniej, więc islam i Chrześcijaństwo Zachodnie przy osiach startowych wybiorą nawrócenie mieczem.
+- NPC używa Rewanżu na zwykłych zasadach wypowiadania wojny: wspólna granica, napięcie co najmniej 70, szansa 20% na turę, pierwszy dostępny CB, a od etapu 7b także co najmniej 35% szansy wygranej w najlepszym ataku. CB z osi doktryn są na liście wcześniej, więc islam i Chrześcijaństwo Zachodnie przy osiach startowych wybiorą nawrócenie mieczem.
 - Interdykt przeciw graczowi pokazuje podsumowanie tury.
 - Naprawa zakładki Świat:
   - ramka, przycisk i powód blokady wynikają z `WarManager.declare_block_reason`, z tekstami wspólnymi z panelem prowincji (przed etapem 5b przy blokadzie przycisk znikał bez powodu, a ramka nadal pisała, że Rewanż jest dostępny);
@@ -476,11 +476,11 @@ Czego pomiar nie pokazuje: jak często NPC potępiają gracza, który wysyła ka
 ### Rozstrzygnięcia z wdrożenia
 
 - **Potępienie samo nie tworzy koalicji** (nieaktualne od etapu 7b)**:** `evaluate_coalitions` patrzy tylko na religie prowadzące wojnę zaczepną. Potępiony z dwiema takimi wojnami ma wskaźnik 20 + 20 + 15 = 55, więc koalicja może powstać przy dwóch zamiast trzech.
-- **Wspólna koalicja nadal blokuje wojnę** po zerwaniu sojuszu i po wyjściu z wasalstwa. Wasal, który dołączył do koalicji za patronem, zostaje w niej po rozstaniu.
+- **Wspólna koalicja nadal blokuje wojnę** po zerwaniu sojuszu i po wyjściu z wasalstwa. Wasal, który dołączył do koalicji za patronem, zostaje w niej po rozstaniu (do etapu 7b; teraz do koalicji wchodzi się tylko przez zwołanie albo zaproszenie).
 - **Ramka Rewanżu przy wyczerpaniu** podaje termin raz, w zdaniu „Rewanż i tak wygaśnie po turze N”. Przy innych blokadach termin jest na początku. To poprawka po obejrzeniu okna.
 - **Okno potwierdzenia** ma przycisk „Anuluj” zamiast „Cancel”.
 - **Do strojenia w etapie 9:**
-  - +15 zagrożenia podtrzymuje istniejącą koalicję już przy jednej wojnie zaczepnej (20 + 15 = 35, a próg rozpadu to 30);
+  - (nieaktualne od etapu 7b: wskaźnika zagrożenia nie ma) +15 zagrożenia podtrzymuje istniejącą koalicję już przy jednej wojnie zaczepnej (20 + 15 = 35, a próg rozpadu to 30);
   - przyjmowanie i zwalnianie wasala daje za darmo +20 prestiżu patrona i +20 ekonomii, od etapu 6b najwyżej raz na 10 tur na parę (`VASSALAGE_REPEAT_TURNS`, liczone od rozstania), o ile bramka `suzerainty_block_reason` pozwala;
   - wypowiedzenie zwierzchnictwa zeruje licznik porażki za 10 prestiżu i +30 napięcia. Od etapu 6b do tego samego patrona można wrócić dopiero po 10 turach, ale do innego od razu.
 - **Do etapu 8:** trzy opisy cech w `UIConstants.TRAIT_INFO` nadal mówią o złocie albo żywności, które zniknęły z UI: `diaspora`, `dharma_and_varna` i `blood_and_soil`. W grze widać tylko ostatni (Słowianie), bo dwie pierwsze cechy mają religie spoza gry.
@@ -503,6 +503,7 @@ Zgoda jest deterministyczna. UI przed kliknięciem pokazuje, czy NPC się zgodzi
 - **Sojusz:** napięcie poniżej 50, brak wojny między stronami i jedno z trzech: zaufanie co najmniej 50, współpraca ekonomiczna co najmniej 60 albo zaufanie co najmniej 35 przy wspólnym wrogu. Wspólny wróg to trzecia religia, która nie przegrała i z którą obie strony mają napięcie co najmniej 50. Zostaje blokada: Ekskluzywizm proponującego powyżej 80 przy Synkretyzmie partnera powyżej 60.
 - **NPC jako wasal:** dotychczasowe warunki (zaufanie powyżej 40, Dogmatyzm klienta poniżej 80, brak innego patrona, brak wojny między stronami), a do tego patron ma co najmniej dwa razy więcej prowincji i klient jest zagrożony przez kogoś innego niż patron: toczy z nim wojnę albo ma z nim napięcie co najmniej 70.
 - **NPC jako patron:** dotychczasowe warunki i napięcie z klientem poniżej 50.
+- Od etapu 7b sojusz i patronat wymagają też, żeby żadna ze stron nie wspierała wroga drugiej w wojnie ani nie należała do koalicji przeciw niej (kod `opposed`).
 - Nikt nie może zostać patronem własnego patrona.
 - Gracz sam decyduje o sobie: warunki interesu (przewaga patrona, zagrożenie) dotyczą tylko klienta NPC, a próg napięcia tylko patrona NPC.
 
@@ -788,7 +789,7 @@ Decyzje użytkownika (przyjęte wszystkie 2026-12-26):
 10. **Mapa nie oznacza okupowanych prowincji;** mówią o tym panel prowincji, sekcja konfliktów i podsumowanie.
 11. **Bonus casus belli nic nie daje** (dostają go obie strony). Do etapu 9.
 12. **Premię za sojusznika w świętej wojnie** ma tylko ten, kto wypowiedział wojnę. Do 7b (tam usunięta).
-13. **Koalicje i wskaźnik zagrożenia** rozróżniają strony według tego, kto wypowiedział wojnę (wskaźnik: zaczepna +20, obronna +5), i nie widzą kontrataków. Wskaźnik usuwa 7b.
+13. **Koalicje i wskaźnik zagrożenia** rozróżniają strony według tego, kto wypowiedział wojnę (wskaźnik: zaczepna +20, obronna +5), i nie widzą kontrataków. Wskaźnik usunięto w 7b.
 
 Odstępstwa od planu:
 
@@ -802,10 +803,10 @@ Odstępstwa od planu:
 ### Uwagi z recenzji 7a do planu 7b
 
 - **Zajęta ziemia napastnika** (decyzja użytkownika z 2026-12-26): sojusznik nie pomaga obrońcy jej utrzymać, gdy napastnik ją odbija. Sojusz wspiera obronę i odbijanie własnych ziem, a zdobycze wspiera tylko koalicja.
-- Powód koalicji „zaanektował w ostatnich 20 turach w wojnie, którą sam wypowiedział” nie ma jeszcze danych: potrzebne pole ustawiane w `WarManager._end_war`, gdy `annexed > 0` i `taker_id == attacker_id`.
+- Powód koalicji „zaanektował w ostatnich 20 turach w wojnie, którą sam wypowiedział” nie ma jeszcze danych: potrzebne pole ustawiane w `WarManager._end_war`, gdy `annexed > 0` i `taker_id == attacker_id` (zrobione w 7b).
 - Koniec wsparcia podpiąć w `_end_war`; nowe pola `GameState` czyścić w `reset()`.
 - Wsparcie liczyć w `win_chance` / `compute_army_strength`, żeby UI, gracz i NPC widzieli tę samą szansę.
-- **Pokonana religia:** dziś religia, która już przegrała, a okupuje cudzą ziemię, nadal żąda aneksji i może ją dostać. Decyzja użytkownika z 2026-12-26: zabronić, taka religia zawiera tylko biały pokój. Do zrobienia na początku 7b. Dwa szczegóły przyjęte przez użytkownika 2026-12-26: pokonana religia nie dostaje ziemi także wtedy, gdy przeciwnik padnie z wyczerpania (prowincje zostają u właściciela); nie wspiera innych w wojnie i nikt jej nie wzywa ani nie zaprasza do koalicji.
+- **Pokonana religia:** dziś religia, która już przegrała, a okupuje cudzą ziemię, nadal żąda aneksji i może ją dostać. Decyzja użytkownika z 2026-12-26: zabronić, taka religia zawiera tylko biały pokój. Do zrobienia na początku 7b (zrobione w 7b). Dwa szczegóły przyjęte przez użytkownika 2026-12-26: pokonana religia nie dostaje ziemi także wtedy, gdy przeciwnik padnie z wyczerpania (prowincje zostają u właściciela); nie wspiera innych w wojnie i nikt jej nie wzywa ani nie zaprasza do koalicji.
 - `test_war_reachability.gd` jest kruchy: po zmianie losowań najpierw zmierzyć trudność podboju.
 
 ### 7b: wezwanie sojuszników
@@ -848,7 +849,7 @@ Odstępstwa od planu:
 
 ### 7b: pomiar po wdrożeniu (kod `590bb0a`, 2026-12-27)
 
-Bez okna, bierny gracz, 7 religii × 10 ziaren, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 7b. **Żadna z 70 partii nie kończy się przed turą 40** (najkrótsza: 48, tak samo jak przed). Partie przebiegają tak samo jak w prototypie z planu. Inna jest tylko liczba rozpadów koalicji (0,9 zamiast 1,2 na partię), bo prototyp pokazywał rozpad po klęsce w dwóch podsumowaniach z rzędu i pomiar liczył go dwa razy.
+Bez okna, bierny gracz, 7 religii × 10 ziaren, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 7b. **Żadna z 70 partii nie kończy się przed turą 40** (najkrótsza: 48, tak samo jak przed). Partie przebiegają tak samo jak w prototypie z planu. Inna jest tylko liczba rozpadów koalicji (0,9 zamiast 1,2 na partię) i linii o nich w podsumowaniach (razem nadal około 30 linii „Na świecie” na partię), bo prototyp pokazywał rozpad po klęsce w dwóch podsumowaniach z rzędu i pomiar liczył go dwa razy.
 
 | | Przed | Po |
 |---|---|---|
@@ -897,18 +898,18 @@ Decyzje użytkownika (przyjęte wszystkie 2026-12-27; numeracja inna niż w plan
 1. **Próg 35% dotyczy każdej wojny wypowiadanej przez NPC,** także gdy obrońcy nikt nie wspiera. Szansę liczy się po zapłacie za casus belli. NPC ocenia ten powód, z którym wypowie wojnę, a gracz widzi szansę dla każdego dostępnego; liczy ją ta sama funkcja.
 2. **„Wyczerpany wojną” przy wezwaniu i zaproszeniu to zmęczenie co najmniej 60,** czyli próg, przy którym wsparcie i tak się kończy. Zmęczony gracz może tylko odmówić, a do koalicji nikt go nie zaprasza.
 3. **Zmęczony (od 60) może zwołać koalicję tylko przeciw religii, z którą sam toczy wojnę** (kod `tired`), bo tylko wtedy koalicja pomaga jemu. Reguła jest wspólna dla gracza i NPC.
-4. **Zmęczony członek koalicji, który odmawia, wychodzi z niej z karą −10 prestiżu.** Wyjątek: kto sam walczy z celem, nie jest wzywany do wojen innych członków, więc nie płaci i zostaje. Jeśli jest też sojusznikiem zaatakowanego, odmawia jako sojusznik i płaci tylko za sojusz.
+4. **Zmęczony członek koalicji, który odmawia, wychodzi z niej z karą −10 prestiżu.** Wyjątek: zmęczony, który sam walczy z celem, nie jest wzywany do wojen innych członków, więc nie płaci i zostaje. Jeśli jest też sojusznikiem zaatakowanego, odmawia jako sojusznik i płaci tylko za sojusz.
 5. **Zmęczenie sumuje się po wspieranych wojnach:** +1 na turę za każdą, także obok +3 za własną. Członek walczący z celem wspiera też wojny innych członków.
 6. **Odmowa kończy więź, z której wynikała pomoc,** więc sojusznik przestaje pomagać także w innych wojnach tego samego sojusznika, a jego pozostałe wezwania znikają. Kto pomaga też w drugiej roli, pomaga dalej. Kto wezwany naraz jako sojusznik i członek koalicji odmówi, ponosi obie kary.
 7. **Premia za sojusznika w świętej wojnie znika.** Sojusz nie pomaga napastnikowi, a obrońcy pomaga zwykłym wsparciem, więc nic nie liczy się podwójnie.
 8. **Koalicja rozpada się po 5 turach bez powodu** także wtedy, gdy jej członek nadal walczy z celem; wsparcie wtedy ustaje. Aneksja jest powodem przez 20 tur, licząc turę aneksji.
 9. **Do istniejącej koalicji nie można dołączyć z własnej inicjatywy.** Dołączają ci, których zaproszono przy zwołaniu. Dołączenie to zgoda na jej trwające wojny, ale tylko te z celem tej koalicji.
-10. **Sprzeczne role:** NPC związany z obiema stronami odmawia, a gracz wybiera. Kto wspiera czyjegoś wroga albo należy do koalicji przeciw niemu, nie zawrze z nim sojuszu ani patronatu (kod `opposed`). Nie zaprasza się religii, która walczy z członkiem koalicji, pomaga jego wrogowi (albo on jej wrogowi), należy do koalicji przeciw niemu albo jest z celem w jednej koalicji. Patrona i wasala nikt nie wzywa.
+10. **Sprzeczne role:** NPC związany z obiema stronami odmawia, a gracz wybiera. Kto wspiera czyjegoś wroga albo należy do koalicji przeciw niemu, nie zawrze z nim sojuszu ani patronatu (kod `opposed`). Nie zaprasza się religii, która walczy z członkiem koalicji, pomaga jego wrogowi (albo on jej wrogowi), należy do koalicji przeciw niemu albo jest z celem w jednej koalicji. Sam patronat nie daje wezwania: patrona i wasala wzywa się tylko wtedy, gdy są też sojusznikami albo członkami koalicji.
 11. **Siła wsparcia:** 30% (bez kontaktu 15%) siły wspierającego bez premii terenu, razem najwyżej tyle, ile wynosi siła wspieranej strony z jej terenem. Kto wycofał się ze zmęczenia, w tej wojnie nie wraca. Wspierający nie odpoczywa. +10 napięcia z przeciwnikiem jest raz na wojnę, także gdy ktoś wraca do niej w innej roli.
 12. **Brak odpowiedzi na wezwanie do End Turn to odmowa** (zdarza się tylko bez okna gry), a na zaproszenie do koalicji nie. O koalicję przeciw tej samej religii gracz jest pytany najwyżej raz na 10 tur. Gdy zgodzić się może tylko gracz, zwołujący płaci dopiero po jego zgodzie. Zaproszenie wygasa razem z powodem koalicji, także gdy ona już działa. Zostaje ważne, gdy koalicję zwołał w tym czasie ktoś inny, a zapraszający do niej należy.
 13. **Gracz może skończyć pomoc przed czasem tylko przez zerwanie sojuszu albo wyjście z koalicji,** oba z karą.
 14. **Pokonana religia** odpada ze wsparcia i z koalicji bez kary, nikt jej już nie wspiera, a koalicja przeciw niej rozpada się od razu. Wezwanie do wojny znika bez kary, gdy przegra wezwany albo którakolwiek ze stron, także napastnik. Pokonany obrońca nadal dostaje prestiż za obronę, jak przed etapem 7b.
-15. **NPC zwołują koalicje przeciw sobie od pierwszej tury,** a przeciw graczowi po okresie ochronnym. Zwołanie koalicji przez gracza nie jest prowokacją i kosztuje zawsze 20 prestiżu.
+15. **NPC zwołują koalicje przeciw sobie od pierwszej tury,** a przeciw graczowi po okresie ochronnym albo wcześniej, gdy je sprowokował. Zwołanie koalicji przez gracza nie jest prowokacją i kosztuje zawsze 20 prestiżu.
 16. **Prognoza NPC zakłada, że gracz-sojusznik pomoże,** jeśli nie jest zmęczony.
 17. **Podsumowanie tury pokazuje między NPC wynik wezwania** (pomoc albo odmowę), bez osobnej linii o samym wezwaniu.
 
@@ -967,7 +968,7 @@ Uwagi z etapu 6a do etapu 9:
 Uwagi z etapu 6b do etapu 9:
 
 - **Zoroastryzm nie prowadzi dyplomacji** (0 umów w 70 partiach): zaufanie dochodzi najwyżej do 20, a najniższy próg wynosi ponad 30.
-- **NPC nie zrywają sojuszy:** ani razu w 70 partiach, więc ta reguła jest na razie martwa. Koalicje, dotąd rzadkie (7 w 70 partiach), zniknęły.
+- **NPC nie zrywają sojuszy:** ani razu w 70 partiach, więc ta reguła jest na razie martwa. Koalicje, dotąd rzadkie (7 w 70 partiach), zniknęły. (Stan po 6b. Od etapu 7b sojusze zrywa głównie odmowa pomocy, a koalicje zwołują NPC; zob. uwagi z etapu 7b.)
 - **Wasal NPC odchodzi po około 15 turach.** W 70 partiach (gracz przyjmuje propozycje) z 65 zakończonych patronatów 60 trwało 15–16 tur, a 5 krócej (2–12 tur, zagrożenie minęło). Z tych 60 wasali 59 było nadal zagrożonych, więc przyczyną jest reguła „5 tur przed porażką”, a nie próg napięcia 70. Dłużej trwały tylko patronaty nad wasalami, którzy już przegrali. Od gracza odeszło 8 wasali, w tym 6 po 16 turach. Wasal krąży między patronami (do 13 patronatów w jednej partii), a każdy nowy patron dostaje pełną premię.
 - **Zwycięstwa liczone wasalami:** Pentarchia wymaga 3 wasali naraz, a Reformacja 4, i to niepokonanych. Skoro wasal NPC zostaje najwyżej około 16 tur, wszystkich trzeba zebrać w tym czasie. W pomiarze żaden patron nie miał naraz więcej niż jednego. Możliwości: późniejszy próg wypowiedzenia, brak licznika porażki u wasala NPC albo niższe wymagania obu zwycięstw.
 - **Patronat i bunt w jednym rozliczeniu:** `suzerainty_block_reason` nie patrzy na napięcie frakcji, a `_process_vassal_revolts` działa po `_npc_diplomacy`. NPC z dominującą frakcją powyżej 80 może więc zostać wasalem i od razu się zbuntować; patron zatrzymuje premię (+20 prestiżu, +20 współpracy ekonomicznej). Ustalone z kodu; w pomiarze nie było żadnego buntu.
@@ -978,7 +979,6 @@ Uwagi z etapu 7a do etapu 9:
 
 - **Zdobycie prowincji przez gracza.** Słowianom i Religiom Arabskim rzadko się udaje, bo NPC odbija ziemię przez około 20 tur, zanim zmęczenie pozwoli mu ją oddać. Do rozważenia: `ACCEPT_ANNEXATION_WEARINESS`, `OCCUPATION_TURNS`, `WEARINESS_PER_TURN`.
 - **Remis zmęczenia:** pierwszy pada napastnik i traci zajęte przez obrońcę prowincje. Religia z jedną prowincją może tak przegrać grę.
-- **Bonus casus belli** dostają obie strony, więc na szansę wygranej nie wpływa.
 - **Gracz klikający losowo** nie zaanektował niczego w 37 partiach, choć wygrał 141 uderzeń (pomiar z końcowej recenzji, bez sztucznego podnoszenia zmęczenia, schizm i nawróceń).
 - **NPC wybiera cel uderzenia losowo,** a nie według szansy.
 - **NPC ponawia graczowi propozycję pokoju co 5 tur, osobno w każdej wojnie:** w 37 partiach z końcowej recenzji gracz odrzucił 93 (83 żądania ziem, 10 białych pokojów).
@@ -989,7 +989,7 @@ Uwagi z etapu 7b do etapu 9:
 - **NPC atakują rzadziej:** z progiem 35% jest 11,7 uderzenia napastnika na partię, a w tym samym kodzie bez progu 15,4 (wariant bez progu zmierzył tylko prototyp; przed 7b 16,7).
 - **Premia casus belli nie wpływa na szansę** (błąd starszy niż 7b): `WarManager.CB_BONUS` mnoży siłę obu stron i wspierających, więc się skraca. Powody różnią się tylko kosztem i warunkami. Poprawka (premia tylko dla napastnika) zmienia balans i działanie progu 35%, więc wymaga decyzji użytkownika.
 - **Przerwa 10 tur na zaproszenia do koalicji** liczy się od wysłania, a nie od pokazania. Zaproszenie, które wygasło, zanim gracz je zobaczył, też ją zaczyna.
-- **Krótkie koalicje:** średnio 1,6 na partię, z czego 0,9 się rozpada. Koalicja przeciw religii, która zakończyła wojnę bez aneksji, żyje tylko 5 tur.
+- **Krótkie koalicje:** średnio 1,6 na partię, z czego 0,9 się rozpada. Koalicja przeciw religii, która zakończyła wojnę bez aneksji i nie jest potępiona, rozpada się po 5 turach.
 - **Zwołujący wychodzi z własnej koalicji** 15 razy w 70 partiach. W 13 z nich zmęczył się dopiero po zwołaniu, w 2 zwołał ją zmęczony, a jego wojna z celem skończyła się przed wezwaniem do cudzej. Nigdy nie dzieje się to wcześniej niż 3 tury po zwołaniu (przyczyny i terminy z prototypu).
 - **NPC zrywają teraz sojusze** (0,9 na partię, przedtem 0), najwyżej 10 w jednej partii. Większość to odmowy pomocy.
 - **Podsumowanie tury jest dłuższe:** 30 linii o świecie na partię zamiast 17.
