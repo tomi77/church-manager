@@ -150,13 +150,13 @@ func choose_war_target(state: Node, attacker: Religion, only_id: String = "") ->
 	return {"defender_id": best_target_id, "cb": cbs[0]}
 
 func should_offer_peace(war: War, npc_id: String, state: Node) -> bool:
-	# Kto okupuje, od razu żąda aneksji; pozostali proszą o biały pokój dopiero ze zmęczenia.
+	# Kto okupuje, od razu żąda aneksji; pozostali i religia już pokonana proszą o biały pokój dopiero ze zmęczenia.
 	if war.state == "ENDED":
 		return false
 	var npc: Religion = state.get_religion(npc_id)
 	if npc == null:
 		return false
-	if WarManager.new().occupier_id(war, state) == npc_id:
+	if not WarManager.new().claimable_provinces(war, npc_id, state).is_empty():
 		return true
 	if war.attacker_id == npc_id:
 		if npc.war_weariness > AI_PEACE_ATTACKER_WEARINESS_GIVE_UP:
@@ -168,7 +168,7 @@ func should_offer_peace(war: War, npc_id: String, state: Node) -> bool:
 
 func compose_peace_terms(war: War, npc_id: String, state: Node) -> Dictionary:
 	var wm := WarManager.new()
-	if wm.occupier_id(war, state) == npc_id:
+	if not wm.claimable_provinces(war, npc_id, state).is_empty():
 		return wm.annexation_terms(war, state)
 	return {}
 

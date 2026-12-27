@@ -273,7 +273,7 @@ func _holder_id(war: War, province: Province, state: Node) -> String:
 	return province.owner
 
 func annexation_terms(war: War, state: Node) -> Dictionary:
-	return {"annexation": {"provinces": occupied_provinces(war, state), "policy": "nawracaj"}}
+	return {"annexation": {"provinces": claimable_provinces(war, occupier_id(war, state), state), "policy": "nawracaj"}}
 
 # Pokonany gracz tylko obserwuje, więc jego religią rządzą reguły NPC.
 func player_decides(religion_id: String, state: Node) -> bool:
@@ -326,10 +326,10 @@ func answer_peace_offer(offer: PeaceOffer, accept: bool, state: Node) -> bool:
 		return false
 	return conclude_peace(offer.war, offer.terms, state)
 
-# Żądane prowincje, które nadal są okupowane.
+# Żądane prowincje, które okupant nadal może dostać.
 func demanded_provinces(war: War, terms: Dictionary, state: Node) -> Array[String]:
 	var demanded: Array = terms.get("annexation", {}).get("provinces", [])
-	return occupied_provinces(war, state).filter(func(id: String) -> bool: return demanded.has(id))
+	return claimable_provinces(war, occupier_id(war, state), state).filter(func(id: String) -> bool: return demanded.has(id))
 
 func _npc_accepts_peace(npc_id: String, terms: Dictionary, state: Node) -> bool:
 	var npc: Religion = state.get_religion(npc_id)
@@ -404,9 +404,9 @@ func _change_war_prestige(religion_id: String, opponent_id: String, delta: int, 
 func _apply_annexation(war: War, taker_id: String, province_ids: Array, policy: String, state: Node) -> int:
 	var taker: Religion = state.get_religion(taker_id)
 	var taken := 0
-	var occupied := provinces_occupied_by(war, taker_id, state)
+	var claimable := claimable_provinces(war, taker_id, state)
 	for province_id in province_ids:
-		if not occupied.has(province_id):
+		if not claimable.has(province_id):
 			continue  # tylko okupowane i nadal należące do przeciwnika
 		var province: Province = state.province_graph.get_province(province_id)
 		province.change_owner(taker_id)
@@ -447,7 +447,7 @@ func force_loss(war: War, loser_id: String, state: Node) -> void:
 		return
 	# Spec 23: zwycięzca bierze to, co okupuje; okupacja pokonanego przepada.
 	var winner_id := war.other_side(loser_id)
-	var lost := provinces_occupied_by(war, winner_id, state)
+	var lost := claimable_provinces(war, winner_id, state)
 	var annexed := _apply_annexation(war, winner_id, lost, "nawracaj", state)
 	_end_war(war, "LOSS", loser_id, winner_id, annexed, state)
 	var ev := DefeatEvent.new()
@@ -475,6 +475,14 @@ func provinces_occupied_by(war: War, side_id: String, state: Node) -> Array[Stri
 	return war.taken_by(side_id).filter(func(province_id: String) -> bool:
 		var province: Province = state.province_graph.get_province(province_id)
 		return province != null and province.owner == owner_id)
+
+# Prowincje, które ta strona może dostać po wojnie: okupowane, chyba że sama już przegrała. Pokonana religia
+# zawiera tylko biały pokój i nie bierze ziemi także po klęsce przeciwnika (spec 23, etap 7b).
+func claimable_provinces(war: War, side_id: String, state: Node) -> Array[String]:
+	var side: Religion = state.get_religion(side_id)
+	if side == null or side.defeated_at_turn != -1:
+		return []
+	return provinces_occupied_by(war, side_id, state)
 
 # Kto okupuje w tej wojnie; "" = nikt. Najwyżej jedna strona, bo strona, której ziemię trzyma wróg, może tylko odbijać.
 func occupier_id(war: War, state: Node) -> String:

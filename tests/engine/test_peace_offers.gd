@@ -180,14 +180,14 @@ func test_offer_is_void_when_the_province_changed_owner() -> void:
 	assert_eq(gs.province_graph.get_province("tracja").owner, "islam")
 	assert_eq(war.state, "BATTLING")
 
-func test_defeated_player_as_attacker_proposes_annexation_automatically() -> void:
+func test_defeated_player_demands_no_land() -> void:
 	var gs := _state("slavic_paganism")
 	var war := _war(gs)
 	gs.get_religion("eastern_christianity").war_weariness = 60.0	# +3 w turze
 	gs.get_player_religion().defeated_at_turn = 1
 	_turn(gs)
-	assert_eq(war.state, "ENDED")
-	assert_eq(gs.province_graph.get_province("tracja").owner, "slavic_paganism")
+	assert_eq(war.state, "BATTLING")
+	assert_eq(gs.province_graph.get_province("tracja").owner, "eastern_christianity")
 
 func test_defeated_player_is_ruled_like_an_npc() -> void:
 	var gs := _state("eastern_christianity")
