@@ -664,6 +664,29 @@ func test_a_call_warns_that_refusal_ends_earlier_help() -> void:
 	_option(shell, 1).emit_signal("pressed")
 	assert_eq(SupportManager.new().supporters(first, "coptic_christianity"), [] as Array[String])
 
+func _coalition_against_slavs(state: Node) -> void:
+	var coalition := Coalition.new()
+	coalition.target_id = "slavic_paganism"
+	coalition.convener_id = "coptic_christianity"
+	coalition.members = ["coptic_christianity", "eastern_christianity"]
+	state.active_coalitions.append(coalition)
+
+# Kto jest i sojusznikiem, i członkiem koalicji, dostaje jedno wezwanie, a odmowa ma oba skutki.
+func test_a_call_to_an_allied_coalition_member_names_both_penalties() -> void:
+	var state := _state("eastern_christianity")
+	state.get_player_religion().prestige = 100
+	_coalition_against_slavs(state)
+	_support_call(state)
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, "Odmowa zrywa sojusz: −10 prestiżu")
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
+		"wyjście z koalicji przeciw: %s, −10 prestiżu" % state.get_religion("slavic_paganism").display_name)
+	assert_false(shell._war_dialog.get_node("%BodyLabel").text.contains("tylko bronić"), "koalicja wspiera też zdobywanie")
+	await _assert_dialog_on_screen(shell)
+	_option(shell, 1).emit_signal("pressed")
+	assert_null(shell._war_dialog)
+	assert_eq(state.get_player_religion().prestige, 80)
+
 func test_a_tired_player_sees_why_only_refusal_is_left() -> void:
 	var state := _state("eastern_christianity")
 	_support_call(state)

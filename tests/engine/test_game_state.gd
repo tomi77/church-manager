@@ -215,7 +215,7 @@ func test_reset_clears_turn_events():
 
 func test_reset_clears_pending_support_calls():
 	var gs := _fresh_state()
-	gs.pending_support_calls.append({"war": War.new(), "religion_id": "islam", "side_id": "x", "as_ally": true})
+	gs.pending_support_calls.append({"war": War.new(), "religion_id": "islam", "side_id": "x", "as_ally": true, "as_member": false})
 	gs.reset()
 	assert_eq(gs.pending_support_calls.size(), 0)
 

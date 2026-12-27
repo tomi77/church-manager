@@ -26,6 +26,16 @@ func are_opponents(state: Node, a_id: String, b_id: String) -> bool:
 	return state.active_coalitions.any(func(c: Coalition) -> bool:
 		return (c.target_id == a_id and b_id in c.members) or (c.target_id == b_id and a_id in c.members))
 
+# Którą stronę tej wojny wspiera koalicja tej religii: członka, gdy walczy z celem koalicji. "" = żadnej.
+func supported_side(state: Node, war: War, religion_id: String) -> String:
+	if war.has_side(religion_id):
+		return ""
+	for side_id: String in [war.attacker_id, war.defender_id]:
+		var coalition := find_against(state, war.other_side(side_id))
+		if coalition != null and side_id in coalition.members and religion_id in coalition.members:
+			return side_id
+	return ""
+
 # Powód, który daje cel: "offensive_war" | "annexation" | "condemned"; "" = żaden.
 func reason(state: Node, target_id: String) -> String:
 	if state.active_wars.any(func(war: War) -> bool: return war.attacker_id == target_id):
@@ -81,8 +91,9 @@ func can_join(state: Node, religion_id: String, target_id: String, members: Arra
 			or DiplomacyManager.new().has_bond(state, religion_id, target_id) or are_partners(state, religion_id, target_id):
 		return false
 	var wm := WarManager.new()
+	var sm := SupportManager.new()
 	return not members.any(func(id: String) -> bool:
-		return wm.find_war(religion_id, id, state) != null or are_opponents(state, religion_id, id))
+		return wm.find_war(religion_id, id, state) != null or sm.are_opposed(state, religion_id, id))
 
 func convene(state: Node, convener_id: String, target_id: String) -> bool:
 	if block_reason(state, convener_id, target_id) != "":
@@ -100,6 +111,7 @@ func _form(state: Node, target_id: String, members: Array[String]) -> void:
 	state.active_coalitions.append(coalition)
 	state.get_religion(members[0]).add_prestige(-PRESTIGE_COST)
 	state.record_event("coalition_formed", members[0], target_id, "", 0, _player_member(state, coalition))
+	SupportManager.new().start_coalition_support(state, coalition)
 
 # Wyjście na własne życzenie albo odmowa wsparcia.
 func leave(state: Node, religion_id: String, target_id: String) -> bool:
@@ -114,11 +126,13 @@ func leave(state: Node, religion_id: String, target_id: String) -> bool:
 
 func _remove_member(state: Node, coalition: Coalition, religion_id: String) -> void:
 	coalition.members.erase(religion_id)
+	SupportManager.new().drop_stale_coalition_support(state)
 	if coalition.members.size() < MIN_MEMBERS:
 		_dissolve(state, coalition)
 
 func _dissolve(state: Node, coalition: Coalition) -> void:
 	state.active_coalitions.erase(coalition)
+	SupportManager.new().drop_stale_coalition_support(state)
 	state.record_event("coalition_dissolved", coalition.convener_id, coalition.target_id, "", 0, _player_member(state, coalition))
 
 # Raz na turę.

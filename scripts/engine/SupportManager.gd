@@ -3,8 +3,8 @@ extends RefCounted
 
 # Wsparcie w cudzej wojnie: sojusznicy zaatakowanego i członkowie koalicji (spec 23, etap 7b).
 # Kto komu pomaga, zapisuje War; siłę wsparcia dolicza WarManager.win_chance.
-# Wezwanie to słownik {war, religion_id: wezwany, side_id: komu ma pomóc, as_ally}. NPC odpowiada od razu,
-# a do gracza trafia przez GameState.pending_support_calls.
+# Wezwanie to słownik {war, religion_id: wezwany, side_id: komu ma pomóc, as_ally, as_member (koalicji)}.
+# NPC odpowiada od razu, a do gracza trafia przez GameState.pending_support_calls.
 
 const SHARE := 0.30				# część siły wspierającego
 const SHARE_WITHOUT_CONTACT := 0.15	# gdy nie styka się z żadną z walczących stron
@@ -52,13 +52,22 @@ func share(war: War, religion_id: String, state: Node) -> float:
 # Kogo wezwać po wypowiedzeniu tej wojny. Tylko odczyt, także dla prognozy przed wypowiedzeniem.
 func callees(state: Node, war: War) -> Array[Dictionary]:
 	var dm := DiplomacyManager.new()
+	var cm := CoalitionManager.new()
 	var result: Array[Dictionary] = []
 	for religion: Religion in state.all_religions():
 		if religion.defeated_at_turn != -1 or war.has_side(religion.id):
 			continue
 		var rel := dm.find_relation(state, religion.id, war.defender_id)
-		if rel != null and rel.alliance_active:
-			result.append({"war": war, "religion_id": religion.id, "side_id": war.defender_id, "as_ally": true})
+		var as_ally := rel != null and rel.alliance_active
+		var member_side := cm.supported_side(state, war, religion.id)
+		# Zmęczony członek, który sam walczy z celem, nie jest wzywany, więc nie wylatuje z własnej koalicji.
+		if member_side != "" and is_tired(religion) \
+				and WarManager.new().find_war(religion.id, war.other_side(member_side), state) != null:
+			member_side = ""
+		if as_ally or member_side != "":
+			var side_id := war.defender_id if as_ally else member_side
+			result.append({"war": war, "religion_id": religion.id, "side_id": side_id, "as_ally": as_ally,
+				"as_member": member_side == side_id})
 	return result
 
 # Wojny, w których ta religia przestanie pomagać, gdy straci sojusz z `ally_id` albo miejsce w koalicji przeciw
@@ -108,16 +117,54 @@ func refuse_unanswered(state: Node) -> void:
 		answer(state, offer, false)
 
 func _settle(state: Node, offer: Dictionary, accept: bool) -> void:
-	if accept:
-		add(state, offer["war"], offer["religion_id"], offer["side_id"], true)
-		return
-	state.record_event("support_refused", offer["religion_id"], offer["side_id"], "", 0, enemy_id(offer))
-	DiplomacyManager.new().break_alliance(state, offer["religion_id"], offer["side_id"])
+	var enemy := enemy_id(offer)
+	if not accept:
+		state.record_event("support_refused", offer["religion_id"], offer["side_id"], "", 0, enemy)
+	for as_ally: bool in [true, false]:
+		if not offer["as_ally" if as_ally else "as_member"]:
+			continue
+		if accept:
+			add(state, offer["war"], offer["religion_id"], offer["side_id"], as_ally)
+		elif as_ally:
+			DiplomacyManager.new().break_alliance(state, offer["religion_id"], offer["side_id"])
+		else:
+			CoalitionManager.new().leave(state, offer["religion_id"], enemy)
 
 # Usuwa wezwania, które straciły sens: to nie odmowa.
 func _drop_calls(state: Node, is_void: Callable) -> void:
 	state.pending_support_calls.assign(state.pending_support_calls.filter(
 		func(offer: Dictionary) -> bool: return not is_void.call(offer)))
+
+# Po powstaniu koalicji i po dołączeniu do niej: zgoda na koalicję to zgoda na jej trwające wojny.
+func start_coalition_support(state: Node, coalition: Coalition) -> void:
+	var cm := CoalitionManager.new()
+	for war: War in state.active_wars:
+		for id: String in coalition.members:
+			var side_id := cm.supported_side(state, war, id)
+			if side_id != "" and not war.coalition_supporters.has(id) and not war.withdrawn.has(id) \
+					and not is_tired(state.get_religion(id)):
+				add(state, war, id, side_id, false)
+
+# Po każdym wyjściu z koalicji i po jej rozpadzie: pomoc i wezwania, których nic już nie uzasadnia.
+func drop_stale_coalition_support(state: Node) -> void:
+	var cm := CoalitionManager.new()
+	for war: War in state.active_wars:
+		for id: String in war.coalition_supporters.keys():
+			if cm.supported_side(state, war, id) != war.coalition_supporters[id]:
+				war.coalition_supporters.erase(id)
+	for offer: Dictionary in state.pending_support_calls:
+		if offer["as_member"]:
+			offer["as_member"] = cm.supported_side(state, offer["war"], offer["religion_id"]) == offer["side_id"]
+	_drop_calls(state, _has_no_role)
+
+func _has_no_role(offer: Dictionary) -> bool:
+	return not offer["as_ally"] and not offer["as_member"]
+
+# Czy któraś z tych religii pomaga w wojnie przeciw drugiej albo należy do koalicji przeciw niej.
+func are_opposed(state: Node, a_id: String, b_id: String) -> bool:
+	return CoalitionManager.new().are_opponents(state, a_id, b_id) or state.active_wars.any(func(war: War) -> bool:
+		return (war.has_side(b_id) and a_id in supporters(war, war.other_side(b_id))) \
+				or (war.has_side(a_id) and b_id in supporters(war, war.other_side(a_id))))
 
 # Każdy koniec wojny (WarManager._end_war).
 func end_war(state: Node, war: War) -> void:
@@ -164,8 +211,10 @@ func end_allied_support(state: Node, a_id: String, b_id: String) -> void:
 			war.ally_supporters.erase(b_id)
 		elif war.defender_id == b_id:
 			war.ally_supporters.erase(a_id)
-	_drop_calls(state, func(offer: Dictionary) -> bool:
-		return offer["religion_id"] in [a_id, b_id] and offer["side_id"] in [a_id, b_id])
+	for offer: Dictionary in state.pending_support_calls:
+		if offer["religion_id"] in [a_id, b_id] and offer["side_id"] in [a_id, b_id]:
+			offer["as_ally"] = false
+	_drop_calls(state, _has_no_role)
 
 # Pokonana religia nikogo nie wspiera i nikt nie wspiera jej.
 func on_defeat(state: Node, religion_id: String) -> void:

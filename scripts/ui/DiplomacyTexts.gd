@@ -8,6 +8,7 @@ const UNAVAILABLE: String = "Niedostępne."
 const COMMON: Dictionary = {
 	"target_defeated": UIConstants.TARGET_DEFEATED_TEXT,
 	"at_war": "Toczycie ze sobą wojnę.",
+	"opposed": "Jedno z Was wspiera wroga drugiego w wojnie albo należy do koalicji przeciw niemu.",
 }
 
 static func alliance(state: Node, player_id: String, target_id: String) -> String:

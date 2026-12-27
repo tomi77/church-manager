@@ -68,13 +68,19 @@ func show_support_call(offer: Dictionary) -> void:
 	var lines: Array[String] = [
 		"Trwa wojna, przeciwnik: %s. Dołożysz %d%% swojej siły, ale sam nie wchodzisz w wojnę." % [
 			enemy.display_name, roundi(sm.share(offer["war"], player.id, _state) * 100.0)],
-		"Jako sojusznik pomagasz tylko bronić i odbijać ziemie zaatakowanego.",
 		"Koszt: +%d zmęczenia na turę za tę wojnę, a napięcie z przeciwnikiem wzrośnie o %d (teraz %s). Pomoc kończy się sama z końcem wojny albo przy zmęczeniu %d." % [
 			int(SupportManager.WEARINESS_PER_TURN), int(SupportManager.TENSION_INCREASE),
-			UIConstants.format_number(0.0 if rel == null else rel.military_tension), int(SupportManager.WEARINESS_LIMIT)],
-		"Odmowa zrywa sojusz: −%d prestiżu, a napięcie między wami +%d." % [
-			DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)]]
-	var lost := sm.lost_support(_state, player.id, offer["side_id"], "")
+			UIConstants.format_number(0.0 if rel == null else rel.military_tension), int(SupportManager.WEARINESS_LIMIT)]]
+	if not offer["as_member"]:
+		lines.insert(1, "Jako sojusznik pomagasz tylko bronić i odbijać ziemie zaatakowanego.")
+	if offer["as_ally"]:
+		lines.append("Odmowa zrywa sojusz: −%d prestiżu, a napięcie między wami +%d." % [
+			DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE)])
+	if offer["as_member"]:
+		lines.append("Odmowa oznacza wyjście z koalicji przeciw: %s, −%d prestiżu." % [
+			enemy.display_name, CoalitionManager.LEAVE_PRESTIGE_LOSS])
+	var lost := sm.lost_support(_state, player.id, offer["side_id"] if offer["as_ally"] else "",
+		enemy.id if offer["as_member"] else "")
 	if not lost.is_empty():
 		lines.append("Odmowa zakończy też Twoją pomoc w wojnach: %s." % DiplomacyTexts.war_names(_state, lost))
 	var can_help := sm.can_accept(_state, offer)

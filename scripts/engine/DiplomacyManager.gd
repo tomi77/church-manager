@@ -205,6 +205,8 @@ func alliance_block_reason(state: Node, source_id: String, target_id: String) ->
 		return "allied"
 	if WarManager.new().find_war(source_id, target_id, state) != null:
 		return "at_war"
+	if SupportManager.new().are_opposed(state, source_id, target_id):
+		return "opposed"
 	if rel.military_tension >= CONSENT_TENSION_LIMIT:
 		return "tension"
 	if source.get_axis("C") < ALLIANCE_EXCLUSIVITY_BLOCK \
@@ -555,6 +557,8 @@ func suzerainty_block_reason(state: Node, client_id: String, patron_id: String) 
 	var wm := WarManager.new()
 	if wm.find_war(client_id, patron_id, state) != null:
 		return "at_war"
+	if SupportManager.new().are_opposed(state, client_id, patron_id):
+		return "opposed"
 	var rel := get_or_create_relation(state, client_id, patron_id)
 	if rel.vassalage_ended_turn != -1 and state.current_turn < rel.vassalage_ended_turn + VASSALAGE_REPEAT_TURNS:
 		return "parted"
