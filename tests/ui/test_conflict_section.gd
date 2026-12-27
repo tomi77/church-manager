@@ -496,4 +496,4 @@ func test_a_war_the_player_only_supports_is_visible():
 		var label: Label = s.get_node("%ListVBox").get_child(0)
 		assert_string_contains(label.text, "Wspierasz w wojnie: %s (przeciwnik: %s)%s. +" % [
 			state.get_religion(side_id).display_name, state.get_religion(war.other_side(side_id)).display_name,
-			", tylko w walce o jej ziemie" if supports_defender else ""])
+			", tylko w walce o ziemie zaatakowanego" if supports_defender else ""])

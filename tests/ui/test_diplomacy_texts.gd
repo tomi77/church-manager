@@ -492,6 +492,7 @@ func test_a_forecast_without_helpers_shows_one_chance() -> void:
 	var text := DiplomacyTexts.war_forecast(_state(), EAST, ["border_dispute"], "lewant")
 	assert_true(text.begins_with("Obrońcy nikt nie wesprze.\nSzansa ataku dziś: "), text)
 	assert_false(text.contains("bez wsparcia"))
+	assert_eq(DiplomacyTexts.war_forecast(_state(), EAST, [], "lewant"), "", "bez powodu nie ma wojny")
 
 # Rewanż nie wskazuje prowincji, więc pokazuje najlepszy atak; bez wspólnej granicy nie ma czego atakować.
 func test_the_rewanz_forecast_speaks_of_the_best_attack() -> void:
