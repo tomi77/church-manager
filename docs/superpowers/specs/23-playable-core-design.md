@@ -411,7 +411,7 @@ Zakres: pozycje 1–3 i 20 z listy mechanik poniżej oraz sprzątanie UI. Liczby
 ### Skutki i przyłączanie
 
 - Napięcie +20 i zaufanie teologiczne −25, jak dotąd.
-- Wskaźnik zagrożenia potępionego +15 przez 10 tur.
+- Wskaźnik zagrożenia potępionego +15 przez 10 tur (od etapu 7b wskaźnika nie ma, a potępienie jest powodem do zwołania koalicji).
 - „Dołącz do potępienia”: NPC z napięciem co najmniej 50 z potępionym dołącza sam, chyba że potępiony jest jego sojusznikiem, patronem albo wasalem. Gracz na tych samych warunkach (napięcie co najmniej 50, brak sojuszu, patronatu i wasalstwa z potępionym) dostaje po turze propozycję `Dołącz` / `Nie`.
 - Dołączający zyskuje 5 prestiżu i +10 napięcia z potępionym.
 
@@ -475,7 +475,7 @@ Czego pomiar nie pokazuje: jak często NPC potępiają gracza, który wysyła ka
 
 ### Rozstrzygnięcia z wdrożenia
 
-- **Potępienie samo nie tworzy koalicji:** `evaluate_coalitions` patrzy tylko na religie prowadzące wojnę zaczepną. Potępiony z dwiema takimi wojnami ma wskaźnik 20 + 20 + 15 = 55, więc koalicja może powstać przy dwóch zamiast trzech.
+- **Potępienie samo nie tworzy koalicji** (nieaktualne od etapu 7b)**:** `evaluate_coalitions` patrzy tylko na religie prowadzące wojnę zaczepną. Potępiony z dwiema takimi wojnami ma wskaźnik 20 + 20 + 15 = 55, więc koalicja może powstać przy dwóch zamiast trzech.
 - **Wspólna koalicja nadal blokuje wojnę** po zerwaniu sojuszu i po wyjściu z wasalstwa. Wasal, który dołączył do koalicji za patronem, zostaje w niej po rozstaniu.
 - **Ramka Rewanżu przy wyczerpaniu** podaje termin raz, w zdaniu „Rewanż i tak wygaśnie po turze N”. Przy innych blokadach termin jest na początku. To poprawka po obejrzeniu okna.
 - **Okno potwierdzenia** ma przycisk „Anuluj” zamiast „Cancel”.
@@ -787,7 +787,7 @@ Decyzje użytkownika (przyjęte wszystkie 2026-12-26):
 9. **Podsumowanie tury** z okupacji i odbić pokazuje tylko te, których wróg dokonał przeciw graczowi; wynik własnego uderzenia gracz widzi od razu w panelu mapy.
 10. **Mapa nie oznacza okupowanych prowincji;** mówią o tym panel prowincji, sekcja konfliktów i podsumowanie.
 11. **Bonus casus belli nic nie daje** (dostają go obie strony). Do etapu 9.
-12. **Premię za sojusznika w świętej wojnie** ma tylko ten, kto wypowiedział wojnę. Do 7b.
+12. **Premię za sojusznika w świętej wojnie** ma tylko ten, kto wypowiedział wojnę. Do 7b (tam usunięta).
 13. **Koalicje i wskaźnik zagrożenia** rozróżniają strony według tego, kto wypowiedział wojnę (wskaźnik: zaczepna +20, obronna +5), i nie widzą kontrataków. Wskaźnik usuwa 7b.
 
 Odstępstwa od planu:
@@ -846,6 +846,84 @@ Odstępstwa od planu:
 - Przed wypowiedzeniem wojny widać, kto wesprze każdą ze stron i jak zmienia to szansę. Przy własnych sojusznikach widać, na kogo można liczyć.
 - Podsumowanie tury pokazuje wezwania, odmowy, zwołania i rozpad koalicji, także między NPC.
 
+### 7b: pomiar po wdrożeniu (kod `590bb0a`, 2026-12-27)
+
+Bez okna, bierny gracz, 7 religii × 10 ziaren, limit 200 tur, bez strojenia. „Przed” to kod sprzed etapu 7b. **Żadna z 70 partii nie kończy się przed turą 40** (najkrótsza: 48, tak samo jak przed). Partie przebiegają tak samo jak w prototypie z planu. Inna jest tylko liczba rozpadów koalicji (0,9 zamiast 1,2 na partię), bo prototyp pokazywał rozpad po klęsce w dwóch podsumowaniach z rzędu i pomiar liczył go dwa razy.
+
+| | Przed | Po |
+|---|---|---|
+| najwcześniejszy koniec | tura 48 | tura 48 |
+| mediana / najpóźniejszy koniec | 63 / 129 | 58,5 / 131 |
+| Ziemia Świętych Gajów (Słowianie) | 34 | 31 |
+| odrodzenie Zoroastryzmu | 23 | 27 |
+| Ziemia Święta (Bizancjum / Koptowie / Religie Arabskie / Słowianie) | 8 / 2 / 2 / 1 | 4 / 3 / 0 / 0 |
+| dominacja (Bizancjum) / hegemonia prestiżu (Chrześcijaństwo Zachodnie) | 0 / 0 | 2 / 3 |
+| wojny na partię (rozpoczęte / zakończone) | 4,7 / 4,0 | 4,6 / 3,9 |
+| wojny ze wsparciem na partię | 0 | 3,9 |
+| wsparcia na partię (sojusznicy / koalicje) | 0 / 0 | 2,2 / 5,4 |
+| odmowy wsparcia na partię | 0 | 1,1 |
+| wsparcia przerwane zmęczeniem na partię | 0 | 0,6 |
+| koalicje na partię (zwołane / rozpady / wyjścia członków) | 0 / 0 / 0 | 1,6 / 0,9 / 0,3 |
+| wyjścia zwołującego z własnej koalicji w 70 partiach | 0 | 15 |
+| zaproszenia gracza do koalicji w 70 partiach | 0 | 26 |
+| uderzenia napastnika / obrońcy na partię | 16,7 / 16,3 | 11,7 / 16,1 |
+| okupacje przez obrońcę na partię | 4,3 | 2,1 |
+| odbicia na partię (obrońca / napastnik) | 3,4 / 2,6 | 3,9 / 1,4 |
+| aneksje w 70 partiach (napastnik / obrońca) | 47 / 61 | 52 / 29 |
+| klęski z wyczerpania w 70 partiach (napastnik / obrońca) | 29 / 46 | 15 / 13 |
+| sojusze (zawarte / zerwane) na partię | 3,8 / 0 | 4,3 / 0,9 |
+| sobory / patronaty / interdykty na partię | 1,0 / 1,5 / 7,1 | 1,0 / 1,5 / 6,8 |
+| linie „Na świecie” w podsumowaniach na partię | 17 | 30 |
+| średni prestiż NPC na końcu | 324 | 310 |
+
+Bierny gracz nie zawiera sojuszy, więc nikt go nie wzywa. Gdy gracz przyjmuje każdą propozycję (te same 70 partii), dostaje 81 wezwań i 28 zaproszeń. Mediana to wtedy 60 tur, a najkrótsza partia nadal trwa 48.
+
+**Trudność podboju dla gracza** prawie się nie zmieniła (strategie A, B i C opisuje pomiar 7a; 20 ziaren na religię):
+
+| Gracz | A przed → po | B przed → po | C przed → po |
+|---|---|---|---|
+| islam | 0 → 0 | 1 → 1 | 20 → 20 |
+| Chrześcijaństwo Zachodnie | 7 → 8 | 13 → 13 | 13 → 13 |
+| Chrześcijaństwo Wschodnie | 19 → 19 | 20 → 20 | 20 → 20 |
+| Zoroastryzm | 18 → 18 | 20 → 20 | 20 → 20 |
+| Koptowie | 1 → 1 | 1 → 1 | 20 → 20 |
+| Religie Arabskie | 1 → 2 | 3 → 3 | 5 → 5 |
+| Słowianie | 0 → 0 | 1 → 1 | 1 → 1 |
+
+### 7b: rozstrzygnięcia z wdrożenia
+
+Decyzje użytkownika (przyjęte wszystkie 2026-12-27; numeracja inna niż w planie `docs/superpowers/plans/23-playable-core-stage-7b.md`):
+
+1. **Próg 35% dotyczy każdej wojny wypowiadanej przez NPC,** także gdy obrońcy nikt nie wspiera. Szansę liczy się po zapłacie za casus belli. NPC ocenia ten powód, z którym wypowie wojnę, a gracz widzi szansę dla każdego dostępnego; liczy ją ta sama funkcja.
+2. **„Wyczerpany wojną” przy wezwaniu i zaproszeniu to zmęczenie co najmniej 60,** czyli próg, przy którym wsparcie i tak się kończy. Zmęczony gracz może tylko odmówić, a do koalicji nikt go nie zaprasza.
+3. **Zmęczony (od 60) może zwołać koalicję tylko przeciw religii, z którą sam toczy wojnę** (kod `tired`), bo tylko wtedy koalicja pomaga jemu. Reguła jest wspólna dla gracza i NPC.
+4. **Zmęczony członek koalicji, który odmawia, wychodzi z niej z karą −10 prestiżu.** Wyjątek: kto sam walczy z celem, nie jest wzywany do wojen innych członków, więc nie płaci i zostaje. Jeśli jest też sojusznikiem zaatakowanego, odmawia jako sojusznik i płaci tylko za sojusz.
+5. **Zmęczenie sumuje się po wspieranych wojnach:** +1 na turę za każdą, także obok +3 za własną. Członek walczący z celem wspiera też wojny innych członków.
+6. **Odmowa kończy więź, z której wynikała pomoc,** więc sojusznik przestaje pomagać także w innych wojnach tego samego sojusznika, a jego pozostałe wezwania znikają. Kto pomaga też w drugiej roli, pomaga dalej. Kto wezwany naraz jako sojusznik i członek koalicji odmówi, ponosi obie kary.
+7. **Premia za sojusznika w świętej wojnie znika.** Sojusz nie pomaga napastnikowi, a obrońcy pomaga zwykłym wsparciem, więc nic nie liczy się podwójnie.
+8. **Koalicja rozpada się po 5 turach bez powodu** także wtedy, gdy jej członek nadal walczy z celem; wsparcie wtedy ustaje. Aneksja jest powodem przez 20 tur, licząc turę aneksji.
+9. **Do istniejącej koalicji nie można dołączyć z własnej inicjatywy.** Dołączają ci, których zaproszono przy zwołaniu. Dołączenie to zgoda na jej trwające wojny, ale tylko te z celem tej koalicji.
+10. **Sprzeczne role:** NPC związany z obiema stronami odmawia, a gracz wybiera. Kto wspiera czyjegoś wroga albo należy do koalicji przeciw niemu, nie zawrze z nim sojuszu ani patronatu (kod `opposed`). Nie zaprasza się religii, która walczy z członkiem koalicji, pomaga jego wrogowi (albo on jej wrogowi), należy do koalicji przeciw niemu albo jest z celem w jednej koalicji. Patrona i wasala nikt nie wzywa.
+11. **Siła wsparcia:** 30% (bez kontaktu 15%) siły wspierającego bez premii terenu, razem najwyżej tyle, ile wynosi siła wspieranej strony z jej terenem. Kto wycofał się ze zmęczenia, w tej wojnie nie wraca. Wspierający nie odpoczywa. +10 napięcia z przeciwnikiem jest raz na wojnę, także gdy ktoś wraca do niej w innej roli.
+12. **Brak odpowiedzi na wezwanie do End Turn to odmowa** (zdarza się tylko bez okna gry), a na zaproszenie do koalicji nie. O koalicję przeciw tej samej religii gracz jest pytany najwyżej raz na 10 tur. Gdy zgodzić się może tylko gracz, zwołujący płaci dopiero po jego zgodzie. Zaproszenie wygasa razem z powodem koalicji, także gdy ona już działa. Zostaje ważne, gdy koalicję zwołał w tym czasie ktoś inny, a zapraszający do niej należy.
+13. **Gracz może skończyć pomoc przed czasem tylko przez zerwanie sojuszu albo wyjście z koalicji,** oba z karą.
+14. **Pokonana religia** odpada ze wsparcia i z koalicji bez kary, nikt jej już nie wspiera, a koalicja przeciw niej rozpada się od razu. Wezwanie do wojny znika bez kary, gdy przegra wezwany albo którakolwiek ze stron, także napastnik. Pokonany obrońca nadal dostaje prestiż za obronę, jak przed etapem 7b.
+15. **NPC zwołują koalicje przeciw sobie od pierwszej tury,** a przeciw graczowi po okresie ochronnym. Zwołanie koalicji przez gracza nie jest prowokacją i kosztuje zawsze 20 prestiżu.
+16. **Prognoza NPC zakłada, że gracz-sojusznik pomoże,** jeśli nie jest zmęczony.
+17. **Podsumowanie tury pokazuje między NPC wynik wezwania** (pomoc albo odmowę), bez osobnej linii o samym wezwaniu.
+
+Odstępstwa od planu (z recenzji i sprawdzenia w oknie):
+
+- Rozpad koalicji po klęsce należy do zakończonej tury, więc widać go w jednym podsumowaniu, a nie w dwóch.
+- Zaproszenie wygasa razem z powodem także przy działającej koalicji i zostaje ważne, gdy zwołał ją ktoś inny (punkt 12), a klęska napastnika też usuwa wezwanie (punkt 14). Prototyp tego nie robił.
+- Nowa koalicja włącza pomoc tylko w wojnach ze swoim celem. W prototypie mogła włączyć członka także do wojny innej koalicji.
+- Potwierdzenie `Zerwij sojusz` i okienko wezwania wymieniają wszystko, co się skończy: pomoc gracza w cudzych wojnach i pomoc dla niego w jego wojnach. Okienko wezwania podaje też inne czekające wezwania, które znikną.
+- `OK` potwierdzeń w zakładce Świat jest nieaktywne przez 400 ms po otwarciu, żeby podwójne kliknięcie przycisku nie potwierdziło akcji.
+- Przy Rewanżu tekst mówi o szansie najlepszego ataku, a szansa zaokrąglona do 0% też jest pokazana.
+- Sekcja konfliktów i okienka zaznaczają, kto pomaga tylko w walce o ziemie obrońcy.
+- Gracz-członek widzi wśród swoich spraw, kto występuje z jego koalicji.
+- Zaproszenie mówi, że bez zgody gracza koalicja nie powstanie, gdy nikt inny się nie zgodził.
+
 ### Testy i sprawdzenie
 
 Po każdym planie: 70 biernych partii przed i po, z liczbą kontrataków, a w 7b także wsparć i koalicji, bez strojenia. Żadna partia nie może kończyć się przed turą 40. Okno 1280x720 bez błędów.
@@ -855,6 +933,8 @@ Po każdym planie: 70 biernych partii przed i po, z liczbą kontrataków, a w 7b
 Wojny mogą rzadziej kończyć się zdobyczą, więc partie się wydłużą, a Słowianie częściej wygrają obroną. Wynik pomiaru zapisujemy do etapu 9.
 
 Wynik 7a: partie się nie wydłużyły, a Słowianie wygrywają nieco rzadziej (35 z 70 zamiast 40).
+
+Wynik 7b: partie są nieco krótsze (mediana 58,5 zamiast 63), a Słowianie wygrywają nieco rzadziej (31 z 70 zamiast 35).
 
 ### Poza zakresem
 
@@ -904,6 +984,16 @@ Uwagi z etapu 7a do etapu 9:
 - **NPC ponawia graczowi propozycję pokoju co 5 tur, osobno w każdej wojnie:** w 37 partiach z końcowej recenzji gracz odrzucił 93 (83 żądania ziem, 10 białych pokojów).
 - **Kilka klęsk naraz** otwiera po kolei osobne okienko na każdą wojnę.
 
+Uwagi z etapu 7b do etapu 9:
+
+- **NPC atakują rzadziej:** z progiem 35% jest 11,7 uderzenia napastnika na partię, a w tym samym kodzie bez progu 15,4 (wariant bez progu zmierzył tylko prototyp; przed 7b 16,7).
+- **Premia casus belli nie wpływa na szansę** (błąd starszy niż 7b): `WarManager.CB_BONUS` mnoży siłę obu stron i wspierających, więc się skraca. Powody różnią się tylko kosztem i warunkami. Poprawka (premia tylko dla napastnika) zmienia balans i działanie progu 35%, więc wymaga decyzji użytkownika.
+- **Przerwa 10 tur na zaproszenia do koalicji** liczy się od wysłania, a nie od pokazania. Zaproszenie, które wygasło, zanim gracz je zobaczył, też ją zaczyna.
+- **Krótkie koalicje:** średnio 1,6 na partię, z czego 0,9 się rozpada. Koalicja przeciw religii, która zakończyła wojnę bez aneksji, żyje tylko 5 tur.
+- **Zwołujący wychodzi z własnej koalicji** 15 razy w 70 partiach. W 13 z nich zmęczył się dopiero po zwołaniu, w 2 zwołał ją zmęczony, a jego wojna z celem skończyła się przed wezwaniem do cudzej. Nigdy nie dzieje się to wcześniej niż 3 tury po zwołaniu (przyczyny i terminy z prototypu).
+- **NPC zrywają teraz sojusze** (0,9 na partię, przedtem 0), najwyżej 10 w jednej partii. Większość to odmowy pomocy.
+- **Podsumowanie tury jest dłuższe:** 30 linii o świecie na partię zamiast 17.
+
 ## Lista mechanik do decyzji (przegląd speców 01–23, 2026-12-25)
 
 Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził niezależnie Codex (tylko odczyt, analiza statyczna). Wielkość: M, Ś, D. Kolumna „Decyzja”: `przed strojeniem` albo `wypada`; pusta = nierozstrzygnięta.
@@ -913,7 +1003,7 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 | 1 | Interdykty NPC i Rewanż gracza (03, 5b) | interdykt rzuca tylko gracz; gracz nie ma jak dostać urazy (załatwione w etapie 5b) | Ś | przed strojeniem | przed strojeniem |
 | 2 | Zerwanie sojuszu (03) | brak; sojusz wyklucza wojnę na zawsze (załatwione w etapie 5b) | M | przed strojeniem | przed strojeniem |
 | 3 | Dobrowolne wyjście z wasalstwa i zwolnienie wasala (04, 07) | tylko automatyczny bunt (załatwione w etapie 5b) | M | przed strojeniem | przed strojeniem |
-| 4 | Sojusz i koalicja, które bronią (02, 03) | tylko zakaz wojny i bonus w świętej wojnie | D | przed strojeniem | przed strojeniem |
+| 4 | Sojusz i koalicja, które bronią (02, 03) | tylko zakaz wojny i bonus w świętej wojnie (załatwione w etapie 7b) | D | przed strojeniem | przed strojeniem |
 | 5 | Kontratak obrońcy (02, 19, 20) | atakuje tylko strona, która wypowiedziała wojnę (załatwione w etapie 7a) | Ś | przed strojeniem | przed strojeniem |
 | 6 | Unikalne cechy 7 religii (05) | sam tekst na karcie | D | przed strojeniem | przed strojeniem |
 | 7 | Zapowiedzi Kalifatu, Pentarchii, Reformacji, porażek i limitu tur (12, 23) | brak | M | przed strojeniem | przed strojeniem |
@@ -949,7 +1039,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`, dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`, dla 7a: `docs/superpowers/plans/23-playable-core-stage-7a.md`.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`, dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`, dla 7a: `docs/superpowers/plans/23-playable-core-stage-7a.md`, dla 7b: `docs/superpowers/plans/23-playable-core-stage-7b.md`.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
