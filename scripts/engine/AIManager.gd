@@ -149,6 +149,11 @@ func choose_war_target(state: Node, attacker: Religion, only_id: String = "") ->
 		return {}
 	return {"defender_id": best_target_id, "cb": cbs[0]}
 
+# Spec 23 etap 7b: NPC pomaga, chyba że jest zmęczony wojną albo związany z przeciwnikiem. Bez losowania, więc
+# prognoza w UI pokazuje to, co NPC naprawdę zrobi.
+static func accepts_support_call(state: Node, npc: Religion, enemy_id: String) -> bool:
+	return not SupportManager.new().is_tired(npc) and not DiplomacyManager.new().has_bond(state, npc.id, enemy_id)
+
 func should_offer_peace(war: War, npc_id: String, state: Node) -> bool:
 	# Kto okupuje, od razu żąda aneksji; pozostali i religia już pokonana proszą o biały pokój dopiero ze zmęczenia.
 	if war.state == "ENDED":

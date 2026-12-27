@@ -213,6 +213,12 @@ func test_reset_clears_turn_events():
 	gs.reset()
 	assert_eq(gs.turn_events.size(), 0)
 
+func test_reset_clears_pending_support_calls():
+	var gs := _fresh_state()
+	gs.pending_support_calls.append({"war": War.new(), "religion_id": "islam", "side_id": "x", "as_ally": true})
+	gs.reset()
+	assert_eq(gs.pending_support_calls.size(), 0)
+
 func test_reset_clears_pending_condemnations():
 	var gs := _fresh_state()
 	gs.pending_condemnations.append({"from_id": "islam", "target_id": "x"})

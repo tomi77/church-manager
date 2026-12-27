@@ -125,7 +125,7 @@ func test_the_players_own_diplomacy_waits_for_the_next_summary() -> void:
 	var tm := TurnManager.new()
 	tm.set_ai_override(QuietAI.new())
 	for kind: String in ["alliance_made", "council_held", "alliance_broken", "vassalage_accepted",
-			"vassalage_renounced", "vassal_released"]:
+			"vassalage_renounced", "vassal_released", "support_given", "support_refused"]:
 		gs.turn_events.clear()
 		gs.record_event(kind, "islam", EAST)
 		gs.record_event("missionaries_sent", "islam", EAST)

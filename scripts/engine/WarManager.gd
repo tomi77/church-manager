@@ -223,6 +223,7 @@ func declare_war(attacker_id: String, defender_id: String, cb: String, state: No
 	var rel := dm.get_or_create_relation(state, attacker_id, defender_id)
 	rel.military_tension = clampf(rel.military_tension + DiplomacyManager.DECLARE_WAR_TENSION_INCREASE, 0.0, 100.0)
 	state.record_event("war_declared", attacker_id, defender_id)
+	SupportManager.new().call_supporters(state, war)
 	return war
 
 func compute_army_strength(religion: Religion, target_province: Province, war: War, state: Node) -> float:
@@ -354,8 +355,7 @@ func _end_war(war: War, outcome: String, loser_id: String, taker_id: String, ann
 	war.state = "ENDED"
 	war.outcome = outcome
 	state.active_wars.erase(war)
-	war.ally_supporters.clear()
-	war.coalition_supporters.clear()
+	SupportManager.new().end_war(state, war)
 	DiplomacyManager.new().get_or_create_relation(state, war.attacker_id, war.defender_id).war_ended_turn = state.current_turn
 	for offer: PeaceOffer in state.pending_peace_offers.duplicate():
 		if offer.war == war:

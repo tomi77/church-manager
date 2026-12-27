@@ -3,6 +3,8 @@ extends RefCounted
 
 # Wsparcie w cudzej wojnie: sojusznicy zaatakowanego i członkowie koalicji (spec 23, etap 7b).
 # Kto komu pomaga, zapisuje War; siłę wsparcia dolicza WarManager.win_chance.
+# Wezwanie to słownik {war, religion_id: wezwany, side_id: komu ma pomóc, as_ally}. NPC odpowiada od razu,
+# a do gracza trafia przez GameState.pending_support_calls.
 
 const SHARE := 0.30				# część siły wspierającego
 const SHARE_WITHOUT_CONTACT := 0.15	# gdy nie styka się z żadną z walczących stron
@@ -47,6 +49,70 @@ func share(war: War, religion_id: String, state: Node) -> float:
 			return SHARE
 	return SHARE_WITHOUT_CONTACT
 
+# Kogo wezwać po wypowiedzeniu tej wojny. Tylko odczyt, także dla prognozy przed wypowiedzeniem.
+func callees(state: Node, war: War) -> Array[Dictionary]:
+	var dm := DiplomacyManager.new()
+	var result: Array[Dictionary] = []
+	for religion: Religion in state.all_religions():
+		if religion.defeated_at_turn != -1 or war.has_side(religion.id):
+			continue
+		var rel := dm.find_relation(state, religion.id, war.defender_id)
+		if rel != null and rel.alliance_active:
+			result.append({"war": war, "religion_id": religion.id, "side_id": war.defender_id, "as_ally": true})
+	return result
+
+func call_supporters(state: Node, war: War) -> void:
+	for offer: Dictionary in callees(state, war):
+		var religion: Religion = state.get_religion(offer["religion_id"])
+		if religion.id == state.player_religion_id:
+			state.pending_support_calls.append(offer)
+			state.record_event("support_called", offer["side_id"], religion.id, "", 0, enemy_id(offer))
+		else:
+			_settle(state, offer, AIManager.accepts_support_call(state, religion, enemy_id(offer)))
+
+func enemy_id(offer: Dictionary) -> String:
+	return offer["war"].other_side(offer["side_id"])
+
+# false = wojna, sojusz albo któraś ze stron zniknęły przed odpowiedzią.
+func is_call_valid(state: Node, offer: Dictionary) -> bool:
+	return state.pending_support_calls.has(offer) and not state.is_game_over()
+
+# Zmęczony gracz może tylko odmówić, tak jak NPC.
+func can_accept(state: Node, offer: Dictionary) -> bool:
+	return is_call_valid(state, offer) and not is_tired(state.get_religion(offer["religion_id"]))
+
+func answer(state: Node, offer: Dictionary, accept: bool) -> bool:
+	var valid := is_call_valid(state, offer)
+	if valid and accept and not can_accept(state, offer):
+		return false
+	state.pending_support_calls.erase(offer)
+	if valid:
+		_settle(state, offer, accept)
+	return valid
+
+# Początek rozliczenia tury: wezwanie bez odpowiedzi to odmowa. UI nie pozwala zakończyć tury przed odpowiedzią.
+func refuse_unanswered(state: Node) -> void:
+	for offer: Dictionary in state.pending_support_calls.duplicate():
+		answer(state, offer, false)
+
+func _settle(state: Node, offer: Dictionary, accept: bool) -> void:
+	if accept:
+		add(state, offer["war"], offer["religion_id"], offer["side_id"], true)
+		return
+	state.record_event("support_refused", offer["religion_id"], offer["side_id"], "", 0, enemy_id(offer))
+	DiplomacyManager.new().break_alliance(state, offer["religion_id"], offer["side_id"])
+
+# Usuwa wezwania, które straciły sens: to nie odmowa.
+func _drop_calls(state: Node, is_void: Callable) -> void:
+	state.pending_support_calls.assign(state.pending_support_calls.filter(
+		func(offer: Dictionary) -> bool: return not is_void.call(offer)))
+
+# Każdy koniec wojny (WarManager._end_war).
+func end_war(state: Node, war: War) -> void:
+	war.ally_supporters.clear()
+	war.coalition_supporters.clear()
+	_drop_calls(state, func(offer: Dictionary) -> bool: return offer["war"] == war)
+
 func add(state: Node, war: War, religion_id: String, side_id: String, as_ally: bool) -> void:
 	var is_new := not war.is_supported_by(religion_id)
 	if not as_ally:
@@ -86,6 +152,8 @@ func end_allied_support(state: Node, a_id: String, b_id: String) -> void:
 			war.ally_supporters.erase(b_id)
 		elif war.defender_id == b_id:
 			war.ally_supporters.erase(a_id)
+	_drop_calls(state, func(offer: Dictionary) -> bool:
+		return offer["religion_id"] in [a_id, b_id] and offer["side_id"] in [a_id, b_id])
 
 # Pokonana religia nikogo nie wspiera i nikt nie wspiera jej.
 func on_defeat(state: Node, religion_id: String) -> void:
@@ -94,3 +162,4 @@ func on_defeat(state: Node, religion_id: String) -> void:
 		if war.has_side(religion_id):
 			for id: String in supporters(war, religion_id):
 				war.drop_supporter(id)
+	_drop_calls(state, func(offer: Dictionary) -> bool: return religion_id in [offer["religion_id"], offer["side_id"]])

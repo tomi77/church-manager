@@ -112,7 +112,7 @@ func test_every_event_kind_has_a_text() -> void:
 			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed",
 			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "alliance_broken",
 			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured",
-			"support_given", "support_ended"]:
+			"support_called", "support_given", "support_refused", "support_ended"]:
 		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
 			state.turn_events.clear()
 			state.record_event(kind, ids[0], ids[1], "karthago")
@@ -124,7 +124,7 @@ func test_every_event_kind_has_a_text() -> void:
 # Trzecia strona to przeciwnik wspieranego: gdy jest nim gracz, zdarzenie należy do jego spraw.
 func test_support_names_all_three_sides() -> void:
 	var state := _state(EAST)
-	for kind: String in ["support_given", "support_ended"]:
+	for kind: String in ["support_given", "support_refused", "support_ended"]:
 		for row: Array in [[EAST, WEST, "islam", "own"], [WEST, EAST, "islam", "own"], [WEST, "islam", EAST, "own"],
 				[WEST, "islam", "slavic_paganism", "world"]]:
 			state.turn_events.clear()

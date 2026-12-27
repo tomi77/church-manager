@@ -11,7 +11,7 @@ const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, k
 
 # Zdarzenia z tury gracza, które pokazuje najbliższe podsumowanie; pozostałe gracz widział od razu (spec 23).
 const PLAYER_TURN_KINDS: Array[String] = ["war_prestige", "alliance_made", "alliance_broken", "council_held",
-	"vassalage_accepted", "vassalage_renounced", "vassal_released"]
+	"vassalage_accepted", "vassalage_renounced", "vassal_released", "support_given", "support_refused"]
 
 # Plan 18: AI override dla test isolation.
 # Produkcja: _get_ai zwraca świeży AIManager (jak inne managery — per-step).
@@ -34,6 +34,7 @@ func process_turn(state: Node) -> void:
 	state.pending_condemnations.clear()
 	# Bez odpowiedzi zostają tylko propozycje, których warunki zniknęły, zanim gracz je zobaczył: to nie odmowa.
 	state.pending_proposals.clear()
+	SupportManager.new().refuse_unanswered(state)
 	_clear_turn_events(state)
 	_expire_ideas(state)
 	_apply_passive_pressure(state.province_graph)
