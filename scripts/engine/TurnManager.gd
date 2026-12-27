@@ -7,7 +7,7 @@ const TENSION_MAX_GROWTH := 4.0
 const TENSION_REST := 20.0
 const TENSION_DECAY := 1.0
 const BELIEVER_EXODUS_PER_TURN := 5
-const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, kaznodziejów ani interdyktów (spec 23)
+const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, kaznodziejów ani interdyktów, a przeciw graczowi także koalicji (spec 23)
 
 # Zdarzenia z tury gracza, które pokazuje najbliższe podsumowanie; pozostałe gracz widział od razu (spec 23).
 const PLAYER_TURN_KINDS: Array[String] = ["war_prestige", "alliance_made", "alliance_broken", "council_held",
@@ -65,8 +65,12 @@ func process_turn(state: Node) -> void:
 	_process_vassal_revolts(state)
 	state.advance_turn()
 	# Spec 12 §6: po advance_turn — sprawdzenie zwycięstwa / przegranej / cap turowego
+	var events_before: int = state.turn_events.size()
 	var vm := VictoryManager.new()
 	vm.check(state)
+	# Skutki klęsk (rozpad koalicji) należą do zakończonej tury; z numerem nowej wróciłyby w następnym podsumowaniu.
+	for event: Dictionary in state.turn_events.slice(events_before):
+		event["turn"] = state.current_turn - 1
 
 # Gracz działa i odpowiada na propozycje we własnej turze, przed rozliczeniem. Zdarzenia poprzedniego rozliczenia
 # mają starszą turę.

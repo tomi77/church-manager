@@ -111,6 +111,7 @@ static func _text_with_player(event: Dictionary, state: Node) -> String:
 	match event["kind"]:
 		"support_given": return "W wojnie przeciw Tobie pomaga: %s (wspiera: %s)." % [helper, side]
 		"coalition_formed": return _coalition_text("Należysz do nowej koalicji przeciw: %s" % side, event, state)
+		"coalition_left": return "Z Twojej koalicji przeciw: %s występuje: %s." % [side, helper]
 		"coalition_dissolved": return "Rozpada się Twoja koalicja przeciw: %s." % side
 		"support_refused": return "Odmawia pomocy przeciw Tobie: %s (wezwanie od: %s)." % [helper, side]
 		"support_ended": return "W wojnie przeciw Tobie przestaje pomagać: %s (dotąd po stronie: %s)." % [helper, side]

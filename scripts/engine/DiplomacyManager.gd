@@ -192,8 +192,8 @@ func common_enemy(state: Node, a_id: String, b_id: String) -> String:
 			return other.id
 	return ""
 
-# "" = można zawrzeć; inaczej powód z _parties_block_reason | "allied" | "at_war" | "tension" | "exclusivity"
-# | "closeness" | "prestige". Wspólna bramka gracza, NPC i UI. Nie ma osobnej zgody NPC: warunki dotyczą pary,
+# "" = można zawrzeć; inaczej powód z _parties_block_reason | "allied" | "at_war" | "opposed" | "tension"
+# | "exclusivity" | "closeness" | "prestige". Wspólna bramka gracza, NPC i UI. Nie ma osobnej zgody NPC: warunki dotyczą pary,
 # więc NPC zgadza się zawsze, gdy bramka puszcza.
 func alliance_block_reason(state: Node, source_id: String, target_id: String) -> String:
 	var parties := _parties_block_reason(state, source_id, target_id)
@@ -537,7 +537,7 @@ func is_threatened(state: Node, religion_id: String, except_id: String = "") -> 
 	return false
 
 # "" = można zawrzeć; inaczej "invalid" | "game_over" | "target_defeated" (któraś ze stron) | "has_patron" | "loop"
-# | "patron_is_vassal" | "at_war" | "parted" | "dogmatism" | "trust", a gdy odmawia NPC: "npc_advantage" | "npc_threat" (klient) | "npc_tension" (patron).
+# | "patron_is_vassal" | "at_war" | "opposed" | "parted" | "dogmatism" | "trust", a gdy odmawia NPC: "npc_advantage" | "npc_threat" (klient) | "npc_tension" (patron).
 # Kto proponuje, nie ma znaczenia. Gracz o swoją stronę dba sam, więc odmowa dotyczy tylko NPC.
 func suzerainty_block_reason(state: Node, client_id: String, patron_id: String) -> String:
 	var client: Religion = state.get_religion(client_id)

@@ -148,7 +148,7 @@ func test_a_tired_player_can_only_refuse() -> void:
 	assert_true(sm.answer(gs, offer, false))
 
 func test_a_call_without_a_reason_disappears_without_a_penalty() -> void:
-	for how: String in ["peace", "alliance", "defeat", "ally_defeat", "game_over"]:
+	for how: String in ["peace", "alliance", "defeat", "ally_defeat", "attacker_defeat", "game_over"]:
 		var gs := _state(WEST)
 		var offer := _call_to_player(gs)
 		match how:
@@ -160,6 +160,9 @@ func test_a_call_without_a_reason_disappears_without_a_penalty() -> void:
 			"ally_defeat":
 				gs.get_religion(EAST).defeated_at_turn = 1
 				sm.on_defeat(gs, EAST)
+			"attacker_defeat":
+				gs.get_religion(SLAVS).defeated_at_turn = 1
+				sm.on_defeat(gs, SLAVS)
 			"game_over": gs.game_outcome = GameOutcome.new()
 		var prestige: int = gs.get_religion(WEST).prestige
 		assert_false(sm.is_call_valid(gs, offer), how)

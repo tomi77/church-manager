@@ -7,6 +7,8 @@ const EAST := "eastern_christianity"
 const WEST := "western_christianity"
 const COPTS := "coptic_christianity"
 const ISLAM := "islam"
+const ZORO := "zoroastrianism"
+const ARABS := "arabian_paganism"
 
 var wm := WarManager.new()
 var dm := DiplomacyManager.new()
@@ -58,6 +60,27 @@ func test_a_running_war_gets_support_as_soon_as_the_coalition_forms() -> void:
 	assert_eq(sm.supporters(war, EAST), [] as Array[String], "napastnikowi sojusz nie pomaga, a koalicji jeszcze nie ma")
 	_convene(gs)
 	assert_eq(_sorted(sm.supporters(war, EAST)), [COPTS, WEST] as Array[String])
+
+# Koptowie nie byli wzywani do wojny z celem pierwszej koalicji, bo sami z nim walczyli i byli zmęczeni. Nowa
+# koalicja przeciw komu innemu nie może ich teraz do tamtej wojny włączyć.
+func test_a_new_coalition_starts_support_only_against_its_own_target() -> void:
+	var gs := _state()
+	_convene(gs)
+	var own_war := War.new()
+	own_war.attacker_id = SLAVS
+	own_war.defender_id = COPTS
+	own_war.state = "BATTLING"
+	gs.active_wars.append(own_war)
+	gs.get_religion(COPTS).war_weariness = SupportManager.WEARINESS_LIMIT
+	var war := wm.declare_war(SLAVS, EAST, "border_dispute", gs)
+	assert_eq(sm.supporters(war, EAST), [WEST] as Array[String])
+	wm.conclude_peace(own_war, {}, gs)
+	gs.get_religion(COPTS).war_weariness = 0.0
+	gs.get_religion(ARABS).condemned_until = 100
+	for id: String in [COPTS, ZORO]:
+		dm.get_or_create_relation(gs, id, ARABS).military_tension = 60.0
+	assert_true(cm.convene(gs, COPTS, ARABS))
+	assert_eq(sm.supporters(war, EAST), [WEST] as Array[String])
 
 func test_who_withdrew_from_the_war_does_not_come_back_with_the_coalition() -> void:
 	var gs := _state()

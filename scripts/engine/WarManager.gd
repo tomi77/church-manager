@@ -301,7 +301,8 @@ func propose_peace(war: War, proposer_id: String, terms: Dictionary, state: Node
 	state.record_event("peace_offer", proposer_id, other_id)
 	return true
 
-# Propozycja traci ważność, gdy wojna się skończyła albo żadna z żądanych prowincji nie jest już okupowana.
+# Propozycja traci ważność, gdy wojna się skończyła albo okupant nie może już dostać żadnej z żądanych prowincji
+# (nie okupuje ich albo sam przegrał).
 func is_offer_valid(offer: PeaceOffer, state: Node) -> bool:
 	return offer.war.state != "ENDED" \
 			and (not offer.terms.has("annexation") or not demanded_provinces(offer.war, offer.terms, state).is_empty())

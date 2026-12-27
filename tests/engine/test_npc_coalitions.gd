@@ -116,6 +116,29 @@ func test_the_player_joins_a_coalition_that_already_works() -> void:
 	assert_false(cm.answer_invite(gs, offer, true), "drugi raz nic")
 	assert_eq(coalition.members.count(COPTS), 1)
 
+# Bizancjum pyta gracza, a zanim ten odpowie, koalicję z Bizancjum zwołuje zmęczony Zachód, który walczy z celem.
+func test_an_invite_survives_when_a_partner_convenes_first() -> void:
+	for inviter_stays: bool in [true, false]:
+		var gs := _state(COPTS)
+		assert_true(cm.convene(gs, EAST, SLAVS))
+		var offer: Dictionary = gs.pending_coalition_invites[0]
+		assert_null(cm.find_against(gs, SLAVS))
+		var war := War.new()
+		war.attacker_id = SLAVS
+		war.defender_id = WEST
+		war.state = "BATTLING"
+		gs.active_wars.append(war)
+		gs.get_religion(WEST).war_weariness = SupportManager.WEARINESS_LIMIT
+		_tense(gs, WEST, 60.0)
+		assert_true(cm.convene(gs, WEST, SLAVS))
+		var coalition := cm.find_against(gs, SLAVS)
+		assert_eq(coalition.members, [WEST, EAST] as Array[String])
+		if not inviter_stays:
+			coalition.members = [WEST, ISLAM]
+		assert_eq(cm.is_invite_valid(gs, offer), inviter_stays)
+		assert_eq(cm.answer_invite(gs, offer, true), inviter_stays)
+		assert_eq(COPTS in coalition.members, inviter_stays)
+
 func test_with_only_the_player_willing_the_coalition_waits_for_the_answer() -> void:
 	for accept: bool in [true, false]:
 		var gs := _state(COPTS)

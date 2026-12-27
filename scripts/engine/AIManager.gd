@@ -127,11 +127,16 @@ func should_declare_war(attacker: Religion, defender: Religion, state: Node) -> 
 	if rel.military_tension < AI_WAR_TENSION_THRESHOLD:
 		return false
 	# Wyczerpanie obu stron, traktaty, CB, prestiż na jego koszt i brak trwającej wojny tej pary — wspólna bramka z UI.
-	var cbs := wm.declarable_casus_belli(attacker, defender, state)
-	if cbs.is_empty():
+	var cb := choose_casus_belli(attacker, defender, state)
+	if cb == "":
 		return false
-	var war := SupportManager.new().forecast(state, attacker.id, defender.id, cbs[0])
+	var war := SupportManager.new().forecast(state, attacker.id, defender.id, cb)
 	return best_attack_chance(war, state) >= AI_WAR_MIN_WIN_CHANCE
+
+# Powód, z którym NPC wypowie wojnę: pierwszy dostępny; "" = żaden. Jeden wybór dla oceny szans i wypowiedzenia.
+func choose_casus_belli(attacker: Religion, defender: Religion, state: Node) -> String:
+	var cbs := WarManager.new().declarable_casus_belli(attacker, defender, state)
+	return "" if cbs.is_empty() else cbs[0]
 
 # Szansa napastnika w jego najlepszym ataku; 0 = nie ma czego atakować.
 static func best_attack_chance(war: War, state: Node) -> float:
@@ -160,18 +165,14 @@ func choose_war_target(state: Node, attacker: Religion, only_id: String = "") ->
 			best_target_id = defender.id
 	if best_target_id == "":
 		return {}
-	var defender_rel: Religion = state.get_religion(best_target_id)
-	var wm := WarManager.new()
-	var cbs := wm.declarable_casus_belli(attacker, defender_rel, state)
-	if cbs.is_empty():
-		return {}
-	return {"defender_id": best_target_id, "cb": cbs[0]}
+	return {"defender_id": best_target_id, "cb": choose_casus_belli(attacker, state.get_religion(best_target_id), state)}
 
 # Spec 23 etap 7b: NPC pomaga, chyba że jest zmęczony wojną albo związany z przeciwnikiem. Bez losowania, więc
 # prognoza w UI pokazuje to, co NPC naprawdę zrobi.
 static func accepts_support_call(state: Node, npc: Religion, enemy_id: String) -> bool:
 	return not SupportManager.new().is_tired(npc) and not DiplomacyManager.new().has_bond(state, npc.id, enemy_id)
 
+# Osobno, żeby testy mogły wyłączyć los.
 func should_call_coalition() -> bool:
 	return rng.randf() < AI_COALITION_CHANCE
 

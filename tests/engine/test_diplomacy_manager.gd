@@ -42,7 +42,7 @@ func test_coalition_defaults() -> void:
 	var c: Coalition = CoalitionScript.new()
 	assert_eq(c.target_id, "")
 	assert_eq(c.members.size(), 0)
-	assert_eq(c.turns_active, 0)
+	assert_eq(c.turns_without_reason, 0)
 
 func test_game_state_has_relations_empty() -> void:
 	var gs := _make_state()

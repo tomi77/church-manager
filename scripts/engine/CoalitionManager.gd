@@ -124,14 +124,15 @@ func convene(state: Node, convener_id: String, target_id: String) -> bool:
 		state.coalition_invite_after[target_id] = state.current_turn + INVITE_INTERVAL_TURNS
 	return true
 
-# false = powód, zwołujący, cel albo koalicja zniknęły przed odpowiedzią.
+# false = powód, zapraszający, cel albo koalicja zniknęły przed odpowiedzią.
 func is_invite_valid(state: Node, offer: Dictionary) -> bool:
 	# Powód sprawdzamy zawsze: działająca koalicja żyje jeszcze DISSOLUTION_TURNS tur po jego zniknięciu.
 	if not state.pending_coalition_invites.has(offer) or state.is_game_over() or reason(state, offer["target_id"]) == "":
 		return false
 	var coalition := find_against(state, offer["target_id"])
 	if coalition != null:
-		return coalition.convener_id == offer["from_id"] \
+		# Zanim gracz odpowie, koalicję mógł zwołać ktoś inny; liczy się to, że zapraszający w niej jest.
+		return offer["from_id"] in coalition.members \
 				and can_join(state, state.player_religion_id, offer["target_id"], coalition.members)
 	return _convener_block_reason(state, offer["from_id"], offer["target_id"]) == "" \
 			and can_join(state, state.player_religion_id, offer["target_id"], [offer["from_id"]])
@@ -168,7 +169,7 @@ func leave(state: Node, religion_id: String, target_id: String) -> bool:
 			or state.get_religion(religion_id).defeated_at_turn != -1:
 		return false
 	state.get_religion(religion_id).add_prestige(-LEAVE_PRESTIGE_LOSS)
-	state.record_event("coalition_left", religion_id, target_id)
+	state.record_event("coalition_left", religion_id, target_id, "", 0, _player_member(state, coalition))
 	_remove_member(state, coalition, religion_id)
 	return true
 
@@ -186,7 +187,6 @@ func _dissolve(state: Node, coalition: Coalition) -> void:
 # Raz na turę.
 func process(state: Node) -> void:
 	for coalition: Coalition in state.active_coalitions.duplicate():
-		coalition.turns_active += 1
 		coalition.turns_without_reason = 0 if reason(state, coalition.target_id) != "" \
 				else coalition.turns_without_reason + 1
 		if coalition.turns_without_reason >= DISSOLUTION_TURNS:

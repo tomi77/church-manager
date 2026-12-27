@@ -22,6 +22,7 @@ var relations: Array[RelationState] = []
 var active_coalitions: Array[Coalition] = []
 var missionary_missions: Array[MissionaryMission] = []
 var preacher_missions: Array[PreacherMission] = []
+# third_id: przeciwnik wspieranego (support_*) albo gracz, gdy należy do tej koalicji (coalition_*); w innych rodzajach "".
 var turn_events: Array[Dictionary] = []	# ostatnie rozliczenie tury: {kind, from_id, to_id, province_id, amount, third_id, turn}; rodzaje z TurnManager.PLAYER_TURN_KINDS także z tury gracza tuż przed nim
 var provoked_by_player: Dictionary = {}	# religia → true: gracz ją zaatakował (wojna, kaznodzieje, interdykt), więc nie wiąże jej wobec niego NPC_GRACE_TURNS
 

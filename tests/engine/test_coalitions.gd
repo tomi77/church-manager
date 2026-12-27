@@ -184,6 +184,22 @@ func test_leaving_costs_prestige_and_two_members_are_the_minimum() -> void:
 	assert_eq(_events(gs).slice(1), [["coalition_left", EAST, ISLAM], ["coalition_left", ZORO, ISLAM],
 		["coalition_dissolved", EAST, ISLAM]])
 
+# Wyjście innego członka z koalicji gracza to jego sprawa, a z cudzej koalicji to wiadomość ze świata.
+func test_a_partner_leaving_is_the_players_news() -> void:
+	for player_id: String in [COPTS, WEST]:
+		var gs := _state(player_id)
+		_coalition(gs, ISLAM, [EAST, COPTS, ZORO])
+		assert_true(cm.leave(gs, ZORO, ISLAM))
+		var summary := TurnSummary.build(gs)
+		var zoro: String = gs.get_religion(ZORO).display_name
+		var islam: String = gs.get_religion(ISLAM).display_name
+		if player_id == COPTS:
+			assert_eq(summary, {"own": ["Z Twojej koalicji przeciw: %s występuje: %s." % [islam, zoro]] as Array[String],
+				"world": [] as Array[String]})
+		else:
+			assert_eq(summary, {"own": [] as Array[String],
+				"world": ["Z koalicji występuje: %s, cel koalicji: %s." % [zoro, islam]] as Array[String]})
+
 func test_breaking_an_alliance_does_not_remove_from_the_coalition() -> void:
 	var gs := _state()
 	dm.get_or_create_relation(gs, EAST, COPTS).alliance_active = true
@@ -231,3 +247,35 @@ func test_defeat_removes_a_member_without_a_penalty_and_ends_a_coalition_against
 			assert_null(coalition)
 		else:
 			assert_eq(coalition.members, [EAST, ZORO] as Array[String])
+
+class IdleAI extends AIManager:
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+	func should_preach(_religion: Religion) -> bool:
+		return false
+	func choose_war_target(_state: Node, _attacker: Religion, _only_id: String = "") -> Dictionary:
+		return {}
+	func should_interdict() -> bool:
+		return false
+	func should_call_coalition() -> bool:
+		return false
+	func should_start_diplomacy() -> bool:
+		return false
+
+# Klęskę ogłasza koniec tury, po zwiększeniu jej numeru, ale rozpad koalicji należy do tury zakończonej.
+func test_a_dissolution_after_a_defeat_is_in_one_summary_only() -> void:
+	for loser_id: String in [COPTS, ISLAM]:
+		var gs := _state()
+		assert_true(cm.convene(gs, EAST, ISLAM))
+		gs.turn_events.clear()
+		gs.defeat_progress[loser_id] = {"zero_provinces_turns": VictoryManager.ELIMINATION_TURNS_REQUIRED}
+		gs.get_religion(loser_id).ever_owned_province = true
+		for province: Province in gs.province_graph.provinces_with_owner(loser_id):
+			province.change_owner(SLAVS)
+		var tm := TurnManager.new()
+		tm.set_ai_override(IdleAI.new())
+		tm.process_turn(gs)
+		assert_ne(gs.get_religion(loser_id).defeated_at_turn, -1)
+		assert_has(_events(gs), ["coalition_dissolved", EAST, ISLAM], loser_id)
+		tm.process_turn(gs)
+		assert_does_not_have(_events(gs), ["coalition_dissolved", EAST, ISLAM], loser_id)
