@@ -10,9 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/23-playable-core-design.md`, „Etap 7”, podsekcje „Uwagi z recenzji 7a do planu 7b”, „7b” oraz „Testy i sprawdzenie”.
 
-## Do decyzji użytkownika
+## Decyzje użytkownika (przyjęte 2026-12-27)
 
-Projekt nie rozstrzyga poniższych punktów. Plan i prototyp stosują rekomendację. Najważniejsze są 1–8. Ta sama treść trafia do specu w Tasku 13, ale z inną numeracją.
+Projekt nie rozstrzygał poniższych punktów. Użytkownik przyjął wszystkie rekomendacje; tak działają plan i prototyp. Najważniejsze są 1–8. Ta sama treść trafia do specu w Tasku 13, ale z inną numeracją.
 
 1. **NPC atakują rzadziej.** Projekt każe NPC zrezygnować z wojny, gdy szansa w najlepszym ataku jest poniżej 35%. Plan stosuje ten próg do każdej wojny NPC, także gdy obrońcy nikt nie wspiera, a szansę liczy po zapłacie za casus belli. Skutek w 70 partiach, ten sam kod z progiem i bez: 4,6 wojny na partię zamiast 4,9, uderzeń napastnika 11,7 zamiast 15,4, a obrońcy anektują 29 prowincji zamiast 65. Najkrótsza partia w obu wariantach trwa 48 tur. **Rekomendacja:** zostawić, NPC przestaje wszczynać wojny bez szans. Alternatywa: próg tylko wtedy, gdy ktoś wspiera obrońcę.
 2. **„Wyczerpany wojną” oznacza przy wezwaniach zmęczenie co najmniej 60, a nie 81.** Przy 60 wsparcie i tak się kończy, więc zgoda przy 70 nic by nie dała. Skutek: zmęczony sojusznik odmawia, a to zrywa sojusz (−10 prestiżu, +20 napięcia). Zmęczony gracz ma w okienku tylko `Odmów` i też traci sojusz, a do koalicji nikt go nie zaprasza. **Rekomendacja:** 60. Alternatywa: zmęczony odmawia bez kary, ale to zmiana reguły „odmowa zrywa sojusz”.
@@ -89,7 +89,7 @@ Sprawdzone na kopii repo:
 
 Niesprawdzone:
 - partia rozegrana przez człowieka od początku do końca: losowy gracz klika bez planu, a skrypt okna wymusza sytuacje;
-- odrzucone alternatywy z „Do decyzji użytkownika” (zmierzono tylko wariant bez progu 35% z punktu 1);
+- odrzucone alternatywy z „Decyzje użytkownika” (zmierzono tylko wariant bez progu 35% z punktu 1);
 - liczba religii w grze inna niż siedem i rozdzielczość inna niż 1280x720;
 - komputer inny niż ten, na którym powstał prototyp.
 
@@ -646,7 +646,7 @@ index 5b044e0..cb632a7 100644
 
 **Files:** Kod: `scripts/engine/DiplomacyManager.gd`, `scripts/engine/Religion.gd`, `scripts/engine/TurnManager.gd`, `scripts/engine/WarManager.gd`. Testy: `tests/engine/test_diplomacy_manager.gd`, `tests/engine/test_interdicts.gd`, `tests/engine/test_turn_manager.gd`, `tests/engine/test_war_manager.gd`.
 
-Znikają `compute_threat_index`, `evaluate_coalitions`, `dissolve_coalitions`, oba `auto_join_*`, ich stałe i testy oraz premia za sojusznika w świętej wojnie (punkt 3 z „Do decyzji użytkownika”). Do Taska 6 w grze nie ma koalicji; dotąd w 70 partiach też nie było żadnej.
+Znikają `compute_threat_index`, `evaluate_coalitions`, `dissolve_coalitions`, oba `auto_join_*`, ich stałe i testy oraz premia za sojusznika w świętej wojnie (punkt 3 z „Decyzje użytkownika”). Do Taska 6 w grze nie ma koalicji; dotąd w 70 partiach też nie było żadnej.
 
 - [ ] **Step 1: testy**
 
@@ -6865,4 +6865,4 @@ index c95e007..d948c0f 100644
 ````
 
 - [ ] **Step 4:** `TEST` — PASS, 94 / 1426. `git add CLAUDE.md docs/superpowers/specs/23-playable-core-design.md`, commit `docs: etap 7b w specu i CLAUDE.md (spec 23)`.
-- [ ] **Step 5:** Zgłoś użytkownikowi ścieżki zrzutów, liczbę testów, wyniki pomiaru, odstępstwa od planu i otwarte punkty z „Do decyzji użytkownika”.
+- [ ] **Step 5:** Zgłoś użytkownikowi ścieżki zrzutów, liczbę testów, wyniki pomiaru, odstępstwa od planu i otwarte punkty z „Decyzje użytkownika”.
