@@ -75,6 +75,14 @@ func test_annexation_counts_only_in_a_war_the_target_declared() -> void:
 			gs.current_turn += 1
 			assert_eq(cm.reason(gs, ISLAM), "")
 
+func test_condemnation_is_a_reason_until_its_last_turn() -> void:
+	var gs := _state()
+	gs.get_religion(ISLAM).condemned_until = 40
+	gs.current_turn = 39
+	assert_eq(cm.reason(gs, ISLAM), "condemned")
+	gs.current_turn = 40
+	assert_eq(cm.reason(gs, ISLAM), "")
+
 func test_winning_without_annexation_is_no_reason() -> void:
 	var gs := _state()
 	gs.get_religion(ISLAM).condemned_until = 0
@@ -184,6 +192,21 @@ func test_leaving_costs_prestige_and_two_members_are_the_minimum() -> void:
 	assert_eq(_events(gs).slice(1), [["coalition_left", EAST, ISLAM], ["coalition_left", ZORO, ISLAM],
 		["coalition_dissolved", EAST, ISLAM]])
 
+func test_after_a_defeat_or_the_end_of_the_game_nobody_convenes_or_leaves() -> void:
+	for how: String in ["defeat", "game_over"]:
+		var gs := _state()
+		var coalition := _coalition(gs, ISLAM, [EAST, COPTS, ZORO])
+		if how == "defeat":
+			gs.get_religion(EAST).defeated_at_turn = 1
+		else:
+			gs.game_outcome = GameOutcome.new()
+		assert_false(cm.leave(gs, EAST, ISLAM), how)
+		assert_has(coalition.members, EAST, how)
+		gs.active_coalitions.clear()
+		assert_eq(cm.block_reason(gs, EAST, ISLAM), "game_over", how)
+		assert_false(cm.convene(gs, EAST, ISLAM), how)
+		assert_eq(gs.get_religion(EAST).prestige, 100, how)
+
 # Wyjście innego członka z koalicji gracza to jego sprawa, a z cudzej koalicji to wiadomość ze świata.
 func test_a_partner_leaving_is_the_players_news() -> void:
 	for player_id: String in [COPTS, WEST]:
@@ -227,7 +250,6 @@ func test_the_turn_counts_down_the_coalition() -> void:
 	var gs := _state()
 	assert_true(cm.convene(gs, EAST, ISLAM))
 	gs.get_religion(ISLAM).condemned_until = 0
-	gs.active_wars.clear()
 	TurnManager.new()._process_diplomacy(gs)
 	assert_eq(cm.find_against(gs, ISLAM).turns_without_reason, 1)
 

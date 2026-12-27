@@ -225,7 +225,7 @@ func _assert_forecast_matches(cb: String) -> void:
 	gs.get_religion(SLAVS).interdict_grievance_until = gs.current_turn + 5
 	_ally(gs, WEST, EAST)
 	_ally(gs, COPTS, EAST)
-	gs.get_religion(COPTS).war_weariness = 70.0	# odmówi
+	gs.get_religion(COPTS).war_weariness = SupportManager.WEARINESS_LIMIT	# odmówi
 	var relations: int = gs.relations.size()
 	var forecast := sm.forecast(gs, SLAVS, EAST, cb)
 	assert_eq(sm.supporters(forecast, EAST), [WEST] as Array[String])
@@ -241,10 +241,30 @@ func _assert_forecast_matches(cb: String) -> void:
 	assert_almost_eq(wm.win_chance(war, SLAVS, "tracja", gs), chance, 0.0001, cb)
 
 func test_the_forecast_counts_the_coalition_on_both_sides() -> void:
-	var gs := _state()
-	assert_true(cm.convene(gs, EAST, SLAVS))
-	assert_eq(sm.supporters(sm.forecast(gs, EAST, SLAVS, "border_dispute"), EAST), [COPTS] as Array[String])
-	assert_eq(sm.supporters(sm.forecast(gs, SLAVS, EAST, "border_dispute"), EAST), [COPTS] as Array[String])
+	for east_attacks: bool in [true, false]:
+		var gs := _state()
+		assert_true(cm.convene(gs, EAST, SLAVS))
+		var attacker_id := EAST if east_attacks else SLAVS
+		var defender_id := SLAVS if east_attacks else EAST
+		var forecast := sm.forecast(gs, attacker_id, defender_id, "border_dispute")
+		assert_eq(sm.supporters(forecast, EAST), [COPTS] as Array[String])
+		var war := wm.declare_war(attacker_id, defender_id, "border_dispute", gs)
+		assert_eq(sm.supporters(war, EAST), sm.supporters(forecast, EAST))
+		assert_eq(sm.supporters(war, SLAVS), sm.supporters(forecast, SLAVS))
+
+# Gracz sam decyduje, więc liczymy na niego zawsze, gdy może pomóc; więź z napastnikiem mu nie przeszkadza.
+func test_the_forecast_counts_on_the_player_unless_it_is_tired() -> void:
+	for how: String in ["ally", "bond", "tired"]:
+		var gs := _state(WEST)
+		_ally(gs, WEST, EAST)
+		if how == "bond":
+			_ally(gs, WEST, SLAVS)
+		elif how == "tired":
+			gs.get_religion(WEST).war_weariness = SupportManager.WEARINESS_LIMIT
+		var expected: Array[String] = []
+		if how != "tired":
+			expected = [WEST]
+		assert_eq(sm.supporters(sm.forecast(gs, SLAVS, EAST, "border_dispute"), EAST), expected, how)
 
 func test_an_npc_gives_up_a_war_it_would_lose_because_of_the_support() -> void:
 	var gs := _state()
@@ -253,8 +273,13 @@ func test_an_npc_gives_up_a_war_it_would_lose_because_of_the_support() -> void:
 	var slavs: Religion = gs.get_religion(SLAVS)
 	var east: Religion = gs.get_religion(EAST)
 	east.prestige = 0
-	while AIManager.best_attack_chance(sm.forecast(gs, SLAVS, EAST, "border_dispute"), gs) > 0.40:
+	var chance := 1.0
+	for i in 1000:
+		chance = AIManager.best_attack_chance(sm.forecast(gs, SLAVS, EAST, "border_dispute"), gs)
+		if chance <= 0.40:
+			break
 		east.prestige += 5
+	assert_between(chance, AIManager.AI_WAR_MIN_WIN_CHANCE, 0.40)
 	assert_true(AIManager.new().should_declare_war(slavs, east, gs))
 	_ally(gs, WEST, EAST)
 	gs.get_religion(WEST).prestige = 1000
@@ -265,6 +290,7 @@ func test_an_npc_gives_up_a_war_it_would_lose_because_of_the_support() -> void:
 func test_the_check_uses_no_dice() -> void:
 	var gs := _state()
 	_tense(gs, EAST, 80.0)
+	assert_false(wm.declarable_casus_belli(gs.get_religion(SLAVS), gs.get_religion(EAST), gs).is_empty(), "dochodzi do oceny szans")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var before := rng.state

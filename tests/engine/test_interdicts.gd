@@ -56,11 +56,11 @@ func test_condemnation_lasts_ten_turns_from_the_last_interdict() -> void:
 	var gs := _state()
 	gs.current_turn = 30
 	assert_true(dm.proclaim_interdict(gs, WEST, EAST))
-	assert_eq(gs.get_religion(EAST).condemned_until, 40, "rozliczenia tur 30–39")
+	assert_eq(gs.get_religion(EAST).condemned_until, 30 + DiplomacyManager.CONDEMNATION_TURNS, "rozliczenia tur 30–39")
 	assert_eq(gs.get_religion(WEST).condemned_until, 0)
 	gs.current_turn = 35
 	assert_true(dm.proclaim_interdict(gs, COPTS, EAST))
-	assert_eq(gs.get_religion(EAST).condemned_until, 45)
+	assert_eq(gs.get_religion(EAST).condemned_until, 35 + DiplomacyManager.CONDEMNATION_TURNS)
 
 func test_the_player_and_npcs_condemn_the_same_religion_once_per_ten_turns() -> void:
 	for source_id: String in [ISLAM, WEST]:

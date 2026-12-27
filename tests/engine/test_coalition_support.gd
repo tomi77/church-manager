@@ -114,6 +114,38 @@ func test_a_tired_member_at_war_with_the_target_is_not_called() -> void:
 		assert_eq(WEST in coalition.members, fights)
 		assert_eq(gs.get_religion(WEST).prestige, 100 if fights else 100 - CoalitionManager.LEAVE_PRESTIGE_LOSS)
 
+# Zmęczony walczy z celem, więc jako członek nie jest wzywany; jako sojusznik zaatakowanego musi odmówić.
+func test_a_tired_member_at_war_with_the_target_refuses_only_as_an_ally() -> void:
+	var gs := _state()
+	dm.get_or_create_relation(gs, WEST, EAST).alliance_active = true
+	var coalition := _convene(gs)
+	var own_war := War.new()
+	own_war.attacker_id = SLAVS
+	own_war.defender_id = WEST
+	own_war.state = "BATTLING"
+	gs.active_wars.append(own_war)
+	gs.get_religion(WEST).war_weariness = SupportManager.WEARINESS_LIMIT
+	var war := wm.declare_war(SLAVS, EAST, "border_dispute", gs)
+	assert_eq(sm.supporters(war, EAST), [COPTS] as Array[String])
+	assert_false(dm.find_relation(gs, WEST, EAST).alliance_active)
+	assert_eq(gs.get_religion(WEST).prestige, 100 - DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, "jedna kara")
+	assert_has(coalition.members, WEST)
+
+func test_a_tired_convener_gets_help_but_gives_none() -> void:
+	var gs := _state()
+	var wars: Array[War] = []
+	for defender_id: String in [EAST, COPTS]:
+		var war := War.new()
+		war.attacker_id = SLAVS
+		war.defender_id = defender_id
+		war.state = "BATTLING"
+		gs.active_wars.append(war)
+		wars.append(war)
+	gs.get_religion(EAST).war_weariness = SupportManager.WEARINESS_LIMIT
+	_convene(gs)
+	assert_eq(_sorted(sm.supporters(wars[0], EAST)), [COPTS, WEST] as Array[String])
+	assert_eq(sm.supporters(wars[1], COPTS), [WEST] as Array[String])
+
 func test_leaving_and_dissolution_end_the_support() -> void:
 	for how: String in ["supporter", "supported", "dissolved"]:
 		var gs := _state()
@@ -171,13 +203,13 @@ func test_a_refusal_in_both_roles_has_both_penalties() -> void:
 	coalition.members.append(WEST)
 	wm.declare_war(SLAVS, EAST, "border_dispute", gs)
 	assert_true(sm.answer(gs, gs.pending_support_calls[0], false))
-	assert_eq(gs.get_religion(WEST).prestige, 80)
+	assert_eq(gs.get_religion(WEST).prestige,
+		100 - DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS - CoalitionManager.LEAVE_PRESTIGE_LOSS)
 	assert_false(dm.find_relation(gs, WEST, EAST).alliance_active)
 	assert_does_not_have(coalition.members, WEST)
 
 # === Sprzeczne role ===
 
-# Kto działa przeciw religii, nie może zostać jej sojusznikiem, wasalem ani patronem.
 func test_who_helps_a_members_enemy_is_not_invited() -> void:
 	for copts_help: bool in [true, false]:
 		var gs := _state()
@@ -189,6 +221,7 @@ func test_who_helps_a_members_enemy_is_not_invited() -> void:
 		sm.add(gs, war, COPTS if copts_help else EAST, ISLAM, false)
 		assert_eq(cm.willing(gs, EAST, SLAVS), [WEST] as Array[String])
 
+# Kto działa przeciw religii, nie może zostać jej sojusznikiem, wasalem ani patronem.
 func test_opponents_make_no_bonds() -> void:
 	for how: String in ["coalition", "support"]:
 		var gs := _state()

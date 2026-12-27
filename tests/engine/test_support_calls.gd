@@ -109,7 +109,7 @@ func test_the_player_decides() -> void:
 		assert_eq(gs.pending_support_calls.size(), 0)
 		assert_eq(sm.supporters(offer["war"], EAST).size(), 1 if helps else 0)
 		assert_eq(dm.find_relation(gs, WEST, EAST).alliance_active, helps)
-		assert_eq(gs.get_religion(WEST).prestige, 100 if helps else 90)
+		assert_eq(gs.get_religion(WEST).prestige, 100 if helps else 100 - DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS)
 		assert_false(sm.answer(gs, offer, helps), "drugi raz nic")
 
 func _second_war(gs: Node) -> War:
@@ -219,7 +219,7 @@ func test_answers_from_the_players_turn_survive_until_the_summary() -> void:
 	var gs := _state(SLAVS)
 	_ally(gs, WEST, EAST)
 	_ally(gs, COPTS, EAST)
-	gs.get_religion(COPTS).war_weariness = 70.0
+	gs.get_religion(COPTS).war_weariness = SupportManager.WEARINESS_LIMIT
 	_declare(gs)
 	_turn(gs)
 	assert_eq(_events(gs, "support_given"), [[WEST, EAST, SLAVS]])

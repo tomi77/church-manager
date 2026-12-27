@@ -483,13 +483,16 @@ func test_coalition_supporters_are_listed_without_the_limit():
 			assert_eq(_details(s).contains("Wspierają Cię: %s." % copts), supports_player)
 			assert_eq(_details(s).contains("Wspierają przeciwnika: %s." % copts), not supports_player)
 
+# Napastnikowi gracz pomaga tylko jako członek koalicji.
 func test_a_war_the_player_only_supports_is_visible():
-	var state := _make_state()
-	add_child_autofree(state)
-	var war := _supported_war(state, "slavic_paganism", "eastern_christianity")
-	SupportManager.new().add(state, war, "islam", "eastern_christianity", true)
-	var s := await _instance(state)
-	assert_true(s.visible)
-	var label: Label = s.get_node("%ListVBox").get_child(0)
-	assert_string_contains(label.text, "Wspierasz w wojnie: %s (przeciwnik: %s)" % [
-		state.get_religion("eastern_christianity").display_name, state.get_religion("slavic_paganism").display_name])
+	for supports_defender: bool in [true, false]:
+		var state := _make_state()
+		add_child_autofree(state)
+		var war := _supported_war(state, "slavic_paganism", "eastern_christianity")
+		var side_id := war.defender_id if supports_defender else war.attacker_id
+		SupportManager.new().add(state, war, "islam", side_id, supports_defender)
+		var s := await _instance(state)
+		assert_true(s.visible)
+		var label: Label = s.get_node("%ListVBox").get_child(0)
+		assert_string_contains(label.text, "Wspierasz w wojnie: %s (przeciwnik: %s)" % [
+			state.get_religion(side_id).display_name, state.get_religion(war.other_side(side_id)).display_name])

@@ -250,7 +250,7 @@ func test_no_coalition_forms_by_itself() -> void:
 		state.active_wars.append(war)
 	for id: String in ["judaism", "zoroastrianism"]:
 		dm.get_or_create_relation(state, id, "islam").military_tension = 50.0
-		state.get_religion(id).prestige = 0
+		state.get_religion(id).prestige = 0	# nie stać ich na zwołanie
 	TurnManager.new().process_turn(state)
 	assert_eq(state.active_coalitions.size(), 0)
 

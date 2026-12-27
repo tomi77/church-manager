@@ -374,6 +374,40 @@ func test_a_double_click_on_the_dialog_does_not_start_another_action() -> void:
 		alliance.emit_signal("pressed")
 		assert_true(rel.alliance_active)
 
+# Silnik pozwala na każdą z tych akcji, więc po OK okienka zatrzymuje je tylko blokada.
+func test_the_guard_stops_actions_that_the_engine_allows() -> void:
+	for action: String in ["patron", "council", "vassal_council"]:
+		var state := _state()
+		var player: Religion = state.get_player_religion()
+		var copts: Religion = state.get_religion(COPTS)
+		dm.get_or_create_relation(state, "islam", COPTS).theological_trust = 60.0
+		var run: Callable
+		var panel := _panel(state, COPTS)
+		match action:
+			"patron":
+				for province: Province in state.province_graph.provinces_with_owner(EAST):
+					province.change_owner("islam")
+				dm.get_or_create_relation(state, COPTS, ARABS).military_tension = 70.0
+				assert_eq(dm.suzerainty_block_reason(state, COPTS, "islam"), "")
+				run = panel._invoke_vassal_patron
+			"council":
+				copts.axes["A"] = 70.0
+				assert_eq(dm.council_block_reason(state, "islam", COPTS), "")
+				run = panel._on_council_axis_chosen.bind("A")
+			"vassal_council":
+				copts.suzerain_id = "islam"
+				player.axes["B"] = 80.0
+				assert_eq(dm.vassal_council_block_reason(state, "islam", COPTS), "")
+				run = panel._on_picker_executed.bind("A", 5.0)
+		var before := [player.prestige, copts.suzerain_id, copts.axes.duplicate()]
+		panel._guard_next_click()
+		InputGuard.prolong(panel)
+		run.call()
+		assert_eq([player.prestige, copts.suzerain_id, copts.axes], before, action)
+		InputGuard.expire(panel)
+		run.call()
+		assert_ne([player.prestige, copts.suzerain_id, copts.axes], before, action)
+
 func test_the_guard_works_during_the_refresh_and_is_renewed_after_it() -> void:
 	var panel := _panel(_coalition_state(), EAST)
 	var during_refresh: Array[int] = []

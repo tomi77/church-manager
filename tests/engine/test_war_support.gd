@@ -40,19 +40,22 @@ func _strength(gs: Node, war: War, id: String, province_id: String = "") -> floa
 func _tension(gs: Node, a: String, b: String) -> float:
 	return dm.get_or_create_relation(gs, a, b).military_tension
 
-func test_a_supporter_adds_30_percent_with_contact_and_15_without() -> void:
-	# Koptowie stykają się z islamem, Zachód ani z nim, ani z Zoroastryzmem.
-	for row: Array in [[COPTS, 0.30], [WEST, 0.15]]:
+# [kto pomaga, napastnik, obrońca, kontakt z napastnikiem, kontakt z obrońcą]
+func test_a_supporter_without_contact_with_either_side_adds_less() -> void:
+	for row: Array in [[COPTS, ZORO, "islam", false, true], [COPTS, EAST, SLAVS, true, false], [WEST, ZORO, "islam", false, false]]:
 		var gs := _state()
 		var war := _war(gs)
-		war.attacker_id = ZORO
-		war.defender_id = "islam"
-		var target: String = gs.province_graph.provinces_with_owner("islam")[0].id
-		var own := _strength(gs, war, "islam", target)
-		var enemy := _strength(gs, war, ZORO, target)
-		sm.add(gs, war, row[0], "islam", true)
-		var helped: float = own + row[1] * _strength(gs, war, row[0])
-		assert_almost_eq(wm.win_chance(war, ZORO, target, gs), enemy / (enemy + helped), 0.0001, row[0])
+		war.attacker_id = row[1]
+		war.defender_id = row[2]
+		assert_eq(dm.has_contact(gs, row[0], row[1]), row[3], str(row))
+		assert_eq(dm.has_contact(gs, row[0], row[2]), row[4], str(row))
+		var target: String = gs.province_graph.provinces_with_owner(row[2])[0].id
+		var own := _strength(gs, war, row[2], target)
+		var enemy := _strength(gs, war, row[1], target)
+		sm.add(gs, war, row[0], row[2], true)
+		var share := SupportManager.SHARE if row[3] or row[4] else SupportManager.SHARE_WITHOUT_CONTACT
+		var helped: float = own + share * _strength(gs, war, row[0])
+		assert_almost_eq(wm.win_chance(war, row[1], target, gs), enemy / (enemy + helped), 0.0001, str(row))
 
 func test_support_at_most_doubles_the_side() -> void:
 	var gs := _state()
@@ -61,7 +64,7 @@ func test_support_at_most_doubles_the_side() -> void:
 	sm.add(gs, war, WEST, EAST, true)
 	var own := _strength(gs, war, EAST, "tracja")
 	var enemy := _strength(gs, war, SLAVS, "tracja")
-	assert_almost_eq(wm.win_chance(war, SLAVS, "tracja", gs), enemy / (enemy + 2.0 * own), 0.0001)
+	assert_almost_eq(wm.win_chance(war, SLAVS, "tracja", gs), enemy / (enemy + (1.0 + SupportManager.MAX_SUPPORT) * own), 0.0001)
 
 # [kto uderza, prowincja, kto ją okupuje, czy sojusznik obrońcy pomaga]
 func test_an_ally_helps_only_with_the_defenders_own_land() -> void:
@@ -120,7 +123,7 @@ func test_joining_raises_tension_but_is_not_a_war() -> void:
 	var war := _war(gs)
 	dm.get_or_create_relation(gs, WEST, SLAVS).military_tension = 25.0
 	sm.add(gs, war, WEST, EAST, true)
-	assert_eq(_tension(gs, WEST, SLAVS), 35.0)
+	assert_eq(_tension(gs, WEST, SLAVS), 25.0 + SupportManager.TENSION_INCREASE)
 	assert_null(wm.find_war(WEST, SLAVS, gs))
 	assert_eq(gs.turn_events.map(func(e: Dictionary) -> Array: return [e["kind"], e["from_id"], e["to_id"]]),
 		[["support_given", WEST, EAST]])
@@ -135,13 +138,13 @@ func test_coming_back_in_another_role_does_not_raise_tension_again() -> void:
 	assert_eq(sm.supporters(war, EAST), [] as Array[String])
 	sm.add(gs, war, WEST, EAST, false)
 	assert_eq(sm.supporters(war, EAST), [WEST] as Array[String])
-	assert_eq(_tension(gs, WEST, SLAVS), 35.0, "raz na wojnę")
+	assert_eq(_tension(gs, WEST, SLAVS), 25.0 + SupportManager.TENSION_INCREASE, "raz na wojnę")
 	dm.get_or_create_relation(gs, WEST, EAST).military_tension = 25.0
 	war.drop_supporter(WEST)
 	sm.add(gs, war, WEST, SLAVS, false)
-	assert_eq(_tension(gs, WEST, EAST), 35.0, "z drugą stroną osobno")
+	assert_eq(_tension(gs, WEST, EAST), 25.0 + SupportManager.TENSION_INCREASE, "z drugą stroną osobno")
 	sm.add(gs, _war(gs), WEST, EAST, false)
-	assert_eq(_tension(gs, WEST, SLAVS), 45.0, "nowa wojna liczy się osobno")
+	assert_eq(_tension(gs, WEST, SLAVS), 25.0 + 2.0 * SupportManager.TENSION_INCREASE, "nowa wojna liczy się osobno")
 
 # === Zmęczenie ===
 
@@ -169,21 +172,39 @@ func test_a_supporter_tires_by_one_and_does_not_rest() -> void:
 		gs.get_religion(id).war_weariness = 20.0
 	sm.add(gs, war, WEST, EAST, true)
 	_turn(gs)
-	assert_eq(gs.get_religion(WEST).war_weariness, 21.0)
+	assert_eq(gs.get_religion(WEST).war_weariness, 20.0 + SupportManager.WEARINESS_PER_TURN)
 	assert_eq(gs.get_religion(COPTS).war_weariness, 19.0, "reszta odpoczywa")
-	assert_eq(gs.get_religion(EAST).war_weariness, 3.0, "walczący")
+	assert_eq(gs.get_religion(EAST).war_weariness, WarManager.WEARINESS_PER_TURN, "walczący")
 
-func test_support_ends_at_60_without_a_penalty() -> void:
+# Zachód pomaga w dwóch wojnach, a Koptowie w jednej, prowadząc własną.
+func test_weariness_adds_up_over_wars() -> void:
+	var gs := _state()
+	var first := _war(gs)
+	var second := _war(gs)
+	second.attacker_id = ZORO
+	second.defender_id = COPTS
+	for id: String in [WEST, COPTS]:
+		gs.get_religion(id).war_weariness = 20.0
+	sm.add(gs, first, WEST, EAST, true)
+	sm.add(gs, second, WEST, COPTS, true)
+	sm.add(gs, first, COPTS, EAST, true)
+	_turn(gs)
+	assert_eq(gs.get_religion(WEST).war_weariness, 20.0 + 2.0 * SupportManager.WEARINESS_PER_TURN)
+	assert_eq(gs.get_religion(COPTS).war_weariness, 20.0 + WarManager.WEARINESS_PER_TURN + SupportManager.WEARINESS_PER_TURN)
+
+func test_support_ends_at_the_limit_without_a_penalty() -> void:
 	var gs := _state()
 	var war := _war(gs)
 	dm.get_or_create_relation(gs, WEST, EAST).alliance_active = true
 	sm.add(gs, war, WEST, EAST, true)
-	gs.get_religion(WEST).war_weariness = 58.0
+	gs.get_religion(WEST).war_weariness = SupportManager.WEARINESS_LIMIT - 2.0 * SupportManager.WEARINESS_PER_TURN
 	_turn(gs)
 	assert_eq(sm.supporters(war, EAST), [WEST] as Array[String])
+	assert_eq(war.withdrawn, [] as Array[String])
 	gs.get_religion(WEST).prestige = 100
 	_turn(gs)
 	assert_eq(sm.supporters(war, EAST), [] as Array[String])
+	assert_eq(war.withdrawn, [WEST] as Array[String], "do tej wojny już nie wróci")
 	assert_true(dm.find_relation(gs, WEST, EAST).alliance_active, "sojusz zostaje")
 	assert_has(gs.turn_events.map(func(e: Dictionary) -> Array: return [e["kind"], e["from_id"], e["to_id"]]),
 		["support_ended", WEST, EAST])

@@ -7,14 +7,6 @@ const EAST := "eastern_christianity"
 
 var wm := WarManager.new()
 
-class QuietAI extends AIManager:
-	func should_dispatch_scholar(_religion: Religion) -> bool:
-		return false
-	func should_attack_in_war(_striker: Religion, _war: War) -> bool:
-		return false
-	func choose_war_target(_state: Node, _attacker: Religion, _only_id: String = "") -> Dictionary:
-		return {}
-
 func _state(player_id: String = "islam") -> Node:
 	var gs: Node = GameStateScript.new()
 	autofree(gs)
@@ -40,10 +32,8 @@ func _war(gs: Node, slavs_attack: bool) -> War:
 func _owner(gs: Node, province_id: String) -> String:
 	return gs.province_graph.get_province(province_id).owner
 
-func _peace(gs: Node, who: AIManager = QuietAI.new()) -> void:
-	var tm := TurnManager.new()
-	tm.set_ai_override(who)
-	tm._npc_offer_peace(gs)
+func _peace(gs: Node) -> void:
+	TurnManager.new()._npc_offer_peace(gs)
 
 func test_the_defeated_occupier_can_only_make_white_peace() -> void:
 	for slavs_attack: bool in [true, false]:
