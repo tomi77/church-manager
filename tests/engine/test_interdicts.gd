@@ -52,17 +52,15 @@ func test_interdict_gate_names_the_reason() -> void:
 	assert_false(dm.proclaim_interdict(gs, WEST, EAST))
 	assert_eq(gs.get_religion(EAST).interdict_grievance_from_id, "")
 
-func test_condemnation_raises_the_threat_for_ten_turns_without_stacking() -> void:
+func test_condemnation_lasts_ten_turns_from_the_last_interdict() -> void:
 	var gs := _state()
 	gs.current_turn = 30
 	assert_true(dm.proclaim_interdict(gs, WEST, EAST))
+	assert_eq(gs.get_religion(EAST).condemned_until, 40, "rozliczenia tur 30–39")
+	assert_eq(gs.get_religion(WEST).condemned_until, 0)
+	gs.current_turn = 35
 	assert_true(dm.proclaim_interdict(gs, COPTS, EAST))
-	assert_eq(dm.compute_threat_index(gs, EAST), 15.0)
-	assert_eq(dm.compute_threat_index(gs, WEST), 0.0)
-	gs.current_turn = 39
-	assert_eq(dm.compute_threat_index(gs, EAST), 15.0)
-	gs.current_turn = 40
-	assert_eq(dm.compute_threat_index(gs, EAST), 0.0)
+	assert_eq(gs.get_religion(EAST).condemned_until, 45)
 
 func test_the_player_and_npcs_condemn_the_same_religion_once_per_ten_turns() -> void:
 	for source_id: String in [ISLAM, WEST]:

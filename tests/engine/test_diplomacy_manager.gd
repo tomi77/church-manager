@@ -89,57 +89,6 @@ func test_get_or_create_relation_symmetric_lookup() -> void:
 	dm.get_or_create_relation(gs, "islam", "hinduism")
 	assert_eq(gs.relations.size(), 2)
 
-func test_threat_index_zero_without_wars() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var threat := dm.compute_threat_index(gs, "islam")
-	assert_almost_eq(threat, 0.0, 0.001)
-
-func test_threat_index_active_attacker_war() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var war := War.new()
-	war.attacker_id = "islam"
-	war.defender_id = "western_christianity"
-	war.state = "BATTLING"
-	gs.active_wars.append(war)
-	var threat := dm.compute_threat_index(gs, "islam")
-	assert_almost_eq(threat, 20.0, 0.001)
-
-func test_threat_index_active_defender_war() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var war := War.new()
-	war.attacker_id = "western_christianity"
-	war.defender_id = "islam"
-	war.state = "BATTLING"
-	gs.active_wars.append(war)
-	var threat := dm.compute_threat_index(gs, "islam")
-	assert_almost_eq(threat, 5.0, 0.001)
-
-func test_threat_index_multiple_wars_clamped() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	for target_id in ["western_christianity", "hinduism", "buddhism", "judaism", "zoroastrianism", "manichaeism"]:
-		var war := War.new()
-		war.attacker_id = "islam"
-		war.defender_id = target_id
-		war.state = "BATTLING"
-		gs.active_wars.append(war)
-	var threat := dm.compute_threat_index(gs, "islam")
-	assert_almost_eq(threat, 100.0, 0.001)	# 6 wojen * 20 = 120, clamp do 100
-
-func test_threat_index_ignores_ended_wars() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var war := War.new()
-	war.attacker_id = "islam"
-	war.defender_id = "western_christianity"
-	war.state = "ENDED"
-	gs.active_wars.append(war)
-	var threat := dm.compute_threat_index(gs, "islam")
-	assert_almost_eq(threat, 0.0, 0.001)
-
 func _pin_axes(rel: Religion, a: float, b: float, c: float, d: float) -> void:
 	rel.axes["A"] = a
 	rel.axes["B"] = b
@@ -288,127 +237,6 @@ func test_proclaim_interdict_fails_low_prestige() -> void:
 	assert_false(ok)
 	assert_eq(src.prestige, 10)
 
-func _setup_agresor_scenario(gs: Node, agresor: String, ofiary: Array) -> void:
-	for ofiara: String in ofiary:
-		var w := War.new()
-		w.attacker_id = agresor
-		w.defender_id = ofiara
-		w.state = "BATTLING"
-		gs.active_wars.append(w)
-
-func test_evaluate_coalitions_creates_coalition() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	_setup_agresor_scenario(gs, "islam", ["western_christianity", "hinduism", "buddhism"])
-	for member: String in ["judaism", "zoroastrianism", "manichaeism"]:
-		var rel := dm.get_or_create_relation(gs, member, "islam")
-		rel.military_tension = 50.0
-	dm.evaluate_coalitions(gs)
-	assert_eq(gs.active_coalitions.size(), 1)
-	var c: Coalition = gs.active_coalitions[0]
-	assert_eq(c.target_id, "islam")
-	assert_eq(c.members.size(), 3)
-	assert_true("judaism" in c.members)
-	assert_true("zoroastrianism" in c.members)
-	assert_true("manichaeism" in c.members)
-
-func test_evaluate_coalitions_skips_low_threat() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	_setup_agresor_scenario(gs, "islam", ["western_christianity"])
-	var rel := dm.get_or_create_relation(gs, "judaism", "islam")
-	rel.military_tension = 60.0
-	var rel2 := dm.get_or_create_relation(gs, "zoroastrianism", "islam")
-	rel2.military_tension = 60.0
-	dm.evaluate_coalitions(gs)
-	assert_eq(gs.active_coalitions.size(), 0)
-
-func test_evaluate_coalitions_skips_too_few_members() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	_setup_agresor_scenario(gs, "islam", ["western_christianity", "hinduism", "buddhism"])
-	var rel := dm.get_or_create_relation(gs, "judaism", "islam")
-	rel.military_tension = 60.0
-	dm.evaluate_coalitions(gs)
-	assert_eq(gs.active_coalitions.size(), 0)
-
-func test_evaluate_coalitions_does_not_duplicate() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	_setup_agresor_scenario(gs, "islam", ["western_christianity", "hinduism", "buddhism"])
-	for member: String in ["judaism", "zoroastrianism"]:
-		var rel := dm.get_or_create_relation(gs, member, "islam")
-		rel.military_tension = 50.0
-	dm.evaluate_coalitions(gs)
-	dm.evaluate_coalitions(gs)
-	assert_eq(gs.active_coalitions.size(), 1)
-
-func test_evaluate_coalitions_excludes_agresor_and_victims() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	_setup_agresor_scenario(gs, "islam", ["western_christianity", "hinduism", "buddhism"])
-	for victim: String in ["western_christianity", "hinduism", "buddhism"]:
-		var rel := dm.get_or_create_relation(gs, victim, "islam")
-		rel.military_tension = 80.0
-	for member: String in ["judaism", "zoroastrianism"]:
-		var rel := dm.get_or_create_relation(gs, member, "islam")
-		rel.military_tension = 50.0
-	dm.evaluate_coalitions(gs)
-	var c: Coalition = gs.active_coalitions[0]
-	assert_eq(c.members.size(), 2)
-	assert_false("western_christianity" in c.members)
-
-func test_dissolve_coalition_when_threat_drops() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var c := Coalition.new()
-	c.target_id = "islam"
-	c.members = ["judaism", "zoroastrianism"]
-	gs.active_coalitions.append(c)
-	# Brak wojen → threat=0
-	dm.dissolve_coalitions(gs)
-	assert_eq(gs.active_coalitions.size(), 0)
-
-func test_coalition_persists_when_threat_high() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	_setup_agresor_scenario(gs, "islam", ["western_christianity", "hinduism", "buddhism"])
-	var c := Coalition.new()
-	c.target_id = "islam"
-	c.members = ["judaism", "zoroastrianism"]
-	gs.active_coalitions.append(c)
-	dm.dissolve_coalitions(gs)
-	assert_eq(gs.active_coalitions.size(), 1)
-	assert_eq(c.turns_active, 1)
-
-func test_coalition_dissolves_after_5_turns_without_conflict() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	# Konstrukcja stanu: islam ma 1 ofensywę (threat += 20) + 5 obrony (threat += 25) = 45
-	var w1 := War.new(); w1.attacker_id = "islam"; w1.defender_id = "western_christianity"; w1.state = "BATTLING"
-	gs.active_wars.append(w1)
-	for i in range(5):
-		var wd := War.new(); wd.attacker_id = "buddhism"; wd.defender_id = "islam"; wd.state = "BATTLING"
-		gs.active_wars.append(wd)
-	# threat(islam) = 20 + 5*5 = 45 ≥ 30
-	var c := Coalition.new()
-	c.target_id = "islam"
-	c.members = ["judaism", "zoroastrianism"]
-	gs.active_coalitions.append(c)
-	# Pierwsza iteracja: islam wciąż atakuje → reset turns_without_conflict
-	dm.dissolve_coalitions(gs)
-	assert_eq(gs.active_coalitions.size(), 1)
-	# Usuwamy ofensywną wojnę islamu (został tylko jako defender)
-	gs.active_wars.remove_at(0)
-	# threat = 25, < 30 → natychmiastowy rozpad. Aby utrzymać >30:
-	for i in range(2):
-		var wd := War.new(); wd.attacker_id = "manichaeism"; wd.defender_id = "islam"; wd.state = "BATTLING"
-		gs.active_wars.append(wd)
-	# threat(islam) = 7*5 = 35 ≥ 30, ale islam nie atakuje → turns_without_conflict++
-	for i in range(5):
-		dm.dissolve_coalitions(gs)
-	assert_eq(gs.active_coalitions.size(), 0)
-
 func test_peace_council_reduces_weariness() -> void:
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
@@ -440,42 +268,6 @@ func test_peace_council_fails_low_prestige() -> void:
 	assert_false(ok)
 	assert_eq(src.prestige, 20)
 	assert_almost_eq(src.war_weariness, 60.0, 0.001)
-
-func test_integration_coalition_lifecycle() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var tm := TurnManager.new()
-	var wm := WarManager.new()
-	var islam: Religion = gs.get_religion("islam")
-	_pin_axes(islam, 50.0, 50.0, 20.0, 40.0)  # CB krucjata dostępny (C<25, D<40)
-	islam.prestige = 100
-
-	# 1. Islam wypowiada 3 wojny — agresja → threat=60
-	for ofiara: String in ["western_christianity", "hinduism", "buddhism"]:
-		var war: War = wm.declare_war("islam", ofiara, "krucjata", gs)
-		assert_not_null(war, "declare_war failed for %s" % ofiara)
-
-	# 2. Sąsiedzi mają wysokie napięcie (z declare_war: +20, więc po jednym CB tension=20)
-	# podkręcamy ręcznie żeby przekroczyć próg 40
-	for member: String in ["judaism", "zoroastrianism"]:
-		var rel := dm.get_or_create_relation(gs, member, "islam")
-		rel.military_tension = 50.0
-
-	# 3. Turn 1: TurnManager wywołuje evaluate_coalitions
-	tm.process_turn(gs)
-	assert_eq(gs.active_coalitions.size(), 1, "koalicja powinna powstać")
-	var c: Coalition = gs.active_coalitions[0]
-	assert_eq(c.target_id, "islam")
-	assert_eq(c.members.size(), 2)
-	assert_true("judaism" in c.members)
-	assert_true("zoroastrianism" in c.members)
-
-	# 4. Wszystkie wojny się kończą (czyścimy active_wars) → threat spada do 0
-	gs.active_wars.clear()
-
-	# 5. Turn 2: dissolve_coalitions widzi threat<30 → rozpad
-	tm.process_turn(gs)
-	assert_eq(gs.active_coalitions.size(), 0, "koalicja powinna się rozpaść")
 
 func test_missionary_mission_defaults() -> void:
 	var m: MissionaryMission = MissionaryMissionScript.new()
@@ -794,96 +586,9 @@ func test_missionary_exclusivity_bumps_faction_tension() -> void:
 	# → tylko western_christianity's dominant faction (papiestwo) dostaje +10.0
 	assert_almost_eq(dom_after.tension, initial_tension + 10.0, 0.001)
 
-# --- Auto-join sojuszników do koalicji ---
+# --- Integration test Plan 05: cykl doktrynalny ---
 
-func test_auto_join_adds_ally_of_member() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	# Koalicja przeciw "islam" z member "judaism"
-	var c := Coalition.new()
-	c.target_id = "islam"
-	c.members = ["judaism"]
-	gs.active_coalitions.append(c)
-	# Sojusz między judaism a zoroastrianism
-	var rel := dm.get_or_create_relation(gs, "judaism", "zoroastrianism")
-	rel.alliance_active = true
-	dm.auto_join_allies_to_coalitions(gs)
-	assert_eq(c.members.size(), 2)
-	assert_true("zoroastrianism" in c.members)
-
-func test_auto_join_skips_target() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var c := Coalition.new()
-	c.target_id = "islam"
-	c.members = ["judaism"]
-	gs.active_coalitions.append(c)
-	# Sojusz judaism z islam (sam target koalicji) — nie powinien być dodany
-	var rel := dm.get_or_create_relation(gs, "judaism", "islam")
-	rel.alliance_active = true
-	dm.auto_join_allies_to_coalitions(gs)
-	assert_eq(c.members.size(), 1)
-	assert_false("islam" in c.members)
-
-func test_auto_join_idempotent() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var c := Coalition.new()
-	c.target_id = "islam"
-	c.members = ["judaism", "zoroastrianism"]
-	gs.active_coalitions.append(c)
-	var rel := dm.get_or_create_relation(gs, "judaism", "zoroastrianism")
-	rel.alliance_active = true
-	dm.auto_join_allies_to_coalitions(gs)
-	# zoroastrianism już jest członkiem — nie duplikujemy
-	assert_eq(c.members.size(), 2)
-
-func test_auto_join_skips_non_alliance() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var c := Coalition.new()
-	c.target_id = "islam"
-	c.members = ["judaism"]
-	gs.active_coalitions.append(c)
-	# Relacja istnieje, ale alliance_active=false
-	var rel := dm.get_or_create_relation(gs, "judaism", "zoroastrianism")
-	rel.alliance_active = false
-	rel.theological_trust = 90.0  # mimo wysokiego trust — bez sojuszu nie dołącza
-	dm.auto_join_allies_to_coalitions(gs)
-	assert_eq(c.members.size(), 1)
-
-func test_auto_join_runs_in_process_diplomacy() -> void:
-	var gs := _make_state()
-	var tm := TurnManagerScript.new()
-	var dm := DiplomacyManager.new()
-	# Setup koalicji z member judaism, sojusz judaism-zoroastrianism
-	var c := Coalition.new()
-	c.target_id = "islam"
-	c.members = ["judaism"]
-	gs.active_coalitions.append(c)
-	var rel := dm.get_or_create_relation(gs, "judaism", "zoroastrianism")
-	rel.alliance_active = true
-	# Dwie aktywne wojny atakowane przez islam → threat = 2 × 20 = 40 (>30 dissolve, <50 dla nowej koalicji,
-	# ale `_has_active_coalition` blokuje tworzenie kolejnej — istniejąca pre-built coalition zostaje
-	# nietknięta przez evaluate_coalitions, a dissolve nie usuwa jej przy threat>30).
-	var war1 := War.new()
-	war1.attacker_id = "islam"
-	war1.defender_id = "hinduism"
-	war1.state = "BATTLING"
-	gs.active_wars.append(war1)
-	var war2 := War.new()
-	war2.attacker_id = "islam"
-	war2.defender_id = "western_christianity"
-	war2.state = "BATTLING"
-	gs.active_wars.append(war2)
-	tm.process_turn(gs)
-	# Po turze: koalicja nadal aktywna i zoroastrianism dołączył przez auto-join
-	assert_eq(gs.active_coalitions.size(), 1)
-	assert_true("zoroastrianism" in gs.active_coalitions[0].members)
-
-# --- Integration test Plan 05: cykl doktrynalny + koalicja ---
-
-func test_integration_council_missionaries_coalition_lifecycle() -> void:
+func test_integration_council_and_missionaries() -> void:
 	var gs := _make_state()
 	var tm := TurnManagerScript.new()
 	var dm := DiplomacyManager.new()
@@ -916,45 +621,15 @@ func test_integration_council_missionaries_coalition_lifecycle() -> void:
 	assert_eq(gs.missionary_missions.size(), 2)
 	assert_almost_eq(rel_islam_chr.theological_trust, 90.0, 0.001)	# 80 + 10
 
-	# 3. Koalicja: 3 wars przez islam → threat = 3 × 20 = 60 (≥50)
-	for defender: String in ["hinduism", "buddhism", "arabian_paganism"]:
-		var war := War.new()
-		war.attacker_id = "islam"
-		war.defender_id = defender
-		war.state = "BATTLING"
-		gs.active_wars.append(war)
-
-	# 4. Tensions kwalifikujące judaism i manichaeism jako członków koalicji (≥40 vs islam).
-	# Decay: 50.0 - 3 × PEACE_TENSION_DECAY_PER_TURN(1.0) = 47.0, nadal ≥ COALITION_MEMBER_TENSION_THRESHOLD(40.0).
-	var rel_islam_jud := dm.get_or_create_relation(gs, "islam", "judaism")
-	rel_islam_jud.military_tension = 50.0
-	var rel_islam_man := dm.get_or_create_relation(gs, "islam", "manichaeism")
-	rel_islam_man.military_tension = 50.0
-
-	# 5. Auto-join setup: judaism ↔ zoroastrianism alliance, ALE zoroastrianism BEZ tension≥40 vs islam
-	var rel_jud_zoro := dm.get_or_create_relation(gs, "judaism", "zoroastrianism")
-	rel_jud_zoro.alliance_active = true
-	var rel_islam_zoro := dm.get_or_create_relation(gs, "islam", "zoroastrianism")
-	rel_islam_zoro.military_tension = 10.0	# <40 → NIE kwalifikuje przez evaluate_coalitions
-
-	# 6. process_turn × 3 — misjonarze wracają na turze 3, koalicja formuje się na każdej turze
+	# 3. process_turn × 3 — misjonarze wracają na turze 3
 	tm.process_turn(gs)
 	tm.process_turn(gs)
 	tm.process_turn(gs)
 
-	# 7a. Misjonarze wrócili
+	# 4a. Misjonarze wrócili
 	assert_eq(gs.missionary_missions.size(), 0, "misje powinny się zakończyć po 3 turach")
-	# 7b. Idea gracza w pending_ideas (diff A=14 ≥ IDEA_MIN_AXIS_DIFF=10); NPC rozstrzyga swoją od razu
+	# 4b. Idea gracza w pending_ideas (diff A=14 ≥ IDEA_MIN_AXIS_DIFF=10); NPC rozstrzyga swoją od razu
 	assert_eq(gs.pending_ideas.size(), 1, "idea od misjonarzy trafia do gracza")
-	# 7c. Koalicja przeciw islam istnieje
-	assert_eq(gs.active_coalitions.size(), 1, "koalicja powinna powstać przy threat=60")
-	var coalition: Coalition = gs.active_coalitions[0]
-	assert_eq(coalition.target_id, "islam", "koalicja powinna celować w islam (agresor wojen)")
-	# 7d. judaism i manichaeism dołączyli przez evaluate_coalitions (tension≥40)
-	assert_true("judaism" in coalition.members, "judaism kwalifikuje się przez napięcie")
-	assert_true("manichaeism" in coalition.members, "manichaeism kwalifikuje się przez napięcie")
-	# 7e. zoroastrianism dołączył przez auto_join (tension <40, ale sojusz z judaism)
-	assert_true("zoroastrianism" in coalition.members, "zoroastrianism dołączył auto-join przez sojusz z judaism")
 
 # --- recognize_suzerainty (Plan 06) ---
 
@@ -1573,157 +1248,6 @@ func test_proclaim_interdict_does_not_set_grievance_on_immunity_block() -> void:
 	assert_false(dm.proclaim_interdict(gs, "islam", "judaism"))
 	assert_eq(target.interdict_grievance_from_id, "", "grievance NIE ustawione gdy Interdykt zablokowany przez immunity")
 	assert_eq(target.interdict_grievance_until, 0)
-
-# --- auto_join_vassals_to_coalitions (Plan 07) ---
-
-func _make_coalition_against(gs: Node, target_id: String, members: Array[String]) -> Coalition:
-	var c := Coalition.new()
-	c.target_id = target_id
-	c.members = members.duplicate()
-	gs.active_coalitions.append(c)
-	return c
-
-func test_vassal_auto_join_client_follows_patron_in_members() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var client: Religion = gs.get_religion("judaism")
-	client.suzerain_id = "western_christianity"  # patron = western_christianity
-	var c := _make_coalition_against(gs, "islam", ["western_christianity", "hinduism"] as Array[String])
-	dm.auto_join_vassals_to_coalitions(gs)
-	assert_true("judaism" in c.members, "klient dołączył bo patron jest w members")
-	assert_eq(c.members.size(), 3, "dokładnie 3 członków (poprzedni + klient)")
-
-func test_vassal_auto_join_skips_when_patron_not_in_members() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var client: Religion = gs.get_religion("judaism")
-	client.suzerain_id = "western_christianity"
-	var c := _make_coalition_against(gs, "islam", ["hinduism", "buddhism"] as Array[String])
-	dm.auto_join_vassals_to_coalitions(gs)
-	assert_false("judaism" in c.members, "patron nie jest w koalicji → klient nie dołącza")
-
-func test_vassal_auto_join_skips_when_client_already_member() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var client: Religion = gs.get_religion("judaism")
-	client.suzerain_id = "western_christianity"
-	var c := _make_coalition_against(gs, "islam", ["western_christianity", "judaism"] as Array[String])  # klient już jest
-	var members_before: int = c.members.size()
-	dm.auto_join_vassals_to_coalitions(gs)
-	assert_eq(c.members.size(), members_before, "idempotentne — bez duplikatów")
-
-func test_vassal_auto_join_skips_when_client_is_coalition_target() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var client: Religion = gs.get_religion("judaism")
-	client.suzerain_id = "western_christianity"
-	var c := _make_coalition_against(gs, "judaism", ["western_christianity", "hinduism"] as Array[String])	 # klient JEST target
-	dm.auto_join_vassals_to_coalitions(gs)
-	assert_false("judaism" in c.members, "klient nie może być w members swojej własnej koalicji-target")
-
-func test_vassal_auto_join_skips_when_patron_is_coalition_target() -> void:
-	# Brzegowy przypadek z spec sek.2: jeśli patron jest target_id (poza members),
-	# klient nie zostaje wciągany do members.
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var client: Religion = gs.get_religion("judaism")
-	client.suzerain_id = "western_christianity"
-	# Patologiczna konfiguracja (normalnie evaluate_coalitions tego nie tworzy):
-	var c := _make_coalition_against(gs, "western_christianity", ["western_christianity", "hinduism"] as Array[String])
-	dm.auto_join_vassals_to_coalitions(gs)
-	assert_false("judaism" in c.members, "klient nie atakuje swojego patrona")
-
-func test_vassal_auto_join_skips_when_patron_null() -> void:
-	# Jeśli suzerain_id wskazuje na nieistniejącą religię, klient nie podąża.
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var client: Religion = gs.get_religion("judaism")
-	client.suzerain_id = "nieistniejacy_patron"
-	var c := _make_coalition_against(gs, "islam", ["nieistniejacy_patron", "hinduism"] as Array[String])
-	dm.auto_join_vassals_to_coalitions(gs)
-	assert_false("judaism" in c.members, "klient z null patron nie dołącza")
-
-func test_vassal_auto_join_one_level_propagation_only() -> void:
-	# Klient klienta NIE jest dodawany w tej samej turze.
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var a: Religion = gs.get_religion("judaism")
-	a.suzerain_id = "western_christianity"
-	var b: Religion = gs.get_religion("zoroastrianism")
-	b.suzerain_id = "judaism"
-	var c := _make_coalition_against(gs, "islam", ["western_christianity", "hinduism"] as Array[String])
-	dm.auto_join_vassals_to_coalitions(gs)
-	assert_true("judaism" in c.members, "klient pierwszego poziomu (A) dołącza")
-	assert_false("zoroastrianism" in c.members, "klient drugiego poziomu (B) NIE dołącza w tej samej turze")
-
-func test_vassal_auto_join_no_active_coalitions_noop() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var client: Religion = gs.get_religion("judaism")
-	client.suzerain_id = "western_christianity"
-	# Brak koalicji w state.active_coalitions
-	dm.auto_join_vassals_to_coalitions(gs)
-	assert_eq(gs.active_coalitions.size(), 0, "no-op gdy brak koalicji")
-
-# --- INTEGRATION TEST: Vassal auto-join przez TurnManager (Plan 07) ---
-
-func test_integration_vassal_auto_join_in_turn_manager_pipeline() -> void:
-	# Spec sek.6 (Cykl wasalskie auto-join):
-	# 1. Agresor G atakuje victim V — tworzy się tension, ale koalicja jeszcze nie powstaje (potrzebne threat>=50).
-	# 2. G atakuje też drugą religię — threat=40 (atak)+? Plus military_tension ofiar.
-	# Setup: aggressor "islam" prowadzi 3 ofensywne wojny → threat_index >= 50 (3*20 = 60).
-	# Patron "western_christianity" ma tension >= 40 (ręcznie ustawione) → kwalifikuje się jako member.
-	# Klient "judaism" ma suzerain_id="western_christianity".
-	# Po process_turn, auto_join_vassals_to_coalitions powinno dodać judaism do koalicji wraz z patronem.
-	var gs := _make_state()
-	var tm := _turns_without_npc_diplomacy()
-	var dm := DiplomacyManager.new()
-	var wm := WarManager.new()
-
-	var aggressor: Religion = gs.get_religion("islam")
-	var victim1: Religion = gs.get_religion("hinduism")
-	var victim2: Religion = gs.get_religion("buddhism")
-	var victim3: Religion = gs.get_religion("arabian_paganism")
-	var patron: Religion = gs.get_religion("western_christianity")
-	var client: Religion = gs.get_religion("judaism")
-
-	aggressor.prestige = 1000
-	_pin_axes(aggressor, 50.0, 50.0, 20.0, 30.0)  # Ekskluzywizm + Doczesność → krucjata
-
-	# 3 ofensywne wojny — threat_index = 60 >= COALITION_THREAT_THRESHOLD (50)
-	var w1 := wm.declare_war("islam", "hinduism", "krucjata", gs)
-	var w2 := wm.declare_war("islam", "buddhism", "krucjata", gs)
-	var w3 := wm.declare_war("islam", "arabian_paganism", "krucjata", gs)
-	assert_not_null(w1)
-	assert_not_null(w2)
-	assert_not_null(w3)
-
-	# Patron ma tension >= 40 (kwalifikuje się jako member)
-	var rel_patron_aggressor := dm.get_or_create_relation(gs, "western_christianity", "islam")
-	rel_patron_aggressor.military_tension = 45.0
-
-	# Druga religia spoza wasalstwa ma tension >= 40 (żeby members.size() >= 2 wymagane w evaluate_coalitions)
-	var rel_other_aggressor := dm.get_or_create_relation(gs, "zoroastrianism", "islam")
-	rel_other_aggressor.military_tension = 45.0
-
-	# Klient ma patrona, ale sam ma niskie tension (więc nie kwalifikuje się jako "naturalny" member)
-	var rel_client_aggressor := dm.get_or_create_relation(gs, "judaism", "islam")
-	rel_client_aggressor.military_tension = 10.0  # poniżej progu 40
-	client.suzerain_id = "western_christianity"
-
-	# Process turn — evaluate_coalitions tworzy koalicję, auto_join_vassals dołącza klienta
-	tm.process_turn(gs)
-
-	assert_eq(gs.active_coalitions.size(), 1, "powstała 1 koalicja przeciw islam")
-	var c: Coalition = gs.active_coalitions[0]
-	assert_eq(c.target_id, "islam")
-	assert_true("western_christianity" in c.members, "patron w members (przez tension)")
-	assert_true("judaism" in c.members, "klient w members (przez auto-join wasala)")
-	# Sanity: klient nadal ma niskie własne tension (auto-join działa niezależnie od tego).
-	# Po process_turn military_tension JEST modyfikowany (PEACE_TENSION_DECAY_PER_TURN -1 gdy nie ma wojny pary).
-	# Klient w teście nie ma wojny z aggressorem, więc tension spadnie z 10 do 9 (>= 0, < COALITION_MEMBER_TENSION_THRESHOLD=40).
-	assert_lt(rel_client_aggressor.military_tension, DiplomacyManager.COALITION_MEMBER_TENSION_THRESHOLD,
-			  "klient ma niskie tension — nie wszedłby do koalicji przez własne napięcie")
 
 # === Plan 21: compute_affinity ===
 

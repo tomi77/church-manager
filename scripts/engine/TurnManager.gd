@@ -365,10 +365,6 @@ func _process_diplomacy(state: Node) -> void:
 		var affinity := dm.compute_affinity(rel_a, rel_b)
 		if rel.theological_trust < affinity:
 			rel.theological_trust = minf(affinity, rel.theological_trust + DiplomacyManager.TRUST_AFFINITY_DRIFT_PER_TURN)
-	dm.evaluate_coalitions(state)
-	dm.auto_join_allies_to_coalitions(state)
-	dm.auto_join_vassals_to_coalitions(state)
-	dm.dissolve_coalitions(state)
 
 func _pair_in_active_war(state: Node, a: String, b: String) -> bool:
 	for war: War in state.active_wars:

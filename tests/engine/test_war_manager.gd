@@ -828,122 +828,6 @@ func test_declare_war_rewanz_jednorazowy_second_attempt_fails() -> void:
 	var war2 := wm.declare_war("islam", "western_christianity", "rewanz", gs)
 	assert_null(war2, "kolejna wojna Rewanż blokowana — grievance jednorazowe")
 
-# --- Bonus HolyWar w święta wojna sojusznicza (Plan 07) ---
-#
-# UWAGA: testy używają CB "dzihad" (D>=70), bo bonus HolyWar wymaga D>65 —
-# CB "krucjata" wymaga D<=40, więc gameplay-owo nigdy nie aktywuje bonusu HolyWar.
-# Defenderzy: "eastern_christianity" (5 prowincji m.in. armenia/lewant) i "zoroastrianism" (persja/persepolis)
-# — religie WŁAŚCICIELE prowincji w danych historycznych. judaism/hinduism/buddhism NIE mają prowincji,
-# więc `provinces_with_owner("judaism")` zwraca []. Target province wybieramy przez get_province("armenia")
-# (mountains, owned by eastern_christianity) — wzorzec z istniejących testów compute_strength_terrain_*.
-
-func _setup_holy_war_alliance(gs: Node, att_id: String, ally_id: String, target_id: String, ally_target_id: String) -> Dictionary:
-	# Tworzy sojusz + 2 wojny dzihad APPENDOWANE do gs.active_wars (wymóg `_has_holy_war_ally`).
-	var dm := DiplomacyManager.new()
-	var rel := dm.get_or_create_relation(gs, att_id, ally_id)
-	rel.alliance_active = true
-	var att_war := _make_war_for(att_id, target_id, "dzihad", gs)
-	var ally_war := _make_war_for(ally_id, ally_target_id, "dzihad", gs)
-	gs.active_wars.append(att_war)
-	gs.active_wars.append(ally_war)
-	return {"att_war": att_war, "ally_war": ally_war}
-
-func test_holy_war_bonus_applies_when_attacker_has_d_high_and_ally_in_dzihad() -> void:
-	var gs := _make_state()
-	var wm := WarManager.new()
-	var att: Religion = gs.get_religion("islam")
-	_pin_axes(att, 50.0, 50.0, 20.0, 70.0)	 # D=70 > 65 → bonus
-	var wars := _setup_holy_war_alliance(gs, "islam", "western_christianity", "eastern_christianity", "zoroastrianism")
-	var att_war: War = wars["att_war"]
-	var target_prov: Province = gs.province_graph.get_province("armenia")  # owned by eastern_christianity
-	var strength_with := wm.compute_army_strength(att, target_prov, att_war, gs)
-	# Sanity baseline: usuń bonus przez zerwanie sojuszu, ponownie zmierz.
-	for rel: RelationState in gs.relations:
-		rel.alliance_active = false
-	var strength_without := wm.compute_army_strength(att, target_prov, att_war, gs)
-	assert_gt(strength_with, strength_without, "bonus HolyWar zwiększa siłę armii")
-
-func test_holy_war_bonus_blocked_when_d_below_threshold() -> void:
-	var gs := _make_state()
-	var wm := WarManager.new()
-	var att: Religion = gs.get_religion("islam")
-	_pin_axes(att, 50.0, 50.0, 20.0, 65.0)	# D=65 → operator > strict, NIE aktywuje +15% (równe progowi)
-	var wars := _setup_holy_war_alliance(gs, "islam", "western_christianity", "eastern_christianity", "zoroastrianism")
-	var target_prov: Province = gs.province_graph.get_province("armenia")
-	var strength_with_d65 := wm.compute_army_strength(att, target_prov, wars["att_war"], gs)
-	_pin_axes(att, 50.0, 50.0, 20.0, 66.0)	# D=66 → bonus aktywny
-	var strength_with_d66 := wm.compute_army_strength(att, target_prov, wars["att_war"], gs)
-	assert_gt(strength_with_d66, strength_with_d65, "bonus tylko przy D>65 (strict, nie >=)")
-
-func test_holy_war_bonus_blocked_without_alliance() -> void:
-	var gs := _make_state()
-	var wm := WarManager.new()
-	var att: Religion = gs.get_religion("islam")
-	_pin_axes(att, 50.0, 50.0, 20.0, 70.0)
-	# Brak alliance_active — wojny istnieją, ale sojusz NIE
-	var att_war := _make_war_for("islam", "eastern_christianity", "dzihad", gs)
-	var ally_war := _make_war_for("western_christianity", "zoroastrianism", "dzihad", gs)
-	gs.active_wars.append(att_war)
-	gs.active_wars.append(ally_war)
-	var target_prov: Province = gs.province_graph.get_province("armenia")
-	var strength_no_alliance := wm.compute_army_strength(att, target_prov, att_war, gs)
-	# Włącz sojusz — siła powinna wzrosnąć
-	var dm := DiplomacyManager.new()
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.alliance_active = true
-	var strength_with_alliance := wm.compute_army_strength(att, target_prov, att_war, gs)
-	assert_gt(strength_with_alliance, strength_no_alliance, "bonus wymaga aktywnego sojuszu")
-
-func test_holy_war_bonus_blocked_when_ally_not_in_holy_war() -> void:
-	var gs := _make_state()
-	var wm := WarManager.new()
-	var att: Religion = gs.get_religion("islam")
-	_pin_axes(att, 50.0, 50.0, 20.0, 70.0)
-	var dm := DiplomacyManager.new()
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.alliance_active = true
-	var att_war := _make_war_for("islam", "eastern_christianity", "dzihad", gs)
-	var ally_war := _make_war_for("western_christianity", "zoroastrianism", "wojna_sprawiedliwa", gs)	 # NIE krucjata/dzihad
-	gs.active_wars.append(att_war)
-	gs.active_wars.append(ally_war)
-	var target_prov: Province = gs.province_graph.get_province("armenia")
-	var strength_ally_not_holy := wm.compute_army_strength(att, target_prov, att_war, gs)
-	# Zmień wojnę sojusznika na święta wojnę (przez bezpośrednią referencję, nie indeks)
-	ally_war.casus_belli = "dzihad"
-	var strength_ally_holy := wm.compute_army_strength(att, target_prov, att_war, gs)
-	assert_gt(strength_ally_holy, strength_ally_not_holy, "sojusznik MUSI prowadzić krucjatę/dzihad")
-
-func test_holy_war_bonus_blocked_for_defender_in_holy_war() -> void:
-	# Spec sek.4: bonus tylko dla atakującego. Defender w krucjacie/dzihadzie z D>65 NIE dostaje bonusu.
-	var gs := _make_state()
-	var wm := WarManager.new()
-	var att: Religion = gs.get_religion("islam")
-	var def_with_d_high: Religion = gs.get_religion("eastern_christianity")  # owns provinces — potrzebne dla base
-	_pin_axes(att, 50.0, 50.0, 50.0, 50.0)
-	_pin_axes(def_with_d_high, 50.0, 50.0, 20.0, 70.0)
-	var dm := DiplomacyManager.new()
-	# Sojusz defendera z trzecią religią prowadzącą dzihad
-	var rel := dm.get_or_create_relation(gs, "eastern_christianity", "western_christianity")
-	rel.alliance_active = true
-	var att_war := _make_war_for("islam", "eastern_christianity", "dzihad", gs)
-	var ally_war := _make_war_for("western_christianity", "zoroastrianism", "dzihad", gs)
-	gs.active_wars.append(att_war)
-	gs.active_wars.append(ally_war)
-	var target_prov: Province = gs.province_graph.get_province("armenia")
-	# Mierzymy siłę DEFENDERA (eastern_christianity). Bonus nie powinien aktywować się mimo D=70 i sojusznika w dzihadzie.
-	var def_strength_with_ally := wm.compute_army_strength(def_with_d_high, target_prov, att_war, gs)
-	# Zerwij sojusz i ponownie zmierz — powinno być identyczne (bonus nigdy nie aplikowany)
-	rel.alliance_active = false
-	var def_strength_no_ally := wm.compute_army_strength(def_with_d_high, target_prov, att_war, gs)
-	assert_almost_eq(def_strength_with_ally, def_strength_no_ally, 0.001, "defender nie dostaje bonusu HolyWar")
-
-func test_holy_war_constants() -> void:
-	assert_almost_eq(WarManager.HOLY_WAR_ALLIANCE_AXIS_D_THRESHOLD, 65.0, 0.001)
-	assert_almost_eq(WarManager.HOLY_WAR_ALLIANCE_BONUS, 0.15, 0.001)
-	assert_true("krucjata" in WarManager.HOLY_WAR_CBS)
-	assert_true("dzihad" in WarManager.HOLY_WAR_CBS)
-	assert_eq(WarManager.HOLY_WAR_CBS.size(), 2, "tylko krucjata i dzihad")
-
 # --- INTEGRATION TESTS (Plan 07) ---
 
 const TurnManagerScript := preload("res://scripts/engine/TurnManager.gd")
@@ -994,42 +878,18 @@ func test_integration_interdict_to_rewanz_cycle() -> void:
 	var cbs2 := wm.available_casus_belli(victim, attacker, gs)
 	assert_false("rewanz" in cbs2, "jednorazowy — drugiej próby nie ma")
 
-func test_integration_two_allies_in_parallel_holy_wars_both_get_bonus() -> void:
-	# Spec sek.6 (Cykl święta wojna sojusznicza):
-	# Dwie religie X i Y, obie D=70 (HolyWar D>65 + dzihad D>=70 OK), alliance_active,
-	# deklarują dżihady przeciw różnym defenderom. Obie powinny dostać bonus +15% w swoich battles.
-	# Defenderzy: eastern_christianity (owns 5 prowincji) i coptic_christianity (owns egipt).
+# Spec 23 etap 7b: napastnikowi sojusz nie pomaga, także w świętej wojnie.
+func test_an_ally_in_a_parallel_holy_war_gives_the_attacker_nothing() -> void:
 	var gs := _make_state()
 	var wm := WarManager.new()
-	var dm := DiplomacyManager.new()
-
-	var x: Religion = gs.get_religion("islam")
-	var y: Religion = gs.get_religion("zoroastrianism")
-	_pin_axes(x, 50.0, 50.0, 20.0, 70.0)   # D=70, C=20 (Ekskluzywizm 80) → dzihad OK + HolyWar OK
-	_pin_axes(y, 50.0, 50.0, 20.0, 70.0)   # D=70 → dzihad OK + HolyWar OK
-
-	x.prestige = 100
-	y.prestige = 100
-	var rel := dm.get_or_create_relation(gs, "islam", "zoroastrianism")
+	var rel := DiplomacyManager.new().get_or_create_relation(gs, "islam", "zoroastrianism")
 	rel.alliance_active = true
-
-	var warX := wm.declare_war("islam", "eastern_christianity", "dzihad", gs)
-	var warY := wm.declare_war("zoroastrianism", "coptic_christianity", "dzihad", gs)
-	assert_not_null(warX)
-	assert_not_null(warY)
-
-	# Bonus dla X — atakuje province eastern_christianity (armenia, mountains)
-	var provX: Province = gs.province_graph.get_province("armenia")
-	var strX_with := wm.compute_army_strength(x, provX, warX, gs)
-
-	# Bonus dla Y — atakuje province coptic_christianity (egipt)
-	var provY: Province = gs.province_graph.get_province("egipt")
-	var strY_with := wm.compute_army_strength(y, provY, warY, gs)
-
-	# Zerwij sojusz — siła powinna spaść dla obu
+	for id: String in ["islam", "zoroastrianism"]:
+		_pin_axes(gs.get_religion(id), 50.0, 50.0, 20.0, 70.0)
+		gs.get_religion(id).prestige = 100
+	var war := wm.declare_war("islam", "eastern_christianity", "dzihad", gs)
+	assert_not_null(war)
+	assert_not_null(wm.declare_war("zoroastrianism", "coptic_christianity", "dzihad", gs))
+	var allied := wm.win_chance(war, "islam", "armenia", gs)
 	rel.alliance_active = false
-	var strX_without := wm.compute_army_strength(x, provX, warX, gs)
-	var strY_without := wm.compute_army_strength(y, provY, warY, gs)
-
-	assert_gt(strX_with, strX_without, "X dostaje bonus przy sojuszu w dzihad")
-	assert_gt(strY_with, strY_without, "Y dostaje bonus przy sojuszu w dzihad")
+	assert_eq(wm.win_chance(war, "islam", "armenia", gs), allied)

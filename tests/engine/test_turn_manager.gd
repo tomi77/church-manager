@@ -238,23 +238,21 @@ func test_turn_does_not_decay_tension_during_war() -> void:
 	tm.process_turn(state)
 	assert_almost_eq(rel.military_tension, 20.0, 0.001)
 
-func test_turn_evaluates_coalitions() -> void:
+# Spec 23 etap 7b: koalicję ktoś musi zwołać; same wojny i napięcie jej nie tworzą.
+func test_no_coalition_forms_by_itself() -> void:
 	var state := _make_state()
-	var tm := TurnManager.new()
 	var dm := DiplomacyManager.new()
-	# 3 wojny islamu → threat=60, próg pokonany
-	for ofiara: String in ["western_christianity", "hinduism", "buddhism"]:
-		var w := War.new()
-		w.attacker_id = "islam"
-		w.defender_id = ofiara
-		w.state = "BATTLING"
-		state.active_wars.append(w)
-	for member: String in ["judaism", "zoroastrianism"]:
-		var rel := dm.get_or_create_relation(state, member, "islam")
-		rel.military_tension = 50.0
-	tm.process_turn(state)
-	assert_eq(state.active_coalitions.size(), 1)
-	assert_eq(state.active_coalitions[0].target_id, "islam")
+	for victim_id: String in ["western_christianity", "hinduism", "buddhism"]:
+		var war := War.new()
+		war.attacker_id = "islam"
+		war.defender_id = victim_id
+		war.state = "BATTLING"
+		state.active_wars.append(war)
+	for id: String in ["judaism", "zoroastrianism"]:
+		dm.get_or_create_relation(state, id, "islam").military_tension = 50.0
+		state.get_religion(id).prestige = 0
+	TurnManager.new().process_turn(state)
+	assert_eq(state.active_coalitions.size(), 0)
 
 # === Plan 18: AI override infrastructure ===
 

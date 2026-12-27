@@ -15,10 +15,6 @@ const CONSENT_TENSION_LIMIT := 50.0			 # sojusz i zgoda NPC wymagają napięcia 
 const NO_CONTACT_COST_MULTIPLIER := 1.5		 # sojusz, misjonarze i sobór bez kontaktu
 const ALLIANCE_EXCLUSIVITY_BLOCK := 20.0	 # C <20 (Ekskluzywizm >80); blokada sojuszu tylko gdy target Synkretyzm >60 (zob. ALLIANCE_PARTNER_SYNKRETYZM_BLOCK)
 const ALLIANCE_PARTNER_SYNKRETYZM_BLOCK := 60.0	 # partner Synkretyzm >60 → wzmacnia blokadę Ekskluzywizmu
-const COALITION_THREAT_THRESHOLD := 50.0
-const COALITION_MEMBER_TENSION_THRESHOLD := 40.0   # NPC kwalifikuje się i akceptuje członkostwo deterministycznie powyżej tego progu
-const COALITION_DISSOLUTION_THREAT := 30.0
-const COALITION_DISSOLUTION_PEACE_TURNS := 5
 const PEACE_TENSION_DECAY_PER_TURN := 1.0	 # zanik military_tension przy pokoju
 
 # --- Stałe efektów akcji ---
@@ -29,11 +25,6 @@ const INTERDICT_TENSION_INCREASE := 20.0	 # Napięcie militarne +20
 const INTERDICT_TRUST_DECREASE := 25.0		 # Zaufanie teologiczne -25
 const PEACE_COUNCIL_WEARINESS_DROP := 30.0	 # war_weariness -= 30
 const DECLARE_WAR_TENSION_INCREASE := 20.0	 # przy declare_war: military_tension +20
-
-# --- Stałe threat index ---
-const THREAT_PER_ACTIVE_WAR := 20.0			 # każda wojna jako atakujący
-const THREAT_PER_PASSIVE_WAR := 5.0			 # każda wojna jako broniący (mniejszy wkład, bo defensywa)
-const THREAT_MAX := 100.0
 
 # --- Stałe modyfikatorów osi (Plan 05) ---
 const HIERARCHIA_COST_THRESHOLD := 60.0		 # B>60 → tańsze akcje
@@ -112,7 +103,6 @@ const PEOPLE_COUNCIL_IMMUNITY_TURNS := 5   # uwaga: interdict_block_reason używ
 const GRIEVANCE_WINDOW_TURNS := 10
 
 # --- Potępienie (spec 23, etap 5b) ---
-const CONDEMNATION_THREAT := 15.0
 const CONDEMNATION_TURNS := 10	# rozliczenia tur T..T+9; granica wyłączna
 const CONDEMNATION_JOIN_TENSION := 50.0
 const CONDEMNATION_JOIN_PRESTIGE := 5
@@ -160,20 +150,6 @@ func get_or_create_relation(state: Node, a: String, b: String) -> RelationState:
 	new_rel.religion_b_id = key[1]
 	state.relations.append(new_rel)
 	return new_rel
-
-func compute_threat_index(state: Node, religion_id: String) -> float:
-	var threat := 0.0
-	for war: War in state.active_wars:
-		if war.state == "ENDED":
-			continue
-		if war.attacker_id == religion_id:
-			threat += THREAT_PER_ACTIVE_WAR
-		elif war.defender_id == religion_id:
-			threat += THREAT_PER_PASSIVE_WAR
-	var religion: Religion = state.get_religion(religion_id)
-	if religion != null and religion.condemned_until > state.current_turn:
-		threat += CONDEMNATION_THREAT
-	return clampf(threat, 0.0, THREAT_MAX)
 
 # --- Wspólne części bramek (spec 23, etap 6a) ---
 
@@ -349,33 +325,6 @@ func answer_condemnation(state: Node, offer: Dictionary, accept: bool) -> bool:
 	state.pending_condemnations.erase(offer)
 	return accept and join_condemnation(state, state.player_religion_id, offer["from_id"], offer["target_id"])
 
-func evaluate_coalitions(state: Node) -> void:
-	var aggressors: Dictionary = {}	 # agresor_id -> Array[String] (ofiary)
-	for war: War in state.active_wars:
-		if war.state == "ENDED":
-			continue
-		if not aggressors.has(war.attacker_id):
-			aggressors[war.attacker_id] = []
-		aggressors[war.attacker_id].append(war.defender_id)
-	for aggressor_id: String in aggressors.keys():
-		if compute_threat_index(state, aggressor_id) < COALITION_THREAT_THRESHOLD:
-			continue
-		if _has_active_coalition(state, aggressor_id):
-			continue
-		var victims: Array = aggressors[aggressor_id]
-		var members: Array[String] = []
-		for religion: Religion in state.all_religions():
-			if religion.id == aggressor_id or religion.id in victims:
-				continue
-			var rel := get_or_create_relation(state, religion.id, aggressor_id)
-			if rel.military_tension >= COALITION_MEMBER_TENSION_THRESHOLD:
-				members.append(religion.id)
-		if members.size() >= 2:
-			var c := Coalition.new()
-			c.target_id = aggressor_id
-			c.members = members
-			state.active_coalitions.append(c)
-
 func compute_affinity(rel_a: Religion, rel_b: Religion) -> float:
 	# Plan 21 §4.2: returns baseline trust affinity for a pair.
 	if rel_a == null or rel_b == null:
@@ -412,78 +361,6 @@ func _count_adjacent_province_pairs(graph: ProvinceGraph, religion_a_id: String,
 			if n != null and n.owner == religion_b_id:
 				count += 1
 	return count
-
-func _has_active_coalition(state: Node, target_id: String) -> bool:
-	for c: Coalition in state.active_coalitions:
-		if c.target_id == target_id:
-			return true
-	return false
-
-func dissolve_coalitions(state: Node) -> void:
-	var still_active: Array[Coalition] = []
-	for c: Coalition in state.active_coalitions:
-		c.turns_active += 1
-		if compute_threat_index(state, c.target_id) < COALITION_DISSOLUTION_THREAT:
-			continue
-		if _aggressor_has_offensive_war(state, c.target_id):
-			c.turns_without_conflict = 0
-		else:
-			c.turns_without_conflict += 1
-		if c.turns_without_conflict >= COALITION_DISSOLUTION_PEACE_TURNS:
-			continue
-		still_active.append(c)
-	state.active_coalitions = still_active
-
-func auto_join_allies_to_coalitions(state: Node) -> void:
-	for c: Coalition in state.active_coalitions:
-		# Snapshot zapobiega kaskadzie: tylko członkowie z momentu wywołania mogą wciągać nowych sojuszników (1 poziom per plan).
-		var snapshot: Array[String] = []
-		for m: String in c.members:
-			snapshot.append(m)
-		for member_id: String in snapshot:
-			for rel: RelationState in state.relations:
-				if not rel.alliance_active:
-					continue
-				var ally_id := ""
-				if rel.religion_a_id == member_id:
-					ally_id = rel.religion_b_id
-				elif rel.religion_b_id == member_id:
-					ally_id = rel.religion_a_id
-				if ally_id == "" or ally_id == c.target_id or ally_id in c.members:
-					continue
-				c.members.append(ally_id)
-
-func auto_join_vassals_to_coalitions(state: Node) -> void:
-	# Plan 07 sek.2: klient z `suzerain_id` automatycznie dołącza do koalicji, w której jest jego patron.
-	# Snapshot zapobiega kaskadzie: tylko obecni członkowie z momentu wywołania mogą wciągać wasali
-	# (1 poziom propagacji per tura).
-	for c: Coalition in state.active_coalitions:
-		var snapshot: Array[String] = []
-		for m: String in c.members:
-			snapshot.append(m)
-		for member_id: String in snapshot:
-			if member_id == c.target_id:
-				continue
-			for client: Religion in state.all_religions():
-				if client.suzerain_id != member_id:
-					continue
-				if state.get_religion(client.suzerain_id) == null:
-					continue  # patron usunięty z gry — klient osierocony nie podąża
-				if client.suzerain_id == c.target_id:
-					continue  # vetto: klient nie atakuje swojego patrona
-				if client.id == c.target_id:
-					continue  # klient nie jest członkiem swojej własnej koalicji
-				if client.id in c.members:
-					continue  # idempotentność — brak duplikatów
-				c.members.append(client.id)
-
-func _aggressor_has_offensive_war(state: Node, aggressor_id: String) -> bool:
-	for war: War in state.active_wars:
-		if war.state == "ENDED":
-			continue
-		if war.attacker_id == aggressor_id:
-			return true
-	return false
 
 func peace_council(state: Node, religion_id: String) -> bool:
 	var religion: Religion = state.get_religion(religion_id)
