@@ -7,6 +7,7 @@ signal cancelled
 var _defender_id: String = ""
 
 @onready var _list: VBoxContainer = %CBList
+@onready var _forecast: Label = %ForecastLabel
 @onready var _warning: Label = %WarningLabel
 @onready var _cancel: Button = %CancelButton
 
@@ -14,8 +15,9 @@ func _ready() -> void:
 	visible = false
 	_cancel.pressed.connect(_on_cancel)
 
-func open(cbs: Array[String], defender_id: String, prestige: int, warning: String = "") -> void:
+func open(cbs: Array[String], defender_id: String, prestige: int, forecast: String, warning: String = "") -> void:
 	_defender_id = defender_id
+	_forecast.text = forecast
 	_warning.text = warning
 	_warning.visible = warning != ""
 	for c in _list.get_children():

@@ -40,12 +40,15 @@ func refresh() -> void:
 	var player_id: String = state.player_religion_id
 	var wars := _player_wars(player_id)
 
-	visible = wars.size() > 0
-	_header_label.text = "⚔ Aktywne konflikty (%d)" % wars.size()
+	var supported: Array[War] = state.active_wars.filter(func(war: War) -> bool: return war.is_supported_by(player_id))
+	visible = wars.size() + supported.size() > 0
+	_header_label.text = "⚔ Aktywne konflikty" + (" (%d)" % wars.size() if not wars.is_empty() else "")
 
 	for war: War in wars:
 		var row := _build_row(war, player_id)
 		_list_vbox.add_child(row)
+	for war: War in supported:
+		_list_vbox.add_child(_build_support_label(war, player_id))
 
 func _player_wars(player_id: String) -> Array[War]:
 	var wars: Array[War] = []
@@ -55,6 +58,16 @@ func _player_wars(player_id: String) -> Array[War]:
 		if war.attacker_id == player_id or war.defender_id == player_id:
 			wars.append(war)
 	return wars
+
+# Cudza wojna, w której gracz pomaga: kosztuje zmęczenie, więc ma być widoczna.
+func _build_support_label(war: War, player_id: String) -> Label:
+	var side_id := war.defender_id if player_id in SupportManager.new().supporters(war, war.defender_id) else war.attacker_id
+	var label := Label.new()
+	label.text = "Wspierasz w wojnie: %s (przeciwnik: %s). +%d zmęczenia na turę, koniec przy %d (teraz %d)." % [
+		state.get_religion(side_id).display_name, state.get_religion(war.other_side(side_id)).display_name,
+		int(SupportManager.WEARINESS_PER_TURN), int(SupportManager.WEARINESS_LIMIT), int(state.get_player_religion().war_weariness)]
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
 
 # Powód, dla którego gracz nie może już użyć żadnego przycisku; "" = może.
 func _closed_text() -> String:
@@ -102,6 +115,10 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 	if not lost.is_empty():
 		lines.append("Okupują Twoje: %s.%s" % [UIConstants.province_names(lost, state),
 			" Dopóki trwa okupacja, możesz je odbijać z mapy." if closed == "" else ""])
+	for side_and_text: Array in [[player_id, "Wspierają Cię"], [other_id, "Wspierają przeciwnika"]]:
+		var helpers := SupportManager.new().supporters(war, side_and_text[0])
+		if not helpers.is_empty():
+			lines.append("%s: %s." % [side_and_text[1], DiplomacyTexts.names(state, helpers)])
 	for side_and_text: Array in [[player_id, "Umacniasz się"], [other_id, "Oni się umacniają"]]:
 		var rest: int = war.resting_until.get(side_and_text[0], 0) - state.current_turn
 		if rest > 0 and closed == "":

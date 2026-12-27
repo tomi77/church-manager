@@ -248,7 +248,9 @@ func _on_war_pressed() -> void:
 	if _is_guarded() or _closed_text(player) != "":
 		return
 	# Lista także przy jednym CB: pokazuje koszt przed wypowiedzeniem.
-	_cb_picker.open(WarManager.new().available_casus_belli(player, target, state), target.id, player.prestige,
+	var wm := WarManager.new()
+	_cb_picker.open(wm.available_casus_belli(player, target, state), target.id, player.prestige,
+		DiplomacyTexts.war_forecast(state, target.id, wm.declarable_casus_belli(player, target, state), province_id),
 		aggression_warning(state, target.id))
 	await get_tree().process_frame
 	if not is_inside_tree():

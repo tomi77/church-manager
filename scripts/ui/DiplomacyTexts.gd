@@ -238,6 +238,34 @@ static func ally_help(state: Node, player_id: String, ally_id: String) -> String
 		return "Pomoc w obronie: możesz na nią liczyć."
 	return "Pomoc w obronie: możesz na nią liczyć, chyba że napadnie Cię ktoś, z kim łączy ją więź (%s)." % names(state, friends)
 
+# Kto wesprze którą stronę, gdy gracz wypowie tę wojnę, i jak zmieni to szansę. Szansa liczy się po zapłacie, więc
+# zależy od kosztu i premii powodu; `cbs` to powody, na które gracza stać. province_id: szansa ataku na tę prowincję,
+# "" = w najlepszym ataku. Wojna jest tymczasowa, więc pytanie niczego nie zmienia.
+static func war_forecast(state: Node, defender_id: String, cbs: Array[String], province_id: String = "") -> String:
+	var player_id: String = state.player_religion_id
+	var sm := SupportManager.new()
+	var war := sm.forecast(state, player_id, defender_id, cbs[0])
+	var lines: Array[String] = []
+	var own := sm.supporters(war, player_id)
+	var enemy := sm.supporters(war, defender_id)
+	if not own.is_empty():
+		lines.append("Wesprą Cię: %s." % names(state, own))
+	lines.append("Obrońcę wesprą: %s." % names(state, enemy) if not enemy.is_empty() else "Obrońcy nikt nie wesprze.")
+	for cb: String in cbs:
+		war = sm.forecast(state, player_id, defender_id, cb)
+		var chance := _attack_chance(state, war, province_id)
+		if chance == 0:
+			continue
+		sm.end_war(state, war)
+		lines.append("Szansa ataku dziś%s: %d%%%s." % [
+			"" if cbs.size() == 1 else " (%s)" % UIConstants.casus_belli_label(cb), chance,
+			"" if own.is_empty() and enemy.is_empty() else ", bez wsparcia %d%%" % _attack_chance(state, war, province_id)])
+	return "\n".join(lines)
+
+static func _attack_chance(state: Node, war: War, province_id: String) -> int:
+	return roundi(100.0 * (AIManager.best_attack_chance(war, state) if province_id == ""
+		else WarManager.new().win_chance(war, war.attacker_id, province_id, state)))
+
 static func names(state: Node, ids: Array[String]) -> String:
 	return ", ".join(ids.map(func(id: String) -> String: return state.get_religion(id).display_name))
 

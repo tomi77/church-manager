@@ -11,6 +11,11 @@ script = ExtResource("1")
 [node name="Header" type="Label" parent="VBox"]
 text = "Wybierz casus belli:"
 
+[node name="ForecastLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
 [node name="WarningLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 visible = false

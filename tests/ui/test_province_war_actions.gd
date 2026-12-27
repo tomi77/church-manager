@@ -79,8 +79,8 @@ func _center(control: Control) -> Vector2:
 # ląduje przycisk misjonarza, dyplomacji albo kaznodziejów.
 const SCROLLED_HEIGHT := 540
 func _double_click_in_picker(actions: ProvinceActions, target: Button, expect_button_underneath: bool) -> void:
-	# Dolna część przycisku: gracz nie celuje w środek.
-	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.75))
+	# Góra przycisku: gracz nie celuje w środek, a niżej po zamknięciu listy z prognozą leży opis, nie przycisk.
+	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.1))
 	_push_click(actions.get_viewport(), position)
 	InputGuard.prolong(actions)
 	await _settle()

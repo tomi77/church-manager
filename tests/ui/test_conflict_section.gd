@@ -444,3 +444,35 @@ func test_double_click_on_peace_does_not_end_the_next_war():
 		await get_tree().process_frame
 	await _click_at(viewport, position)
 	assert_eq(state.active_wars.size(), 0, "blokada po akcji mija")
+
+# === Spec 23 etap 7b: wsparcie ===
+
+func _supported_war(state: Node, attacker_id: String, defender_id: String) -> War:
+	var war: War = WarScript.new()
+	war.attacker_id = attacker_id
+	war.defender_id = defender_id
+	war.state = "BATTLING"
+	state.active_wars.append(war)
+	SupportManager.new().add(state, war, "coptic_christianity", defender_id, true)
+	return war
+
+func test_a_war_lists_the_supporters_of_both_sides():
+	for player_defends: bool in [true, false]:
+		var state := _make_state()
+		add_child_autofree(state)
+		_supported_war(state, "zoroastrianism" if player_defends else "islam", "islam" if player_defends else "zoroastrianism")
+		var s := await _instance(state)
+		var details: Label = s.get_node("%ListVBox").get_child(0).find_child("Details", true, false)
+		assert_string_contains(details.text, "%s: %s." % ["Wspierają Cię" if player_defends else "Wspierają przeciwnika",
+			state.get_religion("coptic_christianity").display_name])
+
+func test_a_war_the_player_only_supports_is_visible():
+	var state := _make_state()
+	add_child_autofree(state)
+	var war := _supported_war(state, "slavic_paganism", "eastern_christianity")
+	SupportManager.new().add(state, war, "islam", "eastern_christianity", true)
+	var s := await _instance(state)
+	assert_true(s.visible)
+	var label: Label = s.get_node("%ListVBox").get_child(0)
+	assert_string_contains(label.text, "Wspierasz w wojnie: %s (przeciwnik: %s)" % [
+		state.get_religion("eastern_christianity").display_name, state.get_religion("slavic_paganism").display_name])

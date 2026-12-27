@@ -350,3 +350,62 @@ func test_an_ally_shows_whether_one_can_count_on_it() -> void:
 	state.get_religion(COPTS).defeated_at_turn = 1
 	assert_string_contains(_terms(_panel(state, COPTS)), "Pomoc w obronie: żadnej, bo ta religia już przegrała.")
 	assert_false(_terms(_panel(state, EAST)).contains("Pomoc w obronie"), "tylko przy własnym sojuszniku")
+
+# === Prognoza przed wypowiedzeniem wojny ===
+
+func test_the_forecast_names_the_helpers_and_the_change_of_the_chance() -> void:
+	var state := _coalition_state()
+	dm.get_or_create_relation(state, "western_christianity", EAST).alliance_active = true
+	assert_true(CoalitionManager.new().convene(state, "islam", EAST))
+	var before: int = state.relations.size()
+	var text := DiplomacyTexts.war_forecast(state, EAST, ["border_dispute"], "lewant")
+	var sm := SupportManager.new()
+	var wm := WarManager.new()
+	var war := sm.forecast(state, "islam", EAST, "border_dispute")
+	var with_help := roundi(100.0 * wm.win_chance(war, "islam", "lewant", state))
+	sm.end_war(state, war)
+	var alone := roundi(100.0 * wm.win_chance(war, "islam", "lewant", state))
+	assert_eq(text, "Wesprą Cię: %s.\nObrońcę wesprą: %s.\nSzansa ataku dziś: %d%%, bez wsparcia %d%%." % [
+		state.get_religion(COPTS).display_name, state.get_religion("western_christianity").display_name, with_help, alone])
+	assert_eq(state.active_wars.size(), 0)
+	assert_eq(state.relations.size(), before)
+
+func test_a_forecast_without_helpers_shows_one_chance() -> void:
+	var text := DiplomacyTexts.war_forecast(_state(), EAST, ["border_dispute"], "lewant")
+	assert_true(text.begins_with("Obrońcy nikt nie wesprze.\nSzansa ataku dziś: "), text)
+	assert_false(text.contains("bez wsparcia"))
+
+# Prestiż to część siły, więc droższy powód daje mniejszą szansę; zapowiedź ma się zgadzać z pierwszym uderzeniem.
+func test_the_forecast_counts_the_cost_of_each_reason() -> void:
+	var chances: Array[int] = []
+	for cb: String in ["rewanz", "border_dispute"]:
+		var state := _state()
+		var player: Religion = state.get_player_religion()
+		player.prestige = 40
+		player.interdict_grievance_from_id = EAST
+		player.interdict_grievance_until = state.current_turn + 5
+		var both := DiplomacyTexts.war_forecast(state, EAST, ["rewanz", "border_dispute"], "lewant")
+		assert_eq(player.prestige, 40)
+		var war := WarManager.new().declare_war("islam", EAST, cb, state)
+		assert_not_null(war)
+		chances.append(roundi(100.0 * WarManager.new().win_chance(war, "islam", "lewant", state)))
+		assert_string_contains(both, "Szansa ataku dziś (%s): %d%%." % [UIConstants.casus_belli_label(cb), chances[-1]])
+	assert_gt(chances[0], chances[1])
+
+func test_the_forecast_is_shown_before_both_ways_of_declaring_a_war() -> void:
+	var state := _state()
+	dm.get_or_create_relation(state, COPTS, EAST).alliance_active = true
+	var actions: ProvinceActions = load("res://scenes/ui/map/ProvinceActions.tscn").instantiate()
+	add_child_autofree(actions)
+	actions.bind(state, "lewant")
+	actions.get_node("%WarButton").emit_signal("pressed")
+	var shown: String = actions.get_node("%CBPicker").get_node("%ForecastLabel").text
+	assert_eq(shown, DiplomacyTexts.war_forecast(state, EAST,
+		WarManager.new().declarable_casus_belli(state.get_player_religion(), state.get_religion(EAST), state), "lewant"))
+	assert_string_contains(shown, "Obrońcę wesprą: " + state.get_religion(COPTS).display_name)
+	var player: Religion = state.get_player_religion()
+	player.interdict_grievance_from_id = EAST
+	player.interdict_grievance_until = state.current_turn + 5
+	var panel := _panel(state, EAST)
+	panel.get_node("%RewanzButton").emit_signal("pressed")
+	assert_string_contains(panel.get_node("%ConfirmDialog").dialog_text, DiplomacyTexts.war_forecast(state, EAST, ["rewanz"]))
