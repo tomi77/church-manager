@@ -111,7 +111,8 @@ func test_every_event_kind_has_a_text() -> void:
 	for kind: String in ["war_declared", "war_ended", "annexed", "converted", "schism", "peace_offer",
 			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed",
 			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "alliance_broken",
-			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured"]:
+			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured",
+			"support_given", "support_ended"]:
 		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
 			state.turn_events.clear()
 			state.record_event(kind, ids[0], ids[1], "karthago")
@@ -119,6 +120,21 @@ func test_every_event_kind_has_a_text() -> void:
 			assert_eq(lines.size(), 1)
 			assert_false(lines[0].contains(kind), kind)
 			assert_false(lines[0].contains("_christianity"), kind)
+
+# Trzecia strona to przeciwnik wspieranego: gdy jest nim gracz, zdarzenie należy do jego spraw.
+func test_support_names_all_three_sides() -> void:
+	var state := _state(EAST)
+	for kind: String in ["support_given", "support_ended"]:
+		for row: Array in [[EAST, WEST, "islam", "own"], [WEST, EAST, "islam", "own"], [WEST, "islam", EAST, "own"],
+				[WEST, "islam", "slavic_paganism", "world"]]:
+			state.turn_events.clear()
+			state.record_event(kind, row[0], row[1], "", 0, row[2])
+			var summary := TurnSummary.build(state)
+			assert_eq(summary[row[3]].size(), 1, str(row))
+			var line: String = summary[row[3]][0]
+			for id: String in [row[0], row[1]]:
+				if id != EAST:
+					assert_true(line.contains(state.get_religion(id).display_name), "%s: %s" % [kind, line])
 
 func test_war_prestige_shows_only_the_players_change() -> void:
 	for won: bool in [true, false]:

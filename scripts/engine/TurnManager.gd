@@ -294,10 +294,11 @@ func _apply_believer_exodus(state: Node) -> void:
 
 # Przed naliczeniem zmęczenia: wojna kończąca się w tej turze jeszcze nie daje odpoczynku.
 func _decay_war_weariness(state: Node) -> void:
+	var sm := SupportManager.new()
 	for religion: Religion in state.all_religions():
 		var at_war: bool = state.active_wars.any(func(war: War) -> bool:
 			return war.attacker_id == religion.id or war.defender_id == religion.id)
-		if not at_war:
+		if not at_war and not sm.is_supporting(state, religion.id):
 			religion.war_weariness = maxf(0.0, religion.war_weariness - WarManager.PEACE_WEARINESS_DECAY_PER_TURN)
 
 # Przed wypowiedzeniami NPC: wojna zaczęta w tym rozliczeniu nie odbiera premii za tę turę. Tura końca wojny daje peace_turns == 0.
@@ -326,6 +327,7 @@ func _process_active_wars(state: Node) -> void:
 			defender.war_weariness = clampf(defender.war_weariness + WarManager.WEARINESS_PER_TURN, 0.0, 100.0)
 		still_active.append(war)
 	state.active_wars = still_active
+	SupportManager.new().tire(state)
 	# Drugi przebieg: force_loss dla stron z weariness >= próg.
 	# Tie-break: atakujący sprawdzany pierwszy (elif), więc przy jednoczesnym przekroczeniu
 	# progu obie strony — atakujący przegrywa. Defender'a excess weariness pozostaje

@@ -6,7 +6,8 @@ extends RefCounted
 # Misjonarzy między NPC nie ma na liście: zmieniają tylko zaufanie, a powtarzaliby się co kilka tur.
 # Okupacji i odbić między NPC też nie: w długiej wojnie byłyby co turę, a granice zmienia dopiero aneksja.
 const WORLD_KINDS: Array[String] = ["war_declared", "annexed", "converted", "schism", "alliance_made", "alliance_broken",
-	"council_held", "vassalage_accepted", "vassalage_renounced", "vassal_released", "vassal_revolt"]
+	"council_held", "vassalage_accepted", "vassalage_renounced", "vassal_released", "vassal_revolt",
+	"support_given", "support_ended"]
 
 static func build(state: Node) -> Dictionary:
 	var own: Array[String] = []
@@ -16,6 +17,8 @@ static func build(state: Node) -> Dictionary:
 			_append(own, _text_from_player(event, state))
 		elif event["to_id"] == state.player_religion_id:
 			_append(own, _text_to_player(event, state))
+		elif event["third_id"] == state.player_religion_id:
+			_append(own, _text_against_player(event, state))
 		elif event["kind"] in WORLD_KINDS:
 			_append(world, _world_text(event, state))
 	return {} if own.is_empty() and world.is_empty() else {"own": own, "world": world}
@@ -50,6 +53,8 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"vassalage_accepted": return "Uznajesz zwierzchnictwo, patron: %s." % other
 		"vassalage_renounced": return "Wypowiadasz zwierzchnictwo, dawny patron: %s." % other
 		"vassal_released": return "Zwalniasz wasala: %s." % other
+		"support_given": return "Wspierasz w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
+		"support_ended": return "Zmęczenie kończy Twoje wsparcie w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"war_prestige": return "Prestiż za wynik wojny: %+d (przeciwnik: %s)." % [event["amount"], other]
 	return _unknown_kind(event)
 
@@ -80,7 +85,18 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"vassalage_accepted": return "Twój nowy wasal: %s." % other
 		"vassalage_renounced": return "Wasal wypowiada Ci zwierzchnictwo: %s." % other
 		"vassal_released": return "Patron zwalnia Cię z zależności: %s." % other
+		"support_given": return "W wojnie wspiera Cię: %s (przeciwnik: %s)." % [other, _third(event, state)]
+		"support_ended": return "Zmęczony wojną przestaje Cię wspierać: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
+	return _unknown_kind(event)
+
+# Gracz jest przeciwnikiem wspieranej strony (third_id).
+static func _text_against_player(event: Dictionary, state: Node) -> String:
+	var helper := _religion(event["from_id"], state)
+	var side := _religion(event["to_id"], state)
+	match event["kind"]:
+		"support_given": return "W wojnie przeciw Tobie pomaga: %s (wspiera: %s)." % [helper, side]
+		"support_ended": return "W wojnie przeciw Tobie przestaje pomagać: %s (dotąd po stronie: %s)." % [helper, side]
 	return _unknown_kind(event)
 
 # Po klęsce i po rozstrzygnięciu gry na mapie nie da się już nic odbić. Tekst jest warunkowy, bo powstaje przed decyzją
@@ -108,6 +124,8 @@ static func _world_text(event: Dictionary, state: Node) -> String:
 		"vassalage_renounced": return "Wypowiedziane zwierzchnictwo, dawny wasal: %s, dawny patron: %s." % [from_name, to_name]
 		"vassal_released": return "Zwolniony wasal: %s, dawny patron: %s." % [to_name, from_name]
 		"vassal_revolt": return "Bunt wasala: %s, dawny patron: %s." % [from_name, to_name]
+		"support_given": return "Wsparcie w wojnie, pomaga: %s, wspierana strona: %s, przeciwnik: %s." % [from_name, to_name, _third(event, state)]
+		"support_ended": return "Koniec wsparcia ze zmęczenia: %s, wspierana strona: %s." % [from_name, to_name]
 		"schism": return "Schizma, %s. Nowa religia: %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
 	return _unknown_kind(event)
 
@@ -123,6 +141,9 @@ static func _seceded(child_id: String, state: Node) -> String:
 
 static func _religion(id: String, state: Node) -> String:
 	return state.get_religion(id).display_name
+
+static func _third(event: Dictionary, state: Node) -> String:
+	return "" if event["third_id"] == "" else _religion(event["third_id"], state)
 
 static func _province(event: Dictionary, state: Node) -> String:
 	return "" if event["province_id"] == "" else UIConstants.province_names([event["province_id"]], state)

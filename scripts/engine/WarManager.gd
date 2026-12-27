@@ -354,6 +354,8 @@ func _end_war(war: War, outcome: String, loser_id: String, taker_id: String, ann
 	war.state = "ENDED"
 	war.outcome = outcome
 	state.active_wars.erase(war)
+	war.ally_supporters.clear()
+	war.coalition_supporters.clear()
 	DiplomacyManager.new().get_or_create_relation(state, war.attacker_id, war.defender_id).war_ended_turn = state.current_turn
 	for offer: PeaceOffer in state.pending_peace_offers.duplicate():
 		if offer.war == war:
@@ -540,10 +542,15 @@ func recapture_war(religion_id: String, province_id: String, state: Node) -> War
 
 func win_chance(war: War, striker_id: String, province_id: String, state: Node) -> float:
 	var target: Province = state.province_graph.get_province(province_id)
-	var strike := compute_army_strength(state.get_religion(striker_id), target, war, state)
-	var defense := compute_army_strength(state.get_religion(war.other_side(striker_id)), target, war, state)
+	var strike := _side_strength(war, striker_id, target, state)
+	var defense := _side_strength(war, war.other_side(striker_id), target, state)
 	var total := strike + defense
 	return 0.5 if total <= 0.0 else strike / total
+
+# Własna siła strony razem ze wsparciem sojuszników i koalicji.
+func _side_strength(war: War, side_id: String, target: Province, state: Node) -> float:
+	var own := compute_army_strength(state.get_religion(side_id), target, war, state)
+	return own + SupportManager.new().support_strength(war, side_id, target, own, state)
 
 # rng == null: globalny randf(); testy i AI podają własny, seedowany.
 func attack_province(war: War, striker_id: String, province_id: String, state: Node, rng: RandomNumberGenerator = null) -> Dictionary:

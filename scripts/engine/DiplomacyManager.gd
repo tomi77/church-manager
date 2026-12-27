@@ -240,6 +240,7 @@ func break_alliance(state: Node, source_id: String, target_id: String) -> bool:
 	source.add_prestige(-BREAK_ALLIANCE_PRESTIGE_LOSS)
 	rel.military_tension = clampf(rel.military_tension + BREAK_ALLIANCE_TENSION_INCREASE, 0.0, 100.0)
 	state.record_event("alliance_broken", source_id, target_id)
+	SupportManager.new().end_allied_support(state, source_id, target_id)
 	return true
 
 # "" = można rzucić; inaczej "invalid" | "game_over" | "target_defeated" | "immune" | "repeat" | "prestige". Wspólna bramka gracza, AI i UI.

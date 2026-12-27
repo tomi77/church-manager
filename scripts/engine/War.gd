@@ -13,6 +13,10 @@ extends Resource
 @export var last_strike_turn: Dictionary = {}	# strona → tura ostatniego uderzenia; najwyżej jedno na turę (spec 23)
 @export var resting_until: Dictionary = {}	# strona → tura, od której znowu może uderzyć po wygranej
 @export var next_peace_offer_turn: int = 0	# NPC nie ponawia propozycji graczowi wcześniej
+@export var ally_supporters: Array[String] = []	# sojusznicy, którzy pomagają obrońcy (spec 23, etap 7b)
+@export var coalition_supporters: Dictionary = {}	# członek koalicji → wspierana strona wojny
+@export var withdrawn: Array[String] = []	# wspierali, ale wyczerpali się; w tej wojnie już nie wracają
+@export var tension_raised: Array[String] = []	# "wspierający>przeciwnik": pomoc podnosi napięcie raz na wojnę
 @export var outcome: String = ""			# "" | WIN | LOSS | DRAW (po ENDED)
 
 func has_side(religion_id: String) -> bool:
@@ -21,6 +25,13 @@ func has_side(religion_id: String) -> bool:
 # Tylko dla strony wojny (has_side).
 func other_side(religion_id: String) -> String:
 	return defender_id if religion_id == attacker_id else attacker_id
+
+func is_supported_by(religion_id: String) -> bool:
+	return ally_supporters.has(religion_id) or coalition_supporters.has(religion_id)
+
+func drop_supporter(religion_id: String) -> void:
+	ally_supporters.erase(religion_id)
+	coalition_supporters.erase(religion_id)
 
 # Lista prowincji zajętych przez tę stronę, do odczytu i zmiany. Może zawierać już nieaktualne;
 # okupację sprawdza WarManager.provinces_occupied_by. Tylko dla strony wojny (has_side).
