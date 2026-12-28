@@ -998,19 +998,54 @@ Do etapu 9:
 - Teksty cech w `UIConstants.TRAIT_INFO` zakładają całe procenty i całkowity mnożnik presji, a odmiana („2 misje”, „1 misję”) pasuje do obecnych liczb. Po strojeniu trzeba je przejrzeć.
 - Opis kaznodziejów w panelu prowincji (`ProvinceActions`) nie ostrzega, że jedna misja przy presji 50 nie nawróci prowincji koptyjskiej (presja dochodzi do 86, potem spada przed 3. turą).
 
-### 8b: akcje (przyjęty kierunek, szczegóły przed planem 8b)
+### 8b: własne akcje
 
-| Religia | Akcja | Działanie |
-|---|---|---|
-| Islam | Wezwanie Ummy | za prestiż obniża własne zmęczenie wojną |
-| Chrześcijaństwo Wschodnie | Sobór cesarski | co pewien czas darmowy sobór w zakładce Wiara; napięcie przegranych frakcji rośnie podwójnie |
-| Chrześcijaństwo Zachodnie | Legat papieski | podnosi zaufanie wybranej religii |
-| Zoroastryzm | Święty Ogień | usuwa obcą presję z jednej własnej prowincji i chroni ją przez kilka tur |
-| Koptyjski Kościół | Ojciec Pustyni | mnich dodaje presję w prowincji odległej najwyżej o 3 kroki |
-| Religie Arabskie | Targ w Mekce | mając Mekkę, poprawia współpracę gospodarczą z sąsiadami |
-| Religie Słowiańskie | Święto Kupały | uspokaja wszystkie frakcje naraz |
+Decyzje użytkownika z 2026-12-28. Przerwa N tur: akcja użyta w turze T wraca w turze T+N. Pierwszy raz jest dostępna od początku gry.
 
-Każda akcja ma koszt i przerwę między użyciami, a NPC dostaje jedną prostą regułę jej użycia.
+| Religia | Akcja | Działanie | Koszt | Przerwa |
+|---|---|---|---|---|
+| Islam | Wezwanie Ummy | przez 5 tur armia silniejsza o 15% w ataku i obronie, także gdy islam tylko wspiera | 20 | 12 |
+| Chrześcijaństwo Wschodnie | Sobór cesarski | sobór (oś o ±10) bez kosztu; przegrane frakcje dostają +16 napięcia, pozostałe +8 | 0 | 10 |
+| Chrześcijaństwo Zachodnie | Legat papieski | +15 zaufania z wybraną religią | 20 | 10 |
+| Zoroastryzm | Święty Ogień | usuwa całą obcą presję z własnej prowincji i przez 5 tur nie dopuszcza nowej | 20 | 8 |
+| Koptyjski Kościół | Ojciec Pustyni | misja kaznodziei w prowincji odległej najwyżej o 3 kroki, poza limitem misji | 25 | 10 |
+| Religie Arabskie | Targ w Mekce | mając Mekkę: +15 współpracy gospodarczej z każdym sąsiadem | 20 | 12 |
+| Religie Słowiańskie | Święto Kupały | −10 napięcia we wszystkich frakcjach | 20 | 12 |
+
+Pierwotne Wezwanie Ummy (mniejsze zmęczenie wojną) odpadło: to samo robi Sobór Pokojowy, dostępny dla gracza każdej religii.
+
+- Te same reguły dla gracza i NPC. Religie powstałe ze schizmy nie mają akcji.
+- Akcja nie zajmuje miejsca edyktu ani soboru. Wyjątkiem jest Sobór cesarski: to akcja doktrynalna tej tury.
+- Szansa bitwy od razu uwzględnia Wezwanie Ummy.
+- Święty Ogień: kaznodzieje obecni w prowincji zostają, ale w tym czasie nic nie dodają; licznik nawrócenia się zeruje. Zmiana właściciela prowincji gasi ogień.
+- Ojciec Pustyni: obowiązują zakazy zwykłych kaznodziejów poza wspólną granicą i limitem (wojna, sojusz, ostatnia prowincja), a wysłanie podnosi napięcie o 10. Mnicha widać na mapie, a obrońca może go stłumić.
+- Legat i Targ pomijają religie pokonane i te, z którymi trwa wojna.
+
+### 8b: NPC
+
+NPC używa akcji z szansą 25% na turę, gdy ma powód i co najmniej 50 prestiżu (Sobór cesarski jest darmowy, więc progu nie ma). Koptowie wysyłają mnichów dopiero po `NPC_GRACE_TURNS`, jak zwykłych kaznodziejów; pozostałe akcje działają od początku.
+
+| Religia | Powód |
+|---|---|
+| Islam | prowadzi wojnę, w której mobilizacja się skończyła |
+| Chrześcijaństwo Wschodnie | oś odeszła od początkowej o co najmniej 10 i drażni frakcje; sobór cofa ją w stronę początkowej |
+| Chrześcijaństwo Zachodnie | jest religia bez wojny i z niskim napięciem, której zaufanie po legacie przekroczy próg soboru albo sojuszu |
+| Zoroastryzm | obca presja we własnej prowincji powyżej 60; wybiera najbardziej zagrożoną |
+| Koptyjski Kościół | w zasięgu jest dozwolona prowincja; wybiera tę z największą własną presją |
+| Religie Arabskie | mają Mekkę i sąsiada bez wojny i bez sojuszu |
+| Religie Słowiańskie | napięcie którejś frakcji powyżej 40 |
+
+### 8b: UI
+
+- Karta akcji w zakładce Wiara, pod kartą cechy: opis, koszt i stan (gotowa, za ile tur, ile tur premii zostało). Akcje bez celu mają przycisk na karcie. Akcje z celem mają na niej przycisk, który przenosi do zakładki z celem.
+- Legat ma przycisk w zakładce Świat przy wybranej religii, a Święty Ogień i Ojciec Pustyni w panelu prowincji. Panel pokazuje też, że prowincja jest chroniona.
+- Przed użyciem widać skutek, a gdy akcja jest niedostępna, powód.
+- Ekran wyboru religii pokazuje nazwę i opis akcji. Akcje NPC, które dotyczą gracza, są w podsumowaniu tury.
+
+### 8b: testy i pomiar
+
+- Test każdej akcji i każdej reguły NPC; losowy gracz w testach całych partii używa akcji.
+- 70 biernych partii przed zmianą i po niej, a Święty Ogień dodatkowo osobno. Balans zostaje do etapu 9, chyba że akcja całkiem popsuje rozgrywkę; wtedy decyduje użytkownik.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
