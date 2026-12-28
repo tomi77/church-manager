@@ -43,7 +43,7 @@ const MAP_COLORS: Dictionary = {
 	"eastern_christianity": Color("7a4a86"),
 	"zoroastrianism": Color("b5522f"),
 	"coptic_christianity": Color("4f7a78"),
-	"arabian_paganism": Color("b3803a"),
+	"arabian_paganism": Color("8f5e1f"),
 	"slavic_paganism": Color("5c8038"),
 }
 
@@ -224,7 +224,6 @@ const COLOR_DANGER: Color = Color("ff9a79")
 const COLOR_RADAR_GRID: Color = Color("534b3d")
 const COLOR_RADAR_AXIS: Color = Color("887653")
 const COLOR_MODAL_DIM: Color = Color(0.03, 0.04, 0.03, 0.8)
-const CARD_SIZE: Vector2 = Vector2(240, 150)
 const THEME: Theme = preload("res://assets/ui/manuscript_theme.tres")
 
 static func tension_style(phase: int) -> StyleBoxFlat:

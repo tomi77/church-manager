@@ -1,8 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/StartMenu.gd" id="1"]
-
-[ext_resource type="Script" path="res://scripts/ui/ManuscriptBackdrop.gd" id="backdrop"]
+[ext_resource type="Script" path="res://scripts/ui/ManuscriptBackdrop.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/map/ReligionMap.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ReligionCard.tscn" id="4"]
 
 [node name="StartMenu" type="Control"]
 script = ExtResource("1")
@@ -13,15 +14,16 @@ anchor_bottom = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-script = ExtResource("backdrop")
+script = ExtResource("2")
 
 [node name="VBox" type="VBoxContainer" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 64.0
-offset_top = 32.0
-offset_right = -64.0
-offset_bottom = -32.0
+offset_left = 24.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = -24.0
+theme_override_constants/separation = 4
 
 [node name="TitleLabel" type="Label" parent="VBox"]
 text = "Religion Manager"
@@ -32,22 +34,31 @@ horizontal_alignment = 1
 text = "Wybierz religię, którą poprowadzisz przez VII wiek"
 horizontal_alignment = 1
 
-[node name="ReligionGrid" type="GridContainer" parent="VBox"]
-unique_name_in_owner = true
-columns = 3
-size_flags_stretch_ratio = 1.0
-size_flags_horizontal = 3
+[node name="MapArea" type="Control" parent="VBox"]
 size_flags_vertical = 3
+clip_contents = true
 
-[node name="BottomRow" type="HBoxContainer" parent="VBox"]
-
-[node name="SelectedInfoLabel" type="Label" parent="VBox/BottomRow"]
+[node name="ReligionMap" parent="VBox/MapArea" instance=ExtResource("3")]
 unique_name_in_owner = true
-text = "Wybierz religię…"
-size_flags_horizontal = 3
+layout_mode = 1
 
-[node name="StartButton" type="Button" parent="VBox/BottomRow"]
+[node name="Card" parent="VBox/MapArea" instance=ExtResource("4")]
 unique_name_in_owner = true
-theme_type_variation = &"PrimaryButton"
-text = "Rozpocznij grę →"
-disabled = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -330.0
+
+[node name="CloseButton" type="Button" parent="VBox/MapArea"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -376.0
+offset_top = 8.0
+offset_right = -336.0
+offset_bottom = 48.0
+tooltip_text = "Zamknij kartę (Esc)"
+text = "×"
