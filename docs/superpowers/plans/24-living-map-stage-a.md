@@ -10,9 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/24-living-map-design.md`, „Część 24a”, „Jakość” i „Do strojenia w etapie 9”. Ludziki to plan 24b, ekran wyboru religii 24c.
 
-## Założenia do przyjęcia przez użytkownika
+## Założenia przyjęte przez użytkownika
 
-Sąsiedztwo według listy użytkownik już przyjął. Poniższe punkty rozstrzyga plan; tak działa prototyp.
+Użytkownik przyjął sąsiedztwo według listy i wszystkie poniższe punkty zgodnie z rekomendacjami. Tak działa prototyp.
 
 1. **Test podboju pomija Słowian do etapu 9.** `test_war_reachability.gd` sprawdza, że każda religia umie zdobyć prowincję. Słowianom udawało się to w 1 partii na 40, a po zmianie sąsiedztwa w żadnej ze 140. Mają za słabą armię (szansa pierwszej bitwy 23–24%). **Rekomendacja:** pominąć w teście i wzmocnić przy strojeniu. Alternatywa: wzmocnić Słowian już teraz.
 2. **Wojen jest więcej:** 7,66 na partię zamiast 4,56, a napastnicy anektują 175 prowincji w 70 partiach zamiast 52. Mediana partii to 62 tury zamiast 58,5. **Rekomendacja:** zostawić do strojenia w etapie 9.
