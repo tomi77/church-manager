@@ -66,9 +66,11 @@ func _add_battles(war: War) -> bool:
 			var length := MapSpots.border(own, foreign).size()
 			if length > 0:
 				pairs.append([occupied.has(own) or occupied.has(foreign), -length, own, foreign])
-	pairs.sort()	# tam, gdzie prowincja jest już zajęta, walka toczy się tylko z braku innego miejsca
+	pairs.sort()	# pary z zajętą prowincją na końcu
 	var fronts: Array[Vector2] = []
 	for pair: Array in pairs:
+		if pair[0] and not fronts.is_empty():	# przy zajętej prowincji walka toczy się tylko z braku innego miejsca
+			break
 		var at := MapSpots.front(pair[2], pair[3], battles + fronts)
 		if fronts.any(func(other: Vector2) -> bool: return other.distance_to(at) < FRONT_GAP):
 			continue

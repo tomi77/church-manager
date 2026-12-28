@@ -229,6 +229,16 @@ func test_the_fight_avoids_the_attackers_occupied_land_too() -> void:
 		var free := "armenia" if id == "lewant" else "lewant"
 		assert_true(MapSpots.border(free, "mezopotamia").has(_of("battle")[0].at), "zajęta: " + id)
 
+func test_the_fight_stands_by_an_occupied_province_only_when_there_is_no_other_place() -> void:
+	var war := _war("islam", EAST)
+	var places := func() -> Array: return _of("battle").map(func(scene: MapScene) -> String: return scene.province_id)
+	war.contested_provinces.assign(["lewant"])
+	assert_eq(places.call(), ["armenia"])
+	war.contested_provinces.assign(["armenia"])
+	assert_eq(places.call(), ["lewant"])
+	war.contested_provinces.assign(["armenia", "lewant"])
+	assert_eq(places.call().size(), 1, "wszystkie graniczne prowincje zajęte")
+
 func test_battles_of_different_wars_do_not_cover_each_other() -> void:
 	_war(EAST, SLAVIC)
 	_war("islam", EAST)
