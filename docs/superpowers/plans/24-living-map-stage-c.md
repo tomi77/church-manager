@@ -10,9 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/24-living-map-design.md`, „Część 24c” i „Jakość”.
 
-## Założenia do przyjęcia przez użytkownika
+## Założenia przyjęte przez użytkownika (2026-12-28)
 
-Spec jest przyjęty. Plan rozstrzyga poniższe szczegóły; tak działa prototyp.
+Spec i założenia są przyjęte. Plan rozstrzyga poniższe szczegóły; tak działa prototyp.
 
 1. **Ludziki widać także z daleka,** najwyżej jedną scenkę na prowincję i nigdy pod nazwą religii. Po przybliżeniu są wszystkie i nazwa może wtedy którąś zasłonić. W grze z daleka scenek pokojowych nie ma.
 2. **Na mapie wyboru nie ma miast ani świętych miejsc,** bo spec prosi o sam kolor, nazwę, teren i ludziki. Nie ma też przycisku **Moje ziemie**.
