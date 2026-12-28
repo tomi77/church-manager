@@ -22,7 +22,7 @@ corner_radius_bottom_right = 3
 
 [sub_resource type="StyleBoxFlat" id="selected"]
 bg_color = Color(0.22745, 0.16863, 0.11765, 1)
-border_color = Color(0.22745, 0.65882, 0.22745, 1)
+border_color = Color(0.90980, 0.78824, 0.52941, 1)
 border_width_left = 2
 content_margin_left = 18.0
 border_width_top = 2

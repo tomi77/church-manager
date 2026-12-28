@@ -54,3 +54,19 @@ func test_tension_bars_stand_out_from_their_track() -> void:
 	var track: Color = THEMES["pergamin"].get_stylebox("background", "ProgressBar").bg_color
 	for phase: int in UIConstants.FACTION_PHASE_COLORS:
 		assert_gt(_ratio(UIConstants.FACTION_PHASE_COLORS[phase], track), LARGE, "faza %d" % phase)
+
+func _sorted(names: PackedStringArray) -> Array:
+	var list := Array(names)
+	list.sort()
+	return list
+
+func test_both_themes_define_the_same_items() -> void:
+	var light: Theme = THEMES["pergamin"]
+	var dark: Theme = THEMES["skóra"]
+	var types := _sorted(light.get_type_list())
+	assert_eq(_sorted(dark.get_type_list()), types, "lista typów")
+	for type: String in types:
+		assert_eq(dark.get_type_variation_base(type), light.get_type_variation_base(type), "%s: baza odmiany" % type)
+		for kind: String in ["color", "stylebox", "font_size", "font", "constant"]:
+			var method := "get_%s_list" % kind
+			assert_eq(_sorted(dark.call(method, type)), _sorted(light.call(method, type)), "%s: %s" % [type, kind])

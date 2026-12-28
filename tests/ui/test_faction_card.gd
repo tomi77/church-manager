@@ -96,6 +96,13 @@ func test_card_phase_boundary_just_below_phase1():
 	c.bind_faction(f, false)
 	assert_eq(c.get_node("%PhaseLabel").text, UIConstants.FACTION_PHASE_LABELS[0])
 
+func test_card_phase_label_warns_from_phase2():
+	for row: Array in [[SchismManager.PHASE2_THRESHOLD - 0.1, &"Caption"], [SchismManager.PHASE2_THRESHOLD, &"Warning"]]:
+		var f := _make_faction("x", "X", 0.3, row[0])
+		var c := await _instance_card()
+		c.bind_faction(f, false)
+		assert_eq(c.get_node("%PhaseLabel").theme_type_variation, row[1], "napięcie " + str(row[0]))
+
 func test_card_tension_bar_color_matches_phase():
 	for phase in [0, 1, 2, 3]:
 		var threshold: float = [0.0,
