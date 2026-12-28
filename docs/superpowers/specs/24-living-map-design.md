@@ -4,7 +4,7 @@ Data: 2026-12-28. Status: projekt zatwierdzony przez użytkownika.
 
 ## Cel
 
-Mapa przestaje być schematem z prostokątów i pokazuje świat: teren, prawdziwe kształty prowincji oraz ludziki, które robią to, co naprawdę dzieje się w grze. Zasady gry się nie zmieniają. Mapa tylko odczytuje `GameState`.
+Mapa przestaje być schematem z prostokątów i pokazuje świat: teren, prawdziwe kształty prowincji oraz ludziki, które robią to, co naprawdę dzieje się w grze. Mapa tylko odczytuje `GameState`. Jedyna zmiana zasad to sąsiedztwo prowincji, dopasowane do prawdziwej mapy.
 
 ## Decyzje użytkownika
 
@@ -14,6 +14,7 @@ Mapa przestaje być schematem z prostokątów i pokazuje świat: teren, prawdziw
 | Miejsce | mapa na całą zakładkę z wysuwanym panelem prowincji; docelowo mapa jako tło całej gry (runda wyglądu paneli po etapie 8 ze specu 23) |
 | Ludziki | stale animowany bieżący stan świata, bez odtwarzania wydarzeń tury |
 | Skalowanie | bliżej = więcej szczegółów |
+| Granice | prowincje stykają się jak na prawdziwej mapie, bez ziemi niczyjej; sąsiedztwo w zasadach idzie za mapą |
 | Wybór religii | ta sama mapa bez podziału na prowincje: kolor, nazwa, teren i ludziki |
 
 Podział na trzy plany: **24a** mapa, **24b** ludziki, **24c** wybór religii. Każdy kończy się zrzutami do oceny użytkownika.
@@ -28,9 +29,12 @@ Odrzucone: jeden duży obraz w tle (rozmywa się przy przybliżaniu, kolory prow
 
 ### Dane
 
-- Zasięg: długość od −9° do 64°, szerokość od 5° do 60,5°. Plik zawiera lądy, jeziora z Morzem Kaspijskim, rzeki, pustynie, symbole terenu, kształty prowincji, położenie miast i szlaki.
+- Zasięg: długość od −38° do 86°, szerokość od 10° do 60,5°, żeby cała mapa miała kształt zakładki. Plik zawiera lądy, jeziora z Morzem Kaspijskim, rzeki, pustynie, symbole terenu, kształty prowincji, położenie miast i szlaki.
 - Prowincje leżą w prawdziwych miejscach. `position` w `provinces_historical.json` zostaje bez zmian i nie służy już mapie.
-- **Granice zgodne z zasadami:** dwie prowincje stykają się tylko wtedy, gdy sąsiadują w `ProvinceGraph`. Pozostałe rozdziela pas ziemi niczyjej albo morze. Sąsiadów, którzy się nie stykają, łączy szlak rysowany kropkami. Test sprawdza obie strony tej reguły.
+- **Granice zgodne z zasadami:** dwie prowincje stykają się wtedy i tylko wtedy, gdy sąsiadują w `ProvinceGraph`. Wyjątkiem są dwa szlaki morskie rysowane kropkami: Rzym – Kartagina i Abisynia – Jemen. Test sprawdza obie strony tej reguły.
+- **Sąsiedztwo w zasadach zmienia się tak, żeby zgadzało się z mapą** (zgoda użytkownika 2026-12-28):
+  - dochodzi 12 par: Italia Północna z Arkoną, Morawami i Panonią; Tracja – Kijów; Jerozolima z Aleksandrią i Arabią Północną; Mezopotamia z Armenią i Persepolis; Arkona – Morawy; Gniezno – Panonia; Panonia – Kijów; Lewant – Armenia;
+  - znikają 3 pary, które dzieli inna prowincja: Mekka – Lewant, Lewant – Egipt, Konstantynopol – Armenia.
 - Teren symboli pochodzi z obszarów Natural Earth (góry, pustynie), a lasy z szerokości geograficznej. Typ terenu prowincji z zasad jest zawsze widoczny koło jej miasta: `mountains` ma tam góry, `desert` wydmy, `fertile` pola, `plains` łąki z drzewami, `coast` łódź albo przystań.
 
 ### Widok
@@ -50,7 +54,7 @@ Odrzucone: jeden duży obraz w tle (rozmywa się przy przybliżaniu, kolory prow
 
 ### Panel prowincji
 
-- Nasuwa się z prawej na mapę po wybraniu prowincji. Zamyka go ×, `Esc` albo kliknięcie w morze lub ziemię niczyją.
+- Nasuwa się z prawej na mapę po wybraniu prowincji. Zamyka go ×, `Esc` albo kliknięcie w morze lub ziemię spoza gry.
 - Gdy wybrana prowincja znalazłaby się pod panelem, mapa przesuwa się tak, żeby była widoczna.
 - Kliknięcia i przewijanie na panelu nie trafiają w mapę.
 
@@ -88,7 +92,22 @@ Odrzucone: jeden duży obraz w tle (rozmywa się przy przybliżaniu, kolory prow
 
 ## Poza zakresem
 
-- Zmiany zasad, sąsiedztwa i danych prowincji.
+- Zmiany zasad i danych prowincji inne niż sąsiedztwo.
 - Scenki odtwarzające wydarzenia tury.
 - Mapa jako tło całej gry (po etapie 8).
 - Muzyka i dźwięki.
+
+## Do strojenia w etapie 9 (spec 23)
+
+Pomiar przed zmianą sąsiedztwa i po niej, 70 partii z biernym graczem:
+
+| | przed | po |
+|---|---|---|
+| Mediana długości partii (tury) | 58,5 | 62 |
+| Najkrótsza i najdłuższa partia | 48 i 131 | 48 i 200 |
+| Wojny na partię | 4,56 | 7,66 |
+| Aneksje napastników | 52 | 175 |
+| Aneksje obrońców | 29 | 19 |
+
+- Więcej granic to więcej wojen, a napastnicy częściej biorą ziemię.
+- **Słowianie prawie nie mogą podbijać.** Szansa ich pierwszej bitwy to 23–24%. Podbili prowincję w 1 partii na 40 przed zmianą i w żadnej ze 140 po niej, więc to słabość starsza niż ta zmiana. Do czasu strojenia `test_war_reachability.gd` pomija Słowian.
