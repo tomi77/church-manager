@@ -141,10 +141,10 @@ func show_home() -> void:
 	if not box.has_area():
 		show_whole_map()
 		return
-	var room := Vector2(size.x - covered_right, size.y)
-	var usable := (room - Vector2.ONE * HOME_MARGIN * 2.0).max(Vector2.ONE)
+	var room := free_room()
+	var usable := (room.size - Vector2.ONE * HOME_MARGIN * 2.0).max(Vector2.ONE)
 	zoom = clampf(minf(usable.x / box.size.x, usable.y / box.size.y), min_zoom(), min_zoom() * MAX_ZOOM_RATIO * 0.5)
-	_offset = box.get_center() - room * 0.5 / zoom
+	_offset = box.get_center() - room.get_center() / zoom
 	_apply_view()
 
 func _ensure_home_view() -> void:

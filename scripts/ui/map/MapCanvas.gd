@@ -25,9 +25,20 @@ var state: Node = null
 var selected_id: String = ""
 var hovered_id: String = ""
 var zoom: float = 1.0
-var covered_right: float = 0.0:	# szerokość panelu, który zasłania prawy brzeg
+var covered_right: float = 0.0:	# szerokość okna, które zasłania prawy brzeg
 	set(value):
 		covered_right = value
+		if not area_ids().is_empty():
+			_apply_view()
+var covered_top: float = 0.0:	# wysokość paska, który zasłania górny brzeg
+	set(value):
+		covered_top = value
+		if not area_ids().is_empty():
+			zoom_at(size * 0.5, 1.0)	# zmienia się najmniejsze przybliżenie
+
+var alerts_height: float = 0.0:	# ostrzeżenia pod paskiem: mapa sięga pod nie, ale da się ją spod nich wysunąć
+	set(value):
+		alerts_height = value
 		if not area_ids().is_empty():
 			_apply_view()
 
@@ -66,6 +77,10 @@ func _ready() -> void:
 	visibility_changed.connect(_on_visibility_changed)
 	if state != null:
 		refresh()
+
+# Tło pod brzegiem świata, widoczne po wysunięciu mapy spod panelu albo ostrzeżeń.
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), MapTerrainLayer.SEA)
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -139,7 +154,11 @@ func to_map(point: Vector2) -> Vector2:
 
 func min_zoom() -> float:
 	var world := MapGeometry.shared().size
-	return maxf(maxf(size.x / world.x, size.y / world.y), 0.01)
+	return maxf(maxf(size.x / world.x, (size.y - covered_top) / world.y), 0.01)
+
+# Część widoku, której nic nie zasłania.
+func free_room() -> Rect2:
+	return Rect2(0.0, covered_top, size.x - covered_right, size.y - covered_top)
 
 func zoom_at(point: Vector2, factor: float) -> void:
 	var anchor := to_map(point)
@@ -153,7 +172,8 @@ func pan(by: Vector2) -> void:
 
 func show_whole_map() -> void:
 	zoom = min_zoom()
-	_offset = (MapGeometry.shared().size - size / zoom) * 0.5
+	var room := Rect2(0.0, covered_top, size.x, size.y - covered_top)
+	_offset = MapGeometry.shared().size * 0.5 - room.get_center() / zoom
 	_apply_view()
 	if covered_right > 0.0:
 		reveal(selected_id)
@@ -164,7 +184,7 @@ func reveal(id: String) -> void:
 		return
 	var box := _focus_box(id)
 	var at := to_view(box.position)
-	var room := Rect2(Vector2.ZERO, Vector2(size.x - covered_right, size.y)).grow(-FOCUS_MARGIN).abs()
+	var room := free_room().grow_side(SIDE_TOP, -alerts_height).grow(-FOCUS_MARGIN).abs()
 	var slack := room.size - box.size * zoom	# ujemny: obszar się nie mieści
 	var last := room.position + slack.max(Vector2.ZERO)
 	var by := at.clamp(room.position, last) - at
@@ -184,9 +204,12 @@ func _on_resized() -> void:
 		reveal(selected_id)
 
 func _apply_view() -> void:
-	# Pod panelem może być pusto, inaczej z daleka nie dałoby się wysunąć spod niego wschodnich obszarów.
-	var room := Vector2(size.x - covered_right, size.y)
-	_offset = _offset.clamp(Vector2.ZERO, (MapGeometry.shared().size - room / zoom).max(Vector2.ZERO))
+	# Pod oknem i paskiem może być pusto, inaczej z daleka nie dałoby się wysunąć spod nich obszarów.
+	var room := free_room()
+	# Spod ostrzeżeń mapę wysuwa się tylko dla miasta obok panelu; po jego zamknięciu nie zostaje pusty pas.
+	var slack := alerts_height if covered_right > 0.0 else 0.0
+	var first := -(room.position + Vector2(0.0, slack)) / zoom
+	_offset = _offset.clamp(first, (MapGeometry.shared().size - room.end / zoom).max(first))
 	_content.scale = Vector2.ONE * zoom
 	_content.position = -_offset * zoom
 	# Grubość linii zmienia się skokami, żeby nie rysować mapy od nowa przy każdym ruchu kółka.
@@ -238,7 +261,7 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 					_click(event.position)
 			accept_event()
 
-# Przeciąganie przerwane zmianą zakładki nie może trwać po powrocie.
+# Przeciąganie przerwane ukryciem mapy nie może trwać po powrocie.
 func _on_visibility_changed() -> void:
 	_pressed_at = Vector2.INF
 	_dragging = false

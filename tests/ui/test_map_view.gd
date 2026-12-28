@@ -379,3 +379,20 @@ func test_a_new_owner_changes_the_town_after_refresh() -> void:
 	await get_tree().process_frame
 	assert_eq(map.owner_of("lewant"), "islam")
 	assert_eq(drawn.size(), 2, "ziemia i miasto rysują się od nowa: %s" % drawn)
+
+# Górny pasek gry leży nad mapą: niczego ważnego pod nim nie ma, a mapa sięga do krawędzi okna.
+func test_a_covered_top_keeps_the_map_in_the_free_room() -> void:
+	var state := _make_state()
+	var map := await _view(state, Vector2(1280, 720))
+	var zoom := map.min_zoom()
+	map.covered_top = 50.0
+	assert_lte(map.min_zoom(), zoom)
+	map.show_whole_map()
+	assert_almost_eq(map.to_view(MapGeometry.shared().size * 0.5), Vector2(640, 385), Vector2.ONE)
+	for id: String in map.province_ids():
+		map.zoom_at(map.size * 0.5, 100.0)
+		map.pan(Vector2(100000, 100000))
+		map.reveal(id)
+		assert_true(map.free_room().has_point(map.to_view(MapGeometry.shared().town(id))), id)
+	map.pan(Vector2(100000, 100000))
+	assert_almost_eq(map.to_view(Vector2.ZERO), Vector2(0, 50), Vector2.ONE * 0.1, "brzeg mapy kończy się pod paskiem")
