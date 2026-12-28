@@ -674,3 +674,13 @@ func test_the_break_in_patronage_is_announced_before_and_after_the_click():
 	p.get_node("%RenounceButton").emit_signal("pressed")
 	assert_string_contains(dialog.dialog_text, "Do patronatu możecie wrócić od tury 50.")
 	dialog.hide()
+
+func test_panel_shows_the_trait_of_the_selected_religion() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	var panel := await _instance(state, "eastern_christianity")
+	var label: Label = panel.get_node("%TraitLabel")
+	assert_eq(label.text, "Cecha: Cezaropapizm. Napięcie frakcji tej religii rośnie co turę o 25% wolniej.")
+	state.get_religion("eastern_christianity").trait_id = ""
+	panel.refresh()
+	assert_false(label.visible, "religia ze schizmy nie ma cechy")

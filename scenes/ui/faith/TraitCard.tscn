@@ -18,3 +18,8 @@ unique_name_in_owner = true
 text = ""
 autowrap_mode = 3
 theme_type_variation = &"Caption"
+
+[node name="StatusLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 3

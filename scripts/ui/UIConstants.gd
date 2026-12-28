@@ -92,54 +92,36 @@ static func religion_accent_color(religion_id: String) -> Color:
 	return RELIGION_ACCENT_COLOR_DEFAULT
 
 # Trait info — 12 wpisów, wiernie zsumaryzowane z 05-religion-profiles-design.md
+# Cechy religii w grze (spec 23, etap 8a). Liczby pochodzą z TraitManager.
 const TRAIT_INFO: Dictionary = {
-	"umma": {
+	TraitManager.UMMA: {
 		"name": "Umma",
-		"description": "Próg CB Dżihadu obniżony o dodatkowe −5 (łącznie −15). Kontrola Mekki: każda prowincja Islamu globalnie +1 prestiż/turę.",
+		"description": "Gdy religia ma Mekkę, zyskuje co turę +%d prestiżu za każdą swoją prowincję." % TraitManager.UMMA_PRESTIGE_PER_PROVINCE,
 	},
-	"caesaropapism": {
+	TraitManager.CAESAROPAPISM: {
 		"name": "Cezaropapizm",
-		"description": "Cesarz może zwołać Sobór raz na epokę za darmo. Napięcie przegranej frakcji ×2.",
+		"description": "Napięcie frakcji tej religii rośnie co turę o %d%% wolniej." % (TraitManager.CAESAROPAPISM_TENSION_CUT * 100),
 	},
-	"apostolic_succession": {
+	TraitManager.APOSTOLIC_SUCCESSION: {
 		"name": "Sukcesja Apostolska",
-		"description": "Klienci uznający Rzym jako patrona: −10% odporności na Synkretyzm. Rzym zyskuje +5 prestiżu za każde nowe Uznanie.",
+		"description": "Każdy nowy wasal daje tej religii o %d prestiżu więcej niż innym." % TraitManager.APOSTOLIC_VASSAL_PRESTIGE,
 	},
-	"diaspora": {
-		"name": "Diaspora",
-		"description": "Prowincje utracone nadal generują +1 prestiż/turę. Synagogi w obcych prowincjach (10 złota): +0.5 presji/turę.",
-	},
-	"sassanian_resurrection": {
+	TraitManager.SASSANIAN_RESURRECTION: {
 		"name": "Zmartwychwstanie Saszańskie",
-		"description": "Przy <5 prowincjach: pasywna presja sąsiedzka ×2. Kontrola persepolis: +10% Modyfikator CB we wszystkich kampaniach.",
+		"description": "Poniżej %d prowincji: %d razy silniejsza presja z sąsiedztwa (bez kaznodziejów). Z Persepolis: armia silniejsza o %d%%." % [
+			TraitManager.SASSANIAN_PROVINCE_LIMIT, TraitManager.SASSANIAN_PRESSURE_FACTOR, TraitManager.PERSEPOLIS_ARMY_BONUS * 100],
 	},
-	"desert_memory": {
+	TraitManager.DESERT_MEMORY: {
 		"name": "Pamięć Pustynna",
-		"description": "Akcja [Ojciec Pustyni] (15 prestiżu): mnich do prowincji w odległości do 3 kroków grafu. Po 5 turach +20 presji jednorazowo.",
+		"description": "Obca presja w prowincjach tej religii rośnie o %d%% wolniej." % (TraitManager.DESERT_PRESSURE_CUT * 100),
 	},
-	"radical_syncretism": {
-		"name": "Synkretyzm Radykalny",
-		"description": "Akcja [Zaakceptuj Ideę] bez kosztu prestiżu. Może absorbować doktryny od 2 religii naraz. +5 napięcia Wybranych.",
-	},
-	"tribal_pluralism": {
+	TraitManager.TRIBAL_PLURALISM: {
 		"name": "Pluralizm Plemienny",
-		"description": "Misjonarze bez limitu liczby. 40% szansy „schizmy plemiennej\" przy każdym zdobyciu nowej prowincji.",
+		"description": "Kaznodzieje tej religii mogą prowadzić o %d misję więcej naraz." % TraitManager.PLURALISM_EXTRA_MISSIONS,
 	},
-	"dharma_and_varna": {
-		"name": "Dharma i Varna",
-		"description": "Immunizacja na obowiązkowe CB doktrynalne. Prowincja kontrolowana 10+ tur: +2 żywność. Konwersja przez najeźdźcę: +20% kosztu presji.",
-	},
-	"middle_way": {
-		"name": "Środkowa Droga",
-		"description": "Immunizacja na obowiązkowe CB doktrynalne. Akcja [Dharma-Yatra] (25 prestiżu): pielgrzymi przez do 5 kroków grafu.",
-	},
-	"ragnarok": {
-		"name": "Ragnarök",
-		"description": "Po utracie >50% prowincji startowych: tryb [Zmierzch Bogów] — Modyfikator CB +20%, zmęczenie wojenne narasta 50% wolniej.",
-	},
-	"blood_and_soil": {
+	TraitManager.BLOOD_AND_SOIL: {
 		"name": "Ziemia i Krew",
-		"description": "Prowincje góry/pustynia/żyzne: +1 żywność extra. Atak na słowiańską prowincję: dodatkowe −10% siły najeźdźcy.",
+		"description": "Kto atakuje prowincję tej religii, walczy z siłą mniejszą o %d%%." % (TraitManager.BLOOD_STRIKE_CUT * 100),
 	},
 }
 

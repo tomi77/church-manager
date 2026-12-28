@@ -598,6 +598,17 @@ func test_each_proposal_says_what_it_changes_and_waits_for_the_answer() -> void:
 			if not accept:
 				assert_eq(state.get_player_religion().prestige, before)
 
+func test_the_west_sees_its_bigger_patron_bonus() -> void:
+	var state := _proposal_state()
+	var west := "western_christianity"
+	state.player_religion_id = west
+	for province: Province in state.province_graph.provinces_with_owner("eastern_christianity"):
+		province.owner = west	# patron musi mieć dwa razy więcej prowincji niż klient
+	DiplomacyManager.new().get_or_create_relation(state, "coptic_christianity", west).theological_trust = 60.0
+	assert_true(ProposalManager.new().submit(state, "patronage", "coptic_christianity", west))
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, "+25 prestiżu")
+
 func test_the_proposal_comes_after_the_condemnation() -> void:
 	var state := _proposal_state()
 	_condemnation(state)

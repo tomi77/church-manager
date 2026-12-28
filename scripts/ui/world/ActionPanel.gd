@@ -13,6 +13,7 @@ var _guard_until_msec: int = 0
 
 @onready var _name_label: Label = %TargetNameLabel
 @onready var _subtitle_label: Label = %SubtitleLabel
+@onready var _trait_label: Label = %TraitLabel
 @onready var _trust_label: Label = %TrustLabel
 @onready var _econ_label: Label = %EconLabel
 @onready var _tension_label: Label = %TensionLabel
@@ -102,6 +103,8 @@ func refresh() -> void:
 	_econ_label.text = "Ekonomia %d" % int(rel.economic_cooperation)
 	_tension_label.text = "Napięcie %d" % int(rel.military_tension)
 	_subtitle_label.text = _build_subtitle(target, player)
+	_trait_label.text = TraitTexts.line(target)
+	_trait_label.visible = _trait_label.text != ""
 
 	_refresh_grievance(player, target)
 	_refresh_coalition(player, target)

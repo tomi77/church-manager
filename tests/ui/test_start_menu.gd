@@ -140,6 +140,11 @@ func test_another_religion_replaces_the_card() -> void:
 	assert_eq(_text(m, "VictoryNameLabel"), "Pełen Kalifat")
 	assert_eq(_text(m, "VictoryRuleLabel"), "Mekka, Jerozolima i liczba prowincji co najmniej 5.")
 
+func test_the_card_describes_the_trait() -> void:
+	var m := await _instance_menu()
+	_map(m)._select("coptic_christianity")
+	assert_eq(_text(m, "TraitLabel"), "Cecha: Pamięć Pustynna. Obca presja w prowincjach tej religii rośnie o 25% wolniej.")
+
 func test_every_card_fits_in_the_smallest_window() -> void:
 	var m := await _instance_menu()
 	for id: String in _map(m).area_ids():

@@ -1,7 +1,9 @@
 extends GutTest
 
-func test_trait_info_has_entries_for_all_historical_religions():
-	var religions := ReligionLoader.load_from_file("res://data/religions_historical.json")
+func test_trait_info_has_entries_for_all_religions_in_the_game():
+	var religions := ReligionLoader.with_provinces(ReligionLoader.load_from_file("res://data/religions_historical.json"),
+		ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json"))
+	assert_eq(religions.size(), UIConstants.TRAIT_INFO.size())
 	for r: Religion in religions:
 		assert_true(UIConstants.TRAIT_INFO.has(r.trait_id),
 			"TRAIT_INFO missing entry for trait_id: " + r.trait_id)

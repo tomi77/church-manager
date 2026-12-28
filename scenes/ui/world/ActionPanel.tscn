@@ -15,6 +15,11 @@ text = "?"
 unique_name_in_owner = true
 text = "?"
 
+[node name="TraitLabel" type="Label" parent="."]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
 [node name="ClosedLabel" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false

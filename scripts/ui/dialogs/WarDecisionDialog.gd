@@ -157,7 +157,7 @@ func show_proposal(offer: Dictionary) -> void:
 		"patronage":
 			_title.text = "Prośba o patronat: %s" % sender
 			lines = ["Ta religia czuje się zagrożona i chce zostać Twoim wasalem. Zyskasz +%d prestiżu i +%d współpracy ekonomicznej, a wojna między wami będzie wykluczona. %s" % [
-					DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, int(DiplomacyManager.SUZERAINTY_ECON_GAIN), relation],
+					TraitManager.new().vassal_prestige(_state.get_player_religion()), int(DiplomacyManager.SUZERAINTY_ECON_GAIN), relation],
 				"Wasal może później wypowiedzieć zwierzchnictwo; napięcie między wami wzrośnie wtedy o %d." % int(DiplomacyManager.RENOUNCE_TENSION_INCREASE),
 				"Odmowa nic nie kosztuje."]
 	_body.text = "\n".join(lines)

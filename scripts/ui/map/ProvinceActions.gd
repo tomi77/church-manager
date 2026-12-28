@@ -33,7 +33,6 @@ const PREACH_BLOCK_TEXTS: Dictionary = {
 	"at_war": "Trwa wojna z właścicielem: kaznodzieje nie przejdą.",
 	"alliance": "Łączy Was sojusz: nie możesz nawracać ziem sojusznika.",
 	"last_province": "To ostatnia prowincja tej religii: nie da się jej nawrócić.",
-	"limit": "Masz już %d misje w drodze." % PreacherManager.MAX_PLAYER_MISSIONS,
 	"prestige": "Za mało prestiżu: kaznodzieje kosztują %d." % PreacherManager.PRESTIGE_COST,
 }
 const AGGRESSION_WARNING: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów, rzucać interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
@@ -230,14 +229,17 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 		return
 	match reason:
 		"":
-			_preach_info.text = "Koszt %d prestiżu. Presja +%d na turę przez %s, napięcie z właścicielem +%d. Prowincja przejdzie do Ciebie po %d turach z presją powyżej %d." % [
-				PreacherManager.PRESTIGE_COST, int(PreacherManager.PRESSURE_PER_TURN),
+			_preach_info.text = "Koszt %d prestiżu. Presja +%s na turę przez %s, napięcie z właścicielem +%d. Prowincja przejdzie do Ciebie po %d turach z presją powyżej %d." % [
+				PreacherManager.PRESTIGE_COST,
+				UIConstants.format_number(pm.pressure_per_turn(state, state.province_graph.get_province(province_id))),
 				UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION),
 				PreacherManager.CONVERSION_TURNS, int(PreacherManager.CONVERSION_PRESSURE)]
 			# Ostrzeżenie na początku opisu, który stoi nad przyciskiem.
 			_preach_info.text = (aggression_warning(state, target.id) + "\n" + _preach_info.text).strip_edges()
 		"game_over":
 			_preach_info.text = _closed_text(player)
+		"limit":
+			_preach_info.text = "Masz już %d misje w drodze." % pm.mission_limit(state, player.id)
 		_:
 			_preach_info.text = PREACH_BLOCK_TEXTS.get(reason, "Niedostępne.")
 

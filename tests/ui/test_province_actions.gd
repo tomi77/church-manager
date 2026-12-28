@@ -121,7 +121,7 @@ func test_preach_button_explains_every_refusal():
 		mission.province_id = id
 		state.preacher_missions.append(mission)
 	pa_lewant.refresh()
-	assert_eq(info.text, ProvinceActions.PREACH_BLOCK_TEXTS["limit"])
+	assert_eq(info.text, "Masz już %d misje w drodze." % PreacherManager.MAX_PLAYER_MISSIONS)
 	for province: Province in state.province_graph.provinces_with_owner("eastern_christianity"):
 		if province.id != "lewant":
 			province.owner = "islam"
@@ -172,3 +172,17 @@ func test_preach_warns_about_lost_protection_only_while_it_matters():
 		pa.refresh()
 		assert_false(pa.get_node("%PreachButton").disabled)
 		assert_eq(info.text.contains(ProvinceActions.AGGRESSION_WARNING), row[2], str(row))
+
+# Cecha religii zmienia limit misji i presję, więc teksty nie mogą cytować samych stałych (spec 23, etap 8a).
+func test_preaching_texts_follow_the_traits() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	state.player_religion_id = "arabian_paganism"
+	state.get_player_religion().prestige = 500
+	var actions := await _instance(state, "abisynia")
+	assert_string_contains(actions.get_node("%PreachInfoLabel").text, "Presja +6 na turę")
+	state.province_graph.get_province("persja").owner = "islam"	# Mezopotamia nie jest już ostatnią prowincją islamu
+	for id: String in ["lewant", "jerozolima", "mezopotamia"]:
+		assert_true(PreacherManager.new().dispatch(state, "arabian_paganism", id), id)
+	actions.refresh()
+	assert_eq(actions.get_node("%PreachInfoLabel").text, "Masz już 3 misje w drodze.")
