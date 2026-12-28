@@ -38,6 +38,10 @@ Podział na dwa plany: **25a** powłoka, okna i styl; **25b** nowe układy Świa
 - Sojusz, misjonarze i wasalstwo w `ActionPanel` włączają ochronę przed przypadkowym drugim kliknięciem, tak jak legat.
 - Legat i „Zwolnij wasala” mają różne ikony.
 - Pasek przewijania nie dotyka liczb ani krawędzi przycisków.
+- Okienko potwierdzenia w Świecie wygląda jak pozostałe okienka decyzji: przyciemnione tło, przyciski na całą szerokość, nazwa akcji zamiast „OK”.
+- Nazwa prowincji jest tytułem jej okna, a × na ekranie wyboru religii leży wewnątrz karty.
+- Ikony przy terenie, wiernych i świętym miejscu są w jednym stylu i jednej szerokości.
+- Karta dominującej frakcji mówi to napisem, a nie tylko ramką.
 
 ## Część 25a
 
