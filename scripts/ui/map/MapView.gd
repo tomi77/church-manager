@@ -17,6 +17,7 @@ const ZOOM_OUT_KEYS: Array[Key] = [KEY_MINUS, KEY_KP_SUBTRACT]
 const DRAG_THRESHOLD := 6.0		# mniejszy ruch to nadal kliknięcie
 # Krotność widoku całej mapy: początek i koniec przejścia między zestawami symboli.
 # Zakres jest wąski i leży między krokami kółka i przycisków, żeby widok nie stawał na dwóch zestawach naraz.
+# Dotyczy to okna 16:9; przy innych proporcjach i przy geście na gładziku może się to zdarzyć.
 const NEAR_SYMBOLS_FROM := 2.31
 const NEAR_SYMBOLS_FULL := 2.38
 const HOME_MARGIN := 60.0
@@ -217,6 +218,8 @@ func _on_resized() -> void:
 		_ensure_home_view()
 	else:
 		zoom_at(size * 0.5, 1.0)
+		if covered_right > 0.0:
+			reveal(selected_id)
 
 func _apply_view() -> void:
 	# Pod panelem może być pusto, inaczej z daleka nie dałoby się wysunąć spod niego wschodnich prowincji.

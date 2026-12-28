@@ -16,7 +16,7 @@ const COLOR_LIST_ITEM_DEFAULT: Color = Color(1.0, 1.0, 1.0)
 const COLOR_PICKER_SELECTED: Color = Color(0.4, 1.0, 0.4)
 const COLOR_PICKER_UNSELECTED: Color = Color(0.7, 0.7, 0.7)
 
-# Paleta religii (per spec 06 sekcja 3 — kolor wielokąta na mapie)
+# Paleta religii (spec 06, sekcja 3): kolory w panelach. Ziemie na mapie mają MAP_COLORS.
 const RELIGION_COLORS: Dictionary = {
 	"islam": Color("285544"),
 	"western_christianity": Color("305778"),
@@ -33,7 +33,7 @@ const RELIGION_COLORS: Dictionary = {
 }
 const RELIGION_COLOR_DEFAULT: Color = Color(0.3, 0.3, 0.3)
 
-# Mapa: rozmiary i kolory węzłów
+# Mapa: rozmiar węzła miasta razem z nazwą, w pikselach ekranu
 const MAP_NODE_SIZE: Vector2 = Vector2(112, 48)
 
 # Kolory ziem na pergaminie: jaśniejsze niż paleta paneli i wyraźnie różne od siebie.

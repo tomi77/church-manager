@@ -30,7 +30,7 @@ Odrzucone: jeden duży obraz w tle (rozmywa się przy przybliżaniu, kolory prow
 ### Dane
 
 - Zasięg: długość od −38° do 86°, szerokość od 10° do 60,5°, żeby cała mapa miała kształt zakładki. Plik zawiera lądy, jeziora z Morzem Kaspijskim, rzeki, pustynie, symbole terenu, kształty prowincji, położenie miast i szlaki.
-- Prowincje leżą w prawdziwych miejscach. `position` w `provinces_historical.json` zostaje bez zmian i nie służy już mapie.
+- Prowincje leżą w prawdziwych miejscach. Drobne wyspy (m.in. Eubea, Rodos) nie należą do nikogo. `position` w `provinces_historical.json` zostaje bez zmian i nie służy już mapie.
 - **Granice zgodne z zasadami:** dwie prowincje stykają się wtedy i tylko wtedy, gdy sąsiadują w `ProvinceGraph`. Wyjątkiem są dwa szlaki morskie rysowane kropkami: Rzym – Kartagina i Abisynia – Jemen. Test sprawdza obie strony tej reguły.
 - **Sąsiedztwo w zasadach zmienia się tak, żeby zgadzało się z mapą** (zgoda użytkownika 2026-12-28):
   - dochodzi 12 par: Italia Północna z Arkoną, Morawami i Panonią; Tracja – Kijów; Jerozolima z Aleksandrią i Arabią Północną; Mezopotamia z Armenią i Persepolis; Arkona – Morawy; Gniezno – Panonia; Panonia – Kijów; Lewant – Armenia;
@@ -39,7 +39,7 @@ Odrzucone: jeden duży obraz w tle (rozmywa się przy przybliżaniu, kolory prow
 
 ### Widok
 
-- Warstwy od dołu: morze, ląd, pustynie, kolor prowincji, rzeki i jeziora, granice, szlaki, symbole terenu, miasta z nazwami, oznaczenia, faktura papieru.
+- Warstwy od dołu: morze, ląd, pustynie, kolor prowincji, najechanie, rzeki i jeziora, granice i oznaczenia, brzegi i szlaki, symbole terenu, faktura papieru, miasta z nazwami.
 - Symbole terenu mają dwa zestawy: rzadszy dla widoku z daleka i gęstszy, drobniejszy dla zbliżenia. Przechodzą w siebie płynnie.
 - Nazwy i miasta mają stały rozmiar na ekranie, najmniej 11 px. Z daleka, gdy nazwy nachodziłyby na siebie, zostają widoczne tylko te, które się mieszczą; nazwa wybranej prowincji i prowincji gracza ma pierwszeństwo. Wszystkie miasta są widoczne zawsze.
 - Miasto ma kształt zależny od religii właściciela.

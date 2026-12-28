@@ -1,5 +1,7 @@
 # Etap 24a: mapa z terenem i prawdziwymi granicami — plan wdrożenia
 
+Bloki kodu w tym planie to stan sprzed recenzji; późniejsze poprawki są w commitach ecb994f, 2635adc, d884301 i 973986b–559ceb4 oraz w `fix: ostatnie uwagi do mapy 24a`.
+
 > **For Claude:** REQUIRED: Use superpowers:subagent-driven-development (if subagents available) or superpowers:executing-plans to implement this plan. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Zakładka Mapa pokazuje ilustrowaną mapę świata z terenem i prawdziwymi kształtami prowincji, którą można przybliżać i przesuwać, a prowincje sąsiadują w zasadach dokładnie tak, jak stykają się na mapie.

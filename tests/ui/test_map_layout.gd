@@ -99,6 +99,16 @@ func test_every_selected_town_stays_clear_of_the_panel_on_the_whole_map() -> voi
 	var world := Rect2(_map.to_view(Vector2.ZERO), MapGeometry.shared().size * _map.zoom).grow(0.5)
 	assert_true(world.encloses(Rect2(Vector2.ZERO, _map.size)), "po zamknięciu nie zostaje pusty pas")
 
+func test_narrowing_the_window_keeps_the_selected_town_clear_of_the_panel() -> void:
+	await _shell(Vector2i(1720, 720))
+	await _click(_town("mezopotamia"))
+	_map.pan(Vector2(_panel.get_global_rect().position.x - MapView.FOCUS_MARGIN - _town("mezopotamia").x, 0))
+	assert_gt(_town("mezopotamia").x, 1280.0 - _panel.size.x, "bez tego test niczego nie sprawdza")
+	(_tab.get_viewport() as SubViewport).size = Vector2i(1280, 720)
+	await _settle()
+	assert_true(_panel.visible)
+	assert_lt(_town("mezopotamia").x, _panel.get_global_rect().position.x)
+
 func test_a_double_click_keeps_the_panel_open_when_the_map_moves() -> void:
 	await _shell(Vector2i(1280, 720), "islam")
 	_map.get_node("%HomeButton").emit_signal("pressed")
