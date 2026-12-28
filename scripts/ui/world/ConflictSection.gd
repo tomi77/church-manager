@@ -75,8 +75,9 @@ func _closed_text() -> String:
 		return "Gra jest rozstrzygnięta."
 	return ""
 
-func _build_row(war: War, player_id: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
+func _build_row(war: War, player_id: String) -> VBoxContainer:
+	var row := VBoxContainer.new()
+	var buttons := HBoxContainer.new()
 	var is_attacker := war.attacker_id == player_id
 	var other_id := war.other_side(player_id)
 	var other: Religion = state.get_religion(other_id)
@@ -84,8 +85,8 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 	var wm := WarManager.new()
 
 	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
+	row.add_child(buttons)
 	var title := Label.new()
 	title.text = "🔥 %s · %s · %s · %s" % [
 		other.display_name,
@@ -100,7 +101,7 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 
 	var closed := _closed_text()
 	var council_cost := DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST
-	var council := _add_button(row, "Sobór Pokojowy (%d⚑)" % council_cost, _on_peace_council_pressed.bind(war))
+	var council := _add_button(buttons, "Sobór Pokojowy (%d⚑)" % council_cost, _on_peace_council_pressed.bind(war))
 	council.disabled = closed != "" or player.prestige < council_cost
 
 	var lines: Array[String] = ["Bitwy wygrane: Ty %d, oni %d · zmęczenie: Ty %d, oni %d" % [
@@ -129,8 +130,8 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 		lines.append(closed)
 	elif council.disabled:
 		lines.append("Sobór Pokojowy: potrzeba %d prestiżu, masz %d." % [council_cost, player.prestige])
-	_add_peace_button(row, wm, war, "Biały pokój", {}, lines, closed != "")
-	_add_peace_button(row, wm, war, "Pokój z aneksją", wm.annexation_terms(war, state), lines, closed != "")
+	_add_peace_button(buttons, wm, war, "Biały pokój", {}, lines, closed != "")
+	_add_peace_button(buttons, wm, war, "Pokój z aneksją", wm.annexation_terms(war, state), lines, closed != "")
 
 	var details := Label.new()
 	details.name = "Details"
@@ -140,17 +141,16 @@ func _build_row(war: War, player_id: String) -> HBoxContainer:
 	info.add_child(details)
 	return row
 
-func _add_button(row: HBoxContainer, text: String, action: Callable) -> Button:
+func _add_button(buttons: HBoxContainer, text: String, action: Callable) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.pressed.connect(action)
-	row.add_child(btn)
+	buttons.add_child(btn)
 	return btn
 
 # Powód odmowy trafia do widocznych szczegółów wojny, nie tylko do podpowiedzi.
-func _add_peace_button(row: HBoxContainer, wm: WarManager, war: War, text: String, terms: Dictionary, lines: Array[String], closed: bool) -> void:
-	var btn := _add_button(row, text, _on_peace_pressed.bind(war, terms))
+func _add_peace_button(buttons: HBoxContainer, wm: WarManager, war: War, text: String, terms: Dictionary, lines: Array[String], closed: bool) -> void:
+	var btn := _add_button(buttons, text, _on_peace_pressed.bind(war, terms))
 	var reason := wm.peace_block_reason(war, state.player_religion_id, terms, state)
 	btn.disabled = closed or reason != ""
 	if btn.disabled and not closed:	# po klęsce lub końcu gry jeden wspólny powód zamiast osobnych

@@ -68,7 +68,7 @@ text = "Dostępne akcje"
 theme_type_variation = &"Heading"
 
 [node name="ActionsGrid" type="GridContainer" parent="IndicatorsHBox/RightCol"]
-columns = 2
+columns = 1
 
 [node name="AllianceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true

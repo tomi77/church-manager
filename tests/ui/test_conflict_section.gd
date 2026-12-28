@@ -74,8 +74,8 @@ func test_peace_council_button_disabled_when_low_prestige():
 	war.state = "BATTLING"
 	state.active_wars.append(war)
 	var s := await _instance(state)
-	var row: HBoxContainer = s.get_node("%ListVBox").get_child(0)
-	var btn: Button = row.get_child(1)
+	var row: VBoxContainer = s.get_node("%ListVBox").get_child(0)
+	var btn: Button = row.get_child(1).get_child(0)
 	assert_true(btn.disabled)
 
 func test_peace_council_button_enabled_when_prestige_sufficient():
@@ -88,8 +88,8 @@ func test_peace_council_button_enabled_when_prestige_sufficient():
 	war.state = "BATTLING"
 	state.active_wars.append(war)
 	var s := await _instance(state)
-	var row: HBoxContainer = s.get_node("%ListVBox").get_child(0)
-	var btn: Button = row.get_child(1)
+	var row: VBoxContainer = s.get_node("%ListVBox").get_child(0)
+	var btn: Button = row.get_child(1).get_child(0)
 	assert_false(btn.disabled)
 
 func test_peace_council_emits_state_changed():
@@ -104,8 +104,8 @@ func test_peace_council_emits_state_changed():
 	state.active_wars.append(war)
 	var s := await _instance(state)
 	watch_signals(s)
-	var row: HBoxContainer = s.get_node("%ListVBox").get_child(0)
-	var btn: Button = row.get_child(1)
+	var row: VBoxContainer = s.get_node("%ListVBox").get_child(0)
+	var btn: Button = row.get_child(1).get_child(0)
 	btn.emit_signal("pressed")
 	assert_signal_emitted(s, "state_changed")
 
@@ -120,7 +120,11 @@ func _war(state: Node, attacker_id: String = "islam", defender_id: String = "zor
 	state.active_wars.append(war)
 	return war
 
-func _row(s: ConflictSection) -> HBoxContainer:
+# 0 = Sobór Pokojowy, 1 = biały pokój, 2 = pokój z aneksją
+func _button(s: ConflictSection, index: int) -> Button:
+	return _row(s).get_child(1).get_child(index)
+
+func _row(s: ConflictSection) -> VBoxContainer:
 	return s.get_node("%ListVBox").get_child(0)
 
 func _details(s: ConflictSection) -> String:
@@ -131,10 +135,10 @@ func test_peace_refusals_are_visible_text():
 	add_child_autofree(state)
 	_war(state)
 	var s := await _instance(state)
-	assert_eq(_row(s).get_child_count(), 4)
-	assert_eq(_row(s).get_child(2).text, "Biały pokój")
-	assert_true(_row(s).get_child(2).disabled)
-	assert_true(_row(s).get_child(3).disabled)
+	assert_eq(_row(s).get_child(1).get_child_count(), 3)
+	assert_eq(_button(s, 1).text, "Biały pokój")
+	assert_true(_button(s, 1).disabled)
+	assert_true(_button(s, 2).disabled)
 	assert_string_contains(_details(s), "Biały pokój: odmówią, dopóki ich zmęczenie nie przekroczy 40.")
 	assert_string_contains(_details(s), "Pokój z aneksją: najpierw zdobądź prowincję")
 	assert_string_contains(_row(s).get_child(0).get_child(0).text, "Spór graniczny")
@@ -148,7 +152,7 @@ func test_annexation_button_takes_the_occupied_province():
 	var s := await _instance(state)
 	assert_string_contains(_details(s), "Okupujesz: Persja")
 	watch_signals(s)
-	_row(s).get_child(3).emit_signal("pressed")
+	_button(s, 2).emit_signal("pressed")
 	assert_eq(state.province_graph.get_province("persja").owner, "islam")
 	assert_signal_emitted(s, "state_changed")
 	assert_false(s.visible)
@@ -160,8 +164,8 @@ func test_white_peace_button_ends_the_war_without_annexation():
 	war.contested_provinces = ["persja"]
 	state.get_religion("zoroastrianism").war_weariness = 41.0
 	var s := await _instance(state)
-	assert_true(_row(s).get_child(3).disabled)
-	_row(s).get_child(2).emit_signal("pressed")
+	assert_true(_button(s, 2).disabled)
+	_button(s, 1).emit_signal("pressed")
 	assert_eq(state.active_wars.size(), 0)
 	assert_eq(state.province_graph.get_province("persja").owner, "zoroastrianism")
 
@@ -170,15 +174,15 @@ func test_defender_annexes_what_it_occupies():
 	add_child_autofree(state)
 	var war := _war(state, "zoroastrianism", "islam")
 	var s := await _instance(state)
-	assert_eq(_row(s).get_child(3).text, "Pokój z aneksją")
-	assert_true(_row(s).get_child(3).disabled)
+	assert_eq(_button(s, 2).text, "Pokój z aneksją")
+	assert_true(_button(s, 2).disabled)
 	assert_string_contains(_details(s), "Pokój z aneksją: najpierw zdobądź prowincję (mapa → Kontratakuj).")
 	war.counter_provinces = ["persja"]
 	state.get_religion("zoroastrianism").war_weariness = 61.0
 	s.refresh()
 	await get_tree().process_frame
 	assert_string_contains(_details(s), "Okupujesz: Persja")
-	_row(s).get_child(3).emit_signal("pressed")
+	_button(s, 2).emit_signal("pressed")
 	assert_eq(state.province_graph.get_province("persja").owner, "islam")
 
 func test_own_occupied_land_is_named_with_the_way_out():
@@ -190,7 +194,7 @@ func test_own_occupied_land_is_named_with_the_way_out():
 		var s := await _instance(state)
 		assert_string_contains(_details(s), "Okupują Twoje: Mezopotamia. Dopóki trwa okupacja, możesz je odbijać z mapy.")
 		assert_false(_details(s).contains("Okupujesz"))
-		assert_true(_row(s).get_child(3).disabled, "cudzej okupacji nie da się zaanektować")
+		assert_true(_button(s, 2).disabled, "cudzej okupacji nie da się zaanektować")
 		assert_string_contains(_details(s), "Pokój z aneksją: najpierw odbij własne prowincje.")
 
 func test_nobody_is_told_to_recapture_when_it_is_too_late():
@@ -239,8 +243,8 @@ func _open_war_state() -> Node:
 
 func _assert_nobody_can_act(state: Node, s: ConflictSection) -> void:
 	for i in [1, 2, 3]:
-		assert_true(_row(s).get_child(i).disabled, "zablokowany: %d" % i)
-		_row(s).get_child(i).emit_signal("pressed")
+		assert_true(_button(s, i - 1).disabled, "zablokowany: %d" % i)
+		_button(s, i - 1).emit_signal("pressed")
 	assert_eq(state.active_wars.size(), 1)
 	assert_eq(state.get_player_religion().prestige, 100)
 
@@ -248,7 +252,7 @@ func test_defeated_player_cannot_decide_about_war():
 	var state := _open_war_state()
 	var s := await _instance(state)
 	for i in [1, 2, 3]:
-		assert_false(_row(s).get_child(i).disabled, "przed klęską: %d" % i)
+		assert_false(_button(s, i - 1).disabled, "przed klęską: %d" % i)
 	state.get_player_religion().defeated_at_turn = 1
 	s.refresh()
 	await get_tree().process_frame
@@ -310,7 +314,7 @@ func test_double_click_on_the_council_costs_one_council():
 	var shell := await _world_shell(state)
 	var viewport := shell.get_viewport()
 	var s: ConflictSection = shell.find_child("ConflictSection", true, false)
-	var council: Button = _row(s).get_child(1)
+	var council: Button = _button(s, 0)
 	var position := council.get_global_transform() * (council.size * 0.5)
 	# Każde odświeżenie listy udaje, że trwało dłużej niż blokada: musi zostać ustawiona jeszcze raz, po ostatnim.
 	var during_refresh: Array[int] = []
@@ -325,7 +329,7 @@ func test_double_click_on_the_council_costs_one_council():
 	assert_gt(during_refresh.size(), 0)
 	assert_gt(during_refresh.max(), 0, "blokada działa już w trakcie odświeżania")
 	InputGuard.prolong(s)
-	assert_true(_row(s).get_child(1).get_global_rect().has_point(position),
+	assert_true(_button(s, 0).get_global_rect().has_point(position),
 		"test ma sens tylko, gdy pod kursorem jest nadal Sobór")
 	await _click_at(viewport, position)
 	assert_eq(state.get_player_religion().prestige, 75)
@@ -364,7 +368,7 @@ func test_council_label_shows_its_cost():
 	add_child_autofree(state)
 	_war(state)
 	var s := await _instance(state)
-	assert_eq(_row(s).get_child(1).text, "Sobór Pokojowy (%d⚑)" % DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST)
+	assert_eq(_button(s, 0).text, "Sobór Pokojowy (%d⚑)" % DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST)
 
 # === Wiele wojen: lista się przewija, relacje zostają na ekranie ===
 
@@ -426,11 +430,11 @@ func test_double_click_on_peace_does_not_end_the_next_war():
 	var shell := await _world_shell(state)
 	var viewport := shell.get_viewport()
 	var s: ConflictSection = shell.find_child("ConflictSection", true, false)
-	var first: Button = _row(s).get_child(2)
+	var first: Button = _button(s, 1)
 	var position := first.get_global_transform() * (first.size * 0.5)
 	await _click_at(viewport, position)
 	assert_eq(state.active_wars.size(), 1)
-	var next: Button = _row(s).get_child(2)
+	var next: Button = _button(s, 1)
 	assert_true(next.get_global_rect().has_point(position),
 		"test ma sens tylko, gdy pod kursorem jest przycisk drugiej wojny")
 	assert_false(next.disabled)

@@ -21,7 +21,7 @@ unique_name_in_owner = true
 size_flags_vertical = 3
 
 [node name="ListPanel" type="PanelContainer" parent="VBox/MasterDetail"]
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(200, 0)
 
 [node name="RelationList" parent="VBox/MasterDetail/ListPanel" instance=ExtResource("3")]
 unique_name_in_owner = true

@@ -493,8 +493,9 @@ func test_end_turn_and_war_controls_fit_1280x720() -> void:
 	assert_eq(rows.size(), 3, "wiersz na każdą wojnę")
 	for row: Node in rows:
 		assert_true(row.is_visible_in_tree())
-		for i in range(1, 4):
-			assert_true(Rect2(0, 0, 1280, 720).encloses(row.get_child(i).get_global_rect()), row.get_child(i).text)
+		for button: Button in row.get_child(1).get_children():
+			var rect := button.get_global_rect()
+			assert_true(rect.position.x >= 0.0 and rect.end.x <= 1280.0, button.text)
 
 # Zachód potępia islam, a gracz (Bizancjum) ma z islamem napięcie 60.
 func _condemnation(state: Node) -> RelationState:

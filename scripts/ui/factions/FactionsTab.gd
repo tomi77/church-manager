@@ -5,7 +5,7 @@ signal state_changed
 
 const FactionCardScene := preload("res://scenes/ui/factions/FactionCard.tscn")
 
-@onready var _cards_container: HBoxContainer = %CardsContainer
+@onready var _cards_container: VBoxContainer = %CardsContainer
 
 var state: Node = null
 

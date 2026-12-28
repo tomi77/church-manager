@@ -156,8 +156,8 @@ func test_full_loop_peace_council_ends_war():
 	var conflict: ConflictSection = world.get_node("%ConflictSection")
 	assert_true(conflict.visible)
 
-	var row: HBoxContainer = conflict.get_node("%ListVBox").get_child(0)
-	var peace_btn: Button = row.get_child(1)
+	var row: VBoxContainer = conflict.get_node("%ListVBox").get_child(0)
+	var peace_btn: Button = row.get_child(1).get_child(0)
 	peace_btn.emit_signal("pressed")
 
 	# Weariness zmalał per spec 04 sek.4
@@ -176,7 +176,7 @@ func test_full_loop_end_turn_advances():
 
 func test_action_panel_stays_inside_1280_in_every_bond():
 	for row: Array in [["vassal", "RenounceButton"], ["patron", "ReleaseButton"],
-			["alliance", "BreakAllianceButton"], ["grievance", "RewanzButton"], ["council", "PickerContainer"]]:
+			["alliance", "BreakAllianceButton"], ["grievance", "RewanzButton"], ["council", "PickerContainer"], ["vassal_council", "PickerContainer"]]:
 		var state := _make_state()
 		add_child_autofree(state)
 		var player: Religion = state.get_player_religion()
@@ -184,7 +184,7 @@ func test_action_panel_stays_inside_1280_in_every_bond():
 		var rel := DiplomacyManager.new().get_or_create_relation(state, player.id, west.id)
 		match row[0]:
 			"vassal": player.suzerain_id = west.id
-			"patron": west.suzerain_id = player.id
+			"patron", "vassal_council": west.suzerain_id = player.id
 			"alliance":
 				rel.alliance_active = true
 				rel.vassalage_ended_turn = state.current_turn	# widać też powód blokady patronatu
@@ -206,6 +206,10 @@ func test_action_panel_stays_inside_1280_in_every_bond():
 		world.preselect_religion(west.id)
 		if row[0] == "council":
 			world.get_node("%ActionPanel").get_node("%EcuCouncilButton").emit_signal("pressed")
+		if row[0] == "vassal_council":
+			player.prestige = 1000
+			world.get_node("%ActionPanel").refresh()
+			world.get_node("%ActionPanel").get_node("%VassalCouncilButton").emit_signal("pressed")
 		for i in 4:
 			await get_tree().process_frame
 		var panel: ActionPanel = world.get_node("%ActionPanel")
