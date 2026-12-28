@@ -195,6 +195,7 @@ func test_sacred_fire_clears_foreign_pressure_and_keeps_it_out() -> void:
 	var province := _province(gs, "persepolis")
 	province.pressure = {ZORO: 60.0, ISLAM: 90.0, "judaism": 10.0}
 	province.conversion_turns = {ISLAM: 2}
+	province.ignored_threats = {ISLAM: true}
 	var mission := PreacherMission.new()
 	mission.source_id = ISLAM
 	mission.province_id = "persepolis"
@@ -203,6 +204,7 @@ func test_sacred_fire_clears_foreign_pressure_and_keeps_it_out() -> void:
 	assert_true(actions.use(gs, gs.get_religion(ZORO), "persepolis"))
 	assert_eq(province.pressure, {ZORO: 60.0, ISLAM: 0.0, "judaism": 0.0})
 	assert_true(province.conversion_turns.is_empty())
+	assert_true(province.ignored_threats.is_empty())
 	assert_eq(gs.turn_events.size(), 1, "tylko religie w grze")
 	assert_eq(gs.turn_events[0]["to_id"], ISLAM)
 	var tm := TurnManager.new()
@@ -265,11 +267,10 @@ func test_desert_father_reaches_beyond_the_border_and_the_mission_limit() -> voi
 
 func test_desert_father_does_not_use_up_the_mission_limit() -> void:
 	var gs := _state(ISLAM)
+	assert_eq(pm.mission_limit(gs, COPTS), 1)
 	assert_true(actions.use(gs, gs.get_religion(COPTS), "jerozolima"))
-	assert_eq(pm.block_reason(gs, COPTS, "abisynia"), "own" if _province(gs, "abisynia").owner == COPTS else "")
-	var allowed: Array = gs.province_graph.all_provinces().filter(
-		func(p: Province) -> bool: return pm.block_reason(gs, COPTS, p.id) == "")
-	assert_false(allowed.is_empty())
+	assert_true(pm.dispatch(gs, COPTS, "libia"), "mnich nie zajmuje miejsca w limicie")
+	assert_eq(pm.block_reason(gs, COPTS, "jemen"), "limit", "zwykła misja nadal je zajmuje")
 
 func test_desert_father_obeys_preacher_bans() -> void:
 	var gs := _state(COPTS)
@@ -317,6 +318,14 @@ func test_mecca_fair_needs_mecca_and_partners() -> void:
 	assert_eq(actions.block_reason(gs, arabs), "no_partners")
 	_province(gs, "mekka").owner = ISLAM
 	assert_eq(actions.block_reason(gs, arabs), "no_mecca")
+
+func test_reading_fair_partners_creates_no_relations() -> void:
+	var gs := _state()
+	var before: int = gs.relations.size()
+	var partners := actions.fair_partners(gs, gs.get_religion(ARABS))
+	assert_gt(partners.size(), 1)
+	assert_null(dm.find_relation(gs, ARABS, partners[0]), "partner bez relacji też się liczy")
+	assert_eq(gs.relations.size(), before)
 
 # === Religie Słowiańskie ===
 

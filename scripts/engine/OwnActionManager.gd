@@ -118,9 +118,12 @@ func fair_partners(state: Node, religion: Religion) -> Array[String]:
 	var dm := DiplomacyManager.new()
 	var result: Array[String] = []
 	for other: Religion in state.all_religions():
-		if other.id != religion.id and other.defeated_at_turn == -1 and wm.shares_border(religion.id, other.id, state) \
-				and wm.find_war(religion.id, other.id, state) == null \
-				and dm.get_or_create_relation(state, religion.id, other.id).economic_cooperation < 100.0:
+		if other.id == religion.id or other.defeated_at_turn != -1 or not wm.shares_border(religion.id, other.id, state) \
+				or wm.find_war(religion.id, other.id, state) != null:
+			continue
+		# Sam odczyt nie tworzy relacji (UI pyta co odświeżenie); brak relacji = współpraca może wzrosnąć
+		var rel := dm.find_relation(state, religion.id, other.id)
+		if rel == null or rel.economic_cooperation < 100.0:
 			result.append(other.id)
 	return result
 
