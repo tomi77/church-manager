@@ -46,3 +46,13 @@ theme_type_variation = &"Caption"
 [node name="PreachButton" type="Button" parent="."]
 unique_name_in_owner = true
 text = "📖 Wyślij kaznodziejów"
+
+[node name="OwnActionInfoLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
+[node name="OwnActionButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false

@@ -26,6 +26,7 @@ var _guard_until_msec: int = 0
 @onready var _interdict_btn: Button = %InterdictButton
 @onready var _missionaries_btn: Button = %MissionariesButton
 @onready var _ecu_council_btn: Button = %EcuCouncilButton
+@onready var _legate_btn: Button = %LegateButton	# własna akcja, tylko Chrześcijaństwo Zachodnie
 @onready var _convene_btn: Button = %ConveneButton
 @onready var _leave_coalition_btn: Button = %LeaveCoalitionButton
 @onready var _vassal_patron_btn: Button = %VassalPatronButton
@@ -58,6 +59,7 @@ func _ready() -> void:
 	_interdict_btn.pressed.connect(_request_confirm.bind("interdykt"))
 	_missionaries_btn.pressed.connect(_invoke_missionaries)
 	_ecu_council_btn.pressed.connect(_show_picker.bind("sobor_ekum"))
+	_legate_btn.pressed.connect(_invoke_legate)
 	_convene_btn.pressed.connect(_request_confirm.bind("convene"))
 	_leave_coalition_btn.pressed.connect(_request_confirm.bind("leave_coalition"))
 	_vassal_patron_btn.pressed.connect(_invoke_vassal_patron)
@@ -151,7 +153,7 @@ func _cancel_pending() -> void:
 
 func _disable_buttons(reason: String) -> void:
 	for button: Button in [_alliance_btn, _break_alliance_btn, _interdict_btn, _missionaries_btn, _ecu_council_btn,
-			_convene_btn, _leave_coalition_btn, _vassal_patron_btn, _vassal_client_btn, _vassal_council_btn, _renounce_btn, _release_btn, _rewanz_btn]:
+			_legate_btn, _convene_btn, _leave_coalition_btn, _vassal_patron_btn, _vassal_client_btn, _vassal_council_btn, _renounce_btn, _release_btn, _rewanz_btn]:
 		button.disabled = true
 		button.tooltip_text = reason
 
@@ -240,6 +242,9 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 		dm.action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player.id, target.id))
 	_refresh_action(_interdict_btn, "⛔ Interdykt", "Interdykt", DiplomacyTexts.interdict(state, player.id, target.id), terms,
 		DiplomacyManager.INTERDICT_PRESTIGE_COST)
+	_legate_btn.visible = player.action_id == OwnActionManager.PAPAL_LEGATE
+	if _legate_btn.visible:
+		_refresh_legate(player, target, rel, terms)
 	var coalition := CoalitionManager.new().find_against(state, target.id)
 	var is_member := coalition != null and player.id in coalition.members
 	_leave_coalition_btn.visible = is_member
@@ -274,6 +279,14 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_rewanz_btn.tooltip_text = _rewanz_block_text(player, target) if _rewanz_btn.visible else ""
 	_rewanz_btn.disabled = _rewanz_btn.tooltip_text != ""
 
+func _refresh_legate(player: Religion, target: Religion, rel: RelationState, terms: Array[String]) -> void:
+	var actions := OwnActionManager.new()
+	_refresh_action(_legate_btn, "🕊 Legat papieski", "Legat papieski",
+		OwnActionTexts.block_text(state, player, actions.block_reason(state, player, target.id)), terms, actions.cost(player),
+		"zaufanie %s → %s, następny za %s." % [UIConstants.format_number(rel.theological_trust),
+			UIConstants.format_number(actions.legate_trust(state, player, target.id)),
+			UIConstants.turns_text(OwnActionManager.COOLDOWNS[OwnActionManager.PAPAL_LEGATE])])
+
 # Akcja, której warunki widać przed kliknięciem: koszt na przycisku, odpowiedź NPC albo powód odmowy pod przyciskami.
 func _refresh_action(button: Button, caption: String, term: String, blocked: String, terms: Array[String], cost: int = 0,
 		allowed: String = "możliwe.") -> void:
@@ -297,6 +310,13 @@ func _invoke_missionaries() -> void:
 		return
 	var dm := DiplomacyManager.new()
 	var _ok := dm.send_missionaries(state, state.player_religion_id, target_id)
+	emit_signal("state_changed")
+	refresh()
+
+func _invoke_legate() -> void:
+	if _is_blocked():
+		return
+	var _ok := OwnActionManager.new().use(state, state.get_player_religion(), target_id)
 	emit_signal("state_changed")
 	refresh()
 

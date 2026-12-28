@@ -91,6 +91,11 @@ text = "📜 Misjonarze"
 unique_name_in_owner = true
 text = "⚖ Sobór ekum."
 
+[node name="LegateButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+unique_name_in_owner = true
+visible = false
+text = "🕊 Legat papieski"
+
 [node name="ConveneButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
 unique_name_in_owner = true
 text = "🔻 Zwołaj koalicję"

@@ -32,6 +32,11 @@ unique_name_in_owner = true
 [node name="PressureTitle" type="Label" parent="Scroll/VBox"]
 text = "Presja religijna:"
 
+[node name="ProtectionLabel" type="Label" parent="Scroll/VBox"]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+
 [node name="Pressure" parent="Scroll/VBox" instance=ExtResource("3")]
 unique_name_in_owner = true
 

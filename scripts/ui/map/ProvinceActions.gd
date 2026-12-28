@@ -6,6 +6,7 @@ signal war_declared(defender_id: String, cb: String)
 signal province_attacked(province_id: String)
 signal missionaries_sent(target_id: String)
 signal preachers_sent(province_id: String)
+signal own_action_used(province_id: String)
 
 # Po zamknięciu listy CB i po wysłaniu kaznodziejów panel zmienia wysokość i inne
 # przyciski przeskakują pod kursor, więc drugie kliknięcie dwukliku nie może w nie trafić.
@@ -50,6 +51,8 @@ var _guard_until_msec: int = 0
 @onready var _mission_reason: Label = %MissionReasonLabel
 @onready var _preach_btn: Button = %PreachButton
 @onready var _preach_info: Label = %PreachInfoLabel
+@onready var _own_btn: Button = %OwnActionButton	# Święty Ogień albo Ojciec Pustyni
+@onready var _own_info: Label = %OwnActionInfoLabel
 @onready var _diplomacy_btn: Button = %DiplomacyButton
 @onready var _cb_picker: CBPicker = %CBPicker
 
@@ -57,6 +60,7 @@ func _ready() -> void:
 	_war_btn.pressed.connect(_on_war_pressed)
 	_mission_btn.pressed.connect(_on_mission_pressed)
 	_preach_btn.pressed.connect(_on_preach_pressed)
+	_own_btn.pressed.connect(_on_own_action_pressed)
 	_diplomacy_btn.pressed.connect(_on_diplomacy_pressed)
 	_attack_btn.pressed.connect(_on_attack_pressed)
 	_cb_picker.cb_chosen.connect(_on_cb_chosen)
@@ -84,6 +88,7 @@ func refresh() -> void:
 
 	_preach_btn.visible = not is_player_owned
 	_preach_info.visible = not is_player_owned
+	_refresh_own_action(player, prov)
 	if is_player_owned:
 		_refresh_recapture(player, prov)
 		_mission_btn.visible = false
@@ -101,9 +106,10 @@ func refresh() -> void:
 	_diplomacy_btn.disabled = false
 	_diplomacy_btn.tooltip_text = "Otwórz panel dyplomacji dla religii %s" % target.display_name
 
-# Czy panel ma co pokazać pod nagłówkiem akcji; we własnej prowincji tylko przy okupacji albo zaraz po jej odbiciu.
+# Czy panel ma co pokazać pod nagłówkiem akcji; we własnej prowincji tylko przy okupacji, zaraz po jej odbiciu
+# i gdy gracz ma Święty Ogień.
 func has_content() -> bool:
-	return _diplomacy_btn.visible or _attack_btn.visible
+	return _diplomacy_btn.visible or _attack_btn.visible or _own_btn.visible
 
 # "" = gracz może działać; inaczej powód blokady wszystkich akcji na mapie.
 func _closed_text(player: Religion) -> String:
@@ -234,6 +240,7 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 				UIConstants.format_number(pm.pressure_per_turn(state, state.province_graph.get_province(province_id))),
 				UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION),
 				PreacherManager.CONVERSION_TURNS, int(PreacherManager.CONVERSION_PRESSURE)]
+			_preach_info.text += OwnActionTexts.protection_delay(state.province_graph.get_province(province_id), state)
 			# Ostrzeżenie na początku opisu, który stoi nad przyciskiem.
 			_preach_info.text = (aggression_warning(state, target.id) + "\n" + _preach_info.text).strip_edges()
 		"game_over":
@@ -242,6 +249,30 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 			_preach_info.text = "Masz już %d misje w drodze." % pm.mission_limit(state, player.id)
 		_:
 			_preach_info.text = PREACH_BLOCK_TEXTS.get(reason, "Niedostępne.")
+
+# Własna akcja z celem na mapie: Święty Ogień u siebie, Ojciec Pustyni u obcych.
+func _refresh_own_action(player: Religion, prov: Province) -> void:
+	var at_home := prov.owner == player.id
+	_own_btn.visible = player.action_id == (OwnActionManager.SACRED_FIRE if at_home else OwnActionManager.DESERT_FATHER)
+	_own_info.visible = _own_btn.visible
+	if not _own_btn.visible:
+		return
+	var actions := OwnActionManager.new()
+	var reason := actions.block_reason(state, player, prov.id)
+	_own_btn.disabled = reason != ""
+	_own_btn.text = "%s %s (%d⚑)" % ["🔥" if at_home else "🏜", OwnActionTexts.action_name(player), actions.cost(player)]
+	var pause := "Następny raz za %s." % UIConstants.turns_text(OwnActionManager.COOLDOWNS[player.action_id])
+	if reason != "":
+		_own_info.text = "%s: %s" % [OwnActionTexts.action_name(player), OwnActionTexts.block_text(state, player, reason)]
+	elif at_home:
+		_own_info.text = "Usuwa całą obcą presję i przez %s nie dopuszcza nowej. %s" % [
+			UIConstants.turns_text(OwnActionManager.FIRE_TURNS), pause]
+	else:
+		_own_info.text = "%s\nPresja +%s na turę przez %s, napięcie z właścicielem +%d. %s" % [
+			aggression_warning(state, prov.owner),
+			UIConstants.format_number(PreacherManager.new().pressure_per_turn(state, prov)),
+			UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION), pause]
+		_own_info.text = (_own_info.text + OwnActionTexts.protection_delay(prov, state)).strip_edges()
 
 func _on_war_pressed() -> void:
 	var prov: Province = state.province_graph.get_province(province_id)
@@ -335,6 +366,15 @@ func _on_preach_pressed() -> void:
 	if PreacherManager.new().dispatch(state, state.player_religion_id, province_id):
 		_guard_next_click()
 		emit_signal("preachers_sent", province_id)
+		refresh()
+		_guard_next_click()
+
+func _on_own_action_pressed() -> void:
+	if _is_guarded():
+		return
+	if OwnActionManager.new().use(state, state.get_player_religion(), province_id):
+		_guard_next_click()
+		emit_signal("own_action_used", province_id)
 		refresh()
 		_guard_next_click()
 

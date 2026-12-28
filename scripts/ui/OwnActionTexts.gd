@@ -81,7 +81,7 @@ static func _ready_text(state: Node, religion: Religion) -> String:
 		OwnActionManager.UMMA_CALL:
 			var fights: bool = state.active_wars.any(func(war: War) -> bool:
 				return war.has_side(religion.id) or war.is_supported_by(religion.id))
-			return "Gotowa." if fights else"Gotowa. Nie prowadzisz teraz wojny, więc premia może się zmarnować."
+			return "Gotowa." if fights else "Gotowa. Nie prowadzisz teraz wojny, więc premia może się zmarnować."
 		OwnActionManager.IMPERIAL_COUNCIL:
 			return "Gotowa. Wybierz oś i kierunek wyżej, w części „Tradycja i doktryna”."
 		OwnActionManager.PAPAL_LEGATE:
