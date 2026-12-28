@@ -548,18 +548,23 @@ func _outlast_guard(actions: ProvinceActions, during_refresh: Array[int]) -> voi
 
 func test_the_guard_covers_the_refresh_and_starts_again_after_it() -> void:
 	assert_gte(ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC, 300, "blokada krótsza niż dwuklik nic nie chroni")
-	for signal_name: String in ["war_declared", "preachers_sent"]:
-		var state := _state()
+	for signal_name: String in ["war_declared", "preachers_sent", "own_action_used"]:
+		# Własna akcja na mapie potrzebuje religii, która ją ma: Święty Ogień u siebie.
+		var own := signal_name == "own_action_used"
+		var state := _state("zoroastrianism" if own else "slavic_paganism")
 		state.get_player_religion().prestige = 1000
-		var actions := await _select(await _shell(state), "tracja")
+		var actions := await _select(await _shell(state), "persepolis" if own else "tracja")
 		var during_refresh: Array[int] = []
 		var before := Time.get_ticks_msec()
 		if signal_name == "war_declared":
 			actions.war_declared.connect(func(_id: String, _cb: String) -> void: _outlast_guard(actions, during_refresh))
 			actions._on_cb_chosen(WarManager.BORDER_DISPUTE_CB, "eastern_christianity")
-		else:
+		elif signal_name == "preachers_sent":
 			actions.preachers_sent.connect(func(_id: String) -> void: _outlast_guard(actions, during_refresh))
 			actions.get_node("%PreachButton").emit_signal("pressed")
+		else:
+			actions.own_action_used.connect(func(_id: String) -> void: _outlast_guard(actions, during_refresh))
+			actions.get_node("%OwnActionButton").emit_signal("pressed")
 		assert_eq(during_refresh.size(), 1, signal_name)
 		assert_gt(during_refresh.max(), 0, signal_name + ": blokada działa już w trakcie odświeżania")
 		assert_gte(actions._guard_until_msec, before + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC,

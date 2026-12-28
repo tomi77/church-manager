@@ -316,9 +316,14 @@ func _invoke_missionaries() -> void:
 func _invoke_legate() -> void:
 	if _is_blocked():
 		return
-	var _ok := OwnActionManager.new().use(state, state.get_player_religion(), target_id)
+	if not OwnActionManager.new().use(state, state.get_player_religion(), target_id):
+		refresh()
+		return
+	# Teksty pod przyciskami się skracają i przewinięty panel się dosuwa, więc drugi klik mógłby trafić w inny przycisk.
+	_guard_next_click()
 	emit_signal("state_changed")
 	refresh()
+	_guard_next_click()
 
 func _invoke_vassal_patron() -> void:
 	if _is_blocked():

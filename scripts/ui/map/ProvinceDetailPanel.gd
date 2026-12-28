@@ -70,7 +70,7 @@ func _refresh_protection() -> void:
 	_protection.text = "" if province == null else OwnActionTexts.protection(province, state)
 	_protection.visible = _protection.text != ""
 
-# We własnej prowincji ProvinceActions pokazuje najwyżej odbicie spod okupacji.
+# We własnej prowincji ProvinceActions pokazuje najwyżej odbicie spod okupacji i Święty Ogień.
 func _refresh_actions_heading() -> void:
 	var province: Province = state.province_graph.get_province(current_province_id)
 	var has_actions: bool = province != null and _actions.has_content()

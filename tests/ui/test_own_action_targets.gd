@@ -50,6 +50,11 @@ func test_legate_button_in_the_world_tab() -> void:
 	assert_eq(rel.theological_trust, 45.0)
 	assert_signal_emitted(panel, "state_changed")
 	assert_true(button.disabled)
+	assert_string_contains(_text(panel, "TermsLabel"), "Legat papieski: Następne użycie za 10 tur.")
+	assert_eq(button.tooltip_text, "Następne użycie za 10 tur.")
+	InputGuard.prolong(panel)
+	panel.get_node("%MissionariesButton").pressed.emit()
+	assert_true(gs.missionary_missions.is_empty(), "drugi klik po legacie")
 
 func test_legate_button_belongs_to_the_west() -> void:
 	var panel: ActionPanel = await _show(ActionPanelScene, _state(EAST))
@@ -78,6 +83,7 @@ func test_sacred_fire_button_in_own_province() -> void:
 	assert_eq(province.get_pressure("islam"), 0.0)
 	assert_eq(_text(panel, "ProtectionLabel"), "Święty Ogień chroni prowincję %s jeszcze przez 5 tur." % province.display_name)
 	assert_true(button.disabled)
+	assert_eq(_text(actions, "OwnActionInfoLabel"), "Święty Ogień: Następne użycie za 8 tur.")
 	panel.set_province("mezopotamia")
 	assert_false(button.visible, "ogień tylko u siebie")
 
@@ -88,8 +94,9 @@ func test_desert_father_button_in_a_foreign_province() -> void:
 	var actions: ProvinceActions = panel.get_node("%Actions")
 	var button: Button = actions.get_node("%OwnActionButton")
 	assert_true(button.visible)
-	assert_true(OwnActionManager.new().block_reason(gs, gs.get_player_religion(), "mezopotamia") in ["last_province"])
+	assert_eq(OwnActionManager.new().block_reason(gs, gs.get_player_religion(), "mezopotamia"), "last_province")
 	assert_true(button.disabled)
+	assert_eq(_text(actions, "OwnActionInfoLabel"), "Ojciec Pustyni: To ostatnia prowincja tej religii: nie da się jej nawrócić.")
 	gs.province_graph.get_province("lewant").protected_until = gs.current_turn + 2
 	panel.set_province("lewant")
 	assert_string_contains(_text(actions, "OwnActionInfoLabel"), "Bez skutku jeszcze przez 2 tury")
