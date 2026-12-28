@@ -68,7 +68,7 @@ const SUZERAINTY_DOGMATYZM_BLOCK := 80.0	   # A>=80 blokuje uznanie zwierzchnict
 const SUZERAINTY_TRUST_THRESHOLD := 40.0	   # trust>40 wymagane
 const VASSAL_PROVINCE_RATIO := 2			   # klient NPC: patron ma co najmniej tyle razy więcej prowincji
 const VASSAL_THREAT_TENSION := 70.0		   # klient NPC: takie napięcie z kimś innym niż patron to zagrożenie
-const SUZERAINTY_PATRON_PRESTIGE_GAIN := 20	   # one-time bonus prestiżu patrona
+const SUZERAINTY_PATRON_PRESTIGE_GAIN := 20	   # one-time bonus prestiżu patrona bez cechy; pełną kwotę liczy TraitManager.vassal_prestige
 const SUZERAINTY_ECON_GAIN := 20.0			   # one-time bonus economic_cooperation
 const RENOUNCE_PRESTIGE_LOSS := 10
 const RENOUNCE_TENSION_INCREASE := 30.0

@@ -40,7 +40,7 @@ func test_umma_prestige_is_added_every_turn() -> void:
 		islam.prestige = 100
 		TurnManager.new()._apply_province_prestige(gs)
 		gains.append(islam.prestige - 100)
-	assert_eq(gains, [TurnManager.HOLY_SITE_PRESTIGE_PER_TURN + 2, TurnManager.HOLY_SITE_PRESTIGE_PER_TURN])
+	assert_eq(gains, [TurnManager.HOLY_SITE_PRESTIGE_PER_TURN + 2 * TraitManager.UMMA_PRESTIGE_PER_PROVINCE, TurnManager.HOLY_SITE_PRESTIGE_PER_TURN])
 
 func test_west_gets_more_prestige_for_a_new_vassal() -> void:
 	for row: Array in [[WEST, 25], [EAST, 20]]:
