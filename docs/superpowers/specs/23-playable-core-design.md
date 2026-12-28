@@ -1066,7 +1066,7 @@ Do etapu 9:
 - Sobór cesarski NPC prawie nie występuje, bo osie Bizancjum rzadko odchodzą o 10 od początkowych.
 - Zoroastryzm wygrywa najczęściej (26 z 70), a sam Święty Ogień wystarcza do tego wyniku.
 - Zachód i islam nie wygrały ani razu.
-- Cztery partie trwały do limitu 200 tur (przed etapem żadna).
+- Cztery partie trwały do limitu 200 tur (przed etapem żadna). Są wliczone w wygrane: Zoroastryzm 2, Koptowie 1, Bizancjum 1.
 - Odmiana w `UIConstants.ACTION_INFO` i `OwnActionTexts` („3 kroki”) pasuje do obecnych liczb. Po strojeniu trzeba ją przejrzeć.
 - Do rundy wyglądu paneli: w `ActionPanel` sojusz, misjonarze i wasalstwo nie włączają blokady kliknięcia po użyciu (legat już tak), a legat i „Zwolnij wasala” mają tę samą ikonę.
 
