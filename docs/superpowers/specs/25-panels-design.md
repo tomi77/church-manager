@@ -43,6 +43,16 @@ Podział na dwa plany: **25a** powłoka, okna i styl; **25b** nowe układy Świa
 - Ikony przy terenie, wiernych i świętym miejscu są w jednym stylu i jednej szerokości.
 - Karta dominującej frakcji mówi to napisem, a nie tylko ramką.
 
+Z recenzji 25a:
+
+- Ochronę przed drugim kliknięciem dostają też oba sobory w `ActionPanel`.
+- Teksty mówią o oknach, nie o zakładkach (`ProvinceActions`, `OwnActionTexts`, `TurnSummary`).
+- Fokus nie przepada po zamknięciu okienka końca gry, po obronie prowincji ani po decyzji o idei.
+- Lista religii w Świecie nie łamie nazw na trzy wiersze i nie ma drugiego paska przewijania.
+- Podświetlenie ziem wybranej religii: `reveal` i `_uncover_selected` zakładają dziś, że wybór to prowincja z otwartym panelem; trzeba je przejrzeć.
+- Ostrzeżenie o własnym zwycięstwie jest za blade nad terenem.
+- `UIConstants.religion_accent_color` nie ma już użycia poza testami: użyć w nowym układzie albo usunąć.
+
 ## Część 25a
 
 Mapa w tle, górny pasek, pasek ostrzeżeń, otwieranie i zamykanie okien, styl księgi wszędzie. Obecna treść zakładek trafia do okien prawie bez zmian, więc Wiara i Świat jeszcze się przewijają.
