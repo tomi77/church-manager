@@ -77,7 +77,7 @@ func test_schism_religion_has_no_trait() -> void:
 
 func test_eastern_factions_get_angry_slower_but_calm_down_as_usual() -> void:
 	var gs := _state()
-	for row: Array in [[EAST, 0.75], [WEST, 1.0]]:
+	for row: Array in [[EAST, 1.0 - TraitManager.CAESAROPAPISM_TENSION_CUT], [WEST, 1.0]]:
 		var religion: Religion = gs.get_religion(row[0])
 		var faction := religion.dominant_faction()
 		var pref: Dictionary = faction.axis_preferences[0]
@@ -101,10 +101,12 @@ func test_doctrine_forecast_matches_the_slower_growth() -> void:
 
 func test_small_zoroastrianism_presses_its_neighbours_twice_as_hard() -> void:
 	# Mezopotamia graniczy z Persją i Persepolis: 2 punkty z każdej strony.
-	for row: Array in [[[], 8.0], [["kijow", "gardariki", "nowogrod"], 4.0]]:
+	for row: Array in [[[], 8.0], [["kijow", "gardariki"], 8.0], [["kijow", "gardariki", "nowogrod"], 4.0]]:
 		var gs := _state()
 		for id: String in row[0]:
 			_province(gs, id).owner = ZORO
+		# Persja i Persepolis plus dodane.
+		assert_eq(gs.province_graph.provinces_with_owner(ZORO).size(), 2 + row[0].size())
 		var target := _province(gs, "mezopotamia")
 		target.pressure.clear()
 		TurnManager.new()._apply_passive_pressure(gs)
@@ -112,19 +114,20 @@ func test_small_zoroastrianism_presses_its_neighbours_twice_as_hard() -> void:
 
 func test_coptic_provinces_resist_foreign_pressure() -> void:
 	var gs := _state()
-	var egypt := _province(gs, "abisynia")
-	egypt.terrain = "plains"
-	egypt.pressure.clear()
+	var abyssinia := _province(gs, "abisynia")
+	abyssinia.terrain = "plains"
+	abyssinia.pressure.clear()
 	TurnManager.new()._apply_passive_pressure(gs)
-	assert_eq(egypt.get_pressure(ARABS), 1.5)
+	var kept := 1.0 - TraitManager.DESERT_PRESSURE_CUT
+	assert_eq(abyssinia.get_pressure(ARABS), 2.0 * kept)	# na równinie 2 punkty od sąsiada
 	var pm := PreacherManager.new()
-	assert_eq(pm.pressure_per_turn(gs, egypt), PreacherManager.PRESSURE_PER_TURN * 0.75)
+	assert_eq(pm.pressure_per_turn(gs, abyssinia), PreacherManager.PRESSURE_PER_TURN * kept)
 	assert_eq(pm.pressure_per_turn(gs, _province(gs, "jemen")), PreacherManager.PRESSURE_PER_TURN)
 	gs.get_religion(ARABS).prestige = 100
 	assert_true(pm.dispatch(gs, ARABS, "abisynia"))
-	egypt.pressure[ARABS] = 50.0
+	abyssinia.pressure[ARABS] = 50.0
 	pm.process(gs, AIManager.new())
-	assert_eq(egypt.get_pressure(ARABS), 56.0)
+	assert_eq(abyssinia.get_pressure(ARABS), 56.0)
 
 func test_one_mission_does_not_convert_a_coptic_province() -> void:
 	for row: Array in [["", true], [TraitManager.DESERT_MEMORY, false]]:

@@ -41,8 +41,10 @@ func tension_growth_factor(religion: Religion) -> float:
 
 # Mnożnik biernej presji, którą religia wywiera na sąsiednie prowincje.
 func outgoing_pressure_factor(state: Node, religion: Religion) -> float:
+	if religion.trait_id != SASSANIAN_RESURRECTION:
+		return 1.0
 	var few: bool = state.province_graph.provinces_with_owner(religion.id).size() < SASSANIAN_PROVINCE_LIMIT
-	return SASSANIAN_PRESSURE_FACTOR if religion.trait_id == SASSANIAN_RESURRECTION and few else 1.0
+	return SASSANIAN_PRESSURE_FACTOR if few else 1.0
 
 # Mnożnik wzrostu obcej presji (sąsiedztwo i kaznodzieje) w prowincjach tej religii.
 func incoming_pressure_factor(religion: Religion) -> float:
