@@ -952,7 +952,7 @@ Gra otwiera się na zakładce Mapa (zrobione w `0e13632`).
 | Religia | Cecha (`trait_id`) | Działanie |
 |---|---|---|
 | Islam | Umma (`umma`) | gdy ma Mekkę: +1 prestiżu na turę za każdą swoją prowincję, razem z Mekką |
-| Chrześcijaństwo Wschodnie | Cezaropapizm (`caesaropapism`) | napięcie frakcji rośnie o 25% wolniej; spada jak u innych |
+| Chrześcijaństwo Wschodnie | Cezaropapizm (`caesaropapism`) | napięcie frakcji rośnie co turę o 25% wolniej; spada jak u innych, a jednorazowe skoki (np. po soborze) są pełne |
 | Chrześcijaństwo Zachodnie | Sukcesja Apostolska (`apostolic_succession`) | nowy wasal daje 25 prestiżu zamiast 20 |
 | Zoroastryzm | Zmartwychwstanie Saszańskie (`sassanian_resurrection`) | poniżej 5 prowincji podwójna presja z sąsiedztwa; z Persepolis armia silniejsza o 10% w ataku i obronie |
 | Koptyjski Kościół | Pamięć Pustynna (`desert_memory`) | obca presja, z sąsiedztwa i od kaznodziejów, rośnie w ich prowincjach o 25% wolniej |
