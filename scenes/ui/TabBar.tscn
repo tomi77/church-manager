@@ -6,46 +6,50 @@
 script = ExtResource("1")
 custom_minimum_size = Vector2(0, 36)
 
-[node name="MapaContainer" type="HBoxContainer" parent="."]
-
-[node name="MapButton" type="Button" parent="MapaContainer"]
-unique_name_in_owner = true
-text = "🗺 Mapa"
-
-[node name="MapDot" type="ColorRect" parent="MapaContainer"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(6, 6)
-
-[node name="WiaraContainer" type="HBoxContainer" parent="."]
-
-[node name="FaithButton" type="Button" parent="WiaraContainer"]
+[node name="FaithButton" type="Button" parent="."]
 unique_name_in_owner = true
 text = "🕌 Wiara"
 
-[node name="FaithDot" type="ColorRect" parent="WiaraContainer"]
+[node name="FaithDot" type="ColorRect" parent="FaithButton"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(6, 6)
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -14.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 14.0
 
-[node name="SwiatContainer" type="HBoxContainer" parent="."]
-
-[node name="WorldButton" type="Button" parent="SwiatContainer"]
+[node name="WorldButton" type="Button" parent="."]
 unique_name_in_owner = true
 text = "🌍 Świat"
 
-[node name="WorldDot" type="ColorRect" parent="SwiatContainer"]
+[node name="WorldDot" type="ColorRect" parent="WorldButton"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(6, 6)
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -14.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 14.0
 
-[node name="FrakcjeContainer" type="HBoxContainer" parent="."]
-
-[node name="FactionsButton" type="Button" parent="FrakcjeContainer"]
+[node name="FactionsButton" type="Button" parent="."]
 unique_name_in_owner = true
 text = "👥 Frakcje"
 
-[node name="FactionsDot" type="ColorRect" parent="FrakcjeContainer"]
+[node name="FactionsDot" type="ColorRect" parent="FactionsButton"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(6, 6)
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -14.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 14.0

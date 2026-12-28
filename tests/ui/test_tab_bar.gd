@@ -24,23 +24,24 @@ func test_default_current_tab_is_map():
 	var tb := await _instance_tab_bar(state)
 	assert_eq(tb.current_tab, "map")
 
-func test_clicking_mapa_changes_current_tab():
+func test_clicking_a_button_opens_its_window_and_clicking_again_closes_it():
 	var state := _make_state()
 	add_child_autofree(state)
 	var tb := await _instance_tab_bar(state)
-	tb.set_current_tab("world")
 	watch_signals(tb)
-	tb.get_node("%MapButton").emit_signal("pressed")
-	assert_eq(tb.current_tab, "map")
-	assert_signal_emitted_with_parameters(tb, "tab_changed", ["map"])
+	for expected: String in ["world", UITabBar.MAP]:
+		tb.get_node("%WorldButton").emit_signal("pressed")
+		assert_eq(tb.current_tab, expected)
+		assert_signal_emitted_with_parameters(tb, "tab_changed", [expected])
+		assert_eq(tb.get_node("%WorldButton").button_pressed, expected == "world")
 
-func test_active_tab_has_full_modulate():
+func test_active_tab_is_pressed():
 	var state := _make_state()
 	add_child_autofree(state)
 	var tb := await _instance_tab_bar(state)
 	tb.set_current_tab("world")
-	assert_almost_eq(tb.get_node("%WorldButton").modulate.r, 1.0, 0.01)
-	assert_lt(tb.get_node("%MapButton").modulate.r, 1.0)
+	assert_true(tb.get_node("%WorldButton").button_pressed)
+	assert_false(tb.get_node("%FaithButton").button_pressed)
 
 func test_swiat_alert_dot_when_coalition_against_player():
 	var state := _make_state()
@@ -76,7 +77,6 @@ func test_no_alert_dots_when_calm_state():
 	var tb := await _instance_tab_bar(state)
 	assert_false(tb.get_node("%WorldDot").visible)
 	assert_false(tb.get_node("%FactionsDot").visible)
-	assert_false(tb.get_node("%MapDot").visible)
 	assert_false(tb.get_node("%FaithDot").visible)
 
 func test_frakcje_alert_dot_for_non_dominant_faction():
@@ -106,23 +106,6 @@ func test_faith_tab_counts_waiting_ideas():
 	assert_eq(button.text, UITabBar.LABELS["faith"])
 	assert_false(tb.get_node("%FaithDot").visible)
 
-func test_map_tab_counts_threatened_provinces():
-	var state := _make_state()
-	add_child_autofree(state)
-	var tb := await _instance_tab_bar(state)
-	var button: Button = tb.get_node("%MapButton")
-	var width := button.get_combined_minimum_size().x
-	assert_eq(button.text, UITabBar.LABELS["map"])
-	state.province_graph.get_province("mezopotamia").pressure["zoroastrianism"] = 60.0
-	tb.refresh()
-	assert_eq(button.text, UITabBar.LABELS["map"] + " (1)")
-	assert_eq(button.get_combined_minimum_size().x, width, "licznik nie poszerza przycisku")
-	assert_true(tb.get_node("%MapDot").visible)
-	state.get_player_religion().defeated_at_turn = 1
-	tb.refresh()
-	assert_eq(button.text, UITabBar.LABELS["map"])
-	assert_false(tb.get_node("%MapDot").visible)
-
 func test_faith_tab_is_quiet_for_a_defeated_player():
 	var state := _make_state()
 	add_child_autofree(state)
@@ -131,3 +114,15 @@ func test_faith_tab_is_quiet_for_a_defeated_player():
 	var tb := await _instance_tab_bar(state)
 	assert_eq(tb.get_node("%FaithButton").text, UITabBar.LABELS["faith"])
 	assert_false(tb.get_node("%FaithDot").visible)
+
+func test_a_dot_sits_on_its_button_and_moves_nothing():
+	var state := _make_state()
+	add_child_autofree(state)
+	var tb := await _instance_tab_bar(state)
+	var button: Button = tb.get_node("%FactionsButton")
+	var place := button.get_global_rect()
+	var dot: Control = tb.get_node("%FactionsDot")
+	dot.visible = true
+	await get_tree().process_frame
+	assert_eq(button.get_global_rect(), place)
+	assert_true(place.encloses(dot.get_global_rect()))

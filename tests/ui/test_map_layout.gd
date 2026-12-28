@@ -53,17 +53,19 @@ func _town(id: String) -> Vector2:
 
 func test_the_map_fills_the_tab_and_the_panel_slides_over_it() -> void:
 	for extent: Vector2i in [Vector2i(1280, 720), Vector2i(1600, 900)]:
-		await _shell(extent)
-		assert_eq(_map.get_global_rect(), _tab.get_global_rect())
+		var shell := await _shell(extent)
+		assert_eq(_map.get_global_rect(), Rect2(Vector2.ZERO, extent))
 		assert_false(_panel.visible)
-		assert_false(_tab.get_node("%CloseButton").visible)
+		assert_false(_tab.get_node("%CloseButton").is_visible_in_tree())
 		await _click(_town("egipt"))
 		assert_eq(_panel.current_province_id, "egipt")
 		assert_eq(_map.get_global_rect(), _tab.get_global_rect(), "panel nie zwęża mapy")
 		assert_true(_tab.get_global_rect().grow(1.0).encloses(_panel.get_global_rect()))
 		assert_lt(_town("egipt").x, _panel.get_global_rect().position.x, "wybrane miasto nie chowa się pod panelem")
 		var close: Rect2 = _tab.get_node("%CloseButton").get_global_rect()
-		assert_false(close.intersects(_panel.get_global_rect()))
+		assert_true(_panel.get_global_rect().encloses(close))
+		var bar: Rect2 = shell.get_node("%TopBar").get_global_rect()
+		assert_almost_eq(_panel.global_position.y, bar.end.y, 0.5, "panel zaczyna się pod paskiem")
 
 func test_the_panel_closes_with_the_button_escape_and_the_sea() -> void:
 	await _shell(Vector2i(1280, 720))
@@ -79,7 +81,7 @@ func test_the_panel_closes_with_the_button_escape_and_the_sea() -> void:
 				_map.show_whole_map()
 				await _click(_map.global_position + _map.to_view(Vector2(200, 600)))
 		assert_false(_panel.visible, way)
-		assert_false(_tab.get_node("%CloseButton").visible, way)
+		assert_false(_tab.get_node("%CloseButton").is_visible_in_tree(), way)
 		assert_eq(_map.selected_id, "", way)
 		assert_eq(_map.covered_right, 0.0, way)
 
@@ -97,7 +99,7 @@ func test_every_selected_town_stays_clear_of_the_panel_on_the_whole_map() -> voi
 	assert_lt(_town("persepolis").x, _panel.get_global_rect().position.x, "Cała mapa przy otwartym panelu")
 	_tab.close_panel()
 	var world := Rect2(_map.to_view(Vector2.ZERO), MapGeometry.shared().size * _map.zoom).grow(0.5)
-	assert_true(world.encloses(Rect2(Vector2.ZERO, _map.size)), "po zamknięciu nie zostaje pusty pas")
+	assert_true(world.encloses(_map.free_room()), "po zamknięciu nie zostaje pusty pas")
 
 func test_narrowing_the_window_keeps_the_selected_town_clear_of_the_panel() -> void:
 	await _shell(Vector2i(1720, 720))
@@ -153,23 +155,205 @@ func test_clicks_and_wheel_on_the_panel_do_not_reach_the_map() -> void:
 	assert_eq(_map.zoom, zoom)
 	assert_eq(_panel.current_province_id, "egipt")
 
-func test_changing_the_tab_keeps_the_view_and_the_selection() -> void:
+func test_a_window_replaces_the_province_and_keeps_the_view() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
+	var window: Control = shell.get_node("%GameWindow")
 	await _click(_town("egipt"))
 	var town := _town("egipt")
-	assert_eq(_map.selected_id, "egipt")
 	shell.set_current_tab("faith")
-	shell.set_current_tab("map")
-	shell.refresh()
 	await _settle()
-	assert_almost_eq(_town("egipt"), town, Vector2.ONE * 0.1)
+	assert_false(_panel.visible)
+	assert_eq(_map.selected_id, "")
+	assert_eq(_map.covered_right, window.size.x)
+	assert_almost_eq(_town("egipt"), town, Vector2.ONE * 0.1, "okno nie przesuwa mapy")
+	_map.show_home()
+	await _click(_town("egipt"))
+	assert_false(window.visible, "prowincja zastępuje okno")
+	assert_eq(shell.get_node("%TabBar").current_tab, UITabBar.MAP)
+	assert_eq(_panel.current_province_id, "egipt")
+	assert_eq(_map.covered_right, _panel.size.x)
+
+func test_a_window_lies_between_the_bar_and_the_edges() -> void:
+	for extent: Vector2i in [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(2560, 1440)]:
+		var shell := await _shell(extent)
+		var window: Control = shell.get_node("%GameWindow")
+		for tab: String in UITabBar.TABS:
+			shell.set_current_tab(tab)
+			await _settle()
+			var rect := window.get_global_rect()
+			assert_almost_eq(rect.end, Vector2(extent), Vector2.ONE, tab)
+			assert_almost_eq(rect.position.y, shell.get_node("%TopBar").get_global_rect().end.y, 0.5, tab)
+			assert_almost_eq(rect.size.x, clampf(extent.x * 0.5, MainShell.WINDOW_MIN_WIDTH, MainShell.WINDOW_MAX_WIDTH), 0.5, tab)
+
+func test_a_window_closes_with_the_button_escape_and_its_tab() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	var window: Control = shell.get_node("%GameWindow")
+	var tab_button: Button = shell.get_node("%TabBar").get_node("%WorldButton")
+	for way: String in ["button", "escape", "tab"]:
+		await _click(tab_button.get_global_rect().get_center())
+		assert_true(window.visible, way)
+		match way:
+			"button":
+				await _click(shell.get_node("%WindowCloseButton").get_global_rect().get_center())
+			"escape":
+				await _escape()
+			"tab":
+				await _click(tab_button.get_global_rect().get_center())
+		assert_false(window.visible, way)
+		assert_eq(_map.covered_right, 0.0, way)
+		assert_true(tab_button.has_focus(), way)
+
+# Tab z klawiatury prowadzi z przycisku do okna, a nie przez miasta na mapie.
+func test_the_keyboard_goes_from_the_tab_to_its_window() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	var tab_button: Button = shell.get_node("%TabBar").get_node("%FaithButton")
+	shell.set_current_tab("faith")
+	assert_eq(tab_button.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
+	shell.set_current_tab(UITabBar.MAP)
+	assert_ne(tab_button.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
+
+func test_clicks_on_a_window_do_not_reach_the_map() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.set_current_tab("factions")
+	await _settle()
+	watch_signals(_map)
+	var rect: Rect2 = shell.get_node("%GameWindow").get_global_rect()
+	for at: Vector2 in [rect.position + Vector2(8, 8), rect.get_center(), rect.end - Vector2(60, 8)]:
+		await _click(at)
+	assert_signal_not_emitted(_map, "province_selected")
+	assert_signal_not_emitted(_map, "selection_cleared")
+	assert_true(shell.get_node("%GameWindow").visible)
+
+func test_an_alert_opens_the_threatened_province_and_the_rival() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.get_node("%AlertBar").emit_signal("province_requested", "egipt")
+	await _settle()
 	assert_eq(_panel.current_province_id, "egipt")
 	assert_eq(_map.selected_id, "egipt")
-	assert_true(_map.get_node_for_id("egipt").is_selected)
+	shell.get_node("%AlertBar").emit_signal("religion_requested", "islam")
+	await _settle()
+	assert_false(_panel.visible)
+	assert_true(shell.get_node("%WorldTab").is_visible_in_tree())
+	assert_eq(shell.get_node("%WorldTab").get_node("%ActionPanel").target_id, "islam")
 
-func test_escape_under_a_dialog_does_not_close_the_panel() -> void:
+func test_end_turn_keeps_the_window_open() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.set_current_tab("world")
+	shell.get_node("%Header").get_node("%EndTurnButton").emit_signal("pressed")
+	await _settle()
+	assert_true(shell.get_node("%GameWindow").visible)
+	assert_true(shell.get_node("%WorldTab").visible)
+
+func _set_focus(shell: MainShell, usable: bool) -> void:
+	for child: Node in shell.get_children():
+		if child is Control:
+			child.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if usable else Control.FOCUS_BEHAVIOR_DISABLED
+
+func test_escape_under_a_dialog_does_not_close_the_panel_or_the_window() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
 	await _click(_town("egipt"))
-	shell.get_node("VBox").focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED	# tak robi MainShell pod okienkiem
+	_set_focus(shell, false)	# tak robi MainShell pod okienkiem
 	await _escape()
 	assert_true(_panel.visible)
+	_set_focus(shell, true)
+	shell.set_current_tab("faith")
+	_set_focus(shell, false)
+	await _escape()
+	assert_true(shell.get_node("%GameWindow").visible)
+
+# Pod przyciskiem dyplomacji pojawia się okno Świat, a w nim akcje, które od razu kosztują.
+func test_a_double_click_on_diplomacy_spends_nothing() -> void:
+	var shell := await _shell(Vector2i(1280, 720), "western_christianity")
+	var actions: ProvinceActions = _panel.get_node("%Actions")
+	for id: String in ["anatolia", "persja", "egipt"]:
+		_tab.open_province(id)
+		await _settle()
+		InputGuard.expire(actions)
+		var prestige: int = _tab.state.get_player_religion().prestige
+		var at: Vector2 = actions.get_node("%DiplomacyButton").get_global_rect().get_center()
+		_press(at)
+		InputGuard.hold(shell)
+		_press(at)
+		await _settle()
+		assert_true(shell.get_node("%WorldTab").is_visible_in_tree(), id)
+		assert_eq(_tab.state.get_player_religion().prestige, prestige, id)
+		await InputGuard.wait_out(shell)
+		assert_true(shell.get_node("%WindowCloseButton").has_focus(), "fokus idzie do okna, nie na mapę")
+		shell.set_current_tab(UITabBar.MAP)
+
+func _press(at: Vector2) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = at
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		_tab.get_viewport().push_input(event, true)
+
+func test_the_first_tab_key_stays_on_the_bar() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	var focused := _tab.get_viewport().gui_get_focus_owner()
+	assert_true(shell.get_node("%TopBar").is_ancestor_of(focused))
+	assert_true(shell.get_node("%TopBar").is_ancestor_of(focused.find_next_valid_focus()))
+
+func test_escape_leaves_the_focus_on_end_turn() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.set_current_tab("world")
+	var button: Button = shell.get_node("%Header").get_node("%EndTurnButton")
+	button.grab_focus()
+	await _escape()
+	assert_false(shell.get_node("%GameWindow").visible)
+	assert_true(button.has_focus())
+
+func test_a_selected_town_stays_clear_of_the_alerts() -> void:
+	var shell := await _shell(Vector2i(1280, 720), "islam")
+	var state: Node = _tab.state
+	var player: Religion = state.get_player_religion()
+	player.factions[0].tension = 90.0
+	player.factions[0].display_name = "Plemienna Starszyzna z bardzo długą nazwą"
+	state.province_graph.get_province("mezopotamia").pressure["zoroastrianism"] = 90.0
+	state.get_religion("eastern_christianity").prestige = 100000
+	state.victory_progress["eastern_christianity"] = {"prestige_hegemony_turns": 2}
+	shell.refresh()
+	await _settle()
+	var alerts: AlertBar = shell.get_node("%AlertBar")
+	for id: String in _map.province_ids():
+		_tab.close_panel()	# bez panelu ostrzeżenia mają inny układ
+		await _settle()
+		_map.show_whole_map()
+		_tab.open_province(id)
+		await _settle()
+		var town := Rect2(MapView.TOWN_HIT.position + _town(id), MapView.TOWN_HIT.size)
+		assert_false(town.intersects(alerts.get_global_rect()), id)
+		_tab.close_panel()
+		assert_lte(_map.to_view(Vector2.ZERO).y, shell.get_node("%TopBar").size.y + 0.5, "%s: pusty pas nad mapą" % id)
+		_tab.open_province(id)
+		await _settle()
+	assert_gt(alerts.size.y, 60.0, "ostrzeżenia zajmują kilka wierszy, inaczej test sprawdza mało")
+
+func test_a_double_click_on_threatened_provinces_shows_the_first() -> void:
+	var shell := await _shell(Vector2i(1280, 720), "islam")
+	for id: String in ["lewant", "persja"]:
+		var province: Province = _tab.state.province_graph.get_province(id)
+		province.owner = "islam"
+		province.pressure["zoroastrianism"] = 90.0
+	shell.refresh()
+	await _settle()
+	var alerts: AlertBar = shell.get_node("%AlertBar")
+	watch_signals(alerts)
+	var at: Vector2 = alerts.get_node("%ThreatAlert").get_global_rect().get_center()
+	_press(at)
+	InputGuard.hold(shell)
+	_press(at)
+	assert_signal_emit_count(alerts, "province_requested", 1)
+	await InputGuard.wait_out(shell)
+	assert_true(alerts.get_node("%ThreatAlert").has_focus(), "następny Enter pokazuje kolejną")
+
+func test_the_shortcuts_in_faith_guard_the_click_and_move_the_focus() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	for row: Array in [["world", "%WindowCloseButton"], ["map", "%TabBar/%FaithButton"]]:
+		shell.set_current_tab("faith")
+		shell.get_node("%FaithTab").emit_signal("tab_requested", row[0])
+		InputGuard.hold(shell)
+		await InputGuard.wait_out(shell)
+		assert_eq(shell.get_node("%TabBar").current_tab, row[0])
+		assert_true(shell.get_node(row[1]).has_focus(), row[0])

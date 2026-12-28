@@ -282,12 +282,15 @@ func test_double_click_does_not_hit_the_map_underneath() -> void:
 	_defeat(state)
 	var shell := await _viewport_shell(state)
 	var map_view: MapView = shell.get_node("%MapTab").get_node("%MapView")
+	var alerts := shell.get_node("%AlertBar").get_children().map(func(c: Control) -> Rect2: return c.get_global_rect() if c.visible else Rect2())
 	var position := Vector2.INF
 	for option: Button in shell._war_dialog.get_node("%OptionsBox").get_children():
 		for province: Province in state.province_graph.all_provinces():
 			var area: Button = map_view.get_node_for_id(province.id).get_node("%ClickArea")
 			var overlap := option.get_global_rect().intersection(area.get_global_rect())
-			if position == Vector2.INF and overlap.has_area():
+			if position == Vector2.INF and overlap.has_area() and not alerts.any(
+					func(rect: Rect2) -> bool: return rect.intersects(overlap)) \
+					and map_view.province_at(overlap.get_center() - map_view.global_position) != "":
 				position = overlap.get_center()
 	assert_ne(position, Vector2.INF, "test ma sens tylko, gdy pod opcją leży prowincja")
 	watch_signals(map_view)

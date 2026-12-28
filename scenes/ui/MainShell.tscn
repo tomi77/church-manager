@@ -1,56 +1,85 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/MainShell.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/Header.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/TabBar.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/AlertBar.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/world/WorldTab.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/MapTab.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/FaithTab.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/ui/factions/FactionsTab.tscn" id="8"]
-
-[ext_resource type="Script" path="res://scripts/ui/ManuscriptBackdrop.gd" id="backdrop"]
+[ext_resource type="Theme" path="res://assets/ui/leather_theme.tres" id="10"]
 
 [node name="MainShell" type="Control"]
 script = ExtResource("1")
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Backdrop" type="Control" parent="."]
+[node name="MapTab" parent="." instance=ExtResource("6")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="AlertBar" parent="." instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 12.0
+offset_right = -12.0
+
+[node name="GameWindow" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("backdrop")
+theme_type_variation = &"MapPanel"
 
-[node name="VBox" type="VBoxContainer" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 24.0
-offset_right = -24.0
-offset_top = 16.0
-offset_bottom = -20.0
+[node name="Frame" type="VBoxContainer" parent="GameWindow"]
 
-[node name="Header" parent="VBox" instance=ExtResource("2")]
-unique_name_in_owner = true
+[node name="TitleRow" type="HBoxContainer" parent="GameWindow/Frame"]
 
-[node name="TabBar" parent="VBox" instance=ExtResource("3")]
-unique_name_in_owner = true
-
-[node name="ContentArea" type="Control" parent="VBox"]
+[node name="WindowTitle" type="Label" parent="GameWindow/Frame/TitleRow"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+
+[node name="WindowCloseButton" type="Button" parent="GameWindow/Frame/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 32)
+tooltip_text = "Zamknij okno (Esc)"
+text = "×"
+theme_override_font_sizes/font_size = 22
+
+[node name="ContentArea" type="Control" parent="GameWindow/Frame"]
 size_flags_vertical = 3
+clip_contents = true
 
-[node name="MapTab" parent="VBox/ContentArea" instance=ExtResource("6")]
-unique_name_in_owner = true
-
-[node name="FaithTab" parent="VBox/ContentArea" instance=ExtResource("7")]
+[node name="FaithTab" parent="GameWindow/Frame/ContentArea" instance=ExtResource("7")]
 unique_name_in_owner = true
 visible = false
+layout_mode = 1
 
-[node name="WorldTab" parent="VBox/ContentArea" instance=ExtResource("5")]
+[node name="WorldTab" parent="GameWindow/Frame/ContentArea" instance=ExtResource("5")]
 unique_name_in_owner = true
 visible = false
+layout_mode = 1
 
-[node name="FactionsTab" parent="VBox/ContentArea" instance=ExtResource("8")]
+[node name="FactionsTab" parent="GameWindow/Frame/ContentArea" instance=ExtResource("8")]
 unique_name_in_owner = true
 visible = false
+layout_mode = 1
+
+[node name="TopBar" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+theme = ExtResource("10")
+theme_type_variation = &"TopBar"
+
+[node name="Header" parent="TopBar" instance=ExtResource("2")]
+unique_name_in_owner = true
+
+[node name="TabBar" parent="TopBar/Header" index="1" instance=ExtResource("3")]
+unique_name_in_owner = true

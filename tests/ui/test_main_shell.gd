@@ -73,13 +73,17 @@ func test_main_shell_renders_map_view_in_map_tab():
 	assert_true(mapa_tab.visible)
 	assert_eq(mapa_tab.get_node("%MapView").get_node_count(), 26)
 
-func test_main_shell_hides_map_view_in_other_tabs():
+func test_the_map_stays_visible_under_every_window():
 	var state := _make_state()
 	add_child_autofree(state)
 	var shell := await _instance_shell(state)
-	shell.get_node("%TabBar").set_current_tab("world")
-	var map_view = shell.get_node("%MapTab")
-	assert_false(map_view.visible)
+	for tab: String in UITabBar.TABS:
+		shell.get_node("%TabBar").set_current_tab(tab)
+		assert_true(shell.get_node("%MapTab").visible, tab)
+		assert_true(shell.get_node("%GameWindow").visible, tab)
+		assert_eq(shell.get_node("%WindowTitle").text, MainShell.WINDOW_TITLES[tab])
+	shell.set_current_tab(UITabBar.MAP)
+	assert_false(shell.get_node("%GameWindow").visible)
 
 func test_shell_end_turn_refreshes():
 	var state := _make_state()

@@ -178,11 +178,11 @@ func test_reaction_from_the_map_refreshes_the_shell_and_fits_1280x720() -> void:
 	for button_name: String in ["%SuppressButton", "%DialogButton", "%IgnoreButton"]:
 		var rect: Rect2 = defense.get_node(button_name).get_global_rect()
 		assert_true(Rect2(0, 0, 1280, 720).encloses(rect), "%s: %s" % [button_name, rect])
-	var map_button: Button = shell.get_node("%TabBar").get_node("%MapButton")
-	assert_string_ends_with(map_button.text, "(1)")
+	var alert: Button = shell.get_node("%AlertBar").get_node("%ThreatAlert")
+	assert_string_ends_with(alert.text, ": 1")
 	await _wait_out_the_guard()
 	defense.get_node("%IgnoreButton").emit_signal("pressed")
-	assert_eq(map_button.text, UITabBar.LABELS["map"], "reakcja odświeża całą powłokę")
+	assert_false(alert.visible, "reakcja odświeża całą powłokę")
 
 # Najdłuższe opisy: misja i odliczanie. Opis z kosztami nie może być ucięty przez przewijany panel.
 func test_warning_and_buttons_are_not_clipped_and_do_not_widen_the_panel() -> void:
@@ -206,7 +206,7 @@ func test_warning_and_buttons_are_not_clipped_and_do_not_widen_the_panel() -> vo
 # Przewinięcie z poprzedniej prowincji mogłoby ukryć opis nad przyciskami.
 func test_selecting_a_province_scrolls_the_panel_to_the_top() -> void:
 	var state := _state(80.0)
-	var shell := await _viewport_shell(state, 420)
+	var shell := await _viewport_shell(state, 320)
 	await _select(shell, "tracja")
 	var scroll: ScrollContainer = _detail(shell).get_node("%Scroll")
 	scroll.scroll_vertical = 100000

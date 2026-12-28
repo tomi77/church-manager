@@ -6,8 +6,6 @@ const TARGET_DEFEATED_TEXT: String = "Ta religia już przegrała."
 
 const COLOR_WARS_ACTIVE: Color = Color(1.0, 0.4, 0.4)
 const COLOR_WARS_IDLE: Color = Color(0.7, 0.7, 0.7)
-const COLOR_TAB_ACTIVE: Color = Color(1.0, 1.0, 1.0)
-const COLOR_TAB_INACTIVE: Color = Color(0.88, 0.88, 0.88)
 
 # Paleta religii (spec 06, sekcja 3): kolory w panelach. Ziemie na mapie mają MAP_COLORS.
 const RELIGION_COLORS: Dictionary = {

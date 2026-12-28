@@ -7,10 +7,19 @@ const TurnSummaryDialogScene := preload("res://scenes/ui/dialogs/TurnSummaryDial
 # Po decyzji pod kursorem ląduje następne okienko albo przycisk zakładki, a po turze
 # okienko dostaje fokus, więc drugie kliknięcie ani drugi Enter nie mogą w nie trafić.
 const DECISION_CLOSE_GUARD_SEC: float = 0.4
+# Okno zajmuje około połowy ekranu; na szerokim nie rośnie bez końca, żeby wiersze dało się czytać.
+const WINDOW_MIN_WIDTH: float = 620.0
+const WINDOW_MAX_WIDTH: float = 720.0
+const WINDOW_TITLES: Dictionary = {"faith": "Wiara", "world": "Świat", "factions": "Frakcje"}
+const ALERT_MARGIN: float = 12.0
 
 @onready var _header: Header = %Header
 @onready var _tab_bar: UITabBar = %TabBar
-@onready var _content := %ContentArea
+@onready var _alert_bar: AlertBar = %AlertBar
+@onready var _top_bar: PanelContainer = %TopBar
+@onready var _window: PanelContainer = %GameWindow
+@onready var _window_title: Label = %WindowTitle
+@onready var _window_close: Button = %WindowCloseButton
 @onready var _map_tab: MapTab = %MapTab
 @onready var _faith_tab: FaithTab = %FaithTab
 @onready var _world_tab: Control = %WorldTab
@@ -28,9 +37,21 @@ var _pending_summary: Dictionary = {}	# czeka, aż gracz rozstrzygnie decyzje wo
 var _click_blocker: Control = null
 # „Zakończ turę” miał fokus: oddać go po blokadzie za ostatnim okienkiem tury.
 var _refocus_end_turn: bool = false
+var _focus_after_guard: Control = null	# dokąd wraca fokus po przejściu do okna albo prowincji
+var _focus_ring: bool = false	# przed przejściem ramka fokusu była widoczna, czyli gracz używa klawiatury
 
 func _ready() -> void:
 	_tab_bar.tab_changed.connect(_on_tab_changed)
+	_window_close.pressed.connect(_close_window)
+	_alert_bar.tab_requested.connect(func(id: String) -> void: _go_to(set_current_tab.bind(id), _window_close))
+	_alert_bar.religion_requested.connect(_on_navigate_to_diplomacy)
+	_alert_bar.province_requested.connect(func(id: String) -> void:
+		_go_to(_map_tab.open_province.bind(id), _alert_bar.get_node("%ThreatAlert")))
+	_map_tab.province_opened.connect(func() -> void: set_current_tab(UITabBar.MAP))
+	_map_tab.province_closed.connect(_place_alerts)
+	_top_bar.resized.connect(_place)
+	resized.connect(_place)
+	_place()
 	_map_tab.navigate_to_diplomacy.connect(_on_navigate_to_diplomacy)
 	_map_tab.state_changed.connect(_on_world_state_changed)
 	# Po reakcji przyciski przeskakują, a obok płatnych leży darmowe Ignoruj.
@@ -39,11 +60,13 @@ func _ready() -> void:
 	_faith_tab.state_changed.connect(_on_world_state_changed)
 	# Pod kursorem ląduje następna idea, a decyzji nie da się cofnąć.
 	_faith_tab.idea_decided.connect(_block_input_briefly)
-	_faith_tab.tab_requested.connect(set_current_tab)
+	_faith_tab.tab_requested.connect(func(id: String) -> void:
+		_go_to(set_current_tab.bind(id), _window_close if id != UITabBar.MAP else _tab_bar.get_node("%FaithButton")))
 	_factions_tab.state_changed.connect(_on_world_state_changed)
 	if _world_tab.has_signal("state_changed"):
 		_world_tab.state_changed.connect(_on_world_state_changed)
 	_on_tab_changed(_tab_bar.current_tab)
+	_tab_bar.focus_tab(UITabBar.TABS[0])	# pierwszy Tab ma iść po pasku, a nie przez wszystkie miasta
 	# Live mode: StartMenu inicjalizuje autoload GameState i zmienia scenę.
 	# Sami podpinamy autoload, bo nikt inny nas nie spina. Testy nadpisują własnym state.
 	if state == null and GameState.player_religion_id != "":
@@ -53,6 +76,7 @@ func bind_state(s: Node) -> void:
 	state = s
 	_header.bind_state(s)
 	_tab_bar.bind_state(s)
+	_alert_bar.bind_state(s)
 	_map_tab.bind_state(s)
 	_faith_tab.bind_state(s)
 	_factions_tab.bind_state(s)
@@ -63,6 +87,8 @@ func bind_state(s: Node) -> void:
 func refresh() -> void:
 	_header.refresh()
 	_tab_bar.refresh()
+	_alert_bar.refresh()
+	_place_alerts()
 	if _map_tab.has_method("refresh"):
 		_map_tab.refresh()
 	_faith_tab.refresh()
@@ -217,11 +243,15 @@ func _on_input_guard_timeout() -> void:
 	_restore_focus()
 
 func _restore_focus() -> void:
-	if not _refocus_end_turn or _war_dialog != null or _summary_dialog != null:
+	if _war_dialog != null or _summary_dialog != null:
 		return
-	_refocus_end_turn = false
 	if _active_dialog == null:
-		_header.focus_end_turn()
+		if _refocus_end_turn:
+			_header.focus_end_turn()
+		elif _focus_after_guard != null and _focus_after_guard.is_visible_in_tree():
+			_focus_after_guard.grab_focus(not _focus_ring)
+	_refocus_end_turn = false
+	_focus_after_guard = null
 
 func _show_outcome_dialog(outcome: GameOutcome) -> void:
 	_close_game_over_dialog()
@@ -271,10 +301,54 @@ func is_end_turn_disabled() -> bool:
 	return _header.is_end_turn_disabled()
 
 func _on_tab_changed(tab_id: String) -> void:
-	_map_tab.visible = tab_id == "map"
+	var opened: bool = tab_id != UITabBar.MAP
 	_faith_tab.visible = tab_id == "faith"
 	_world_tab.visible = tab_id == "world"
 	_factions_tab.visible = tab_id == "factions"
+	_window.visible = opened
+	_window_title.text = WINDOW_TITLES.get(tab_id, "")
+	_tab_bar.set_next_focus(_window_close if opened else null)
+	if opened and _map_tab.has_open_province():
+		_map_tab.close_panel()
+	_cover_map()
+
+# ---------- układ: mapa pod spodem, pasek u góry, okno z prawej ----------
+
+func _place() -> void:
+	var top := _top_bar.size.y
+	_map_tab.set_covered_top(top)
+	_alert_bar.offset_top = top + ALERT_MARGIN
+	_window.offset_top = top
+	_window.offset_left = -clampf(size.x * 0.5, WINDOW_MIN_WIDTH, WINDOW_MAX_WIDTH)
+	_cover_map()
+
+func _cover_map() -> void:
+	if not _map_tab.has_open_province():
+		_map_tab.set_covered_right(-_window.offset_left if _window.visible else 0.0)
+	_place_alerts()
+
+# Ostrzeżenia zostają na odsłoniętej części mapy.
+func _place_alerts() -> void:
+	_alert_bar.fit_to(size.x - _map_tab.covered_right() - 2.0 * ALERT_MARGIN)
+	_alert_bar.offset_right = -_map_tab.covered_right() - ALERT_MARGIN
+	var height := _alert_bar.needed_height()
+	_map_tab.set_alerts_height(height + 2.0 * ALERT_MARGIN if height > 0.0 else 0.0)
+
+func _close_window() -> void:
+	var closed: String = _tab_bar.current_tab
+	var focused := get_viewport().gui_get_focus_owner()
+	var ring := focused != null and focused.has_focus(true)
+	var focus_lost := focused != null and _window.is_ancestor_of(focused)	# fokus był na × albo w oknie
+	set_current_tab(UITabBar.MAP)
+	if closed != UITabBar.MAP and focus_lost:
+		_tab_bar.focus_tab(closed, not ring)
+
+# Pod okienkiem i w czasie blokady fokus jest wyłączony; wtedy Esc nie należy do okna.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _window.visible \
+			and _window_close.get_focus_mode_with_override() != Control.FOCUS_NONE:
+		_close_window()
+		get_viewport().set_input_as_handled()
 
 func _on_turn_ended() -> void:
 	# Przed refresh(): tekst opisuje samą turę, bez tego, co gracz zrobi potem.
@@ -288,9 +362,17 @@ func _on_world_state_changed() -> void:
 	refresh()
 
 func _on_navigate_to_diplomacy(religion_id: String) -> void:
-	_tab_bar.set_current_tab("world")
-	if _world_tab.has_method("preselect_religion"):
-		_world_tab.preselect_religion(religion_id)
+	_go_to(func() -> void:
+		_tab_bar.set_current_tab("world")
+		_world_tab.preselect_religion(religion_id), _window_close)
+
+# Nowa treść ląduje pod kursorem, więc drugi klik dwukliku nie może w nią trafić (akcje kosztują prestiż).
+func _go_to(open: Callable, focus: Control) -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	_focus_ring = focused != null and focused.has_focus(true)
+	open.call()
+	_focus_after_guard = focus
+	_block_input_briefly()
 
 func set_current_tab(tab_id: String) -> void:
 	_tab_bar.set_current_tab(tab_id)

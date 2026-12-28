@@ -19,18 +19,12 @@ layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -330.0
+offset_left = -356.0
 theme_type_variation = &"MapPanel"
 
-[node name="CloseButton" type="Button" parent="."]
+[node name="CloseButton" type="Button" parent="DetailPanel/Frame/TitleRow"]
 unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -376.0
-offset_top = 8.0
-offset_right = -336.0
-offset_bottom = 48.0
-tooltip_text = "Zamknij panel (Esc)"
+custom_minimum_size = Vector2(36, 32)
+tooltip_text = "Zamknij okno (Esc)"
 text = "×"
+theme_override_font_sizes/font_size = 22

@@ -11,41 +11,57 @@ custom_minimum_size = Vector2(330, 0)
 visible = false
 script = ExtResource("1")
 
-[node name="Scroll" type="ScrollContainer" parent="."]
+[node name="Frame" type="VBoxContainer" parent="."]
+
+[node name="TitleRow" type="HBoxContainer" parent="Frame"]
+
+[node name="TitleLabel" type="Label" parent="Frame/TitleRow"]
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+text = "Prowincja"
+
+[node name="Scroll" type="ScrollContainer" parent="Frame"]
 unique_name_in_owner = true
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 4
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="VBox" type="VBoxContainer" parent="Scroll"]
+[node name="Gutter" type="MarginContainer" parent="Frame/Scroll"]
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 0
+
+[node name="VBox" type="VBoxContainer" parent="Frame/Scroll/Gutter"]
 size_flags_horizontal = 3
 
-[node name="Header" parent="Scroll/VBox" instance=ExtResource("2")]
+[node name="Header" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("2")]
 unique_name_in_owner = true
 
-[node name="Defense" parent="Scroll/VBox" instance=ExtResource("5")]
+[node name="Defense" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("5")]
 unique_name_in_owner = true
 
-[node name="Separator1" type="HSeparator" parent="Scroll/VBox"]
+[node name="Separator1" type="HSeparator" parent="Frame/Scroll/Gutter/VBox"]
 
-[node name="PressureTitle" type="Label" parent="Scroll/VBox"]
+[node name="PressureTitle" type="Label" parent="Frame/Scroll/Gutter/VBox"]
 text = "Presja religijna:"
 
-[node name="ProtectionLabel" type="Label" parent="Scroll/VBox"]
+[node name="ProtectionLabel" type="Label" parent="Frame/Scroll/Gutter/VBox"]
 unique_name_in_owner = true
 visible = false
 autowrap_mode = 3
 
-[node name="Pressure" parent="Scroll/VBox" instance=ExtResource("3")]
+[node name="Pressure" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("3")]
 unique_name_in_owner = true
 
-[node name="ActionsSeparator" type="HSeparator" parent="Scroll/VBox"]
+[node name="ActionsSeparator" type="HSeparator" parent="Frame/Scroll/Gutter/VBox"]
 unique_name_in_owner = true
 
-[node name="ActionsTitle" type="Label" parent="Scroll/VBox"]
+[node name="ActionsTitle" type="Label" parent="Frame/Scroll/Gutter/VBox"]
 unique_name_in_owner = true
 text = "Dostępne akcje:"
 
-[node name="Actions" parent="Scroll/VBox" instance=ExtResource("4")]
+[node name="Actions" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("4")]
 unique_name_in_owner = true

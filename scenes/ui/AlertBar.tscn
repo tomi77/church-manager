@@ -1,0 +1,41 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/AlertBar.gd" id="1"]
+
+[node name="AlertBar" type="HFlowContainer"]
+script = ExtResource("1")
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="FactionAlert" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"AlertButton"
+clip_text = true
+text_overrun_behavior = 3
+alignment = 0
+
+[node name="ThreatAlert" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"AlertButton"
+clip_text = true
+text_overrun_behavior = 3
+alignment = 0
+
+[node name="RivalVictory" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"AlertButton"
+clip_text = true
+text_overrun_behavior = 3
+alignment = 0
+
+[node name="OwnVictory" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"AlertLabel"
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 1

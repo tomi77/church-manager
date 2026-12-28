@@ -4,6 +4,8 @@ extends Control
 signal navigate_to_diplomacy(religion_id: String)
 signal state_changed
 signal province_defended
+signal province_opened
+signal province_closed
 
 var state: Node = null
 
@@ -35,19 +37,46 @@ func refresh() -> void:
 	if _detail_panel.current_province_id != "":
 		_detail_panel.refresh()
 
+# Pasek na górze gry leży nad mapą i nad panelem prowincji.
+func set_covered_top(height: float) -> void:
+	_map_view.covered_top = height
+	_detail_panel.offset_top = height
+
+# Szerokość okna MainShell nad mapą; panel prowincji ustawia ją sam.
+func set_covered_right(width: float) -> void:
+	_map_view.covered_right = width
+
+func set_alerts_height(height: float) -> void:
+	_map_view.alerts_height = height
+
+func covered_right() -> float:
+	return _map_view.covered_right
+
+func has_open_province() -> bool:
+	return _detail_panel.visible
+
+func open_province(province_id: String) -> void:
+	_map_view.set_selected_id(province_id)
+	_on_province_selected(province_id)
+
+func selected_province() -> String:
+	return _detail_panel.current_province_id
+
 func _on_province_selected(province_id: String) -> void:
 	_detail_panel.set_province(province_id)
-	_close_button.visible = true
 	_map_view.covered_right = _detail_panel.size.x
+	emit_signal("province_opened")	# MainShell układa ostrzeżenia, zanim mapa pokaże miasto
 	_map_view.reveal(province_id)
 
 func close_panel() -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	var focus_lost := focused != null and _detail_panel.is_ancestor_of(focused)	# fokus był na × albo w panelu
 	_detail_panel.clear()
-	_close_button.visible = false
 	_map_view.covered_right = 0.0
 	_map_view.set_selected_id("")
-	if _map_view.get_focus_mode_with_override() != Control.FOCUS_NONE:
-		_map_view.grab_focus()	# fokus był na × albo w panelu
+	if focus_lost and _map_view.get_focus_mode_with_override() != Control.FOCUS_NONE:
+		_map_view.grab_focus()
+	emit_signal("province_closed")
 
 # Okienka MainShell wyłączają fokus pod sobą; wtedy Esc nie należy do mapy.
 func _unhandled_key_input(event: InputEvent) -> void:
