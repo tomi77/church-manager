@@ -27,7 +27,7 @@ func test_view_renders_edges_between_valid_neighbors():
 	var state := _make_state()
 	add_child_autofree(state)
 	var mv := await _instance_view(state)
-	assert_true(mv.has_edge("mekka", "lewant"))
+	assert_false(mv.has_edge("mekka", "lewant"), "dzieli je Arabia Północna")
 	assert_true(mv.has_edge("mekka", "arabia_polnocna"))
 	assert_true(mv.has_edge("mekka", "jemen"), "Po Plan 15 mekka↔jemen to valid edge")
 

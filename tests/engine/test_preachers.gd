@@ -75,7 +75,7 @@ func test_player_has_two_missions_and_an_npc_one() -> void:
 	gs.get_player_religion().prestige = 200
 	assert_true(pm.dispatch(gs, EAST, "egipt"))
 	assert_true(pm.dispatch(gs, EAST, "aleksandria"))
-	assert_eq(pm.block_reason(gs, EAST, "mekka"), "limit")
+	assert_eq(pm.block_reason(gs, EAST, "arabia_polnocna"), "limit")
 	gs.get_religion("coptic_christianity").prestige = 200
 	assert_true(pm.dispatch(gs, "coptic_christianity", "libia"))
 	assert_eq(pm.block_reason(gs, "coptic_christianity", "jemen"), "limit")

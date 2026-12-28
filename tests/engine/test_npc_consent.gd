@@ -56,9 +56,8 @@ func test_eleven_of_the_starting_pairs_have_contact() -> void:
 				by_border += 1
 			elif dm.has_contact(gs, a, b):
 				by_one_province.append(dm._pair_key(a, b))
-	assert_eq(by_border, 9)
-	assert_eq(by_one_province.size(), 2)
-	assert_true(by_one_province.has([COPTS, ISLAM]))
+	assert_eq(by_border, 10)
+	assert_eq(by_one_province.size(), 1)
 	assert_true(by_one_province.has([ARABS, ZORO]))
 
 func test_cost_combines_hierarchy_and_missing_contact() -> void:

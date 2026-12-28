@@ -15,7 +15,7 @@ func _state(player_id: String = SLAVS) -> Node:
 	autofree(gs)
 	return gs
 
-# Słowianie napadli na Bizancjum; graniczą przez Trację (Bizancjum) i Panonię (Słowianie).
+# Słowianie napadli na Bizancjum; graniczą przez Trację (Bizancjum) oraz Panonię i Kijów (Słowianie).
 func _war(gs: Node, attacker_id: String = SLAVS, defender_id: String = EAST) -> War:
 	var war := War.new()
 	war.attacker_id = attacker_id
@@ -42,8 +42,8 @@ func _rest(gs: Node) -> void:
 func test_the_defender_strikes_across_the_border() -> void:
 	var gs := _state()
 	var war := _war(gs)
-	assert_eq(wm.attackable_provinces(war, EAST, gs), ["panonia"] as Array[String])
-	assert_eq(wm.attack_block_reason(war, EAST, "kijow", gs), "not_adjacent")
+	assert_eq(wm.attackable_provinces(war, EAST, gs), ["panonia", "kijow"] as Array[String])
+	assert_eq(wm.attack_block_reason(war, EAST, "arkona", gs), "not_adjacent")
 	assert_eq(wm.attack_block_reason(war, EAST, "tracja", gs), "invalid_target", "własna, ale nie okupowana")
 	assert_true(_strike(war, EAST, "panonia", gs)["victory"])
 	assert_eq(gs.province_graph.get_province("panonia").owner, SLAVS, "okupacja nie zmienia właściciela")
@@ -101,7 +101,7 @@ func test_own_land_comes_first() -> void:
 	assert_eq(wm.occupier_id(war, gs), "")
 	assert_eq(wm.attack_block_reason(war, EAST, "tracja", gs), "resting", "odbicie to też wygrana")
 	_rest(gs)
-	assert_eq(wm.attackable_provinces(war, EAST, gs), ["panonia"] as Array[String])
+	assert_eq(wm.attackable_provinces(war, EAST, gs), ["panonia", "kijow"] as Array[String])
 
 func test_the_attacker_also_recaptures_first() -> void:
 	var gs := _state()
@@ -176,7 +176,7 @@ func test_at_most_one_side_occupies_in_a_long_war() -> void:
 	var gs := _state()
 	var war := _war(gs)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
+	rng.seed = 8	# przy tym ziarnie okupują obie strony
 	var occupiers := {}
 	for turn in 300:
 		for side_id: String in [SLAVS, EAST]:

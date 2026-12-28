@@ -10,9 +10,10 @@ func test_loader_mekka_is_holy_site() -> void:
 	assert_not_null(mekka)
 	assert_true(mekka.is_holy_site)
 
-func test_loader_mekka_neighbors_lewant() -> void:
+func test_loader_mekka_neighbors_arabia() -> void:
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
-	assert_true(graph.are_neighbors("mekka", "lewant"))
+	assert_true(graph.are_neighbors("mekka", "arabia_polnocna"))
+	assert_false(graph.are_neighbors("mekka", "lewant"), "dzieli je Arabia Północna")
 
 func test_loader_province_has_correct_owner() -> void:
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
@@ -94,7 +95,7 @@ func test_loader_loads_italia_polnocna_western_owner_with_germanic_pressure_20()
 	assert_eq(italia.pressure.get("germanic_paganism", 0.0), 20.0)
 	assert_eq(italia.resources.get("food", 0), 3)
 	assert_eq(italia.resources.get("gold", 0), 2)
-	assert_eq(italia.neighbors.size(), 1)
+	assert_eq(italia.neighbors.size(), 4)
 	assert_true("rzym" in italia.neighbors)
 
 func test_loader_loads_tracja_eastern_owner_with_slavic_pressure_25() -> void:
@@ -141,7 +142,7 @@ func test_loader_loads_arkona_with_holy_site_and_slavic_owner() -> void:
 	assert_eq(arkona.pressure.get("slavic_paganism", 0.0), 80.0)
 	assert_eq(arkona.resources.get("food", 0), 1)
 	assert_eq(arkona.resources.get("gold", 0), 2)
-	assert_eq(arkona.neighbors.size(), 1)
+	assert_eq(arkona.neighbors.size(), 3)
 	assert_true("gnieszno" in arkona.neighbors)
 
 func test_loader_loads_gnieszno_slavic_owner_with_germanic_pressure_15() -> void:

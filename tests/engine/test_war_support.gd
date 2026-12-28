@@ -23,7 +23,7 @@ func _state() -> Node:
 		religion.prestige = 100
 	return gs
 
-# Słowianie napadli Bizancjum, które graniczy z nimi przez Trację i Panonię.
+# Słowianie napadli Bizancjum, które graniczy z nimi przez Trację (Bizancjum) oraz Panonię i Kijów (Słowianie).
 func _war(gs: Node) -> War:
 	var war := War.new()
 	war.attacker_id = SLAVS
@@ -42,7 +42,7 @@ func _tension(gs: Node, a: String, b: String) -> float:
 
 # [kto pomaga, napastnik, obrońca, kontakt z napastnikiem, kontakt z obrońcą]
 func test_a_supporter_without_contact_with_either_side_adds_less() -> void:
-	for row: Array in [[COPTS, ZORO, "islam", false, true], [COPTS, EAST, SLAVS, true, false], [WEST, ZORO, "islam", false, false]]:
+	for row: Array in [[SLAVS, "islam", EAST, false, true], [COPTS, EAST, SLAVS, true, false], [WEST, ZORO, "islam", false, false]]:
 		var gs := _state()
 		var war := _war(gs)
 		war.attacker_id = row[1]

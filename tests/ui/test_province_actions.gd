@@ -43,8 +43,8 @@ func test_diplomacy_button_emits_navigate_signal():
 func test_war_button_disabled_without_neighbor_province():
 	var state := _make_state()
 	add_child_autofree(state)
-	# Persepolis sąsiaduje tylko z persja; islam nie ma żadnej prowincji sąsiadującej z persepolis
-	var pa := await _instance(state, "persepolis")
+	# Islam ma tylko Mezopotamię, a ta nie sąsiaduje z Egiptem.
+	var pa := await _instance(state, "egipt")
 	var btn: Button = pa.get_node("%WarButton")
 	assert_true(btn.visible, "War button must be visible for foreign province")
 	assert_true(btn.disabled, "War button must be disabled without neighbor")
@@ -97,7 +97,7 @@ func test_preach_button_explains_every_refusal():
 	add_child_autofree(state)
 	var player: Religion = state.get_player_religion()
 	player.prestige = 0
-	for row: Array in [["lewant", "prestiżu"], ["persepolis", "sąsiad"]]:
+	for row: Array in [["lewant", "prestiżu"], ["egipt", "sąsiad"]]:
 		var pa := await _instance(state, row[0])
 		assert_true(pa.get_node("%PreachButton").disabled, row[0])
 		assert_string_contains(pa.get_node("%PreachInfoLabel").text, row[1])
