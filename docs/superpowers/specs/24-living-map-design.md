@@ -70,7 +70,7 @@ Odrzucone: jeden duży obraz w tle (rozmywa się przy przybliżaniu, kolory prow
 ## Część 24b: ludziki
 
 - **Pokój:** 2–3 scenki na prowincję dobrane do terenu, w kolorach jej religii: rolnik, pasterz, karawana, mnich, łódź. Prowincja, w której trwa walka lub okupacja, ma jedną, a w małej ustępują też miejsca misjom.
-- **Wojna:** walka stoi na wspólnej granicy stron, najwyżej w dwóch miejscach na wojnę. Szlak morski to nie granica. Bez wspólnej granicy obie strony mają obozy we własnych prowincjach. Walka najpierw stoi przy prowincjach, których nikt jeszcze nie zajął. W prowincji okupowanej stoi garnizon okupanta. Wspierający (`SupportManager.supporters`) mają żołnierza przy bitwie po swojej stronie.
+- **Wojna:** walka stoi na wspólnej granicy stron, najwyżej w dwóch miejscach na wojnę. Szlak morski to nie granica. Bez wspólnej granicy obie strony mają obozy we własnych prowincjach. Przy zajętej prowincji walka toczy się tylko z braku innego miejsca. W prowincji okupowanej stoi garnizon okupanta. Wspierający (`SupportManager.supporters`) mają żołnierza przy bitwie po swojej stronie.
 - **Misjonarze** (`missionary_missions`) wędrują od miasta swojej religii do ziemi drugiej, tam nauczają i wracają, a na morzu płyną łodzią. Widać ich także z daleka.
 - **Kaznodzieje** (`preacher_missions`) nauczają w swojej prowincji. Im większa presja ich religii, tym więcej słuchaczy ma jej kolor.
 - Z daleka widać tylko bitwy, obozy, garnizony i nauczających. Scenki pokojowe pojawiają się przy zbliżeniu.

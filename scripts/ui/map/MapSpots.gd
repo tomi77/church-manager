@@ -72,7 +72,9 @@ static func front(a: String, b: String, battles: Array[Vector2] = []) -> Vector2
 	for place: Array in _dry_border(a, b):
 		var point: Vector2 = place[0]
 		var town_room := _town_distance(point, towns)
-		var clear := minf(town_room / FRONT_TOWN_ROOM, 1.0)	# 1 = nic nie jest zasłonięte
+		# 1 = nic nie jest zasłonięte, −1 = punkt leży na mieście.
+		# Zaokrąglone, żeby punkt odrobinę dalej od miasta nie wygrywał z lepszym oparciem.
+		var clear := snappedf(minf(town_room / FRONT_TOWN_ROOM, 1.0), 0.5) if town_room > 0.0 else -1.0
 		var room := minf(town_room, FRONT_TOWN_CAP)
 		# Ten sam limit co dla miast: druga bitwa przestaje przeszkadzać dopiero dwa limity dalej.
 		for battle in battles:

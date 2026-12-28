@@ -93,7 +93,7 @@ func _add_battle(war: War, own: String, foreign: String, at: Vector2) -> void:
 			and wm.provinces_occupied_by(war, war.defender_id, _state).is_empty() \
 			and not wm.provinces_occupied_by(war, war.attacker_id, _state).has(foreign)
 	var lines: Array[String] = []
-	lines.append("%s atakuje: %s" % [_name(war.attacker_id), _place(foreign)] if strikes
+	lines.append("%s: %s" % [_does(war.attacker_id, "atakuje", "atakują"), _place(foreign)] if strikes
 		else "Wojna: %s – %s" % [_name(war.attacker_id), _name(war.defender_id)])
 	for side: Array in [[war.attacker_id, scene.helpers], [war.defender_id, scene.other_helpers]]:
 		if not side[1].is_empty():
@@ -117,7 +117,7 @@ func _add_garrisons(war: War) -> void:
 			_troubled[id] = true
 			var scene := _scene_in_province("garrison", id, side)
 			if scene != null:
-				scene.description = "%s okupuje: %s" % [_name(side), _place(id)]
+				scene.description = "%s: %s" % [_does(side, "okupuje", "okupują"), _place(id)]
 
 # Obóz stoi w prowincji najbliższej ziemi wroga, a gdy wróg nie ma ziemi, w pierwszej własnej.
 func _add_camp(side: String, enemy: String) -> void:
@@ -141,8 +141,8 @@ func _add_preacher(mission: PreacherMission) -> void:
 	var pressure := province.get_pressure(mission.source_id)
 	scene.other_id = province.owner
 	scene.converted = clampi(floori(pressure / 100.0 * (LISTENERS + 1)), 0, LISTENERS)
-	scene.description = "%s nawraca: %s (presja %s)" % [
-		_name(mission.source_id), province.display_name, UIConstants.format_number(pressure)]
+	scene.description = "%s: %s (presja %s)" % [
+		_does(mission.source_id, "nawraca", "nawracają"), province.display_name, UIConstants.format_number(pressure)]
 
 func _add_missionary(mission: MissionaryMission) -> void:
 	var pair := _closest(mission.source_id, mission.target_id)
@@ -232,6 +232,11 @@ func _closest(a: String, b: String) -> Array[String]:
 func _name(religion_id: String) -> String:
 	var religion: Religion = _state.get_religion(religion_id)
 	return religion_id if religion == null else religion.display_name
+
+# Nazwa religii z czasownikiem w dobrej liczbie: „Islam okupuje”, „Religie Arabskie okupują”.
+func _does(religion_id: String, singular: String, plural: String) -> String:
+	var religion := _name(religion_id)
+	return "%s %s" % [religion, plural if religion.begins_with("Religie ") else singular]
 
 func _place(province_id: String) -> String:
 	return _state.province_graph.get_province(province_id).display_name

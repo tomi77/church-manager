@@ -146,6 +146,10 @@ func test_a_battle_near_the_sea_keeps_the_fighters_on_land() -> void:
 	for x in MapSpots.FOOTING:
 		for side: float in [-1.0, 1.0]:
 			assert_true(MapSpots.is_land(at + Vector2(x * side, MapSpots.FEET)), "walczący na wodzie: %s" % [x * side])
+	# Na granicy z Rzymem pełne oparcie jest dopiero bliżej miasta, więc jeden walczący może stać w wodzie.
+	var scene := _only_battle("italia_polnocna", "rzym")
+	var north_left := scene.religion_id == "islam"
+	assert_gte(_on_own_land(scene.at, "italia_polnocna" if north_left else "rzym", "rzym" if north_left else "italia_polnocna"), 6)
 
 func test_supporters_stand_on_the_side_they_help() -> void:
 	var war := _war("islam", EAST)
@@ -203,6 +207,14 @@ func test_a_defeated_attacker_no_longer_attacks_in_the_description() -> void:
 	_state.get_religion("islam").defeated_at_turn = 3
 	for scene: MapScene in _of("battle"):
 		assert_eq(scene.description, "Wojna: Islam – Chrześcijaństwo Wschodnie")
+
+func test_descriptions_use_the_plural_for_religions_with_a_plural_name() -> void:
+	var war := _war("arabian_paganism", "islam")
+	_preacher("arabian_paganism", "egipt", 40.0)
+	assert_string_contains(_of("battle")[0].description, "Religie Arabskie atakują: Mezopotamia")
+	assert_string_contains(_of("preacher")[0].description, "Religie Arabskie nawracają: Egipt")
+	war.contested_provinces.append("mezopotamia")
+	assert_eq(_of("garrison")[0].description, "Religie Arabskie okupują: Mezopotamia")
 
 func test_every_war_shows_its_garrisons() -> void:
 	_war("islam", EAST).contested_provinces.append("lewant")

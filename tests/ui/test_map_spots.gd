@@ -54,6 +54,16 @@ func test_the_front_lies_on_the_border_away_from_towns() -> void:
 			if a < b and not MapSpots.border(a, b).is_empty():
 				assert_true(MapSpots.is_land(MapSpots.front(a, b)), "%s – %s: bitwa na wodzie" % [a, b])
 
+func test_no_battle_covers_a_town() -> void:
+	var ids: Array = MapGeometry.shared().province_ids()
+	for a: String in ids:
+		for b: String in ids:
+			if a >= b or MapSpots.border(a, b).is_empty():
+				continue
+			var at := MapSpots.front(a, b)
+			for town: String in ids:
+				assert_false(_town_box(town).has_point(at), "%s – %s: bitwa zasłania %s" % [a, b, town])
+
 func test_the_front_does_not_depend_on_the_order_of_provinces() -> void:
 	var battles: Array[Vector2] = [MapSpots.front("armenia", "lewant")]
 	for a: String in MapGeometry.shared().province_ids():
