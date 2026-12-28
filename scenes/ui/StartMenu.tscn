@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/StartMenu.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/ManuscriptBackdrop.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/ReligionMap.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ReligionCard.tscn" id="4"]
+
+[ext_resource type="Theme" path="res://assets/ui/leather_theme.tres" id="5"]
 
 [node name="StartMenu" type="Control"]
 script = ExtResource("1")
@@ -26,11 +28,13 @@ offset_bottom = -24.0
 theme_override_constants/separation = 4
 
 [node name="TitleLabel" type="Label" parent="VBox"]
+theme = ExtResource("5")
 text = "Religion Manager"
 theme_type_variation = &"Title"
 horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="VBox"]
+theme = ExtResource("5")
 text = "Wybierz religię, którą poprowadzisz przez VII wiek"
 horizontal_alignment = 1
 
@@ -62,3 +66,4 @@ offset_right = -336.0
 offset_bottom = 48.0
 tooltip_text = "Zamknij kartę (Esc)"
 text = "×"
+theme_override_font_sizes/font_size = 22

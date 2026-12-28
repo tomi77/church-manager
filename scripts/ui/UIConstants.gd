@@ -6,15 +6,8 @@ const TARGET_DEFEATED_TEXT: String = "Ta religia już przegrała."
 
 const COLOR_WARS_ACTIVE: Color = Color(1.0, 0.4, 0.4)
 const COLOR_WARS_IDLE: Color = Color(0.7, 0.7, 0.7)
-
 const COLOR_TAB_ACTIVE: Color = Color(1.0, 1.0, 1.0)
 const COLOR_TAB_INACTIVE: Color = Color(0.88, 0.88, 0.88)
-
-const COLOR_LIST_ITEM_SELECTED: Color = Color(1.1, 1.1, 1.1)
-const COLOR_LIST_ITEM_DEFAULT: Color = Color(1.0, 1.0, 1.0)
-
-const COLOR_PICKER_SELECTED: Color = Color(0.4, 1.0, 0.4)
-const COLOR_PICKER_UNSELECTED: Color = Color(0.7, 0.7, 0.7)
 
 # Paleta religii (spec 06, sekcja 3): kolory w panelach. Ziemie na mapie mają MAP_COLORS.
 const RELIGION_COLORS: Dictionary = {
@@ -161,10 +154,10 @@ const ACTION_INFO: Dictionary = {
 # Faction phase colors — keys 0..3 muszą pokrywać wartości SchismManager.get_phase()
 # Test parytetu: tests/ui/test_faction_phase_parity.gd
 const FACTION_PHASE_COLORS: Dictionary = {
-	0: Color(0.3, 0.7, 0.3),	# zielony — spokój (<40)
-	1: Color(0.85, 0.7, 0.15),	# żółty — ruch heretycki (40..64)
-	2: Color(0.95, 0.55, 0.1),	# pomarańczowy — odpływ wiernych (65..84)
-	3: Color(0.85, 0.2, 0.2),	# czerwony — pełna schizma (>=85)
+	0: Color("3f7d3a"),	# zielony — spokój (<40)
+	1: Color("a67a00"),	# żółty — ruch heretycki (40..64)
+	2: Color("b8500c"),	# pomarańczowy — odpływ wiernych (65..84)
+	3: Color("a8281c"),	# czerwony — pełna schizma (>=85)
 }
 
 # Etykiety faz — kapitalizacja: wielka pierwsza litera, fraza po dwukropku z małej.
@@ -230,16 +223,21 @@ static func angered_text(preview: Array[Dictionary]) -> String:
 	return "Żadna frakcja się nie zdenerwuje." if names.is_empty() else "Zdenerwuje: %s." % ", ".join(names)
 
 # Wspólne tokeny oprawy i geometrii interfejsu.
-const COLOR_INK: Color = Color("171d1b")
+const COLOR_INK: Color = Color("211811")
 const COLOR_PARCHMENT: Color = Color("cbbb97")
 const COLOR_ORNAMENT: Color = Color("887653")
 const COLOR_GOLD: Color = Color("d5b875")
 const COLOR_MUTED: Color = Color("b9ae98")
 const COLOR_DANGER: Color = Color("ff9a79")
-const COLOR_RADAR_GRID: Color = Color("534b3d")
-const COLOR_RADAR_AXIS: Color = Color("887653")
-const COLOR_MODAL_DIM: Color = Color(0.03, 0.04, 0.03, 0.8)
+const COLOR_RADAR_GRID: Color = Color("b09a6c")
+const COLOR_RADAR_AXIS: Color = Color("8a6737")
+const COLOR_MODAL_DIM: Color = Color(0.06, 0.04, 0.02, 0.78)
 const THEME: Theme = preload("res://assets/ui/manuscript_theme.tres")
+
+# Szerokość napisu w jednym wierszu, bez marginesów kontrolki (Label albo Button).
+static func text_width(control: Control) -> float:
+	return ceilf(control.get_theme_font("font").get_string_size(
+		control.text, HORIZONTAL_ALIGNMENT_LEFT, -1, control.get_theme_font_size("font_size")).x) + 1.0
 
 static func tension_style(phase: int) -> StyleBoxFlat:
 	var style: StyleBoxFlat = THEME.get_stylebox("fill", "ProgressBar").duplicate()

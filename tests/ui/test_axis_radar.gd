@@ -41,12 +41,12 @@ func test_radar_value_polygon_has_4_vertices_at_axis_radii():
 	assert_almost_eq(poly.polygon[2].y, 248.0, 0.5)
 	assert_almost_eq(poly.polygon[3].x, 80.0, 0.5)
 
-func test_radar_outline_color_matches_religion_accent():
+func test_radar_outline_has_the_color_of_the_lands():
 	var state := _make_state()
 	add_child_autofree(state)
 	var r := await _instance_radar(state)
 	var outline: Line2D = r.get_node("%ValueOutline")
-	assert_eq(outline.default_color, UIConstants.religion_accent_color("islam"))
+	assert_eq(outline.default_color, UIConstants.map_color("islam"))
 
 func test_radar_value_labels_show_axis_values():
 	var state := _make_state()

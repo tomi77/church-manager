@@ -20,7 +20,7 @@ theme_type_variation = &"Caption"
 unique_name_in_owner = true
 visible = false
 autowrap_mode = 3
-theme_type_variation = &"Caption"
+theme_type_variation = &"Warning"
 
 [node name="CBList" type="VBoxContainer" parent="VBox"]
 unique_name_in_owner = true

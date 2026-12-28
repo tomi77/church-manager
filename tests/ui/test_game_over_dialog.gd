@@ -144,3 +144,17 @@ func test_slavic_sacred_groves_label_contains_polish_religion_name() -> void:
 	assert_true(label.findn("słowiańskie") != -1 or label.findn("slavic") != -1,
 		"etykieta zawiera 'Słowiańskie' lub 'Slavic'")
 	assert_true(label.findn("gaj") != -1, "etykieta zawiera 'Gaj' (Ziemia Świętych Gajów)")
+
+func test_the_frame_is_as_high_as_its_content() -> void:
+	for outcome: bool in [false, true]:
+		var dialog := _instantiate()
+		if outcome:
+			dialog.show_outcome(_make_outcome())
+		else:
+			dialog.show_player_defeat("islam", "elimination")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var frame: Control = dialog.get_node("%PanelContainer")
+		assert_almost_eq(frame.size.y, frame.get_combined_minimum_size().y, 1.0)
+		assert_eq(frame.size.y < 320.0, not outcome, "wysoka tylko z rankingiem")
+		assert_true(dialog.get_viewport_rect().encloses(frame.get_global_rect()))

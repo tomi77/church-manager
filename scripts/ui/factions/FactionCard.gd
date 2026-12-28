@@ -82,6 +82,7 @@ func _apply_phase() -> void:
 	var sm := SchismManager.new()
 	var phase: int = sm.get_phase(_faction)
 	_phase_label.text = UIConstants.FACTION_PHASE_LABELS.get(phase, "")
+	_phase_label.theme_type_variation = &"Warning" if phase >= 2 else &"Caption"
 	_tension_bar.add_theme_stylebox_override("fill", UIConstants.tension_style(phase))
 
 func _apply_preferences() -> void:

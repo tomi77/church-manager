@@ -54,13 +54,13 @@ func test_click_emits_pressed_with_religion_id():
 	item.get_node("%RowButton").emit_signal("pressed")
 	assert_signal_emitted_with_parameters(item, "pressed", ["zoro"])
 
-func test_set_selected_changes_modulate():
+func test_set_selected_changes_the_panel():
 	var item := await _instance()
 	item.set_data(_make_relation(0, 0, 0), _make_religion("x", "X", "?"), "")
 	item.set_selected(false)
-	var unselected_r: float = item.modulate.r
+	assert_eq(item.theme_type_variation, &"ListItem")
 	item.set_selected(true)
-	assert_gt(item.modulate.r, unselected_r)
+	assert_eq(item.theme_type_variation, &"ListSelected")
 
 func test_null_relation_renders_zero():
 	var item := await _instance()

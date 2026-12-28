@@ -44,3 +44,14 @@ func test_reset_clears_selection():
 	p.get_node("%DeltaPlus5Button").emit_signal("pressed")
 	p.reset()
 	assert_true(p.get_node("%ExecuteButton").disabled)
+
+func test_the_choice_is_shown_as_a_pressed_button():
+	var p := await _instance()
+	p.get_node("%AButton").emit_signal("pressed")
+	p.get_node("%CButton").emit_signal("pressed")
+	p.get_node("%DeltaPlus5Button").emit_signal("pressed")
+	assert_false(p.get_node("%AButton").button_pressed)
+	assert_true(p.get_node("%CButton").button_pressed)
+	assert_true(p.get_node("%DeltaPlus5Button").button_pressed)
+	p.reset()
+	assert_false(p.get_node("%CButton").button_pressed)

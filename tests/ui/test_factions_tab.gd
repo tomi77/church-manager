@@ -112,10 +112,10 @@ func test_tab_marks_dominant_via_engine_helper():
 		if is_dom:
 			dominant_found = true
 			var sb: StyleBoxFlat = card.get_theme_stylebox("panel")
-			assert_eq(sb.border_color, Color("3aa83a"), "Dominant card must have green border")
+			assert_eq(sb.border_color.to_html(false), "9a6c1f", "Dominant card must have gold border")
 		else:
 			var sb: StyleBoxFlat = card.get_theme_stylebox("panel")
-			assert_eq(sb.border_width_left, 0, "Non-dominant card must have no border")
+			assert_ne(sb.border_color.to_html(false), "9a6c1f", "Non-dominant card must not have the gold border")
 	assert_true(dominant_found, "Dominant card not rendered")
 
 func test_tab_refresh_rebuilds_on_faction_removed():

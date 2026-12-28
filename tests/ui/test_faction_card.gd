@@ -156,22 +156,22 @@ func test_card_preferences_skips_unknown_axis():
 	# Z pomijane, A pokazane
 	assert_eq(c.get_node("%PreferencesList").text, "↑ Dogmatyzm")
 
-func test_card_dominant_has_green_border():
+func test_card_dominant_has_gold_border():
 	var f := _make_faction("x", "X", 0.5, 0.0)
 	var c := await _instance_card()
 	c.bind_faction(f, true)
 	var sb: StyleBoxFlat = c.get_theme_stylebox("panel")
-	assert_eq(sb.border_color, Color("3aa83a"))
+	assert_eq(sb.border_color.to_html(false), "9a6c1f")
 	assert_eq(sb.border_width_left, 2)
 	assert_eq(sb.border_width_top, 2)
 
-func test_card_non_dominant_has_dark_bg_no_border():
+func test_card_non_dominant_has_the_plain_panel():
 	var f := _make_faction("x", "X", 0.3, 0.0)
 	var c := await _instance_card()
 	c.bind_faction(f, false)
 	var sb: StyleBoxFlat = c.get_theme_stylebox("panel")
-	assert_eq(sb.bg_color, Color(0.1, 0.1, 0.1))
-	assert_eq(sb.border_width_left, 0)
+	assert_eq(sb, UIConstants.THEME.get_stylebox("panel", "PanelContainer"))
+	assert_eq(sb.border_width_left, 1)
 
 func test_card_handles_influence_zero():
 	var f := _make_faction("x", "X", 0.0, 0.0)

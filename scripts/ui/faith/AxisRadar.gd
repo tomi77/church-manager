@@ -36,7 +36,7 @@ func refresh() -> void:
 	_value_polygon.polygon = PackedVector2Array(vertices)
 	_value_polygon.color = _with_alpha(UIConstants.religion_color(religion.id), 0.4)
 	_value_outline.points = PackedVector2Array(vertices + [vertices[0]])
-	_value_outline.default_color = UIConstants.religion_accent_color(religion.id)
+	_value_outline.default_color = UIConstants.map_color(religion.id)
 	_label_a.text = "A: " + str(int(round(religion.get_axis("A"))))
 	_label_b.text = "B: " + str(int(round(religion.get_axis("B"))))
 	_label_c.text = "C: " + str(int(round(religion.get_axis("C"))))

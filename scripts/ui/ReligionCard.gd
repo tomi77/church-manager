@@ -16,7 +16,7 @@ func _ready() -> void:
 func show_religion(religion: Religion, state: Node) -> void:
 	religion_id = religion.id
 	%IconLabel.text = religion.icon
-	%IconLabel.add_theme_color_override("font_color", UIConstants.religion_accent_color(religion.id).lightened(0.25))
+	%IconLabel.add_theme_color_override("font_color", UIConstants.map_color(religion.id))
 	%NameLabel.text = religion.display_name
 	var names: Array[String] = []
 	for province: Province in state.province_graph.provinces_with_owner(religion.id):

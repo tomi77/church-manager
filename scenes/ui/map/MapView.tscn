@@ -1,9 +1,11 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/map/MapView.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/map/MapTerrainLayer.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/ui/map/MapProvinceLayer.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/ui/map/MapPeopleLayer.gd" id="4"]
+
+[ext_resource type="Theme" path="res://assets/ui/leather_theme.tres" id="5"]
 
 [sub_resource type="FastNoiseLite" id="noise"]
 frequency = 0.012
@@ -84,6 +86,7 @@ unique_name_in_owner = true
 mouse_filter = 2
 
 [node name="Controls" type="HBoxContainer" parent="."]
+theme = ExtResource("5")
 layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
