@@ -97,6 +97,16 @@ const VICTORY_COUNTERS: Array[Dictionary] = [
 	{"reason": "holy_land", "counter": "holy_land_turns",
 		"required": HOLY_LAND_TURNS_REQUIRED, "religion_id": ""},
 ]
+# Własne zwycięstwo każdej religii w grze (ekran wyboru); te same kody zwraca evaluate_unique_victory.
+const UNIQUE_VICTORIES: Dictionary = {
+	"islam": "islam_caliphate",
+	"western_christianity": "western_reformation",
+	"eastern_christianity": "east_christianity_pentarchy",
+	"zoroastrianism": "zoroastrianism_renaissance",
+	"coptic_christianity": "coptic_citadel",
+	"arabian_paganism": "arabian_submission",
+	"slavic_paganism": "slavic_sacred_groves",
+}
 # Liczniki z defeat_progress; dotyczą każdej religii.
 const DEFEAT_COUNTERS: Array[Dictionary] = [
 	{"reason": "elimination", "counter": "zero_provinces_turns", "required": ELIMINATION_TURNS_REQUIRED},
@@ -240,7 +250,26 @@ func victory_rule(reason: String, state: Node) -> String:
 		"slavic_sacred_groves":
 			return "%s; Dogmatyzm ≤%d, Hierarchia ≤%d" % [
 				_province_names(SLAVIC_SACRED_GROVES_IDS, state), int(SLAVIC_AXIS_A_MAX), int(SLAVIC_AXIS_B_MAX)]
+		"islam_caliphate":
+			return "%s i liczba prowincji co najmniej %d" % [
+				_province_names([ISLAM_MEKKA_ID, ISLAM_JERUSALEM_ID], state), ISLAM_PROVINCES_REQUIRED]
+		"east_christianity_pentarchy":
+			return "liczba wasali co najmniej %d" % EAST_CHRISTIANITY_VASSALS_REQUIRED
+		"western_reformation":
+			return "%s; prestiż ≥%d; liczba wasali co najmniej %d" % [
+				_province_names([WESTERN_ROME_ID], state), WESTERN_PRESTIGE_REQUIRED, WESTERN_VASSALS_REQUIRED]
 	return ""
+
+# Przez ile kolejnych tur trzeba utrzymać warunek; 0 = wystarczy go spełnić.
+func victory_turns_required(reason: String) -> int:
+	for counter: Dictionary in VICTORY_COUNTERS:
+		if counter["reason"] == reason:
+			return counter["required"]
+	return 0
+
+# Czy licznik rusza dopiero po wygranej wojnie albo zdobyciu prowincji.
+func needs_homeland_secured(religion: Religion) -> bool:
+	return not _homeland_ids(religion).is_empty()
 
 func _province_names(province_ids: Array, state: Node) -> String:
 	var names: Array[String] = []

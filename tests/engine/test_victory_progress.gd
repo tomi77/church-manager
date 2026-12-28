@@ -108,6 +108,46 @@ func test_victory_rules_read_exactly() -> void:
 		var reason: String = counter["reason"]
 		assert_eq(VictoryManager.new().victory_rule(reason, gs), expected.get(reason, ""), reason)
 
+# Karta religii na ekranie wyboru (spec 24c) obiecuje dokładnie to zwycięstwo, które sprawdza silnik.
+func test_every_playable_religion_has_its_own_victory_with_a_rule() -> void:
+	var gs := _game()
+	var vm := VictoryManager.new()
+	var rules := {
+		"islam_caliphate": "Mekka, Jerozolima i liczba prowincji co najmniej 5",
+		"east_christianity_pentarchy": "liczba wasali co najmniej 3",
+		"western_reformation": "Rzym; prestiż ≥600; liczba wasali co najmniej 4",
+	}
+	for id: String in ["mekka", "jerozolima", "persja", "persepolis"]:
+		gs.province_graph.get_province(id).owner = "islam"
+	gs.get_religion(WEST).prestige = VictoryManager.WESTERN_PRESTIGE_REQUIRED
+	var playable := 0
+	for religion: Religion in gs.all_religions():
+		if religion.starting_provinces_snapshot.is_empty():
+			continue
+		playable += 1
+		var reason: String = VictoryManager.UNIQUE_VICTORIES[religion.id]
+		var turns := vm.victory_turns_required(reason)
+		if turns > 0:
+			for counter: Dictionary in VictoryManager.VICTORY_COUNTERS:
+				if counter["reason"] == reason:
+					gs.victory_progress[religion.id] = {counter["counter"]: turns}
+		else:
+			assert_eq(vm.victory_rule(reason, gs), rules[reason])
+			if reason != "islam_caliphate":	# wasale
+				for other: Religion in gs.all_religions():
+					other.suzerain_id = religion.id if other != religion else ""
+		assert_eq(vm.evaluate_unique_victory(religion, gs), reason, religion.id)
+		assert_ne(vm.victory_rule(reason, gs), "", religion.id)
+	assert_eq(playable, VictoryManager.UNIQUE_VICTORIES.size())
+
+func test_only_starting_lands_need_a_won_war_or_a_new_province() -> void:
+	var gs := _game()
+	var vm := VictoryManager.new()
+	var needing: Array = gs.all_religions().filter(func(religion: Religion) -> bool: return vm.needs_homeland_secured(religion)).map(
+		func(religion: Religion) -> String: return religion.id)
+	needing.sort()
+	assert_eq(needing, ["coptic_christianity", "slavic_paganism"])
+
 func _prepare(gs: Node, reason: String) -> String:
 	match reason:
 		"domination":
