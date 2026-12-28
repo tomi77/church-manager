@@ -522,3 +522,16 @@ func test_npc_bonuses_are_counted_from_the_turn_the_player_reads_about_them() ->
 		gs.get_religion("islam").army_bonus_until - gs.current_turn))
 	assert_string_contains(texts, "usuwa Twoją presję i jeszcze przez %s" % UIConstants.turns_text(
 		persepolis.protected_until - gs.current_turn))
+
+# Współpraca nie rośnie powyżej 100, więc partner z 90 zyskuje 10, a nie całe FAIR_ECONOMY.
+func test_the_mecca_fair_line_shows_the_real_gain() -> void:
+	var arabs := "arabian_paganism"
+	var setup := _state(arabs)
+	var partner: String = OwnActionManager.new().fair_partners(setup, setup.get_religion(arabs))[0]
+	var state := _state(partner)
+	var religion: Religion = state.get_religion(arabs)
+	religion.prestige = 100
+	DiplomacyManager.new().get_or_create_relation(state, arabs, partner).economic_cooperation = 90.0
+	assert_true(OwnActionManager.new().use(state, religion))
+	assert_eq(TurnSummary.build(state)["own"], [
+		"Targ w Mekce: współpraca gospodarcza rośnie o 10 (%s)." % religion.display_name] as Array[String])

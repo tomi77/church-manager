@@ -87,8 +87,9 @@ func use(state: Node, religion: Religion, target_id: String = "") -> bool:
 		MECCA_FAIR:
 			for partner_id: String in fair_partners(state, religion):
 				var rel := DiplomacyManager.new().get_or_create_relation(state, religion.id, partner_id)
-				rel.economic_cooperation = minf(100.0, rel.economic_cooperation + FAIR_ECONOMY)
-				state.record_event("mecca_fair", religion.id, partner_id)
+				var before := rel.economic_cooperation
+				rel.economic_cooperation = minf(100.0, before + FAIR_ECONOMY)
+				state.record_event("mecca_fair", religion.id, partner_id, "", roundi(rel.economic_cooperation - before))
 		KUPALA_FEAST:
 			for faction: Faction in religion.factions:
 				faction.add_tension(-KUPALA_RELIEF)

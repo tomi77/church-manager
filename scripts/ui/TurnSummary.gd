@@ -111,7 +111,7 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"legate_sent": return "Przybywa do Ciebie legat papieski: %s (zaufanie %+d)." % [other, event["amount"]]
 		"sacred_fire": return "Święty Ogień usuwa Twoją presję i jeszcze przez %s nie dopuszcza nowej: %s (%s)." % [
 			UIConstants.turns_text(OwnActionManager.FIRE_TURNS - 1), province, other]
-		"mecca_fair": return "Targ w Mekce: współpraca gospodarcza rośnie o %d (%s)." % [int(OwnActionManager.FAIR_ECONOMY), other]
+		"mecca_fair": return "Targ w Mekce: współpraca gospodarcza rośnie o %d (%s)." % [event["amount"], other]
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 	return _unknown_kind(event)
 
