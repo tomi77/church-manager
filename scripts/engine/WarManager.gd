@@ -248,6 +248,7 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 			weariness_penalty = rule["penalty"]
 			break  # WEARINESS_PENALTIES posortowane od max do min
 	var strength := base * (1.0 + axis_modifier) * (1.0 + cb_modifier) * (1.0 - weariness_penalty)
+	strength *= TraitManager.new().army_factor(state, religion)
 	# Teren pomaga stronie, która trzyma prowincję: właścicielowi albo okupantowi (spec 23)
 	if target_province != null and religion.id == _holder_id(war, target_province, state):
 		var terrain_bonus: float = TERRAIN_DEFENDER_MODIFIERS.get(target_province.terrain, 0.0)
@@ -546,7 +547,8 @@ func recapture_war(religion_id: String, province_id: String, state: Node) -> War
 
 func win_chance(war: War, striker_id: String, province_id: String, state: Node) -> float:
 	var target: Province = state.province_graph.get_province(province_id)
-	var strike := _side_strength(war, striker_id, target, state)
+	var strike := _side_strength(war, striker_id, target, state) \
+			* TraitManager.new().strike_factor(state, striker_id, target)
 	var defense := _side_strength(war, war.other_side(striker_id), target, state)
 	var total := strike + defense
 	return 0.5 if total <= 0.0 else strike / total

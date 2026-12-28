@@ -9,14 +9,17 @@ const APOSTOLIC_SUCCESSION := "apostolic_succession"
 const SASSANIAN_RESURRECTION := "sassanian_resurrection"
 const DESERT_MEMORY := "desert_memory"
 const TRIBAL_PLURALISM := "tribal_pluralism"
+const BLOOD_AND_SOIL := "blood_and_soil"
 
 const UMMA_PRESTIGE_PER_PROVINCE := 1
 const CAESAROPAPISM_TENSION_CUT := 0.25	# o tyle wolniej rośnie napięcie frakcji
 const APOSTOLIC_VASSAL_PRESTIGE := 5
 const SASSANIAN_PROVINCE_LIMIT := 5	# premia do presji działa poniżej tylu prowincji
 const SASSANIAN_PRESSURE_FACTOR := 2.0
+const PERSEPOLIS_ARMY_BONUS := 0.10
 const DESERT_PRESSURE_CUT := 0.25	# o tyle wolniej rośnie obca presja
 const PLURALISM_EXTRA_MISSIONS := 1
+const BLOOD_STRIKE_CUT := 0.10	# o tyle słabszy jest obcy, który uderza w prowincję tej religii
 
 # Prestiż na turę z cechy; 0 także wtedy, gdy warunek nie jest spełniony.
 func prestige_per_turn(state: Node, religion: Religion) -> int:
@@ -44,6 +47,18 @@ func outgoing_pressure_factor(state: Node, religion: Religion) -> float:
 # Mnożnik wzrostu obcej presji (sąsiedztwo i kaznodzieje) w prowincjach tej religii.
 func incoming_pressure_factor(religion: Religion) -> float:
 	return 1.0 - DESERT_PRESSURE_CUT if religion.trait_id == DESERT_MEMORY else 1.0
+
+# Mnożnik siły armii w każdej walce: w ataku, w obronie i przy wsparciu.
+func army_factor(state: Node, religion: Religion) -> float:
+	var active := religion.trait_id == SASSANIAN_RESURRECTION \
+			and _owns(state, religion, VictoryManager.ZOROASTRIANISM_PERSEPOLIS_ID)
+	return 1.0 + PERSEPOLIS_ARMY_BONUS if active else 1.0
+
+# Mnożnik siły uderzenia w tę prowincję. Właściciel, który odbija swoją ziemię, nie traci nic.
+func strike_factor(state: Node, striker_id: String, target: Province) -> float:
+	var owner: Religion = state.get_religion(target.owner)
+	var active := owner != null and owner.trait_id == BLOOD_AND_SOIL and owner.id != striker_id
+	return 1.0 - BLOOD_STRIKE_CUT if active else 1.0
 
 func _owns(state: Node, religion: Religion, province_id: String) -> bool:
 	var province: Province = state.province_graph.get_province(province_id)

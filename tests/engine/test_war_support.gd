@@ -51,7 +51,8 @@ func test_a_supporter_without_contact_with_either_side_adds_less() -> void:
 		assert_eq(dm.has_contact(gs, row[0], row[2]), row[4], str(row))
 		var target: String = gs.province_graph.provinces_with_owner(row[2])[0].id
 		var own := _strength(gs, war, row[2], target)
-		var enemy := _strength(gs, war, row[1], target)
+		var enemy := _strength(gs, war, row[1], target) \
+				* TraitManager.new().strike_factor(gs, row[1], gs.province_graph.get_province(target))
 		sm.add(gs, war, row[0], row[2], true)
 		var share := SupportManager.SHARE if row[3] or row[4] else SupportManager.SHARE_WITHOUT_CONTACT
 		var helped: float = own + share * _strength(gs, war, row[0])
