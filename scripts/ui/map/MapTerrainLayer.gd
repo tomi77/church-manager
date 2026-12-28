@@ -24,7 +24,7 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2.ZERO, geometry.size), SEA)
 			for ring: Vector2 in [Vector2(15, 0.16), Vector2(10, 0.19), Vector2(5, 0.26)]:	# grubość, krycie
 				for polygon in geometry.land:
-					_outline(polygon, Color(FOAM, ring.y), ring.x)
+					outline(self, polygon, Color(FOAM, ring.y), ring.x)
 			for polygon in geometry.land:
 				draw_colored_polygon(polygon, PAPER)
 			for polygon in geometry.deserts:
@@ -34,17 +34,18 @@ func _draw() -> void:
 				draw_polyline(river, WATER_INK, 1.6 * line_scale)
 			for polygon in geometry.lakes:
 				draw_colored_polygon(polygon, SEA)
-				_outline(polygon, MapSymbols.INK, 1.1 * line_scale)
+				outline(self, polygon, MapSymbols.INK, 1.1 * line_scale)
 		"coast":
 			for polygon in geometry.land:
-				_outline(polygon, MapSymbols.INK, 1.6 * line_scale)
+				outline(self, polygon, MapSymbols.INK, 1.6 * line_scale)
 			for pair: Array in geometry.routes:
 				_route(geometry.town(pair[0]), geometry.town(pair[1]))
 
-func _outline(polygon: PackedVector2Array, color: Color, width: float) -> void:
+# Zamknięty obrys wielokąta na dowolnej warstwie mapy.
+static func outline(canvas: CanvasItem, polygon: PackedVector2Array, color: Color, width: float) -> void:
 	var ring := polygon.duplicate()
 	ring.append(polygon[0])
-	draw_polyline(ring, color, width)
+	canvas.draw_polyline(ring, color, width)
 
 func _route(from: Vector2, to: Vector2) -> void:
 	var bend := (from + to) * 0.5 + (to - from).orthogonal() * 0.12

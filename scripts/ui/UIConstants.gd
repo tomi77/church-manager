@@ -63,13 +63,8 @@ static func base_religion(religion_id: String) -> String:
 	return religion_id
 
 static func religion_color(religion_id: String) -> Color:
-	if RELIGION_COLORS.has(religion_id):
-		return RELIGION_COLORS[religion_id]
-	# Schizma ("<rodzic>_<frakcja>_schizma") dziedziczy kolor rodzica.
-	for key: String in RELIGION_COLORS:
-		if religion_id.begins_with(key + "_"):
-			return RELIGION_COLORS[key]
-	return RELIGION_COLOR_DEFAULT
+	# Schizma dziedziczy kolor rodzica.
+	return RELIGION_COLORS.get(base_religion(religion_id), RELIGION_COLOR_DEFAULT)
 
 # Kolory akcentu religii (per spec 06 sekcja 3 — outline radaru, obrysy, akcenty)
 const RELIGION_ACCENT_COLORS: Dictionary = {
