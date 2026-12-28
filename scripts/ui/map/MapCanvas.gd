@@ -67,8 +67,8 @@ func _ready() -> void:
 	_people.map = self
 	_add_symbols(_far_symbols, "far")
 	_add_symbols(_near_symbols, "near")
-	%ZoomInButton.pressed.connect(func() -> void: zoom_at(size * 0.5, ZOOM_STEP))
-	%ZoomOutButton.pressed.connect(func() -> void: zoom_at(size * 0.5, 1.0 / ZOOM_STEP))
+	%ZoomInButton.pressed.connect(func() -> void: zoom_at(free_room().get_center(), ZOOM_STEP))
+	%ZoomOutButton.pressed.connect(func() -> void: zoom_at(free_room().get_center(), 1.0 / ZOOM_STEP))
 	%WholeMapButton.pressed.connect(show_whole_map)
 	%AnimationsButton.set_pressed_no_signal(MapPeopleLayer.animated)
 	%AnimationsButton.toggled.connect(_people.set_animated)
@@ -296,11 +296,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _on_key(event: InputEventKey) -> void:
 	if event.keycode in ZOOM_IN_KEYS:
-		zoom_at(size * 0.5, ZOOM_STEP)
+		zoom_at(free_room().get_center(), ZOOM_STEP)
 		accept_event()
 		return
 	if event.keycode in ZOOM_OUT_KEYS:
-		zoom_at(size * 0.5, 1.0 / ZOOM_STEP)
+		zoom_at(free_room().get_center(), 1.0 / ZOOM_STEP)
 		accept_event()
 		return
 	match event.keycode:

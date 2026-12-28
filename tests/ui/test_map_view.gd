@@ -386,13 +386,37 @@ func test_a_covered_top_keeps_the_map_in_the_free_room() -> void:
 	var map := await _view(state, Vector2(1280, 720))
 	var zoom := map.min_zoom()
 	map.covered_top = 50.0
-	assert_lte(map.min_zoom(), zoom)
+	assert_lt(map.min_zoom(), zoom)
 	map.show_whole_map()
 	assert_almost_eq(map.to_view(MapGeometry.shared().size * 0.5), Vector2(640, 385), Vector2.ONE)
 	for id: String in map.province_ids():
-		map.zoom_at(map.size * 0.5, 100.0)
-		map.pan(Vector2(100000, 100000))
-		map.reveal(id)
-		assert_true(map.free_room().has_point(map.to_view(MapGeometry.shared().town(id))), id)
+		for way: float in [1.0, -1.0]:
+			map.zoom_at(map.size * 0.5, 100.0)
+			map.pan(Vector2.ONE * 100000.0 * way)
+			map.reveal(id)
+			var room := map.free_room().grow(0.5 - MapCanvas.FOCUS_MARGIN)
+			assert_true(room.has_point(_town(map, id)), id)
 	map.pan(Vector2(100000, 100000))
 	assert_almost_eq(map.to_view(Vector2.ZERO), Vector2(0, 50), Vector2.ONE * 0.1, "brzeg mapy kończy się pod paskiem")
+
+# Przyciski i klawisze przybliżają to, co widać na środku wolnego miejsca, a nie pod oknem.
+func test_zoom_buttons_and_keys_keep_the_middle_of_the_free_room() -> void:
+	var map := await _view(_make_state(), Vector2(1280, 720))
+	map.covered_top = 50.0
+	map.covered_right = 620.0
+	map.show_whole_map()
+	map.zoom_at(map.free_room().get_center(), 3.0)
+	map.grab_focus()
+	var middle := map.free_room().get_center()
+	var steps: Array[Callable] = [
+		func() -> void: map.get_node("%ZoomInButton").emit_signal("pressed"),
+		func() -> void: map.get_node("%ZoomOutButton").emit_signal("pressed"),
+		func() -> void: _key(map, KEY_EQUAL),
+		func() -> void: _key(map, KEY_MINUS),
+	]
+	for i in steps.size():
+		var at := map.to_map(middle)
+		var zoom := map.zoom
+		steps[i].call()
+		assert_ne(map.zoom, zoom, "krok %d" % i)
+		assert_almost_eq(map.to_view(at), middle, Vector2.ONE * 0.1, "krok %d" % i)
