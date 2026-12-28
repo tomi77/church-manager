@@ -224,8 +224,9 @@ func _turns_to_defeat(religion: Religion, state: Node) -> int:
 			result = mini(result, maxi(1, required - turns))
 	return result
 
-# Co trzeba utrzymać, z tych samych stałych co update_counters. Trwałej flagi homeland_secured
-# nie da się stracić, a bez niej licznik nie rusza, więc opis jej nie wymienia.
+# Warunek zwycięstwa z tych samych stałych, które sprawdza silnik: _condition_met dla liczników,
+# _*_satisfied dla zwycięstw bez licznika. Zmieniasz któryś? Popraw też opis tutaj.
+# Flagi homeland_secured opis nie wymienia, bo nie da się jej stracić; mówi o niej needs_homeland_secured.
 func victory_rule(reason: String, state: Node) -> String:
 	match reason:
 		"domination":
