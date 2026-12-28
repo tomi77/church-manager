@@ -15,8 +15,10 @@ const PAN_STEP := 60.0			# strzałki, w pikselach
 const ZOOM_IN_KEYS: Array[Key] = [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD]
 const ZOOM_OUT_KEYS: Array[Key] = [KEY_MINUS, KEY_KP_SUBTRACT]
 const DRAG_THRESHOLD := 6.0		# mniejszy ruch to nadal kliknięcie
-const NEAR_SYMBOLS_FROM := 2.0	# krotność widoku całej mapy: początek i koniec przejścia między zestawami symboli
-const NEAR_SYMBOLS_FULL := 2.9
+# Krotność widoku całej mapy: początek i koniec przejścia między zestawami symboli.
+# Zakres jest wąski i leży między krokami kółka i przycisków, żeby widok nie stawał na dwóch zestawach naraz.
+const NEAR_SYMBOLS_FROM := 2.31
+const NEAR_SYMBOLS_FULL := 2.38
 const HOME_MARGIN := 60.0
 const FOCUS_MARGIN := 72.0		# mieści też przycisk × obok panelu
 const TOWN_HIT := Rect2(-18, -16, 36, 30)

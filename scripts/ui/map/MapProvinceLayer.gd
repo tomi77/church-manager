@@ -6,6 +6,7 @@ extends Node2D
 
 @export_enum("fill", "hover", "marks", "alert") var part: String = "fill"
 
+const HIGHLIGHT := Color("fff6d8")	# wybór i najechanie
 const SELECTED_WIDTH := 5.5
 const THREAT_WIDTH := 4.5
 
@@ -26,9 +27,9 @@ func _draw() -> void:
 			for id: String in ids:
 				_draw_fill(geometry, id)
 		"hover":
-			if map.hovered_id in ids:	# na wierzchu koloru z „fill”: razem krycie około 0,42
+			if map.hovered_id in ids:	# neutralne rozjaśnienie: kolor właściciela zmieniałby odcień pasów okupanta
 				for polygon in geometry.polygons(map.hovered_id):
-					draw_colored_polygon(polygon, Color(UIConstants.map_color(map.owner_of(map.hovered_id)), 0.2))
+					draw_colored_polygon(polygon, Color(HIGHLIGHT, 0.2))
 		"marks":	# osobne przebiegi, żeby granica sąsiada nie przecięła obwódki
 			for id: String in ids:
 				for polygon in geometry.polygons(id):
@@ -39,7 +40,7 @@ func _draw() -> void:
 			if map.selected_id in ids:
 				for polygon in geometry.polygons(map.selected_id):
 					MapTerrainLayer.outline(self, polygon, MapSymbols.INK, SELECTED_WIDTH * line_scale)
-					MapTerrainLayer.outline(self, polygon, Color("fff6d8"), 3.2 * line_scale)
+					MapTerrainLayer.outline(self, polygon, HIGHLIGHT, 3.2 * line_scale)
 		"alert":
 			for id: String in ids:
 				if map.threat_level(id) == "alert":

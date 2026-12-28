@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=24 format=3]
+[gd_resource type="Theme" load_steps=25 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/Gelasio.ttf" id="gelasio"]
 [ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="symbols"]
@@ -19,6 +19,16 @@ corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="map_panel"]
+bg_color = Color(0.1, 0.1, 0.1, 1)
+content_margin_left = 18.0
+content_margin_top = 18.0
+content_margin_right = 18.0
+content_margin_bottom = 18.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxFlat" id="selected"]
 bg_color = Color(0.14118, 0.1451, 0.11765, 1)
@@ -274,6 +284,8 @@ Warning/colors/font_color = Color(1.0, 0.60392, 0.47451, 1)
 Metric/base_type = &"Label"
 Metric/font_sizes/font_size = 32
 Metric/colors/font_color = Color(0.9451, 0.87451, 0.71373, 1)
+MapPanel/base_type = &"PanelContainer"
+MapPanel/styles/panel = SubResource("map_panel")
 SelectedPanel/base_type = &"PanelContainer"
 SelectedPanel/styles/panel = SubResource("selected")
 PrimaryButton/base_type = &"Button"

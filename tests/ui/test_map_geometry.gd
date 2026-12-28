@@ -82,6 +82,19 @@ func test_terrain_symbols_exist_for_every_kind() -> void:
 			assert_eq(multimesh.instance_count * 3, MapGeometry.shared().symbols[set_name][kind].size(), kind)
 			assert_gt(multimesh.mesh.get_surface_count(), 0, kind)
 
+func test_coast_foam_is_round_at_sharp_capes() -> void:
+	var cape := PackedVector2Array([Vector2(0, 0), Vector2(100, 4), Vector2(0, 8)])
+	for polygon: PackedVector2Array in [cape, PackedVector2Array([cape[2], cape[1], cape[0]])]:
+		var foam := MapTerrainLayer.foam_triangles(polygon, 7.5)
+		var reach := 0.0
+		for point in foam:
+			var nearest := INF
+			for corner in cape:
+				nearest = minf(nearest, point.distance_to(corner))
+			assert_lt(nearest, 7.51, "promień przy %s" % point)
+			reach = maxf(reach, point.x)
+		assert_almost_eq(reach, 107.5, 0.3, "poświata okrąża przylądek")
+
 func test_stripes_and_insets_stay_inside_the_province() -> void:
 	var geometry := MapGeometry.shared()
 	for id: String in geometry.province_ids():

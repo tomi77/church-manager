@@ -35,6 +35,8 @@ func set_province(p: Province) -> void:
 
 func set_selected(sel: bool) -> void:
 	is_selected = sel
+	# Wybrane miasto rysuje się nad sąsiednimi. z_index wyniósłby je też nad panel i okienka.
+	show_behind_parent = not sel
 	if is_inside_tree():
 		queue_redraw()
 
