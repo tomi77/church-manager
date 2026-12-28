@@ -79,8 +79,9 @@ static func protection_delay(province: Province, state: Node) -> String:
 static func _ready_text(state: Node, religion: Religion) -> String:
 	match religion.action_id:
 		OwnActionManager.UMMA_CALL:
-			var at_war: bool = state.active_wars.any(func(war: War) -> bool: return war.has_side(religion.id))
-			return "Gotowa." if at_war else "Gotowa. Nie prowadzisz teraz wojny, więc premia może się zmarnować."
+			var fights: bool = state.active_wars.any(func(war: War) -> bool:
+				return war.has_side(religion.id) or war.is_supported_by(religion.id))
+			return "Gotowa." if fights else"Gotowa. Nie prowadzisz teraz wojny, więc premia może się zmarnować."
 		OwnActionManager.IMPERIAL_COUNCIL:
 			return "Gotowa. Wybierz oś i kierunek wyżej, w części „Tradycja i doktryna”."
 		OwnActionManager.PAPAL_LEGATE:

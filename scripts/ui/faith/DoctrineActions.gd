@@ -6,7 +6,6 @@ signal doctrine_changed
 const BLOCK_TEXTS: Dictionary = {
 	"invalid": "Wybierz oś i kierunek.",
 	"game_over": "Twoja rozgrywka jest już zakończona.",
-	"cooldown": "Przerwa po poprzednim jeszcze trwa.",
 	"used": "W tej turze doktryna była już zmieniana.",
 	"axis_limit": "Oś jest już na skraju.",
 	"prestige": "Za mało prestiżu.",
@@ -64,7 +63,8 @@ func _refresh_action(dm: DoctrineManager, religion: Religion, btn: Button, kind:
 	btn.text = "%s ±%d (%d⚑)" % [label, int(dm.action_delta(kind)), dm.action_cost(kind)]
 	var reason := dm.block_reason(state, religion, kind, _axis, _direction)
 	btn.disabled = reason != ""
-	btn.tooltip_text = BLOCK_TEXTS.get(reason, "")
+	# Przerwa dotyczy tylko Soboru cesarskiego, a jej liczbę tur zna tekst własnej akcji.
+	btn.tooltip_text = OwnActionTexts.block_text(state, religion, reason) if reason == "cooldown" else BLOCK_TEXTS.get(reason, "")
 
 func _preview_text(dm: DoctrineManager, religion: Religion) -> String:
 	# Próbne argumenty: "game_over" i "used" nie zależą od wyboru, więc widać je od razu.

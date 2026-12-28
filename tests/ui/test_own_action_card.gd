@@ -82,6 +82,27 @@ func test_card_counts_down_the_umma_bonus() -> void:
 	card.get_node("%UseButton").pressed.emit()
 	assert_eq(_text(card, "StatusLabel"), "Armia jest silniejsza jeszcze przez 5 tur.\nNastępne użycie za 12 tur.")
 
+func test_card_counts_a_supported_war_as_fighting() -> void:
+	var gs := _state("islam")
+	var war := War.new()
+	war.attacker_id = WEST
+	war.defender_id = EAST
+	war.ally_supporters.append("islam")
+	gs.active_wars.append(war)
+	assert_eq(_text(await _card(gs), "StatusLabel"), "Gotowa.")
+
+func test_card_shows_the_protected_province() -> void:
+	var gs := _state(ZORO)
+	var province: Province = gs.province_graph.provinces_with_owner(ZORO)[0]
+	province.protected_until = gs.current_turn + 3
+	assert_string_contains(_text(await _card(gs), "StatusLabel"),
+		"Święty Ogień chroni prowincję %s jeszcze przez 3 tury." % province.display_name)
+
+func test_card_waits_a_turn_after_another_doctrine_change() -> void:
+	var gs := _state(EAST)
+	gs.get_player_religion().last_doctrine_action_turn = gs.current_turn
+	assert_eq(_text(await _card(gs), "StatusLabel"), "Od następnej tury: w tej doktryna była już zmieniana.")
+
 func test_card_hidden_without_an_action() -> void:
 	var gs := _state(SLAVS)
 	gs.get_player_religion().action_id = ""
@@ -115,4 +136,8 @@ func test_imperial_council_button_sits_with_the_other_doctrine_actions() -> void
 	assert_eq(gs.get_player_religion().get_axis("A"), before - DoctrineManager.COUNCIL_MAX_DELTA)
 	assert_eq(gs.get_player_religion().prestige, 100)
 	assert_true(button.disabled)
+	gs.current_turn += 1
+	doctrine.refresh()
+	assert_eq(button.tooltip_text, "Następne użycie za %s." % UIConstants.turns_text(
+		OwnActionManager.new().cooldown_left(gs, gs.get_player_religion())))
 	assert_false((await _show(FaithTabScene, _state(WEST))).get_node("%DoctrineActions").get_node("%ImperialCouncilButton").visible)
