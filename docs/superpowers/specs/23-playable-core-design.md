@@ -1047,6 +1047,29 @@ NPC używa akcji z szansą 25% na turę, gdy ma powód i co najmniej 50 prestiż
 - Test każdej akcji i każdej reguły NPC; losowy gracz w testach całych partii używa akcji.
 - 70 biernych partii przed zmianą i po niej, a Święty Ogień dodatkowo osobno. Balans zostaje do etapu 9, chyba że akcja całkiem popsuje rozgrywkę; wtedy decyduje użytkownik.
 
+### 8b: pomiar po wdrożeniu (kod `acb8a5f`, 2026-12-28)
+
+Bez okna, bierny gracz, 7 religii × 10 ziaren, limit 200 tur, bez strojenia. „Przed” to kod `5a14447`. Wynik wersji z planu i po wdrożeniu jest ten sam. Kolumna „sam Święty Ogień” pochodzi z prototypu.
+
+| | Przed | Po | Sam Święty Ogień |
+|---|---|---|---|
+| koniec: najwcześniejszy / mediana / najpóźniejszy | 48 / 58,5 / 153 | 47 / 57,5 / 200 | 48 / 58 / 162 |
+| wygrane: Zoroastryzm / Koptowie / Słowianie | 20 / 22 / 15 | 26 / 15 / 15 | 26 / 19 / 15 |
+| wygrane: Bizancjum / Religie Arabskie / Zachód / islam | 5 / 7 / 0 / 1 | 11 / 3 / 0 / 0 | 5 / 5 / 0 / 0 |
+| wojny na partię | 6,6 | 5,8 | 6,1 |
+| sojusze na partię | 4,7 | 6,4 | 4,5 |
+
+Użycia przez NPC w 70 partiach: targ 225, mnich 165, legat 125, Wezwanie Ummy 48, Święty Ogień 45, Święto Kupały 39, Sobór cesarski 3.
+
+Do etapu 9:
+
+- Sobór cesarski NPC prawie nie występuje, bo osie Bizancjum rzadko odchodzą o 10 od początkowych.
+- Zoroastryzm wygrywa najczęściej (26 z 70), a sam Święty Ogień wystarcza do tego wyniku.
+- Zachód i islam nie wygrały ani razu.
+- Cztery partie trwały do limitu 200 tur (przed etapem żadna).
+- Odmiana w `UIConstants.ACTION_INFO` i `OwnActionTexts` („3 kroki”) pasuje do obecnych liczb. Po strojeniu trzeba ją przejrzeć.
+- Do rundy wyglądu paneli: w `ActionPanel` sojusz, misjonarze i wasalstwo nie włączają blokady kliknięcia po użyciu (legat już tak), a legat i „Zwolnij wasala” mają tę samą ikonę.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Progi i liczby stroimy raz, po zamknięciu listy mechanik niżej. Do tego czasu znany stan: bierne partie kończą się z medianą około tury 58, zwykle wygraną Słowian albo Zoroastryzmu. Cel strojenia: NPC wygrywa z biernym graczem około tury 100.
