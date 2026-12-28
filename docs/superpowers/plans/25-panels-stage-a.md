@@ -10,9 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/25-panels-design.md`, „Część 25a” i „Sprawdzenie”.
 
-## Do decyzji użytkownika
+## Założenia (przyjęte przez użytkownika 2026-12-28)
 
-Spec jest przyjęty. Plan rozstrzyga poniższe szczegóły; tak działa prototyp.
+Plan rozstrzyga poniższe szczegóły speca.
 
 1. **Okno przylega do prawej krawędzi i do paska,** bez odstępu, który miała próbka stylu. Zajmuje połowę szerokości, najmniej 620 i najwięcej 720 px. Pojawia się od razu, bez animacji, tak jak dziś panel prowincji.
 2. **Panel prowincji ma 356 px zamiast 330,** bo pasek przewijania dostał odstęp od liczb, a × jest teraz wewnątrz panelu.
