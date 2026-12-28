@@ -174,7 +174,7 @@ func test_full_loop_end_turn_advances():
 	assert_eq(state.current_turn, initial_turn + 1)
 	assert_string_contains(shell.get_node("%Header").get_node("%TurnLabel").text, str(state.current_turn))
 
-func test_action_panel_stays_inside_1280_in_every_bond():
+func test_action_panel_stays_inside_the_window_in_every_bond():
 	for row: Array in [["vassal", "RenounceButton"], ["patron", "ReleaseButton"],
 			["alliance", "BreakAllianceButton"], ["grievance", "RewanzButton"], ["council", "PickerContainer"], ["vassal_council", "PickerContainer"]]:
 		var state := _make_state()
@@ -213,8 +213,12 @@ func test_action_panel_stays_inside_1280_in_every_bond():
 		for i in 4:
 			await get_tree().process_frame
 		var panel: ActionPanel = world.get_node("%ActionPanel")
-		var right := shell.global_position.x + 1280.0
+		var scroll: ScrollContainer = world.get_node("VBox/MasterDetail/ActionScroll")
+		var content: Control = world.get_parent()
 		assert_true(panel.get_node("%" + row[1]).is_visible_in_tree(), row[0])
+		assert_lte(scroll.get_global_rect().end.x, content.get_global_rect().end.x, row[0])
+		var bar := scroll.get_v_scroll_bar()
+		var right := bar.global_position.x if bar.visible else scroll.get_global_rect().end.x
 		assert_lte(panel.get_global_rect().end.x, right, row[0])
 		for control: Control in panel.find_children("*", "Control", true, false):
 			if control.is_visible_in_tree():

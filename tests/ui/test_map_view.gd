@@ -261,24 +261,6 @@ func test_closer_view_shows_the_denser_terrain() -> void:
 	assert_false(map.get_node("%FarSymbols").visible)
 	assert_true(map.get_node("%NearSymbols").visible)
 
-func test_wheel_and_buttons_never_stop_between_symbol_sets() -> void:
-	var state := _make_state()
-	var map := await _view(state)
-	var owners := {}
-	for id: String in map.province_ids():
-		owners[map.owner_of(id)] = true
-	assert_eq(owners.size(), 7)
-	for religion_id: String in owners:	# każda religia zaczyna z innym przybliżeniem
-		state.player_religion_id = religion_id
-		for step: float in [MapView.WHEEL_STEP, MapView.ZOOM_STEP]:
-			for start: Callable in [map.show_home, map.show_whole_map]:
-				for factor: float in [step, 1.0 / step]:
-					start.call()
-					for i in 16:
-						map.zoom_at(map.size * 0.5, factor)
-						assert_false(map.get_node("%FarSymbols").visible and map.get_node("%NearSymbols").visible,
-							"%s, krok %.2f, %.3f widoku całej mapy" % [religion_id, factor, map.zoom / map.min_zoom()])
-
 func test_the_selected_town_is_drawn_over_its_neighbours() -> void:
 	var map := await _view(_make_state())
 	var order := map.get_node("%NodesLayer").get_children()

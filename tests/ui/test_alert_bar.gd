@@ -423,7 +423,7 @@ func test_all_alerts_fit_next_to_an_open_window() -> void:
 			assert_false(taken.any(func(other: Rect2) -> bool: return other.intersects(rect)), name_)
 			taken.append(rect)
 			if not long:
-				assert_gte(chip.size.x, UIConstants.text_width(chip), "%s przycięty" % name_)
+				assert_gte(chip.size.x, UIConstants.text_width(chip) + chip.get_theme_stylebox("normal").get_minimum_size().x, "%s przycięty" % name_)
 		assert_string_starts_with(bar.get_node("%RivalVictory").text, "👑 Za 9 tur wygra: ")
 		if long:
 			for name_: String in ["%FactionAlert", "%RivalVictory"]:

@@ -212,13 +212,42 @@ func test_the_keyboard_goes_from_the_tab_to_its_window() -> void:
 	shell.set_current_tab(UITabBar.MAP)
 	assert_ne(tab_button.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
 
-func test_clicks_on_a_window_do_not_reach_the_map() -> void:
+var _view_before: Array = []
+
+func _wheel(at: Vector2) -> void:
+	for button: MouseButton in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var event := InputEventMouseButton.new()
+		event.position = at
+		event.button_index = button
+		event.pressed = true
+		_tab.get_viewport().push_input(event, true)
+		assert_eq([_map.zoom, _map.to_view(Vector2.ZERO)], _view_before, "kółko %d w %s" % [button, at])
+
+func test_clicks_and_wheel_on_a_window_and_the_bar_do_not_reach_the_map() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
-	shell.set_current_tab("factions")
-	await _settle()
+	_map.zoom_at(_map.size * 0.5, 2.0)	# kółko ma miejsce w obie strony
+	_view_before = [_map.zoom, _map.to_view(Vector2.ZERO)]
 	watch_signals(_map)
+	var bar_corner: Vector2 = shell.get_node("%TopBar").get_global_rect().position + Vector2(2, 2)
+	_wheel(bar_corner)
+	await _click(bar_corner)
+	var scrolled := 0
+	for tab: String in ["faith", "world", "factions"]:
+		shell.set_current_tab(tab)
+		await _settle()
+		for scroll: ScrollContainer in shell.get_node("%GameWindow").find_children("*", "ScrollContainer", true, false):
+			if not scroll.is_visible_in_tree():
+				continue
+			for end: int in [0, 100000]:
+				scroll.scroll_vertical = end
+				await _settle()
+				if scroll.scroll_vertical > 0:
+					scrolled += 1
+				_wheel(scroll.get_global_rect().get_center())
+	assert_gt(scrolled, 0, "któraś lista da się przewinąć na koniec")
 	var rect: Rect2 = shell.get_node("%GameWindow").get_global_rect()
 	for at: Vector2 in [rect.position + Vector2(8, 8), rect.get_center(), rect.end - Vector2(60, 8)]:
+		_wheel(at)
 		await _click(at)
 	assert_signal_not_emitted(_map, "province_selected")
 	assert_signal_not_emitted(_map, "selection_cleared")
@@ -357,3 +386,68 @@ func test_the_shortcuts_in_faith_guard_the_click_and_move_the_focus() -> void:
 		await InputGuard.wait_out(shell)
 		assert_eq(shell.get_node("%TabBar").current_tab, row[0])
 		assert_true(shell.get_node(row[1]).has_focus(), row[0])
+
+# Ostrzeżenia rosną przy otwartej prowincji, np. po End Turn: zasłonięte miasto zjeżdża pod nie.
+func test_alerts_that_grow_do_not_cover_the_selected_town() -> void:
+	for id: String in ["nowogrod", "persepolis"]:
+		var shell := await _shell(Vector2i(1280, 720), "islam")
+		var state: Node = _tab.state
+		_map.show_whole_map()
+		_tab.open_province(id)
+		await _settle()
+		var before := _town(id)
+		var player: Religion = state.get_player_religion()
+		player.factions[0].tension = 90.0
+		player.factions[0].display_name = "Plemienna Starszyzna z bardzo długą nazwą"
+		state.province_graph.get_province("mezopotamia").pressure["zoroastrianism"] = 90.0
+		state.get_religion("eastern_christianity").prestige = 100000
+		state.victory_progress["eastern_christianity"] = {"prestige_hegemony_turns": 2}
+		shell.refresh()
+		await _settle()
+		var town := Rect2(MapView.TOWN_HIT.position + _town(id), MapView.TOWN_HIT.size)
+		var shown := 0
+		for name_: String in ["%FactionAlert", "%ThreatAlert", "%RivalVictory", "%OwnVictory"]:
+			var chip: Control = shell.get_node("%AlertBar").get_node(name_)
+			if chip.is_visible_in_tree():
+				shown += 1
+				assert_false(town.intersects(chip.get_global_rect()), "%s pod %s" % [id, name_])
+		assert_gt(shown, 2, "bez ostrzeżeń test niczego nie sprawdza")
+		if id == "persepolis":
+			assert_almost_eq(_town(id), before, Vector2.ONE * 0.1, "niższe miasto zostaje na miejscu")
+
+# Zakres przejścia symboli zależy od wysokości paska, więc mierzy się go w prawdziwej powłoce.
+func test_wheel_and_buttons_never_stop_between_symbol_sets() -> void:
+	var homes := {}
+	await _shell(Vector2i(1280, 720))
+	for id: String in _map.province_ids():
+		homes[_map.owner_of(id)] = id
+	assert_eq(homes.size(), 7)
+	for religion_id: String in homes:	# każda religia zaczyna z innym przybliżeniem
+		var shell := await _shell(Vector2i(1280, 720), religion_id)
+		var far: Node2D = _map.get_node("%FarSymbols")
+		var near: Node2D = _map.get_node("%NearSymbols")
+		var closest := func() -> void: _map.zoom_at(_map.free_room().get_center(), 100.0)
+		for view: String in ["mapa", "okno", "prowincja"]:
+			match view:
+				"okno":
+					shell.set_current_tab("faith")
+				"prowincja":
+					shell.set_current_tab(UITabBar.MAP)
+					_tab.open_province(homes[religion_id])
+			await _settle()
+			for step: float in [MapView.WHEEL_STEP, MapView.ZOOM_STEP]:
+				for start: Callable in [_map.show_home, _map.show_whole_map, closest]:
+					for factor: float in [step, 1.0 / step]:
+						start.call()
+						for i in 16:
+							_map.zoom_at(_map.free_room().get_center(), factor)
+							assert_false(far.visible and near.visible,
+								"%s, %s, krok %.2f, %.3f widoku całej mapy" % [religion_id, view, factor, _map.zoom / _map.min_zoom()])
+
+func test_the_game_starts_with_the_view_of_my_lands() -> void:
+	await _shell(Vector2i(1280, 720))
+	var zoom := _map.zoom
+	var offset := _map._offset
+	_map.show_home()
+	assert_eq(_map.zoom, zoom)
+	assert_eq(_map._offset, offset)

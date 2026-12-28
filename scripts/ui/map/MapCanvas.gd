@@ -16,10 +16,12 @@ const ZOOM_OUT_KEYS: Array[Key] = [KEY_MINUS, KEY_KP_SUBTRACT]
 const DRAG_THRESHOLD := 6.0		# mniejszy ruch to nadal kliknięcie
 # Krotność widoku całej mapy: początek i koniec przejścia między zestawami symboli.
 # Zakres jest wąski i leży między krokami kółka i przycisków, żeby widok nie stawał na dwóch zestawach naraz.
-# Dotyczy to okna 16:9; przy innych proporcjach i przy geście na gładziku może się to zdarzyć.
-const NEAR_SYMBOLS_FROM := 2.31
-const NEAR_SYMBOLS_FULL := 2.38
+# Zakres jest dobrany do układu 1280×720 (taki układ logiczny ma każde okno 16:9) i zależy od wysokości paska.
+# Przy innych proporcjach i przy geście na gładziku może się to zdarzyć.
+const NEAR_SYMBOLS_FROM := 2.35
+const NEAR_SYMBOLS_FULL := 2.385
 const FOCUS_MARGIN := 72.0		# mieści też przycisk × obok panelu
+const ALERT_CLEARANCE := 20.0	# miasto wystaje 16 px nad swój punkt
 
 var state: Node = null
 var selected_id: String = ""
@@ -38,9 +40,12 @@ var covered_top: float = 0.0:	# wysokość paska, który zasłania górny brzeg
 
 var alerts_height: float = 0.0:	# ostrzeżenia pod paskiem: mapa sięga pod nie, ale da się ją spod nich wysunąć
 	set(value):
+		var grew := value > alerts_height
 		alerts_height = value
 		if not area_ids().is_empty():
 			_apply_view()
+			if grew:
+				_uncover_selected()
 
 var fill_alpha: float = 0.27	# krycie koloru właściciela na terenie
 
@@ -195,6 +200,15 @@ func reveal(id: String) -> void:
 			else:	# mysz: wystarczy, że widać kliknięte miejsce
 				by[axis] = clampf(_clicked_at[axis], room.position[axis], room.end[axis]) - _clicked_at[axis]
 	pan(by)
+
+# Ostrzeżenia urosły: miasto, które zasłoniły, zjeżdża pod nie. Poza tym widok się nie rusza.
+func _uncover_selected() -> void:
+	if covered_right <= 0.0 or not area_ids().has(selected_id):
+		return
+	var y := to_view(_focus_box(selected_id).position).y
+	var edge := covered_top + alerts_height + ALERT_CLEARANCE
+	if y >= covered_top and y < edge:
+		pan(Vector2(0.0, edge - y))
 
 func _on_resized() -> void:
 	if state == null or area_ids().is_empty() or size.x <= 0.0 or size.y <= 0.0:
