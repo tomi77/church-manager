@@ -22,6 +22,7 @@ static var _spots: Dictionary = {}
 static var _all: Dictionary = {}
 static var _sea: Dictionary = {}
 static var _borders: Dictionary = {}
+static var _dry: Dictionary = {}
 static var _boxes: Dictionary = {}	# "land" | "lakes" → prostokąty kształtów, żeby nie sprawdzać odległych
 
 # Wolne miejsca w prowincji, od najlepszego. Mała prowincja ma ich mniej.
@@ -63,9 +64,7 @@ static func front(a: String, b: String, battles: Array[Vector2] = []) -> Vector2
 	var best := Vector2.INF
 	var best_room := -INF
 	var towns := _towns_near(MapGeometry.shared().bounds(a).merge(MapGeometry.shared().bounds(b)))
-	for point in border(a, b):
-		if not is_land(point):
-			continue
+	for point in _dry_border(a, b):
 		var room := minf(_town_distance(point, towns), FRONT_TOWN_CAP)
 		# Ten sam limit co dla miast: druga bitwa przestaje przeszkadzać dopiero dwa limity dalej.
 		for battle in battles:
@@ -77,6 +76,17 @@ static func front(a: String, b: String, battles: Array[Vector2] = []) -> Vector2
 
 static func is_land(point: Vector2) -> bool:
 	return _in_shapes(point, "land") and not _in_shapes(point, "lakes")
+
+# Punkty granicy na lądzie; zapamiętane, bo is_land jest wolne.
+static func _dry_border(a: String, b: String) -> PackedVector2Array:
+	var key := "%s %s" % ([a, b] if a < b else [b, a])
+	if not _dry.has(key):
+		var out := PackedVector2Array()
+		for point in border(a, b):
+			if is_land(point):
+				out.append(point)
+		_dry[key] = out
+	return _dry[key]
 
 static func _find_land(province_id: String) -> Array[Vector2]:
 	var out: Array[Vector2] = []

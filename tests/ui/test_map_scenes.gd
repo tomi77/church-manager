@@ -125,6 +125,11 @@ func test_sides_without_a_common_border_wait_in_camps_at_home() -> void:
 	assert_eq(camps.map(func(scene: MapScene) -> String: return scene.province_id), ["rzym", "aleksandria"], "najbliżej wroga")
 	assert_eq(camps[0].description, "Obóz: Chrześcijaństwo Zachodnie. Wojna z: Koptyjski Kościół")
 
+func test_every_war_without_a_border_has_its_camps() -> void:
+	_war(WEST, COPTIC)
+	_war(COPTIC, ZORO)
+	assert_eq(_of("camp").map(func(scene: MapScene) -> String: return scene.religion_id), [WEST, COPTIC, COPTIC, ZORO])
+
 func test_a_war_against_a_religion_without_land_still_shows_a_camp() -> void:
 	_war(ZORO, "judaism")
 	assert_eq(_of("camp").map(func(scene: MapScene) -> String: return scene.religion_id), [ZORO])
@@ -150,6 +155,30 @@ func test_a_defender_who_takes_land_gets_a_garrison_and_a_neutral_description() 
 	assert_eq(_peaceful_in("mezopotamia").size(), MapScenes.PEACE_SCENES_AT_WAR)
 	for scene: MapScene in _of("battle"):
 		assert_eq(scene.description, "Wojna: Islam – Chrześcijaństwo Wschodnie", "napastnik może teraz tylko odbijać")
+
+func test_a_defeated_attacker_no_longer_attacks_in_the_description() -> void:
+	_war("islam", EAST)
+	_state.get_religion("islam").defeated_at_turn = 3
+	for scene: MapScene in _of("battle"):
+		assert_eq(scene.description, "Wojna: Islam – Chrześcijaństwo Wschodnie")
+
+func test_every_war_shows_its_garrisons() -> void:
+	_war("islam", EAST).contested_provinces.append("lewant")
+	_war(ZORO, "islam").contested_provinces.append("mezopotamia")
+	assert_eq(_of("garrison").map(func(scene: MapScene) -> Array: return [scene.province_id, scene.religion_id]),
+		[["lewant", "islam"], ["mezopotamia", ZORO]])
+
+func test_a_province_taken_by_a_third_side_has_no_garrison() -> void:
+	_war("islam", EAST).contested_provinces.append("lewant")
+	_state.province_graph.get_province("lewant").change_owner(ZORO)
+	assert_eq(_of("garrison"), [])
+
+func test_one_war_never_has_more_fronts_than_the_limit() -> void:
+	for province: Province in _state.province_graph.all_provinces():
+		if province.owner != EAST:
+			province.change_owner(SLAVIC)
+	_war(EAST, SLAVIC)
+	assert_eq(_of("battle").size(), MapScenes.FRONTS_PER_WAR)
 
 func test_the_fight_avoids_the_attackers_occupied_land_too() -> void:
 	var war := _war(EAST, "islam")
@@ -240,6 +269,7 @@ func test_a_missionary_walks_from_the_sender_to_the_receiver() -> void:
 	assert_eq(_owner(MapGeometry.shared().province_at(scene.at)), COPTIC)
 	assert_eq(MapGeometry.shared().province_at(scene.goal), scene.province_id)
 	assert_eq(_owner(scene.province_id), WEST)
+	assert_eq(scene.other_id, WEST)
 	assert_eq(scene.description, "Misjonarz: Koptyjski Kościół → Chrześcijaństwo Zachodnie")
 
 func test_a_religion_without_land_has_no_people() -> void:

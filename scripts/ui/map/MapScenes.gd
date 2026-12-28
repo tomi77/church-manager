@@ -6,7 +6,7 @@ extends RefCounted
 
 const FRONTS_PER_WAR := 2
 const FRONT_GAP := 130.0		# dwie walki jednej wojny nie zlewają się nawet z daleka
-const BATTLE_ROOM := 55.0		# inne scenki nie wchodzą na bitwę
+const BATTLE_ROOM := 55.0		# inne scenki na lądzie nie wchodzą na bitwę
 const PEACE_SCENES := 3
 const PEACE_SCENES_AT_WAR := 1
 const LISTENERS := 4
@@ -35,7 +35,10 @@ static func build(state: Node) -> Array[MapScene]:
 	builder._state = state
 	var wars: Array = state.active_wars.filter(func(war: War) -> bool: return war.state != "ENDED")
 	# Najpierw wszystkie bitwy, bo omijają je pozostałe scenki.
-	var without_front: Array = wars.filter(func(war: War) -> bool: return not builder._add_battles(war))
+	var without_front: Array[War] = []
+	for war: War in wars:
+		if not builder._add_battles(war):
+			without_front.append(war)
 	for war: War in wars:
 		builder._add_garrisons(war)
 	for war: War in without_front:
@@ -81,9 +84,11 @@ func _add_battle(war: War, own: String, foreign: String, at: Vector2) -> void:
 	var sm := SupportManager.new()
 	scene.helpers = sm.supporters(war, war.attacker_id)
 	scene.other_helpers = sm.supporters(war, war.defender_id)
-	# Napastnik, któremu zajęto ziemię, może ją tylko odbijać, a prowincji już zajętej nie atakuje.
+	# Pokonany napastnik już nie uderza. Ten, któremu zajęto ziemię, może ją tylko odbijać, a prowincji już zajętej nie atakuje.
 	var wm := WarManager.new()
-	var strikes: bool = wm.provinces_occupied_by(war, war.defender_id, _state).is_empty() \
+	var attacker: Religion = _state.get_religion(war.attacker_id)
+	var strikes: bool = (attacker == null or attacker.defeated_at_turn == -1) \
+			and wm.provinces_occupied_by(war, war.defender_id, _state).is_empty() \
 			and not wm.provinces_occupied_by(war, war.attacker_id, _state).has(foreign)
 	var lines: Array[String] = []
 	lines.append("%s atakuje: %s" % [_name(war.attacker_id), _place(foreign)] if strikes
