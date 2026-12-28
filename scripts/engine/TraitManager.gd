@@ -4,11 +4,18 @@ extends RefCounted
 # Stałe cechy religii (spec 23, etap 8a): takie same dla gracza i NPC. Religia ze schizmy nie ma cechy.
 # Reguły w innych managerach pytają tu o premię, a nie o religię, więc prognozy uwzględniają cechy same.
 const UMMA := "umma"
+const CAESAROPAPISM := "caesaropapism"
 const APOSTOLIC_SUCCESSION := "apostolic_succession"
+const SASSANIAN_RESURRECTION := "sassanian_resurrection"
+const DESERT_MEMORY := "desert_memory"
 const TRIBAL_PLURALISM := "tribal_pluralism"
 
 const UMMA_PRESTIGE_PER_PROVINCE := 1
+const CAESAROPAPISM_TENSION_CUT := 0.25	# o tyle wolniej rośnie napięcie frakcji
 const APOSTOLIC_VASSAL_PRESTIGE := 5
+const SASSANIAN_PROVINCE_LIMIT := 5	# premia do presji działa poniżej tylu prowincji
+const SASSANIAN_PRESSURE_FACTOR := 2.0
+const DESERT_PRESSURE_CUT := 0.25	# o tyle wolniej rośnie obca presja
 const PLURALISM_EXTRA_MISSIONS := 1
 
 # Prestiż na turę z cechy; 0 także wtedy, gdy warunek nie jest spełniony.
@@ -24,6 +31,19 @@ func vassal_prestige(patron: Religion) -> int:
 
 func extra_preacher_missions(religion: Religion) -> int:
 	return PLURALISM_EXTRA_MISSIONS if religion.trait_id == TRIBAL_PLURALISM else 0
+
+# Mnożnik wzrostu napięcia frakcji; spadku nie zmienia.
+func tension_growth_factor(religion: Religion) -> float:
+	return 1.0 - CAESAROPAPISM_TENSION_CUT if religion.trait_id == CAESAROPAPISM else 1.0
+
+# Mnożnik biernej presji, którą religia wywiera na sąsiednie prowincje.
+func outgoing_pressure_factor(state: Node, religion: Religion) -> float:
+	var few: bool = state.province_graph.provinces_with_owner(religion.id).size() < SASSANIAN_PROVINCE_LIMIT
+	return SASSANIAN_PRESSURE_FACTOR if religion.trait_id == SASSANIAN_RESURRECTION and few else 1.0
+
+# Mnożnik wzrostu obcej presji (sąsiedztwo i kaznodzieje) w prowincjach tej religii.
+func incoming_pressure_factor(religion: Religion) -> float:
+	return 1.0 - DESERT_PRESSURE_CUT if religion.trait_id == DESERT_MEMORY else 1.0
 
 func _owns(state: Node, religion: Religion, province_id: String) -> bool:
 	var province: Province = state.province_graph.get_province(province_id)

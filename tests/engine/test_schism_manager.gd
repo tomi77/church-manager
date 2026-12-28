@@ -367,7 +367,7 @@ func test_next_tension_predicts_turn_without_mutating() -> void:
 	var faction := _make_imminent(gs)
 	_oppose(gs, faction)
 	var rel: Religion = gs.get_religion("eastern_christianity")
-	assert_almost_eq(TurnManager.next_tension(rel, faction), 94.0, 0.001)
+	assert_almost_eq(TurnManager.next_tension(rel, faction), 93.0, 0.001, "+4 zmniejszone o cechę Cezaropapizm")
 	assert_almost_eq(faction.tension, 90.0, 0.001)
 
 func test_forecast_matches_turn() -> void:

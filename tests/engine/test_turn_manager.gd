@@ -832,10 +832,10 @@ func test_passive_pressure_stops_at_50() -> void:
 	var gs := _make_state()
 	var tracja: Province = gs.province_graph.get_province("tracja")	# obcy sąsiedzi: panonia i kijow, po +2
 	tracja.pressure["slavic_paganism"] = 49.0
-	TurnManager.new()._apply_passive_pressure(gs.province_graph)
+	TurnManager.new()._apply_passive_pressure(gs)
 	assert_eq(tracja.get_pressure("slavic_paganism"), 50.0)
 	tracja.pressure["slavic_paganism"] = 70.0
-	TurnManager.new()._apply_passive_pressure(gs.province_graph)
+	TurnManager.new()._apply_passive_pressure(gs)
 	assert_eq(tracja.get_pressure("slavic_paganism"), 70.0, "bierna presja ani nie dokłada, ani nie obcina")
 
 func test_annexation_and_schism_cap_the_old_owner_pressure() -> void:

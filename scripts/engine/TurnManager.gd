@@ -39,7 +39,7 @@ func process_turn(state: Node) -> void:
 	SupportManager.new().refuse_unanswered(state)
 	_clear_turn_events(state)
 	_expire_ideas(state)
-	_apply_passive_pressure(state.province_graph)
+	_apply_passive_pressure(state)
 	_apply_province_prestige(state)
 	_update_faction_tensions(state)
 	_npc_respond_factions(state)
@@ -78,15 +78,23 @@ func _clear_turn_events(state: Node) -> void:
 	state.turn_events.assign(state.turn_events.filter(func(event: Dictionary) -> bool:
 		return event["kind"] in PLAYER_TURN_KINDS and event["turn"] == state.current_turn))
 
-func _apply_passive_pressure(graph: ProvinceGraph) -> void:
+func _apply_passive_pressure(state: Node) -> void:
+	var graph: ProvinceGraph = state.province_graph
+	var traits := TraitManager.new()
+	var pushes := {}	# religia → mnożnik presji, którą wywiera
+	for religion: Religion in state.all_religions():
+		pushes[religion.id] = traits.outgoing_pressure_factor(state, religion)
 	for province: Province in graph.all_provinces():
+		var owner: Religion = state.get_religion(province.owner)
+		var resistance := 1.0 if owner == null else traits.incoming_pressure_factor(owner)
 		for neighbor_id: String in graph.get_neighbors(province.id):
 			var neighbor := graph.get_province(neighbor_id)
 			if neighbor == null or neighbor.owner == province.owner:
 				continue
 			var room := Province.PASSIVE_PRESSURE_CAP - province.get_pressure(neighbor.owner)
 			if room > 0.0:
-				province.add_pressure(neighbor.owner, minf(room, _pressure_delta(province.terrain)))
+				var delta: float = _pressure_delta(province.terrain) * pushes.get(neighbor.owner, 1.0) * resistance
+				province.add_pressure(neighbor.owner, minf(room, delta))
 
 # Uproszczenie PoC: delta na podstawie terenu prowincji odbierającej presję.
 # Plan mechaniki.md rozszerzy o populację sąsiada jako mnożnik.
@@ -115,11 +123,12 @@ func _update_faction_tensions(state: Node) -> void:
 
 # Napięcie po kroku tury, bez zmiany stanu (używa go też prognoza schizmy).
 static func next_tension(religion: Religion, faction: Faction) -> float:
-	return tension_step(faction.tension, religion.opposed_shift(faction))
+	return tension_step(religion, faction.tension, religion.opposed_shift(faction))
 
-static func tension_step(tension: float, shift: float) -> float:
+static func tension_step(religion: Religion, tension: float, shift: float) -> float:
 	if shift > 0.0:
-		return clampf(tension + minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT), 0.0, 100.0)
+		var growth := minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT)
+		return clampf(tension + growth * TraitManager.new().tension_growth_factor(religion), 0.0, 100.0)
 	return move_toward(tension, TENSION_REST, TENSION_DECAY)
 
 # NPC łagodzi koncesją najbardziej napiętą frakcję powyżej progu (przed schizmami).

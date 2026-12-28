@@ -60,6 +60,10 @@ func mission_limit(state: Node, source_id: String) -> int:
 	var base := MAX_PLAYER_MISSIONS if source_id == state.player_religion_id else MAX_NPC_MISSIONS
 	return base + TraitManager.new().extra_preacher_missions(state.get_religion(source_id))
 
+# Presja, którą kaznodzieje dodają co turę w tej prowincji.
+func pressure_per_turn(state: Node, province: Province) -> float:
+	return PRESSURE_PER_TURN * TraitManager.new().incoming_pressure_factor(state.get_religion(province.owner))
+
 func dispatch(state: Node, source_id: String, province_id: String) -> bool:
 	if block_reason(state, source_id, province_id) != "":
 		return false
@@ -94,7 +98,7 @@ func _advance_missions(state: Node) -> Dictionary:
 		if province.owner == mission.source_id or not _is_in_play(state, mission.source_id):
 			state.preacher_missions.erase(mission)
 			continue
-		province.add_pressure(mission.source_id, PRESSURE_PER_TURN)
+		province.add_pressure(mission.source_id, pressure_per_turn(state, province))
 		active[_key(province.id, mission.source_id)] = true
 		mission.turns_remaining -= 1
 		if mission.turns_remaining <= 0:

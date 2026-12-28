@@ -80,14 +80,15 @@ func test_player_has_two_missions_and_an_npc_one() -> void:
 	assert_true(pm.dispatch(gs, "coptic_christianity", "libia"))
 	assert_eq(pm.block_reason(gs, "coptic_christianity", "jemen"), "limit")
 	assert_eq(gs.provoked_by_player, {"coptic_christianity": true}, "wysłanie przez NPC nie prowokuje")
-	# Dwie misje kończą się w tej samej turze i obie dostają pełne +48.
+	# Dwie misje kończą się w tej samej turze i obie dają presję przez wszystkie tury.
 	# Niska presja startowa: bez limitu 100 i bez nawrócenia.
 	_province(gs, "egipt").pressure[EAST] = 0.0
 	_province(gs, "aleksandria").pressure[EAST] = 0.0
 	for turn in PreacherManager.MISSION_TURNS:
 		_advance(gs)
-	assert_eq(_province(gs, "egipt").get_pressure(EAST), 48.0)
-	assert_eq(_province(gs, "aleksandria").get_pressure(EAST), 48.0)
+	for id: String in ["egipt", "aleksandria"]:
+		assert_eq(_province(gs, id).get_pressure(EAST),
+			PreacherManager.MISSION_TURNS * pm.pressure_per_turn(gs, _province(gs, id)), id)
 	assert_eq(gs.preacher_missions.size(), 0)
 
 # === Presja ===

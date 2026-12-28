@@ -74,3 +74,67 @@ func test_schism_religion_has_no_trait() -> void:
 	var east: Religion = gs.get_religion(EAST)
 	var born := SchismManager.new().trigger_schism(east.dominant_faction(), east, gs)
 	assert_eq(born.trait_id, "")
+
+func test_eastern_factions_get_angry_slower_but_calm_down_as_usual() -> void:
+	var gs := _state()
+	for row: Array in [[EAST, 0.75], [WEST, 1.0]]:
+		var religion: Religion = gs.get_religion(row[0])
+		var faction := religion.dominant_faction()
+		var pref: Dictionary = faction.axis_preferences[0]
+		faction.tension = 40.0
+		religion.shift_axis(pref["axis"], -10.0 * pref["direction"])
+		assert_almost_eq(TurnManager.next_tension(religion, faction) - 40.0,
+			10.0 * TurnManager.TENSION_PER_OPPOSED_POINT * row[1], 0.001, row[0])
+		religion.axes = religion.baseline_axes.duplicate()
+		assert_eq(TurnManager.next_tension(religion, faction), 40.0 - TurnManager.TENSION_DECAY, row[0])
+
+func test_doctrine_forecast_matches_the_slower_growth() -> void:
+	var gs := _state(EAST)
+	var east: Religion = gs.get_religion(EAST)
+	var pref: Dictionary = east.dominant_faction().axis_preferences[0]
+	var delta: float = -10.0 * pref["direction"]
+	var preview := DoctrineManager.new().preview_shift(east, pref["axis"], delta)
+	east.shift_axis(pref["axis"], delta)
+	for row: Dictionary in preview:
+		var faction: Faction = row["faction"]
+		assert_almost_eq(row["per_turn"], TurnManager.next_tension(east, faction) - faction.tension, 0.001, faction.id)
+
+func test_small_zoroastrianism_presses_its_neighbours_twice_as_hard() -> void:
+	# Mezopotamia graniczy z Persją i Persepolis: 2 punkty z każdej strony.
+	for row: Array in [[[], 8.0], [["kijow", "gardariki", "nowogrod"], 4.0]]:
+		var gs := _state()
+		for id: String in row[0]:
+			_province(gs, id).owner = ZORO
+		var target := _province(gs, "mezopotamia")
+		target.pressure.clear()
+		TurnManager.new()._apply_passive_pressure(gs)
+		assert_eq(target.get_pressure(ZORO), row[1], "dodatkowe prowincje: %d" % row[0].size())
+
+func test_coptic_provinces_resist_foreign_pressure() -> void:
+	var gs := _state()
+	var egypt := _province(gs, "abisynia")
+	egypt.terrain = "plains"
+	egypt.pressure.clear()
+	TurnManager.new()._apply_passive_pressure(gs)
+	assert_eq(egypt.get_pressure(ARABS), 1.5)
+	var pm := PreacherManager.new()
+	assert_eq(pm.pressure_per_turn(gs, egypt), PreacherManager.PRESSURE_PER_TURN * 0.75)
+	assert_eq(pm.pressure_per_turn(gs, _province(gs, "jemen")), PreacherManager.PRESSURE_PER_TURN)
+	gs.get_religion(ARABS).prestige = 100
+	assert_true(pm.dispatch(gs, ARABS, "abisynia"))
+	egypt.pressure[ARABS] = 50.0
+	pm.process(gs, AIManager.new())
+	assert_eq(egypt.get_pressure(ARABS), 56.0)
+
+func test_one_mission_does_not_convert_a_coptic_province() -> void:
+	for row: Array in [["", true], [TraitManager.DESERT_MEMORY, false]]:
+		var gs := _state(COPTS)	# gracz się nie broni
+		gs.get_religion(COPTS).trait_id = row[0]
+		gs.get_religion(ARABS).prestige = 100
+		var target := _province(gs, "abisynia")
+		target.pressure[ARABS] = Province.PASSIVE_PRESSURE_CAP
+		var pm := PreacherManager.new()
+		assert_true(pm.dispatch(gs, ARABS, "abisynia"))
+		for i in 12:
+			pm.process(gs, AIManager.new())
+		assert_eq(target.owner == ARABS, row[1], "cecha: %s" % row[0])
