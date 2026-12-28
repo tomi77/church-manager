@@ -105,6 +105,19 @@ func test_hover_marks_the_province_under_the_cursor() -> void:
 	assert_eq(map.hovered_id, "mezopotamia")
 	assert_eq(map._get_tooltip(_town(map, "mezopotamia")), "Mezopotamia")
 
+func test_hover_redraws_only_the_hover_layer() -> void:
+	var map := await _view(_make_state())
+	map.get_viewport().notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+	await get_tree().process_frame
+	var drawn := {}
+	for part: String in ["Fill", "Hover"]:
+		var layer := map.get_node_or_null("%" + part)
+		if layer != null:
+			layer.draw.connect(func() -> void: drawn[part] = true)
+	_move(map, _town(map, "mezopotamia"))
+	await get_tree().process_frame
+	assert_eq(drawn.keys(), ["Hover"])
+
 # ---------- widok ----------
 
 func test_zoom_keeps_the_point_under_the_cursor() -> void:
@@ -167,6 +180,11 @@ func test_refresh_and_resize_keep_the_view() -> void:
 	assert_almost_eq(map.zoom, map.min_zoom(), 0.001)
 	var world := Rect2(map.to_view(Vector2.ZERO), MapGeometry.shared().size * map.zoom).grow(0.5)
 	assert_true(world.encloses(Rect2(Vector2.ZERO, map.size)), "większe okno nie odsłania pustki")
+	map.size = Vector2(900, 500)
+	map.reveal("mekka")
+	watch_signals(map)
+	_click(map, _town(map, "mekka"))
+	assert_signal_emitted_with_parameters(map, "province_selected", ["mekka"])
 
 func test_reveal_moves_a_covered_town_out_of_the_panel() -> void:
 	var map := await _view(_make_state())
@@ -218,6 +236,22 @@ func test_buttons_and_keys_change_the_view() -> void:
 	_key(map, KEY_MINUS)
 	assert_almost_eq(map.zoom, zoom, 0.001)
 
+func test_zoom_keys_work_while_a_map_button_has_focus() -> void:
+	var map := await _view(_make_state())
+	map.show_whole_map()
+	var button: Button = map.get_node("%ZoomInButton")
+	_click(map, button.get_global_rect().get_center())
+	assert_eq(map.get_viewport().gui_get_focus_owner(), button)
+	var zoom := map.zoom
+	assert_almost_eq(zoom, map.min_zoom() * MapView.ZOOM_STEP, 0.001)
+	_key(map, KEY_EQUAL)
+	assert_almost_eq(map.zoom, zoom * MapView.ZOOM_STEP, 0.001, "dokładnie jeden krok")
+	_key(map, KEY_MINUS)
+	assert_almost_eq(map.zoom, zoom, 0.001)
+	map.grab_focus()
+	_key(map, KEY_EQUAL)
+	assert_almost_eq(map.zoom, zoom * MapView.ZOOM_STEP, 0.001, "fokus na mapie też daje jeden krok")
+
 func test_closer_view_shows_the_denser_terrain() -> void:
 	var map := await _view(_make_state())
 	map.show_whole_map()
@@ -244,6 +278,25 @@ func test_visible_names_do_not_overlap_and_the_selected_one_stays() -> void:
 	var label: Label = map.get_node_for_id("mekka").get_node("%NameLabel")
 	assert_gte(label.get_theme_font_size("font_size"), 11)
 
+func test_the_players_name_wins_over_an_alphabetically_earlier_one() -> void:
+	var state := _make_state()
+	var map := await _view(state, Vector2(800, 390))	# nazwy Abisynii i Jemenu nachodzą tu na siebie
+	map.show_whole_map()
+	var names: Array[Rect2] = []
+	for id: String in ["abisynia", "jemen"]:
+		var rect := map.get_node_for_id(id).name_rect()
+		rect.position += _town(map, id)
+		names.append(rect)
+	assert_true(names[0].intersects(names[1]), "bez tego test niczego nie sprawdza")
+	for p: Province in state.province_graph.provinces_with_owner("islam"):
+		p.change_owner(EAST)
+	map.refresh()
+	assert_true(map.get_node_for_id("abisynia").name_visible)
+	assert_false(map.get_node_for_id("jemen").name_visible)
+	state.province_graph.get_province("jemen").change_owner("islam")
+	map.refresh()
+	assert_true(map.get_node_for_id("jemen").name_visible)
+	assert_false(map.get_node_for_id("abisynia").name_visible)
 # ---------- oznaczenia ----------
 
 func test_occupation_names_the_occupier_and_ends_with_the_war() -> void:

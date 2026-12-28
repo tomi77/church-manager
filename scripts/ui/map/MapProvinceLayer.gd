@@ -2,8 +2,9 @@ class_name MapProvinceLayer
 extends Node2D
 
 # Kolory prowincji i oznaczenia stanu. „fill” leży pod rzekami, „marks” nad nimi, „alert” pulsuje osobno.
+# „hover” to sama najechana prowincja, żeby ruch myszy nie rysował od nowa wszystkich kolorów.
 
-@export_enum("fill", "marks", "alert") var part: String = "fill"
+@export_enum("fill", "hover", "marks", "alert") var part: String = "fill"
 
 const SELECTED_WIDTH := 5.5
 const THREAT_WIDTH := 4.5
@@ -24,6 +25,10 @@ func _draw() -> void:
 		"fill":
 			for id: String in ids:
 				_draw_fill(geometry, id)
+		"hover":
+			if map.hovered_id in ids:	# na wierzchu koloru z „fill”: razem krycie około 0,42
+				for polygon in geometry.polygons(map.hovered_id):
+					draw_colored_polygon(polygon, Color(UIConstants.map_color(map.owner_of(map.hovered_id)), 0.2))
 		"marks":	# osobne przebiegi, żeby granica sąsiada nie przecięła obwódki
 			for id: String in ids:
 				for polygon in geometry.polygons(id):
@@ -43,7 +48,7 @@ func _draw() -> void:
 func _draw_fill(geometry: MapGeometry, id: String) -> void:
 	var color := UIConstants.map_color(map.owner_of(id))
 	for polygon in geometry.polygons(id):
-		draw_colored_polygon(polygon, Color(color, 0.42 if id == map.hovered_id else 0.27))
+		draw_colored_polygon(polygon, Color(color, 0.27))
 	for ring in geometry.inset(id):
 		_outline(ring, Color(color, 0.5), MapGeometry.BAND_INSET * 2.0)
 	var occupier := map.occupier_of(id)

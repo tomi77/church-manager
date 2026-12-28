@@ -12,6 +12,8 @@ const MAX_ZOOM_RATIO := 6.0		# względem widoku całej mapy
 const ZOOM_STEP := 1.25
 const WHEEL_STEP := 1.12
 const PAN_STEP := 60.0			# strzałki, w pikselach
+const ZOOM_IN_KEYS: Array[Key] = [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD]
+const ZOOM_OUT_KEYS: Array[Key] = [KEY_MINUS, KEY_KP_SUBTRACT]
 const DRAG_THRESHOLD := 6.0		# mniejszy ruch to nadal kliknięcie
 const NEAR_SYMBOLS_FROM := 2.0	# krotność widoku całej mapy: początek i koniec przejścia między zestawami symboli
 const NEAR_SYMBOLS_FULL := 2.9
@@ -39,6 +41,7 @@ var _pulse: Tween = null
 
 @onready var _content: Control = %MapContent
 @onready var _fill: MapProvinceLayer = %Fill
+@onready var _hover: MapProvinceLayer = %Hover
 @onready var _marks: MapProvinceLayer = %Marks
 @onready var _alert: MapProvinceLayer = %Alert
 @onready var _water: MapTerrainLayer = %Water
@@ -48,7 +51,7 @@ var _pulse: Tween = null
 @onready var _nodes_layer: Control = %NodesLayer
 
 func _ready() -> void:
-	for layer: MapProvinceLayer in [_fill, _marks, _alert]:
+	for layer: MapProvinceLayer in [_fill, _hover, _marks, _alert]:
 		layer.map = self
 	_add_symbols(_far_symbols, "far")
 	_add_symbols(_near_symbols, "near")
@@ -78,7 +81,7 @@ func refresh() -> void:
 			_spawn_node(p.id)
 		_nodes[p.id].set_province(p)
 		_nodes[p.id].set_selected(p.id == selected_id)
-	for layer: MapProvinceLayer in [_fill, _marks, _alert]:
+	for layer: MapProvinceLayer in [_fill, _hover, _marks, _alert]:
 		layer.queue_redraw()
 	_update_pulse()
 	_ensure_home_view()
@@ -142,7 +145,7 @@ func province_at(point: Vector2) -> String:
 func _set_hovered(id: String) -> void:
 	if hovered_id != id:
 		hovered_id = id
-		_fill.queue_redraw()
+		_hover.queue_redraw()
 
 func _get_tooltip(at: Vector2) -> String:
 	var id := province_at(at)
@@ -221,7 +224,7 @@ func _apply_view() -> void:
 	_content.position = -_offset * zoom
 	# Grubość linii zmienia się skokami, żeby nie rysować mapy od nowa przy każdym ruchu kółka.
 	var line_scale := 1.0 / pow(1.5, roundf(log(zoom) / log(1.5)))
-	for layer: Node2D in [_water, _coast, _fill, _marks, _alert]:
+	for layer: Node2D in [_water, _coast, _marks, _alert]:
 		layer.line_scale = line_scale
 	var near := smoothstep(NEAR_SYMBOLS_FROM, NEAR_SYMBOLS_FULL, zoom / min_zoom())
 	_far_symbols.modulate.a = 1.0 - near
@@ -279,8 +282,10 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 			accept_event()
 		MOUSE_BUTTON_LEFT:
 			if event.pressed:
-				_pressed_at = event.position
-				_dragging = false
+				# Po pierwszym kliknięciu mapa mogła się przesunąć; drugie z pary trafiłoby gdzie indziej.
+				if not event.double_click:
+					_pressed_at = event.position
+					_dragging = false
 			elif _pressed_at != Vector2.INF:
 				var clicked := not _dragging
 				_pressed_at = Vector2.INF
@@ -315,12 +320,23 @@ func _on_mouse_motion(event: InputEventMouseMotion) -> void:
 		_set_hovered("")
 		pan(event.position - _pressed_at)
 
+# Po kliknięciu miasta albo przycisku fokus ma on, a klawisze przybliżania nadal należą do mapy.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.pressed and event.keycode in ZOOM_IN_KEYS + ZOOM_OUT_KEYS and is_visible_in_tree():
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused != null and is_ancestor_of(focused):
+			_on_key(event)
+
 func _on_key(event: InputEventKey) -> void:
+	if event.keycode in ZOOM_IN_KEYS:
+		zoom_at(size * 0.5, ZOOM_STEP)
+		accept_event()
+		return
+	if event.keycode in ZOOM_OUT_KEYS:
+		zoom_at(size * 0.5, 1.0 / ZOOM_STEP)
+		accept_event()
+		return
 	match event.keycode:
-		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
-			zoom_at(size * 0.5, ZOOM_STEP)
-		KEY_MINUS, KEY_KP_SUBTRACT:
-			zoom_at(size * 0.5, 1.0 / ZOOM_STEP)
 		KEY_LEFT:
 			pan(Vector2(PAN_STEP, 0))
 		KEY_RIGHT:

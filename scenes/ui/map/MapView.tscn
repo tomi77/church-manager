@@ -36,6 +36,11 @@ script = ExtResource("2")
 unique_name_in_owner = true
 script = ExtResource("3")
 
+[node name="Hover" type="Node2D" parent="MapContent"]
+unique_name_in_owner = true
+script = ExtResource("3")
+part = "hover"
+
 [node name="Water" type="Node2D" parent="MapContent"]
 unique_name_in_owner = true
 script = ExtResource("2")

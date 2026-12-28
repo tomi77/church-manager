@@ -14,13 +14,13 @@ func _settle() -> void:
 	for i in 4:
 		await get_tree().process_frame
 
-func _shell(extent: Vector2i) -> MainShell:
+func _shell(extent: Vector2i, player_id := "coptic_christianity") -> MainShell:
 	var viewport := SubViewport.new()
 	viewport.size = extent
 	add_child_autofree(viewport)
 	var state := GameStateScript.new()
 	add_child_autofree(state)
-	state.initialize("coptic_christianity", ReligionLoader.load_from_file("res://data/religions_historical.json"),
+	state.initialize(player_id, ReligionLoader.load_from_file("res://data/religions_historical.json"),
 		ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json"))
 	var shell: MainShell = MainShellScene.instantiate()
 	viewport.add_child(shell)
@@ -99,6 +99,23 @@ func test_every_selected_town_stays_clear_of_the_panel_on_the_whole_map() -> voi
 	var world := Rect2(_map.to_view(Vector2.ZERO), MapGeometry.shared().size * _map.zoom).grow(0.5)
 	assert_true(world.encloses(Rect2(Vector2.ZERO, _map.size)), "po zamknięciu nie zostaje pusty pas")
 
+func test_a_double_click_keeps_the_panel_open_when_the_map_moves() -> void:
+	await _shell(Vector2i(1280, 720), "islam")
+	_map.get_node("%HomeButton").emit_signal("pressed")
+	var at := _town("konstantynopol")
+	for double: bool in [false, true]:
+		for down: bool in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.position = at
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = down
+			event.double_click = double and down
+			_tab.get_viewport().push_input(event, true)
+		await _settle()
+	assert_gt(_town("konstantynopol").distance_to(at), MapView.TOWN_HIT.size.x, "mapa przesunęła się po pierwszym kliknięciu")
+	assert_true(_panel.visible)
+	assert_eq(_panel.current_province_id, "konstantynopol")
+
 func test_opening_the_panel_guards_the_actions_against_a_double_click() -> void:
 	await _shell(Vector2i(1280, 720))
 	await _click(_town("jerozolima"))
@@ -130,12 +147,15 @@ func test_changing_the_tab_keeps_the_view_and_the_selection() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
 	await _click(_town("egipt"))
 	var town := _town("egipt")
+	assert_eq(_map.selected_id, "egipt")
 	shell.set_current_tab("faith")
 	shell.set_current_tab("map")
 	shell.refresh()
 	await _settle()
 	assert_almost_eq(_town("egipt"), town, Vector2.ONE * 0.1)
 	assert_eq(_panel.current_province_id, "egipt")
+	assert_eq(_map.selected_id, "egipt")
+	assert_true(_map.get_node_for_id("egipt").is_selected)
 
 func test_escape_under_a_dialog_does_not_close_the_panel() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
