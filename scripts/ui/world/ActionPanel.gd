@@ -451,6 +451,7 @@ func _in_active_war(a: String, b: String) -> bool:
 
 func _hide_all() -> void:
 	_name_label.text = ""
+	_trait_label.visible = false
 	_terms_label.visible = false
 	_grievance_box.visible = false
 	_coalition_box.visible = false

@@ -91,7 +91,6 @@ static func religion_accent_color(religion_id: String) -> Color:
 			return RELIGION_ACCENT_COLORS[key]
 	return RELIGION_ACCENT_COLOR_DEFAULT
 
-# Trait info — 12 wpisów, wiernie zsumaryzowane z 05-religion-profiles-design.md
 # Cechy religii w grze (spec 23, etap 8a). Liczby pochodzą z TraitManager.
 const TRAIT_INFO: Dictionary = {
 	TraitManager.UMMA: {

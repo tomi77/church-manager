@@ -48,9 +48,14 @@ func _status(state: Node) -> String:
 func test_umma_status_depends_on_mecca():
 	var state := _make_state("islam")
 	autofree(state)
+	var c := await _instance_card(state)
+	var label: Label = c.get_node("%StatusLabel")
 	assert_eq(_status(state), "Nie działa: Mekkę ma inna religia (Religie Arabskie).")
 	state.province_graph.get_province("mekka").owner = "islam"
 	assert_eq(_status(state), "Działa: +2 prestiżu na turę.")
+	assert_eq(label.text, "Nie działa: Mekkę ma inna religia (Religie Arabskie).")
+	c.refresh()
+	assert_eq(label.text, "Działa: +2 prestiżu na turę.")
 
 func test_sassanian_status_has_two_parts():
 	var state := _make_state("zoroastrianism")
