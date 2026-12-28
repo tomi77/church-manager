@@ -130,6 +130,7 @@ func _refresh_war_decision() -> void:
 		if _war_dialog == null and not _pending_summary.is_empty():
 			_open_summary_dialog()
 	_header.set_end_turn_enabled(state.game_outcome == null and _war_dialog == null and _summary_dialog == null)
+	_wire_keyboard()
 	_update_keyboard_lock()
 
 # Przyciemnienie zatrzymuje tylko mysz, więc wszystko pod okienkiem traci też fokus.
@@ -307,10 +308,14 @@ func _on_tab_changed(tab_id: String) -> void:
 	_factions_tab.visible = tab_id == "factions"
 	_window.visible = opened
 	_window_title.text = WINDOW_TITLES.get(tab_id, "")
-	_tab_bar.set_next_focus(_window_close if opened else null)
+	_wire_keyboard()
 	if opened and _map_tab.has_open_province():
 		_map_tab.close_panel()
 	_cover_map()
+
+# Wołane po każdej zmianie okna i stanu „Zakończ turę”.
+func _wire_keyboard() -> void:
+	_header.wire_keyboard(_tab_bar.buttons(), _window_close if _window.visible else null)
 
 # ---------- układ: mapa pod spodem, pasek u góry, okno z prawej ----------
 

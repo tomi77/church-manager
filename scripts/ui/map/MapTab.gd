@@ -59,9 +59,6 @@ func open_province(province_id: String) -> void:
 	_map_view.set_selected_id(province_id)
 	_on_province_selected(province_id)
 
-func selected_province() -> String:
-	return _detail_panel.current_province_id
-
 func _on_province_selected(province_id: String) -> void:
 	_detail_panel.set_province(province_id)
 	_map_view.covered_right = _detail_panel.size.x

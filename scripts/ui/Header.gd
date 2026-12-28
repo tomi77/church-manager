@@ -69,6 +69,25 @@ func set_end_turn_enabled(enabled: bool) -> void:
 func is_end_turn_disabled() -> bool:
 	return _end_turn_btn.disabled if is_inside_tree() else false
 
+# Klawiatura na pasku (spec 25). Strzałki chodzą po przyciskach okien i „Zakończ turę”, a nie na mapę.
+# Przy otwartym oknie Tab z końca paska prowadzi prosto do niego, a nie przez wszystkie miasta mapy;
+# nieaktywny „Zakończ turę” wypada z tej drogi. window_close == null: żadne okno nie jest otwarte.
+func wire_keyboard(tab_buttons: Array[Button], window_close: Control) -> void:
+	var row := tab_buttons.duplicate()
+	row.append(_end_turn_btn)
+	var last: Button = tab_buttons[-1] if _end_turn_btn.disabled else _end_turn_btn
+	var end := row.find(last)
+	for i in row.size():
+		var button: Button = row[i]
+		button.focus_neighbor_left = button.get_path_to(row[maxi(i - 1, 0)])
+		button.focus_neighbor_right = button.get_path_to(row[i + 1] if i < end else button)
+		button.focus_next = NodePath()
+	if window_close == null:
+		return
+	last.focus_next = last.get_path_to(window_close)
+	_end_turn_btn.focus_next = _end_turn_btn.get_path_to(window_close)	# fokus mógł na nim zostać
+	window_close.focus_previous = window_close.get_path_to(last)
+
 # Polish plural: 0 → brak, 1 → wojna, 2-4 (except 12-14) → wojny, else → wojen.
 func _wars_label(n: int) -> String:
 	if n == 0:

@@ -89,10 +89,12 @@ func _waiting_ideas() -> int:
 func _on_tab_pressed(tab_id: String) -> void:
 	set_current_tab(MAP if tab_id == current_tab else tab_id)
 
-# Tab z klawiatury ma iść z przycisku prosto do otwartego okna, a nie przez wszystkie miasta mapy.
-func set_next_focus(control: Control) -> void:
-	for button: Button in _buttons.values():
-		button.focus_next = button.get_path_to(control) if control != null else NodePath()
+# Przyciski okien od lewej.
+func buttons() -> Array[Button]:
+	var row: Array[Button] = []
+	for tab_id: String in TABS:
+		row.append(_buttons[tab_id])
+	return row
 
 func focus_tab(tab_id: String, hide_ring: bool = true) -> void:
 	_buttons[tab_id].grab_focus(hide_ring)

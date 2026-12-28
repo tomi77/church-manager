@@ -1,6 +1,6 @@
 extends GutTest
 
-# Zakładka Mapa w prawdziwym układzie okna: mapa na całą szerokość, panel wysuwany nad nią.
+# Prawdziwy układ gry: mapa na całe okno, a nad nią pasek, ostrzeżenia, okna zakładek i panel prowincji.
 
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
@@ -203,14 +203,93 @@ func test_a_window_closes_with_the_button_escape_and_its_tab() -> void:
 		assert_eq(_map.covered_right, 0.0, way)
 		assert_true(tab_button.has_focus(), way)
 
-# Tab z klawiatury prowadzi z przycisku do okna, a nie przez miasta na mapie.
-func test_the_keyboard_goes_from_the_tab_to_its_window() -> void:
+# Tab z klawiatury prowadzi z paska do okna, a nie przez miasta na mapie.
+func test_the_keyboard_goes_from_the_bar_to_the_window() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
-	var tab_button: Button = shell.get_node("%TabBar").get_node("%FaithButton")
+	var end_turn: Button = shell.get_node("%Header").get_node("%EndTurnButton")
 	shell.set_current_tab("faith")
-	assert_eq(tab_button.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
+	assert_eq(end_turn.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
 	shell.set_current_tab(UITabBar.MAP)
-	assert_ne(tab_button.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
+	assert_ne(end_turn.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
+
+func _key(code: Key, shift := false) -> Control:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.shift_pressed = shift
+		event.pressed = down
+		_tab.get_viewport().push_input(event, true)
+	return _tab.get_viewport().gui_get_focus_owner()
+
+# Wiara, Świat, Frakcje, Zakończ turę.
+func _bar(shell: MainShell) -> Array[Control]:
+	var row: Array[Control] = []
+	for path: String in ["%FaithButton", "%WorldButton", "%FactionsButton"]:
+		row.append(shell.get_node("%TabBar").get_node(path))
+	row.append(shell.get_node("%Header").get_node("%EndTurnButton"))
+	return row
+
+# Tab od Wiary aż z powrotem do niej; oddaje odwiedzone kontrolki po kolei.
+func _tab_round(shell: MainShell) -> Array[Control]:
+	var first := _bar(shell)[0]
+	first.grab_focus()
+	var visited: Array[Control] = [first]
+	for i in 200:
+		var focused := _key(KEY_TAB)
+		if focused == first:
+			return visited
+		visited.append(focused)
+	fail_test("Tab nie wraca na Wiarę")
+	return visited
+
+func _assert_round(shell: MainShell, row: Array[Control], tab: String) -> void:
+	var visited := _tab_round(shell)
+	var close: Control = shell.get_node("%WindowCloseButton")
+	assert_eq(visited.slice(0, row.size() + 1), row + [close], tab)
+	var window: Control = shell.get_node("%GameWindow")
+	for control: Control in visited.slice(row.size()):
+		assert_true(window.is_ancestor_of(control), "%s: %s poza oknem" % [tab, control.get_path()])
+	close.grab_focus()
+	assert_eq(_key(KEY_TAB, true), row[-1], "%s: Shift+Tab z ×" % tab)
+
+func test_tab_goes_round_the_bar_and_the_open_window() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	for tab: String in UITabBar.TABS:
+		shell.set_current_tab(tab)
+		await _settle()
+		_assert_round(shell, _bar(shell), tab)
+
+func test_arrows_walk_the_bar_and_stop_at_its_ends() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	var row := _bar(shell)
+	for tab: String in [UITabBar.MAP, "faith", "world", "factions"]:
+		shell.set_current_tab(tab)
+		await _settle()
+		row[0].grab_focus()
+		for i: int in [1, 2, 3, 3]:
+			assert_eq(_key(KEY_RIGHT), row[i], "%s: w prawo" % tab)
+		for i: int in [2, 1, 0, 0]:
+			assert_eq(_key(KEY_LEFT), row[i], "%s: w lewo" % tab)
+
+# Po końcu gry „Zakończ turę” jest nieaktywny, a okna nadal można przeglądać.
+func test_a_disabled_end_turn_does_not_cut_off_the_window() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	var outcome := GameOutcome.new()
+	outcome.winner_id = "islam"
+	outcome.reason = "turn_limit"
+	_tab.state.game_outcome = outcome
+	shell.refresh()
+	for child: Node in shell.get_children():
+		if child is GameOverDialog:
+			child.emit_signal("closed")
+	assert_true(shell.is_end_turn_disabled())
+	var row := _bar(shell).slice(0, 3)
+	for tab: String in UITabBar.TABS:
+		shell.set_current_tab(tab)
+		await _settle()
+		_assert_round(shell, row, tab)
+	row[2].grab_focus()
+	assert_eq(_key(KEY_RIGHT), row[2], "w prawo nie ma dokąd")
 
 var _view_before: Array = []
 
