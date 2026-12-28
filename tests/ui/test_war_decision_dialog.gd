@@ -491,6 +491,9 @@ func test_end_turn_and_war_controls_fit_1280x720() -> void:
 	var rows: Array = shell.get_node("%WorldTab").get_node("%ConflictSection").get_node("%ListVBox").get_children().filter(
 		func(r: Node) -> bool: return not r.is_queued_for_deletion())
 	assert_eq(rows.size(), 3, "wiersz na każdą wojnę")
+	var list: ScrollContainer = shell.get_node("%WorldTab").get_node("%ConflictSection").get_node("%ListScroll")
+	for button: Button in rows[0].get_child(1).get_children():
+		assert_true(list.get_global_rect().encloses(button.get_global_rect()), "bez przewijania: " + button.text)
 	for row: Node in rows:
 		assert_true(row.is_visible_in_tree())
 		for button: Button in row.get_child(1).get_children():
