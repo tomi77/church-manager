@@ -35,6 +35,7 @@ var fill_alpha: float = 0.27	# krycie koloru właściciela na terenie
 
 var _offset := Vector2.ZERO		# punkt mapy w lewym górnym rogu widoku
 var _pressed_at := Vector2.INF
+var _clicked_at := Vector2.INF	# punkt widoku, tylko na czas wyboru obszaru myszą
 var _dragging: bool = false
 
 @onready var _content: Control = %MapContent
@@ -164,13 +165,16 @@ func reveal(id: String) -> void:
 	var box := _focus_box(id)
 	var at := to_view(box.position)
 	var room := Rect2(Vector2.ZERO, Vector2(size.x - covered_right, size.y)).grow(-FOCUS_MARGIN).abs()
-	var slack := room.size - box.size * zoom	# ujemny: obszar się nie mieści, więc staje na środku
+	var slack := room.size - box.size * zoom	# ujemny: obszar się nie mieści
 	var last := room.position + slack.max(Vector2.ZERO)
-	var target := at.clamp(room.position, last)
+	var by := at.clamp(room.position, last) - at
 	for axis in 2:
 		if slack[axis] < 0.0:
-			target[axis] = room.position[axis] + slack[axis] * 0.5
-	pan(target - at)
+			if _clicked_at == Vector2.INF:	# klawiatura, zmiana okna: obszar staje na środku
+				by[axis] = room.position[axis] + slack[axis] * 0.5 - at[axis]
+			else:	# mysz: wystarczy, że widać kliknięte miejsce
+				by[axis] = clampf(_clicked_at[axis], room.position[axis], room.end[axis]) - _clicked_at[axis]
+	pan(by)
 
 func _on_resized() -> void:
 	if state == null or area_ids().is_empty() or size.x <= 0.0 or size.y <= 0.0:
@@ -243,7 +247,9 @@ func _on_visibility_changed() -> void:
 func _click(at: Vector2) -> void:
 	var id := area_at(at)
 	if id != "":
+		_clicked_at = at
 		_select(id)
+		_clicked_at = Vector2.INF
 	elif selected_id != "":
 		emit_signal("selection_cleared")
 

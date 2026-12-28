@@ -93,6 +93,45 @@ func test_the_chosen_land_moves_out_from_under_the_card() -> void:
 	_click_name(m, "zoroastrianism")
 	assert_lte(_map(m).name_rect("zoroastrianism").end.x, _map(m).size.x - 330.0)
 
+func _town(m: StartMenu, province_id: String) -> Vector2:
+	return _map(m).to_view(MapGeometry.shared().town(province_id))
+
+# Ustawia miasto w punkcie widoku i klika je. Zwraca miejsce sprzed kliknięcia, bo brzeg mapy może je przesunąć.
+func _click_town(m: StartMenu, province_id: String, ratio: float, at: Vector2) -> Vector2:
+	m.close_card()
+	_map(m).show_whole_map()
+	_map(m).zoom_at(Vector2.ZERO, ratio)
+	_map(m).pan(at - _town(m, province_id))
+	var before := _town(m, province_id)
+	_click(m, _map(m).global_position + before)
+	return before
+
+func test_the_clicked_place_stays_beside_the_card() -> void:
+	var m := await _instance_menu()
+	var beside := Rect2(Vector2.ZERO, _map(m).size - Vector2(330, 0))
+	for ratio: float in [3.0, 6.0]:
+		for id: String in _map(m)._owners:
+			var before := _click_town(m, id, ratio, _map(m).size * Vector2(0.85, 0.5))
+			assert_gt(before.x, beside.end.x, "bez tego test niczego nie sprawdza: " + id)
+			assert_true(_card(m).visible, id)
+			assert_true(beside.has_point(_town(m, id)), "%s ×%d: %s" % [id, ratio, _town(m, id)])
+
+func test_a_click_beside_the_card_does_not_move_a_land_too_big_to_fit() -> void:
+	var m := await _instance_menu()
+	var before := _click_town(m, "libia", 3.0, _map(m).size * Vector2(0.3, 0.5))
+	assert_eq(_card(m).religion_id, "eastern_christianity")
+	assert_almost_eq(_town(m, "libia"), before, Vector2(0.5, 0.5))
+
+func test_the_keyboard_still_centers_a_land_too_big_to_fit() -> void:
+	var m := await _instance_menu()
+	_click_town(m, "libia", 3.0, _map(m).size * Vector2(0.3, 0.5))	# wcześniejsze kliknięcie nie może mieć wpływu
+	m.close_card()
+	_map(m)._names["eastern_christianity"].grab_focus()
+	_key(m, KEY_ENTER)
+	assert_true(_card(m).visible)
+	var center := _map(m).to_view(_map(m)._focus_box("eastern_christianity").get_center())
+	assert_almost_eq(center, (_map(m).size - Vector2(330, 0)) * 0.5, Vector2(0.5, 0.5))
+
 func test_another_religion_replaces_the_card() -> void:
 	var m := await _instance_menu()
 	_click_name(m, "coptic_christianity")
