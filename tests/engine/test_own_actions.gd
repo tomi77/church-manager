@@ -429,6 +429,21 @@ func test_npc_east_picks_the_axis_that_drifted_most() -> void:
 			east.axes[axis] = east.baseline_axes[axis] - (15.0 - 5.0 * i) * toward
 		assert_eq(_choice(gs, EAST).get("axis", ""), order[0])
 
+func test_npc_east_holds_no_council_when_no_faction_wants_the_axis_back() -> void:
+	var gs := _state(WEST)
+	var east: Religion = gs.get_religion(EAST)
+	var pref: Dictionary = east.dominant_faction().axis_preferences[0]
+	var axis: String = pref["axis"]
+	east.axes[axis] = east.baseline_axes[axis] - AIManager.AI_COUNCIL_MIN_DRIFT * pref["direction"]
+	assert_eq(_choice(gs, EAST).get("axis", ""), axis)
+	# po schizmie odchodzą frakcje, które chcą cofnięcia osi
+	for faction: Faction in east.factions.duplicate():
+		if faction.axis_preferences.any(func(p: Dictionary) -> bool:
+				return p["axis"] == axis and p["direction"] == pref["direction"]):
+			east.factions.erase(faction)
+	assert_false(east.factions.is_empty())
+	assert_eq(_choice(gs, EAST), {})
+
 func test_npc_preachers_skip_a_protected_province() -> void:
 	var gs := _state(WEST)
 	var ai := AIManager.new()
@@ -470,6 +485,7 @@ func test_npc_zoroastrians_guard_the_most_endangered_province() -> void:
 func test_npc_copts_send_a_monk_after_the_grace_period() -> void:
 	var gs := _state(WEST)
 	_province(gs, "jerozolima").pressure[COPTS] = 40.0
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS	# ostatnia tura wstrzymania
 	_npc_turn(gs)
 	assert_true(gs.preacher_missions.is_empty())
 	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1

@@ -1,6 +1,7 @@
 extends GutTest
 
-# Całe partie z losowym graczem (spec 23, etap 8a): po każdej turze sprawdzamy reguły wsparcia i koalicji.
+# Całe partie z losowym graczem (spec 23, etapy 8a i 8b): po każdej turze sprawdzamy reguły wsparcia i koalicji
+# oraz to, że w prowincji chronionej Świętym Ogniem nie ma obcej presji.
 # Gracz korzysta z tych samych bramek co UI. Wynik partii nie jest tu ważny.
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const TURNS := 80
@@ -21,7 +22,7 @@ func test_random_games_keep_support_and_coalition_rules() -> void:
 		for player_id: String in VictoryManager.UNIQUE_VICTORIES:
 			_play(player_id, game_seed)
 	assert_eq(_broken, [] as Array[String])
-	for what: String in ["wojna gracza", "uderzenie gracza", "wsparcie sojusznika", "wsparcie koalicji", "koalicja", "odpowiedź na wezwanie", "sojusz gracza", "własna akcja gracza"]:
+	for what: String in ["wojna gracza", "uderzenie gracza", "wsparcie sojusznika", "wsparcie koalicji", "koalicja", "odpowiedź na wezwanie", "sojusz gracza", "własna akcja gracza", "Święty Ogień"]:
 		assert_true(_seen.has(what), "w żadnej partii nie było: " + what)
 
 func _play(player_id: String, game_seed: int) -> void:
@@ -134,6 +135,7 @@ func _check(gs: Node) -> void:
 			_expect(cm.supported_side(gs, war, id) == war.coalition_supporters[id], gs, "%s pomaga bez koalicji" % id)
 	for province: Province in gs.province_graph.all_provinces():
 		if province.is_protected(gs.current_turn - 1):	# także w ostatniej turze ognia
+			_seen["Święty Ogień"] = true
 			for id: String in province.pressure:
 				_expect(id == province.owner or province.get_pressure(id) == 0.0, gs, "obca presja w chronionej prowincji %s" % province.id)
 	var targets: Array[String] = []
