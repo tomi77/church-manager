@@ -66,6 +66,7 @@ var _graph: ProvinceGraph
 var _shapes := {}	# id -> Array[PackedVector2Array]
 var _rng := RandomNumberGenerator.new()
 var _warp := FastNoiseLite.new()
+var _failed := false	# po błędzie plik zostaje taki, jaki był
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -91,6 +92,9 @@ func _initialize() -> void:
 	for id: String in _shapes:
 		var town := _town(id)
 		data.provinces[id] = {"town": [_round(town.x), _round(town.y)], "polygons": _pack_all(_drawable(_shapes[id]))}
+	if _failed:
+		quit(1)
+		return
 	var file := FileAccess.open(OUT_PATH, FileAccess.WRITE)
 	file.store_string(JSON.stringify(data, "", false))
 	file.close()
@@ -289,6 +293,7 @@ func _routes() -> Array:
 				routes.append([ids[i], ids[j]])
 			elif touching and not neighbors:
 				push_error("%s i %s stykają się na mapie, ale nie sąsiadują w zasadach" % [ids[i], ids[j]])
+				_failed = true
 	return routes
 
 func _near(a: Array, b: Array, grow: float) -> bool:
@@ -421,6 +426,7 @@ func _drawable(polygons: Array[PackedVector2Array]) -> Array[PackedVector2Array]
 				pieces.append_array(_solid(Geometry2D.offset_polygon(inner, by)))
 		if not pieces.all(_can_fill):
 			push_error("Kształtu przy %s nie da się wypełnić" % p[0])
+			_failed = true
 		out.append_array(pieces)
 	return out
 

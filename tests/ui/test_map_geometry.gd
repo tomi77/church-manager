@@ -83,13 +83,13 @@ func test_terrain_symbols_exist_for_every_kind() -> void:
 			assert_gt(multimesh.mesh.get_surface_count(), 0, kind)
 
 func test_stripes_and_insets_stay_inside_the_province() -> void:
-	for id: String in ["lewant", "konstantynopol"]:
-		var geometry := MapGeometry.shared()
-		assert_gt(geometry.stripes(id).size(), 3)
+	var geometry := MapGeometry.shared()
+	for id: String in geometry.province_ids():
+		assert_gt(geometry.stripes(id).size(), 3, "%s: liczba pasów" % id)
 		for line in geometry.stripes(id):
 			if line[0].distance_to(line[-1]) > 1.0:
-				assert_eq(geometry.province_at((line[0] + line[-1]) * 0.5), id, "pas")
-		assert_gt(geometry.inset(id).size(), 0)
+				assert_eq(geometry.province_at((line[0] + line[-1]) * 0.5), id, "%s: pas" % id)
+		assert_gt(geometry.inset(id).size(), 0, "%s: brak wcięcia" % id)
 		for ring in geometry.inset(id):
 			for point in ring:
-				assert_eq(geometry.province_at(point), id, "wcięcie")
+				assert_eq(geometry.province_at(point), id, "%s: wcięcie" % id)
