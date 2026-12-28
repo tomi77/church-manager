@@ -996,6 +996,7 @@ Do etapu 9:
 - Koptowie wygrywają częściej (22 z 70), Chrześcijaństwo Zachodnie ani razu, a jego cecha rzadko ma okazję zadziałać (12 nowych wasali w 70 partiach).
 - Zoroastryzm prawie zawsze ma mniej niż 5 prowincji i Persepolis, więc obie premie działają niemal stale.
 - Teksty cech w `UIConstants.TRAIT_INFO` zakładają całe procenty i całkowity mnożnik presji, a odmiana („2 misje”, „1 misję”) pasuje do obecnych liczb. Po strojeniu trzeba je przejrzeć.
+- Opis kaznodziejów w panelu prowincji (`ProvinceActions`) nie ostrzega, że jedna misja przy presji 50 nie nawróci prowincji koptyjskiej (presja dochodzi do 86, potem spada przed 3. turą).
 
 ### 8b: akcje (przyjęty kierunek, szczegóły przed planem 8b)
 

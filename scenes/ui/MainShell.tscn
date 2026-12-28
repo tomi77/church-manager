@@ -42,7 +42,6 @@ size_flags_vertical = 3
 
 [node name="MapTab" parent="VBox/ContentArea" instance=ExtResource("6")]
 unique_name_in_owner = true
-visible = false
 
 [node name="FaithTab" parent="VBox/ContentArea" instance=ExtResource("7")]
 unique_name_in_owner = true
@@ -50,6 +49,7 @@ visible = false
 
 [node name="WorldTab" parent="VBox/ContentArea" instance=ExtResource("5")]
 unique_name_in_owner = true
+visible = false
 
 [node name="FactionsTab" parent="VBox/ContentArea" instance=ExtResource("8")]
 unique_name_in_owner = true
