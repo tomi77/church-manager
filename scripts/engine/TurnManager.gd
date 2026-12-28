@@ -40,7 +40,7 @@ func process_turn(state: Node) -> void:
 	_clear_turn_events(state)
 	_expire_ideas(state)
 	_apply_passive_pressure(state.province_graph)
-	_apply_holy_site_prestige(state)
+	_apply_province_prestige(state)
 	_update_faction_tensions(state)
 	_npc_respond_factions(state)
 	_process_schisms(state)
@@ -96,13 +96,17 @@ func _pressure_delta(terrain: String) -> float:
 		"desert": return 1.0
 		_: return 2.0
 
-func _apply_holy_site_prestige(state: Node) -> void:
+# Święte miejsca i cecha Umma.
+func _apply_province_prestige(state: Node) -> void:
 	for province: Province in state.province_graph.all_provinces():
 		if not province.is_holy_site or province.owner == "":
 			continue
 		var owner: Religion = state.get_religion(province.owner)
 		if owner != null:
 			owner.add_prestige(HOLY_SITE_PRESTIGE_PER_TURN)
+	var traits := TraitManager.new()
+	for religion: Religion in state.all_religions():
+		religion.add_prestige(traits.prestige_per_turn(state, religion))
 
 func _update_faction_tensions(state: Node) -> void:
 	for religion: Religion in state.all_religions():

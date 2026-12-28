@@ -647,7 +647,7 @@ func test_recognize_suzerainty_success() -> void:
 	var ok := dm.recognize_suzerainty(gs, "judaism", "western_christianity")
 	assert_true(ok, "akceptacja przy A<80, trust>40, brak wojny")
 	assert_eq(client.suzerain_id, "western_christianity")
-	assert_eq(patron.prestige, DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN)
+	assert_eq(patron.prestige, TraitManager.new().vassal_prestige(patron))
 	assert_almost_eq(rel.economic_cooperation, DiplomacyManager.SUZERAINTY_ECON_GAIN, 0.001)
 
 func test_recognize_suzerainty_blocked_dogmatyzm() -> void:
@@ -1118,7 +1118,7 @@ func test_integration_vassalage_lifecycle() -> void:
 	assert_true(dm.recognize_suzerainty(gs, "judaism", "western_christianity"), "krok 1: uznanie")
 	threat.military_tension = 0.0
 	assert_eq(client.suzerain_id, "western_christianity")
-	assert_eq(patron.prestige, 200 + DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN, "patron +20 prestiżu")
+	assert_eq(patron.prestige, 200 + TraitManager.new().vassal_prestige(patron), "premia patrona")
 
 	# 3. Sobór Wasalny × 4 (każdy +15 tension dominującej frakcji = 60 łącznie; nadal < 80, brak buntu na tym etapie)
 	#	 Cooldown 5 tur — między każdym wywołaniem przewijamy 6 tur procesem TurnManager.

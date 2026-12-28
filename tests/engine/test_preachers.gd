@@ -405,8 +405,8 @@ func test_npcs_send_preachers_only_after_the_grace_turns() -> void:
 	tm._npc_dispatch_preachers(gs)
 	var sources: Array = gs.preacher_missions.map(func(m: PreacherMission) -> String: return m.source_id)
 	sources.sort()
-	assert_eq(sources, ["arabian_paganism", "coptic_christianity", EAST, "slavic_paganism", WEST, "zoroastrianism"],
-		"po jednej misji na NPC, bez gracza")
+	assert_eq(sources, ["arabian_paganism", "arabian_paganism", "coptic_christianity", EAST, "slavic_paganism", WEST,
+		"zoroastrianism"], "po jednej misji na NPC, dwie Religii Arabskich (cecha), bez gracza")
 
 func test_npc_attacked_by_the_player_sends_early_but_only_to_the_player() -> void:
 	var gs := _state(WEST)

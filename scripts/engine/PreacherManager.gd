@@ -57,7 +57,8 @@ func block_reason(state: Node, source_id: String, province_id: String) -> String
 	return ""
 
 func mission_limit(state: Node, source_id: String) -> int:
-	return MAX_PLAYER_MISSIONS if source_id == state.player_religion_id else MAX_NPC_MISSIONS
+	var base := MAX_PLAYER_MISSIONS if source_id == state.player_religion_id else MAX_NPC_MISSIONS
+	return base + TraitManager.new().extra_preacher_missions(state.get_religion(source_id))
 
 func dispatch(state: Node, source_id: String, province_id: String) -> bool:
 	if block_reason(state, source_id, province_id) != "":

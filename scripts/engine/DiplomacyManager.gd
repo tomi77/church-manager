@@ -594,7 +594,7 @@ func recognize_suzerainty(state: Node, client_id: String, patron_id: String) -> 
 	var patron: Religion = state.get_religion(patron_id)
 	var rel := get_or_create_relation(state, client_id, patron_id)
 	client.suzerain_id = patron_id
-	patron.add_prestige(SUZERAINTY_PATRON_PRESTIGE_GAIN)
+	patron.add_prestige(TraitManager.new().vassal_prestige(patron))
 	rel.economic_cooperation = clampf(rel.economic_cooperation + SUZERAINTY_ECON_GAIN, 0.0, 100.0)
 	state.record_event("vassalage_accepted", client_id, patron_id)
 	return true
