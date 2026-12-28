@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/23-playable-core-design.md`, sekcja „Etap 8”. Gałąź: `spec-23-stage-8`.
 
-## Założenia (do przyjęcia przez użytkownika)
+## Założenia (przyjęte przez użytkownika 2026-12-28)
 
 1. **Umma rzadko działa u NPC.** W 70 biernych partiach z cechami islam ani razu nie zdobył Mekki. Cecha jest więc na razie głównie dla gracza; poprawa należy do strojenia w etapie 9.
 2. **Pamięć Pustynna zatrzymuje pojedynczą misję.** Zaczynając od presji 50, jedna misja kaznodziejów nie nawróci już prowincji koptyjskiej.
