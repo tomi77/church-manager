@@ -830,7 +830,7 @@ func test_only_successful_aggression_of_the_player_counts() -> void:
 
 func test_passive_pressure_stops_at_50() -> void:
 	var gs := _make_state()
-	var tracja: Province = gs.province_graph.get_province("tracja")	# jedyny obcy sąsiad: panonia, +2
+	var tracja: Province = gs.province_graph.get_province("tracja")	# obcy sąsiedzi: panonia i kijow, po +2
 	tracja.pressure["slavic_paganism"] = 49.0
 	TurnManager.new()._apply_passive_pressure(gs.province_graph)
 	assert_eq(tracja.get_pressure("slavic_paganism"), 50.0)

@@ -173,19 +173,21 @@ func test_at_most_one_side_occupies_after_a_province_changes_hands() -> void:
 		assert_eq(wm.provinces_occupied_by(war, EAST, gs), [] as Array[String], way + ": zdobycz obrońcy nie wraca")
 
 func test_at_most_one_side_occupies_in_a_long_war() -> void:
-	var gs := _state()
-	var war := _war(gs)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8	# przy tym ziarnie okupują obie strony
 	var occupiers := {}
-	for turn in 300:
-		for side_id: String in [SLAVS, EAST]:
-			var targets := wm.attackable_provinces(war, side_id, gs)
-			if not targets.is_empty():
-				wm.attack_province(war, side_id, targets[rng.randi_range(0, targets.size() - 1)], gs, rng)
-			assert_true(war.contested_provinces.is_empty() or war.counter_provinces.is_empty(), "tura %d" % turn)
-			occupiers[wm.occupier_id(war, gs)] = true
-		gs.advance_turn()
+	for seed_value in range(1, 11):
+		var gs := _state()
+		var war := _war(gs)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		for turn in 300:
+			for side_id: String in [SLAVS, EAST]:
+				var targets := wm.attackable_provinces(war, side_id, gs)
+				if not targets.is_empty():
+					wm.attack_province(war, side_id, targets[rng.randi_range(0, targets.size() - 1)], gs, rng)
+				assert_true(war.contested_provinces.is_empty() or war.counter_provinces.is_empty(),
+					"ziarno %d, tura %d" % [seed_value, turn])
+				occupiers[wm.occupier_id(war, gs)] = true
+			gs.advance_turn()
 	assert_eq(occupiers.size(), 3, "okupowała każda ze stron i był czas bez okupacji")
 
 # Premia terenu jest po stronie, która trzyma prowincję, niezależnie od tego, kto zaczął wojnę.

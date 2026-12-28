@@ -188,7 +188,7 @@ func test_should_attack_in_war_returns_false_when_attacker_defeated() -> void:
 # === Plan 19: choose_attack_target (od spec 23 ta sama bramka co gracz) ===
 
 func test_choose_attack_target_picks_only_bordering_province() -> void:
-	# Tracja jest jedyną prowincją Eastern sąsiadującą ze Słowianami (panonia).
+	# Tracja jest jedyną prowincją Eastern sąsiadującą ze Słowianami (panonia, kijow).
 	var gs := _make_state()
 	var ai := AIManagerScript.new(_seeded_rng(42))
 	assert_eq(ai.choose_attack_target(_make_war("slavic_paganism", "eastern_christianity"), "slavic_paganism", gs), "tracja")

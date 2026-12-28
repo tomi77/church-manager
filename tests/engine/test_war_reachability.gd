@@ -3,6 +3,7 @@ extends GutTest
 # Spec 23 etap 3: każda religia może zdobyć prowincję, używając tylko akcji dostępnych w UI.
 # Od etapu 7a to nie jest pewne: obrońca odbija ziemię, więc liczy się wybór słabszego sąsiada, żądanie aneksji
 # zaraz po wygranej i szczęście. Test sprawdza możliwość: co najmniej jeden seed z MAX_SEEDS.
+# Najtrudniej mają religie arabskie (dopiero ziarno 8).
 # Bez Słowian: mają za słabą armię (szansa bitwy 23–24%) i już przed zmianą sąsiedztwa ze spec 24 podbijali
 # w 1 partii na 40. To sprawa strojenia w etapie 9; wtedy dopisz ich z powrotem do PLAYABLE.
 # Zmiana reguł albo kolejności losowań może zepsuć ten test bez błędu w kodzie. Wtedy najpierw zmierz trudność podboju
