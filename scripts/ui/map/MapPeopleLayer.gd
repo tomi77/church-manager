@@ -22,7 +22,7 @@ const WANDER := {"shepherd": 9.0, "caravan": 16.0, "monk": 11.0, "boat": MapSpot
 
 static var animated: bool = true	# przełącznik „Animacje”; zostaje na następną partię
 
-var map: MapView = null
+var map: MapCanvas = null
 var scenes: Array[MapScene] = []
 var time: float = 0.0
 var peace_alpha: float = 0.0:	# widoczność scenek pokojowych
