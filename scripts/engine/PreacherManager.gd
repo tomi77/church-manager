@@ -29,6 +29,21 @@ func mission_of(state: Node, source_id: String, province_id: String) -> Preacher
 # "" = można wysłać; inaczej "invalid" | "game_over" | "own" | "not_adjacent" | "at_war" | "alliance"
 # | "last_province" | "in_transit" | "limit" | "prestige". Wspólna bramka gracza, AI i UI.
 func block_reason(state: Node, source_id: String, province_id: String) -> String:
+	var reason := _target_block_reason(state, source_id, province_id, 1, "not_adjacent")
+	if reason != "":
+		return reason
+	var in_transit: int = state.preacher_missions.filter(func(mission: PreacherMission) -> bool:
+		return mission.source_id == source_id and not mission.is_desert_father).size()
+	if in_transit >= mission_limit(state, source_id):
+		return "limit"
+	return "prestige" if state.get_religion(source_id).prestige < PRESTIGE_COST else ""
+
+# Cel Ojca Pustyni: te same zakazy, ale zamiast wspólnej granicy zasięg ("too_far") i bez limitu misji.
+# Koszt i przerwę sprawdza OwnActionManager.
+func father_block_reason(state: Node, source_id: String, province_id: String) -> String:
+	return _target_block_reason(state, source_id, province_id, OwnActionManager.FATHER_RANGE, "too_far")
+
+func _target_block_reason(state: Node, source_id: String, province_id: String, reach: int, too_far: String) -> String:
 	var source: Religion = state.get_religion(source_id)
 	var province: Province = state.province_graph.get_province(province_id)
 	if source == null or province == null or state.get_religion(province.owner) == null:
@@ -37,10 +52,9 @@ func block_reason(state: Node, source_id: String, province_id: String) -> String
 		return "game_over"
 	if province.owner == source_id:
 		return "own"
-	var wm := WarManager.new()
-	if not wm.borders_province(source_id, province_id, state):
-		return "not_adjacent"
-	if wm.find_war(source_id, province.owner, state) != null:
+	if not state.province_graph.is_within(source_id, province_id, reach):
+		return too_far
+	if WarManager.new().find_war(source_id, province.owner, state) != null:
 		return "at_war"
 	if DiplomacyManager.new().get_or_create_relation(state, source_id, province.owner).alliance_active:
 		return "alliance"
@@ -48,27 +62,29 @@ func block_reason(state: Node, source_id: String, province_id: String) -> String
 		return "last_province"
 	if mission_of(state, source_id, province_id) != null:
 		return "in_transit"
-	var in_transit: int = state.preacher_missions.filter(
-		func(mission: PreacherMission) -> bool: return mission.source_id == source_id).size()
-	if in_transit >= mission_limit(state, source_id):
-		return "limit"
-	if source.prestige < PRESTIGE_COST:
-		return "prestige"
 	return ""
 
 func mission_limit(state: Node, source_id: String) -> int:
 	var base := MAX_PLAYER_MISSIONS if source_id == state.player_religion_id else MAX_NPC_MISSIONS
 	return base + TraitManager.new().extra_preacher_missions(state.get_religion(source_id))
 
-# Presja, którą kaznodzieje dodają co turę w tej prowincji.
+# Presja, którą kaznodzieje dodają co turę w tej prowincji, gdy nie chroni jej Święty Ogień.
 func pressure_per_turn(state: Node, province: Province) -> float:
 	return PRESSURE_PER_TURN * TraitManager.new().incoming_pressure_factor(state.get_religion(province.owner))
 
 func dispatch(state: Node, source_id: String, province_id: String) -> bool:
 	if block_reason(state, source_id, province_id) != "":
 		return false
-	var province: Province = state.province_graph.get_province(province_id)
 	state.get_religion(source_id).add_prestige(-PRESTIGE_COST)
+	_start_mission(state, source_id, province_id)
+	return true
+
+# Płaci i pilnuje przerwy OwnActionManager.use, jedyna droga do tej misji.
+func start_father_mission(state: Node, source_id: String, province_id: String) -> void:
+	_start_mission(state, source_id, province_id).is_desert_father = true
+
+func _start_mission(state: Node, source_id: String, province_id: String) -> PreacherMission:
+	var province: Province = state.province_graph.get_province(province_id)
 	var mission := PreacherMission.new()
 	mission.source_id = source_id
 	mission.province_id = province_id
@@ -78,7 +94,7 @@ func dispatch(state: Node, source_id: String, province_id: String) -> bool:
 	state.record_event("preachers_sent", source_id, province.owner, province_id)
 	if source_id == state.player_religion_id:
 		state.provoked_by_player[province.owner] = true
-	return true
+	return mission
 
 # === Rozliczenie tury ===
 
@@ -98,7 +114,8 @@ func _advance_missions(state: Node) -> Dictionary:
 		if province.owner == mission.source_id or not _is_in_play(state, mission.source_id):
 			state.preacher_missions.erase(mission)
 			continue
-		province.add_pressure(mission.source_id, pressure_per_turn(state, province))
+		if not province.is_protected(state.current_turn):
+			province.add_pressure(mission.source_id, pressure_per_turn(state, province))
 		active[_key(province.id, mission.source_id)] = true
 		mission.turns_remaining -= 1
 		if mission.turns_remaining <= 0:

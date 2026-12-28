@@ -40,6 +40,7 @@ static func _parse_religion(rd: Dictionary) -> Religion:
 	r.color = rd.get("color", "#ffffff")
 	r.accent_color = rd.get("accent_color", "#ffffff")
 	r.trait_id = rd.get("trait_id", "")
+	r.action_id = rd.get("action_id", "")
 	r.religious_family = rd.get("religious_family", "")
 	for fd: Dictionary in rd.get("factions", []):
 		r.factions.append(_parse_faction(fd))

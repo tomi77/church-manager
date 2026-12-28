@@ -9,6 +9,9 @@ extends Resource
 @export var holy_sites: Array[String] = []
 @export var factions: Array[Faction] = []
 @export var trait_id: String = ""
+@export var action_id: String = ""	# własna akcja; stałe w OwnActionManager
+@export var action_ready_turn: int = 0	# od tej tury własna akcja jest znowu dostępna
+@export var army_bonus_until: int = 0	# tura, do której (wyłącznie) działa Wezwanie Ummy
 @export var religious_family: String = ""
 @export var color: String = "#ffffff"
 @export var accent_color: String = "#ffffff"

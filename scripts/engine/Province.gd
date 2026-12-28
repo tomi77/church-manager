@@ -16,9 +16,13 @@ const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje 
 @export var conversion_turns: Dictionary = {}	# religia → kolejne tury z presją powyżej progu nawrócenia
 @export var ignored_threats: Dictionary = {}	# religia → true: gracz zamknął ostrzeżenie
 @export var last_reaction_turn: int = 0		# jedna reakcja obronna na turę
+@export var protected_until: int = 0	# tura, do której (wyłącznie) Święty Ogień nie dopuszcza obcej presji
 
 func get_pressure(religion_id: String) -> float:
 	return pressure.get(religion_id, 0.0)
+
+func is_protected(turn: int) -> bool:
+	return turn < protected_until
 
 func add_pressure(religion_id: String, delta: float) -> void:
 	var current := get_pressure(religion_id)
@@ -43,3 +47,4 @@ func change_owner(new_owner: String) -> void:
 	conversion_turns.clear()
 	ignored_threats.clear()
 	last_reaction_turn = 0
+	protected_until = 0

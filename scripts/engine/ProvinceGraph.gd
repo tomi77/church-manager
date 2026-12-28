@@ -41,6 +41,22 @@ func provinces_with_owner(owner_id: String) -> Array[Province]:
 			result.append(p)
 	return result
 
+# Czy prowincja leży najwyżej o tyle kroków od którejś prowincji tego właściciela.
+func is_within(owner_id: String, province_id: String, steps: int) -> bool:
+	var reached := {province_id: true}
+	var edge: Array[String] = [province_id]
+	for i in steps + 1:
+		var next: Array[String] = []
+		for id: String in edge:
+			if get_province(id).owner == owner_id:
+				return true
+			for neighbor_id: String in get_neighbors(id):
+				if not reached.has(neighbor_id):
+					reached[neighbor_id] = true
+					next.append(neighbor_id)
+		edge = next
+	return false
+
 func border_provinces(owner_id: String) -> Array[String]:
 	var result: Array[String] = []
 	for p: Province in provinces_with_owner(owner_id):

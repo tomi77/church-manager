@@ -232,6 +232,7 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 	for p: Province in owned:
 		pop_total += p.population
 	var prestige := maxi(0, religion.prestige - war.unpaid_prestige) if religion.id == war.attacker_id else religion.prestige
+	prestige += OwnActionManager.new().army_prestige(state, religion)
 	var base := float(pop_total) * BASE_POPULATION_FACTOR + float(prestige) * BASE_PRESTIGE_FACTOR
 	var axis_modifier := 0.0
 	for rule: Dictionary in AXIS_STRENGTH_MODIFIERS:
@@ -248,7 +249,7 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 			weariness_penalty = rule["penalty"]
 			break  # WEARINESS_PENALTIES posortowane od max do min
 	var strength := base * (1.0 + axis_modifier) * (1.0 + cb_modifier) * (1.0 - weariness_penalty)
-	strength *= TraitManager.new().army_factor(state, religion)
+	strength *= TraitManager.new().army_factor(state, religion) * OwnActionManager.new().army_factor(state, religion)
 	# Teren pomaga stronie, która trzyma prowincję: właścicielowi albo okupantowi (spec 23)
 	if target_province != null and religion.id == _holder_id(war, target_province, state):
 		var terrain_bonus: float = TERRAIN_DEFENDER_MODIFIERS.get(target_province.terrain, 0.0)

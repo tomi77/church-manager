@@ -11,6 +11,7 @@
       "color": "#285544",
       "accent_color": "#5aaa5a",
       "trait_id": "umma",
+      "action_id": "umma_call",
       "factions": [
         {"id": "ulama", "display_name": "Ulema", "influence_start": 0.40, "tension_start": 20.0,
          "axis_preferences": [{"axis": "A", "direction": 1}, {"axis": "B", "direction": 1}, {"axis": "C", "direction": 1}]},
@@ -31,6 +32,7 @@
       "color": "#305778",
       "accent_color": "#83b8e3",
       "trait_id": "apostolic_succession",
+      "action_id": "papal_legate",
       "factions": [
         {"id": "papiestwo", "display_name": "Papiestwo", "influence_start": 0.40, "tension_start": 20.0,
          "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}, {"axis": "C", "direction": -1}]},
@@ -51,6 +53,7 @@
       "color": "#683e65",
       "accent_color": "#d59ac7",
       "trait_id": "caesaropapism",
+      "action_id": "imperial_council",
       "factions": [
         {"id": "patriarchowie", "display_name": "Patriarchowie", "influence_start": 0.45, "tension_start": 20.0,
          "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}, {"axis": "C", "direction": -1}]},
@@ -91,6 +94,7 @@
       "color": "#884b2d",
       "accent_color": "#cc7a1a",
       "trait_id": "sassanian_resurrection",
+      "action_id": "sacred_fire",
       "factions": [
         {"id": "magi_wielcy", "display_name": "Magi Wielcy", "influence_start": 0.45, "tension_start": 20.0,
          "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}, {"axis": "C", "direction": -1}, {"axis": "D", "direction": -1}]},
@@ -111,6 +115,7 @@
       "color": "#4c6056",
       "accent_color": "#4aaa6a",
       "trait_id": "desert_memory",
+      "action_id": "desert_father",
       "factions": [
         {"id": "papież_aleksandryjski", "display_name": "Papież Aleksandryjski", "influence_start": 0.40, "tension_start": 20.0,
          "axis_preferences": [{"axis": "B", "direction": 1}, {"axis": "A", "direction": 1}, {"axis": "C", "direction": -1}]},
@@ -151,6 +156,7 @@
       "color": "#80633b",
       "accent_color": "#dd9922",
       "trait_id": "tribal_pluralism",
+      "action_id": "mecca_fair",
       "factions": [
         {"id": "straznicy_kaaby", "display_name": "Strażnicy Kaaby", "influence_start": 0.40, "tension_start": 20.0,
          "axis_preferences": [{"axis": "C", "direction": 1}, {"axis": "B", "direction": -1}, {"axis": "D", "direction": 1}]},
@@ -231,6 +237,7 @@
       "color": "#3b6140",
       "accent_color": "#55bb88",
       "trait_id": "blood_and_soil",
+      "action_id": "kupala_feast",
       "factions": [
         {"id": "wolchwi", "display_name": "Wolchwi", "influence_start": 0.45, "tension_start": 20.0,
          "axis_preferences": [{"axis": "D", "direction": 1}, {"axis": "A", "direction": -1}, {"axis": "C", "direction": -1}]},

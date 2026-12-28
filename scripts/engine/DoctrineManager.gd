@@ -15,6 +15,8 @@ const IDEA_LIFETIME_TURNS := 5	# tur gracza na decyzję
 const COUNCIL_MAX_DELTA := 10.0
 const ACTION_EDICT := "edict"
 const ACTION_COUNCIL := "council"
+const ACTION_IMPERIAL_COUNCIL := "imperial_council"	# własna akcja Bizancjum (spec 23, etap 8b)
+const IMPERIAL_ANGERED_TENSION := 16.0	# dla frakcji, którym ta zmiana szkodzi; pozostałe jak po zwykłym soborze
 
 # Każda reguła: {"min": X} = oś >= X, {"max": X} = oś <= X. Klucze są wzajemnie wykluczające się.
 const AXIS_THRESHOLDS: Dictionary = {
@@ -64,17 +66,26 @@ func issue_edict(religion: Religion, axis: String, delta: float) -> bool:
 	return true
 
 func action_cost(kind: String) -> int:
-	return SOBOR_PRESTIGE_COST if kind == ACTION_COUNCIL else EDICT_PRESTIGE_COST
+	match kind:
+		ACTION_COUNCIL: return SOBOR_PRESTIGE_COST
+		ACTION_IMPERIAL_COUNCIL: return OwnActionManager.COSTS[OwnActionManager.IMPERIAL_COUNCIL]
+	return EDICT_PRESTIGE_COST
 
 func action_delta(kind: String) -> float:
-	return COUNCIL_MAX_DELTA if kind == ACTION_COUNCIL else EDICT_MAX_DELTA
+	return EDICT_MAX_DELTA if kind == ACTION_EDICT else COUNCIL_MAX_DELTA
 
-# "" = dostępne; inaczej "invalid" | "game_over" | "used" | "axis_limit" | "prestige".
+# "" = dostępne; inaczej "invalid" | "game_over" | "used" | "axis_limit" | "prestige", a dla Soboru cesarskiego
+# także "no_action" | "cooldown".
 func block_reason(state: Node, religion: Religion, kind: String, axis: String, direction: int) -> String:
-	if not [ACTION_EDICT, ACTION_COUNCIL].has(kind) or not religion.axes.has(axis) or absi(direction) != 1:
+	if not [ACTION_EDICT, ACTION_COUNCIL, ACTION_IMPERIAL_COUNCIL].has(kind) or not religion.axes.has(axis) or absi(direction) != 1:
 		return "invalid"
 	if state.is_game_over() or religion.defeated_at_turn != -1:
 		return "game_over"
+	if kind == ACTION_IMPERIAL_COUNCIL:
+		if religion.action_id != OwnActionManager.IMPERIAL_COUNCIL:
+			return "no_action"
+		if OwnActionManager.new().cooldown_left(state, religion) > 0:
+			return "cooldown"
 	if religion.last_doctrine_action_turn == state.current_turn:
 		return "used"
 	var value := religion.get_axis(axis)
@@ -88,31 +99,42 @@ func perform(state: Node, religion: Religion, kind: String, axis: String, direct
 	if block_reason(state, religion, kind, axis, direction) != "":
 		return false
 	var delta := action_delta(kind) * direction
-	var done := call_sobor(religion, axis, delta) if kind == ACTION_COUNCIL \
-			else issue_edict(religion, axis, delta)
+	var done := true
+	match kind:
+		ACTION_COUNCIL: done = call_sobor(religion, axis, delta)
+		ACTION_EDICT: done = issue_edict(religion, axis, delta)
+		ACTION_IMPERIAL_COUNCIL: _hold_imperial_council(state, religion, axis, direction)
 	if done:
 		religion.last_doctrine_action_turn = state.current_turn
 	return done
 
+func _hold_imperial_council(state: Node, religion: Religion, axis: String, direction: int) -> void:
+	for entry: Dictionary in preview(religion, ACTION_IMPERIAL_COUNCIL, axis, direction):
+		entry["faction"].tension = entry["tension_after"]
+	religion.shift_axis(axis, action_delta(ACTION_IMPERIAL_COUNCIL) * direction)
+	OwnActionManager.new().pay(state, religion)
+
 # Skutek edyktu albo soboru dla frakcji, bez zmiany stanu.
 func preview(religion: Religion, kind: String, axis: String, direction: int) -> Array[Dictionary]:
 	return preview_shift(religion, axis, action_delta(kind) * direction,
-		FACTION_TENSION_FROM_SOBOR if kind == ACTION_COUNCIL else 0.0)
+		0.0 if kind == ACTION_EDICT else FACTION_TENSION_FROM_SOBOR,
+		IMPERIAL_ANGERED_TENSION if kind == ACTION_IMPERIAL_COUNCIL else -1.0)
 
 # Skutek dowolnej zmiany osi: napięcie zaraz po niej, zmiana na turę i czy rozbieżność frakcji
-# wzrośnie (angered). jolt = jednorazowy skok napięcia.
-func preview_shift(religion: Religion, axis: String, delta: float, jolt: float = 0.0) -> Array[Dictionary]:
+# wzrośnie (angered). jolt = jednorazowy skok napięcia; angered_jolt = skok rozgniewanych (-1 = taki sam).
+func preview_shift(religion: Religion, axis: String, delta: float, jolt: float = 0.0, angered_jolt: float = -1.0) -> Array[Dictionary]:
 	var shifted := religion.axes.duplicate()
 	shifted[axis] = clampf(religion.get_axis(axis) + delta, 0.0, 100.0)
 	var result: Array[Dictionary] = []
 	for faction: Faction in religion.factions:
-		var after := clampf(faction.tension + jolt, 0.0, 100.0)
 		var opposed := religion.opposed_shift(faction, shifted)
+		var angered := opposed > religion.opposed_shift(faction) + 0.001
+		var after := clampf(faction.tension + (angered_jolt if angered and angered_jolt >= 0.0 else jolt), 0.0, 100.0)
 		result.append({
 			"faction": faction,
 			"tension_after": after,
 			"per_turn": TurnManager.tension_step(religion, after, opposed) - after,
-			"angered": opposed > religion.opposed_shift(faction) + 0.001,
+			"angered": angered,
 		})
 	return result
 

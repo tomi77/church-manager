@@ -85,6 +85,8 @@ func _apply_passive_pressure(state: Node) -> void:
 	for religion: Religion in state.all_religions():
 		pushes[religion.id] = traits.outgoing_pressure_factor(state, religion)
 	for province: Province in graph.all_provinces():
+		if province.is_protected(state.current_turn):
+			continue
 		var owner: Religion = state.get_religion(province.owner)
 		var resistance := 1.0 if owner == null else traits.incoming_pressure_factor(owner)
 		for neighbor_id: String in graph.get_neighbors(province.id):
