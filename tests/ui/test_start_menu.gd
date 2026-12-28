@@ -173,10 +173,11 @@ func test_the_preview_leaves_the_game_state_alone() -> void:
 	_click_name(m, "islam")
 	assert_eq(GameState.player_religion_id, "")
 	assert_null(GameState.province_graph)
+	assert_true(GameState.all_religions().is_empty())
+	assert_true(GameState.relations.is_empty())
 
 func test_new_game_starts_with_historical_relations() -> void:
 	var m := await _instance_menu()
 	m._start_game("islam")
 	assert_eq(GameState.player_religion_id, "islam")
 	assert_eq(DiplomacyManager.new().get_or_create_relation(GameState, "islam", "zoroastrianism").military_tension, 80.0)
-	GameState.reset()
