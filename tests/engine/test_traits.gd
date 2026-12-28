@@ -164,10 +164,10 @@ func _scaled(chance: float, factor: float) -> float:
 func test_persepolis_strengthens_zoroastrian_army_in_attack_and_defence() -> void:
 	var gs := _state()
 	var chances := _chances(gs, _war(ZORO, ISLAM), ZORO, "mezopotamia", ZORO)
-	assert_almost_eq(chances[0], _scaled(chances[1], 1.1), 0.0001, "atak")
+	assert_almost_eq(chances[0], _scaled(chances[1], 1.0 + TraitManager.PERSEPOLIS_ARMY_BONUS), 0.0001, "atak")
 	gs = _state()
 	chances = _chances(gs, _war(ISLAM, ZORO), ISLAM, "persja", ZORO)
-	assert_almost_eq(chances[0], _scaled(chances[1], 1.0 / 1.1), 0.0001, "obrona")
+	assert_almost_eq(chances[0], _scaled(chances[1], 1.0 / (1.0 + TraitManager.PERSEPOLIS_ARMY_BONUS)), 0.0001, "obrona")
 	gs = _state()
 	_province(gs, "persepolis").owner = ISLAM
 	chances = _chances(gs, _war(ZORO, ISLAM), ZORO, "mezopotamia", ZORO)
@@ -176,7 +176,7 @@ func test_persepolis_strengthens_zoroastrian_army_in_attack_and_defence() -> voi
 func test_strikes_on_slavic_land_are_weaker() -> void:
 	var gs := _state()
 	var chances := _chances(gs, _war(EAST, SLAVS), EAST, "panonia", SLAVS)
-	assert_almost_eq(chances[0], _scaled(chances[1], 0.9), 0.0001)
+	assert_almost_eq(chances[0], _scaled(chances[1], 1.0 - TraitManager.BLOOD_STRIKE_CUT), 0.0001)
 
 func test_slavs_get_nothing_when_they_strike() -> void:
 	var gs := _state()
@@ -195,7 +195,7 @@ func test_slavic_land_weakens_the_helpers_of_the_striker_too() -> void:
 	var alone := WarManager.new().win_chance(_war(EAST, SLAVS), EAST, "panonia", gs)
 	var chances := _chances(gs, war, EAST, "panonia", SLAVS)
 	assert_gt(chances[0], alone, "Koptowie pomagają")
-	assert_almost_eq(chances[0], _scaled(chances[1], 0.9), 0.0001)
+	assert_almost_eq(chances[0], _scaled(chances[1], 1.0 - TraitManager.BLOOD_STRIKE_CUT), 0.0001)
 
 func test_persepolis_strengthens_zoroastrian_help_in_a_foreign_war() -> void:
 	var gs := _state()
@@ -205,4 +205,4 @@ func test_persepolis_strengthens_zoroastrian_help_in_a_foreign_war() -> void:
 	var target := _province(gs, "lewant")
 	var with_trait := sm.support_strength(war, EAST, target, 1000000.0, gs)	# wysoko nad limitem MAX_SUPPORT
 	gs.get_religion(ZORO).trait_id = ""
-	assert_almost_eq(with_trait, 1.1 * sm.support_strength(war, EAST, target, 1000000.0, gs), 0.001)
+	assert_almost_eq(with_trait, (1.0 + TraitManager.PERSEPOLIS_ARMY_BONUS) * sm.support_strength(war, EAST, target, 1000000.0, gs), 0.001)
