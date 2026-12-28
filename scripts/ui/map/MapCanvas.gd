@@ -1,3 +1,4 @@
+@abstract
 class_name MapCanvas
 extends Control
 
@@ -71,23 +72,21 @@ func bind_state(s: Node) -> void:
 		refresh()
 
 # ---------- obszary: uzupełnia podklasa ----------
+# Metody abstrakcyjne podklasa musi mieć; reszta ma wartości domyślne i nadpisuje się ją w razie potrzeby.
 
-func refresh() -> void:
-	pass
+@abstract func refresh() -> void
 
-func area_ids() -> Array:
-	return []
+@abstract func area_ids() -> Array
 
-func polygons(_id: String) -> Array[PackedVector2Array]:
-	return []
+@abstract func polygons(_id: String) -> Array[PackedVector2Array]
 
 # Obrys obszaru odsunięty do środka o by.
-func inset(_id: String, _by: float = MapGeometry.BAND_INSET) -> Array[PackedVector2Array]:
-	return []
+@abstract func inset(_id: String, _by: float = MapGeometry.BAND_INSET) -> Array[PackedVector2Array]
 
 func owner_of(id: String) -> String:
 	return id
 
+# Wartość inna niż "" ma sens tylko, gdy obszar jest prowincją (pasy okupacji rysuje się po id prowincji).
 func occupier_of(_id: String) -> String:
 	return ""
 
@@ -98,24 +97,20 @@ func threat_level(_id: String) -> String:
 	return "none"
 
 # Obszar pod punktem widoku; "" = morze albo ziemia poza grą.
-func area_at(_point: Vector2) -> String:
-	return ""
+@abstract func area_at(_point: Vector2) -> String
 
-func _area_name(_id: String) -> String:
-	return ""
+@abstract func _area_name(_id: String) -> String
 
 # Czy punkt zajmuje coś, co leży nad ludzikami.
 func _covers_people(_point: Vector2) -> bool:
 	return false
 
-func _select(_id: String) -> void:
-	pass
+@abstract func _select(_id: String) -> void
 
 # Prostokąt mapy, który po wyborze obszaru ma być widoczny obok panelu.
-func _focus_box(_id: String) -> Rect2:
-	return Rect2()
+@abstract func _focus_box(_id: String) -> Rect2
 
-# Widok się zmienił. near: 0 = z daleka, 1 = z bliska.
+# Widok się zmienił. Wołane na końcu _apply_view, więc podklasa może zmienić to, co ustawiła podstawa. near: 0 = z daleka, 1 = z bliska.
 func _on_view_changed(_near: float) -> void:
 	pass
 
@@ -185,7 +180,7 @@ func _on_resized() -> void:
 		reveal(selected_id)
 
 func _apply_view() -> void:
-	# Pod panelem może być pusto, inaczej z daleka nie dałoby się wysunąć spod niego wschodnich prowincji.
+	# Pod panelem może być pusto, inaczej z daleka nie dałoby się wysunąć spod niego wschodnich obszarów.
 	var room := Vector2(size.x - covered_right, size.y)
 	_offset = _offset.clamp(Vector2.ZERO, (MapGeometry.shared().size - room / zoom).max(Vector2.ZERO))
 	_content.scale = Vector2.ONE * zoom
