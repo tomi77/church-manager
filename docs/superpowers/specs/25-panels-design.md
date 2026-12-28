@@ -48,6 +48,7 @@ Z recenzji 25a:
 - Ochronę przed drugim kliknięciem dostają też oba sobory w `ActionPanel`.
 - Teksty mówią o oknach, nie o zakładkach (`ProvinceActions`, `OwnActionTexts`, `TurnSummary`).
 - Fokus nie przepada po zamknięciu okienka końca gry, po obronie prowincji ani po decyzji o idei.
+- Przy otwartej prowincji Tab z paska prowadzi prosto do × jej panelu, a nie przez wszystkie miasta.
 - Lista religii w Świecie nie łamie nazw na trzy wiersze i nie ma drugiego paska przewijania.
 - Podświetlenie ziem wybranej religii: `reveal` i `_uncover_selected` zakładają dziś, że wybór to prowincja z otwartym panelem; trzeba je przejrzeć.
 - Ostrzeżenie o własnym zwycięstwie jest za blade nad terenem.
