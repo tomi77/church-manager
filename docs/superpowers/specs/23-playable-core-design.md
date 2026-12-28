@@ -941,6 +941,53 @@ Wynik 7b: partie są nieco krótsze (mediana 58,5 zamiast 63), a Słowianie wygr
 
 Cechy religii (etap 8), zapowiedzi i strojenie (etap 9).
 
+## Etap 8: cechy i akcje religii
+
+Decyzje użytkownika z 2026-12-28. Każda z 7 religii dostaje jedną stałą cechę, która działa sama, i jedną własną akcję. Opisy ze specu 05 są punktem wyjścia; części oparte na mechanikach, których w grze nie ma (złoto, żywność, odporność na synkretyzm, próg Dżihadu), odpadają. Etap dzieli się na 8a (stałe cechy) i 8b (akcje). Liczby są wstępne i dostroi je etap 9.
+
+Gra otwiera się na zakładce Mapa (zrobione w `0e13632`).
+
+### 8a: stałe cechy
+
+| Religia | Cecha (`trait_id`) | Działanie |
+|---|---|---|
+| Islam | Umma (`umma`) | gdy ma Mekkę: +1 prestiżu na turę za każdą swoją prowincję, razem z Mekką |
+| Chrześcijaństwo Wschodnie | Cezaropapizm (`caesaropapism`) | napięcie frakcji rośnie o 25% wolniej; spada jak u innych |
+| Chrześcijaństwo Zachodnie | Sukcesja Apostolska (`apostolic_succession`) | nowy wasal daje 25 prestiżu zamiast 20 |
+| Zoroastryzm | Zmartwychwstanie Saszańskie (`sassanian_resurrection`) | poniżej 5 prowincji podwójna presja z sąsiedztwa; z Persepolis armia silniejsza o 10% w ataku i obronie |
+| Koptyjski Kościół | Pamięć Pustynna (`desert_memory`) | obca presja, z sąsiedztwa i od kaznodziejów, rośnie w ich prowincjach o 25% wolniej |
+| Religie Arabskie | Pluralizm Plemienny (`tribal_pluralism`) | limit misji kaznodziejów większy o 1 (gracz 3, NPC 2) |
+| Religie Słowiańskie | Ziemia i Krew (`blood_and_soil`) | strona, która uderza w prowincję należącą do Słowian, ma siłę mniejszą o 10% |
+
+- Cechy działają tak samo u gracza i NPC. Religie powstałe ze schizmy nie mają cechy.
+- Prognozy uwzględniają cechy: szansa bitwy, przewidywane napięcie frakcji, prognoza schizmy i limit misji.
+- Pierwotny Pluralizm Plemienny odpadł: misjonarzy i tak ogranicza zaufanie, a nie limit wymian, a schizma plemienna byłaby jedyną wadą wśród cech.
+
+### 8a: UI
+
+- Karta w zakładce Wiara pokazuje opis cechy i jej stan, np. „Działa: +4 prestiżu na turę” albo „Nie działa: Mekka należy do Religii Arabskich”.
+- Karta na ekranie wyboru religii pokazuje nazwę i opis cechy.
+- Zakładka Świat pokazuje cechę wybranej religii.
+
+### 8a: testy i pomiar
+
+- Do zestawu wchodzi kilka całych partii z losowym graczem, które pilnują niezmienników wsparcia i koalicji.
+- 70 biernych partii przed zmianą i po niej. Balans zostaje do etapu 9, chyba że cecha całkiem popsuje rozgrywkę; wtedy decyduje użytkownik.
+
+### 8b: akcje (przyjęty kierunek, szczegóły przed planem 8b)
+
+| Religia | Akcja | Działanie |
+|---|---|---|
+| Islam | Wezwanie Ummy | za prestiż obniża własne zmęczenie wojną |
+| Chrześcijaństwo Wschodnie | Sobór cesarski | co pewien czas darmowy sobór w zakładce Wiara; napięcie przegranych frakcji rośnie podwójnie |
+| Chrześcijaństwo Zachodnie | Legat papieski | podnosi zaufanie wybranej religii |
+| Zoroastryzm | Święty Ogień | usuwa obcą presję z jednej własnej prowincji i chroni ją przez kilka tur |
+| Koptyjski Kościół | Ojciec Pustyni | mnich dodaje presję w prowincji odległej najwyżej o 3 kroki |
+| Religie Arabskie | Targ w Mekce | mając Mekkę, poprawia współpracę gospodarczą z sąsiadami |
+| Religie Słowiańskie | Święto Kupały | uspokaja wszystkie frakcje naraz |
+
+Każda akcja ma koszt i przerwę między użyciami, a NPC dostaje jedną prostą regułę jej użycia.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Progi i liczby stroimy raz, po zamknięciu listy mechanik niżej. Do tego czasu znany stan: bierne partie kończą się z medianą około tury 58, zwykle wygraną Słowian albo Zoroastryzmu. Cel strojenia: NPC wygrywa z biernym graczem około tury 100.
