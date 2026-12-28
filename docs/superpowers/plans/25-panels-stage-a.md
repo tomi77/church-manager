@@ -1480,7 +1480,7 @@ index b1547cd..f9d4814 100644
  	emit_signal("pressed", religion.id if religion != null else "")
 ````
 
-- [ ] **Step 4: TEST.** Oczekiwane: 105 skryptów, 1665 testów, wszystkie przechodzą, brak `SCRIPT ERROR`.
+- [ ] **Step 4: TEST.** Oczekiwane: 105 skryptów, 1667 testów, wszystkie przechodzą, brak `SCRIPT ERROR`.
 
 - [ ] **Step 5: Commit** (tylko pliki z listy razem z ich `.uid`): `feat(ui): styl księgi — pergaminowe okna i ciemna oprawa (etap 25a)`
 
@@ -1644,7 +1644,7 @@ index 35b7f15..faf82c3 100644
  func _ensure_home_view() -> void:
 ````
 
-- [ ] **Step 4: TEST.** Oczekiwane: 105 skryptów, 1666 testów, wszystkie przechodzą, brak `SCRIPT ERROR`.
+- [ ] **Step 4: TEST.** Oczekiwane: 105 skryptów, 1668 testów, wszystkie przechodzą, brak `SCRIPT ERROR`.
 
 - [ ] **Step 5: Commit** (tylko pliki z listy razem z ich `.uid`): `feat(ui): mapa omija pasek na górze okna (etap 25a)`
 
@@ -2083,7 +2083,7 @@ index bd1023d..e1274b6 100644
  	if btn.disabled and not closed:	# po klęsce lub końcu gry jeden wspólny powód zamiast osobnych
 ````
 
-- [ ] **Step 4: TEST.** Oczekiwane: 105 skryptów, 1666 testów, wszystkie przechodzą, brak `SCRIPT ERROR`.
+- [ ] **Step 4: TEST.** Oczekiwane: 105 skryptów, 1668 testów, wszystkie przechodzą, brak `SCRIPT ERROR`.
 
 - [ ] **Step 5: Commit** (tylko pliki z listy razem z ich `.uid`): `feat(ui): treść zakładek mieści się w połowie okna (etap 25a)`
 
