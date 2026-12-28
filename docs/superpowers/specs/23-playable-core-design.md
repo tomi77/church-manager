@@ -965,7 +965,7 @@ Gra otwiera się na zakładce Mapa (zrobione w `0e13632`).
 
 ### 8a: UI
 
-- Karta w zakładce Wiara pokazuje opis cechy i jej stan, np. „Działa: +4 prestiżu na turę” albo „Nie działa: Mekka należy do Religii Arabskich”.
+- Karta w zakładce Wiara pokazuje opis cechy i jej stan, np. „Działa: +4 prestiżu na turę” albo „Nie działa: Mekkę ma inna religia (Religie Arabskie)”.
 - Karta na ekranie wyboru religii pokazuje nazwę i opis cechy.
 - Zakładka Świat pokazuje cechę wybranej religii.
 
@@ -973,6 +973,29 @@ Gra otwiera się na zakładce Mapa (zrobione w `0e13632`).
 
 - Do zestawu wchodzi kilka całych partii z losowym graczem, które pilnują niezmienników wsparcia i koalicji.
 - 70 biernych partii przed zmianą i po niej. Balans zostaje do etapu 9, chyba że cecha całkiem popsuje rozgrywkę; wtedy decyduje użytkownik.
+
+### 8a: pomiar po wdrożeniu (kod `9456951`, 2026-12-28)
+
+Bez okna, bierny gracz, 7 religii × 10 ziaren, limit 200 tur, bez strojenia. „Przed” to kod `87e0946`. Wynik wersji z planu i po wdrożeniu jest ten sam. Wiersze o nawróceniach i misjach pochodzą z prototypu.
+
+| | Przed | Po |
+|---|---|---|
+| koniec: najwcześniejszy / mediana / najpóźniejszy | 48 / 62 / 200 | 48 / 58,5 / 153 |
+| wygrane: Zoroastryzm / Koptowie / Słowianie | 23 / 15 / 16 | 20 / 22 / 15 |
+| wygrane: Bizancjum / Religie Arabskie / Zachód / islam | 10 / 3 / 3 / 0 | 5 / 7 / 0 / 1 |
+| wojny na partię | 7,7 | 6,6 |
+| koalicje na partię | 1,9 | 1,7 |
+| aneksje w 70 partiach (napastnik / obrońca) | 175 / 19 | 110 / 15 |
+| nawrócenia w 70 partiach | 446 | 375 |
+| prowincje nawrócone Koptom / Słowianom | 31 / 105 | 22 / 58 |
+| tury z dwiema misjami Religii Arabskich naraz | 0 | 265 z 4561 |
+
+Do etapu 9:
+
+- Umma nie działa u NPC: islam w żadnej z tych partii nie miał Mekki (przed zmianą miał ją przez 96 tur).
+- Koptowie wygrywają częściej (22 z 70), Chrześcijaństwo Zachodnie ani razu, a jego cecha rzadko ma okazję zadziałać (12 nowych wasali w 70 partiach).
+- Zoroastryzm prawie zawsze ma mniej niż 5 prowincji i Persepolis, więc obie premie działają niemal stale.
+- Teksty cech w `UIConstants.TRAIT_INFO` zakładają całe procenty i całkowity mnożnik presji, a odmiana („2 misje”, „1 misję”) pasuje do obecnych liczb. Po strojeniu trzeba je przejrzeć.
 
 ### 8b: akcje (przyjęty kierunek, szczegóły przed planem 8b)
 
@@ -1091,7 +1114,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`, dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`, dla 7a: `docs/superpowers/plans/23-playable-core-stage-7a.md`, dla 7b: `docs/superpowers/plans/23-playable-core-stage-7b.md`.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`, dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`, dla 7a: `docs/superpowers/plans/23-playable-core-stage-7a.md`, dla 7b: `docs/superpowers/plans/23-playable-core-stage-7b.md`, dla 8a: `docs/superpowers/plans/23-playable-core-stage-8a.md`.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
