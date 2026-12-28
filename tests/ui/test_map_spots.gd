@@ -49,6 +49,10 @@ func test_the_front_lies_on_the_border_away_from_towns() -> void:
 	assert_true(MapSpots.border("mezopotamia", "lewant").has(at))
 	assert_false(_town_box("lewant").has_point(at) or _town_box("mezopotamia").has_point(at))
 	assert_eq(MapSpots.front("rzym", "karthago"), Vector2.INF)
+	for a: String in MapGeometry.shared().province_ids():
+		for b: String in MapGeometry.shared().province_ids():
+			if a < b and not MapSpots.border(a, b).is_empty():
+				assert_true(MapSpots.is_land(MapSpots.front(a, b)), "%s – %s: bitwa na wodzie" % [a, b])
 
 func test_the_front_moves_away_from_another_battle() -> void:
 	var first := MapSpots.front("armenia", "lewant")

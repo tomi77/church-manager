@@ -64,7 +64,10 @@ static func front(a: String, b: String, battles: Array[Vector2] = []) -> Vector2
 	var best_room := -INF
 	var towns := _towns_near(MapGeometry.shared().bounds(a).merge(MapGeometry.shared().bounds(b)))
 	for point in border(a, b):
+		if not is_land(point):
+			continue
 		var room := minf(_town_distance(point, towns), FRONT_TOWN_CAP)
+		# Ten sam limit co dla miast: druga bitwa przestaje przeszkadzać dopiero dwa limity dalej.
 		for battle in battles:
 			room = minf(room, point.distance_to(battle) - FRONT_TOWN_CAP)
 		if room > best_room:
