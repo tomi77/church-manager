@@ -145,6 +145,11 @@ func test_the_card_describes_the_trait() -> void:
 	_map(m)._select("coptic_christianity")
 	assert_eq(_text(m, "TraitLabel"), "Cecha: Pamięć Pustynna. Obca presja w prowincjach tej religii rośnie o 25% wolniej.")
 
+func test_the_card_describes_the_own_action() -> void:
+	var m := await _instance_menu()
+	_map(m)._select("slavic_paganism")
+	assert_eq(_text(m, "ActionLabel"), "Akcja: Święto Kupały. Napięcie wszystkich frakcji spada o 10.")
+
 func test_every_card_fits_in_the_smallest_window() -> void:
 	var m := await _instance_menu()
 	for id: String in _map(m).area_ids():

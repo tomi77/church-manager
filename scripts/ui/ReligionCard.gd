@@ -24,6 +24,7 @@ func show_religion(religion: Religion, state: Node) -> void:
 	%ProvincesLabel.text = "Prowincje: %d" % names.size()
 	%ProvinceNamesLabel.text = ", ".join(names)
 	%TraitLabel.text = TraitTexts.line(religion)
+	%ActionLabel.text = OwnActionTexts.line(religion)
 	var reason: String = VictoryManager.UNIQUE_VICTORIES[religion.id]
 	%VictoryNameLabel.text = GameOverDialog.reason_name(reason)
 	%VictoryRuleLabel.text = _rule_text(religion, reason, state)

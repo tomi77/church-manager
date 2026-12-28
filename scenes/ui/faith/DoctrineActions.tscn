@@ -53,6 +53,10 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
+[node name="ImperialCouncilButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+
 [node name="PreviewLabel" type="Label" parent="."]
 unique_name_in_owner = true
 autowrap_mode = 3

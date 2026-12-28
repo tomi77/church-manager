@@ -6,6 +6,7 @@ signal doctrine_changed
 const BLOCK_TEXTS: Dictionary = {
 	"invalid": "Wybierz oś i kierunek.",
 	"game_over": "Twoja rozgrywka jest już zakończona.",
+	"cooldown": "Przerwa po poprzednim jeszcze trwa.",
 	"used": "W tej turze doktryna była już zmieniana.",
 	"axis_limit": "Oś jest już na skraju.",
 	"prestige": "Za mało prestiżu.",
@@ -20,6 +21,7 @@ var _direction: int = 0
 @onready var _down_btn: Button = %DownButton
 @onready var _edict_btn: Button = %EdictButton
 @onready var _council_btn: Button = %CouncilButton
+@onready var _imperial_btn: Button = %ImperialCouncilButton	# własna akcja, tylko Chrześcijaństwo Wschodnie
 @onready var _preview_label: Label = %PreviewLabel
 
 func _ready() -> void:
@@ -31,6 +33,7 @@ func _ready() -> void:
 	_down_btn.pressed.connect(_on_direction_pressed.bind(-1))
 	_edict_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_EDICT))
 	_council_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_COUNCIL))
+	_imperial_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_IMPERIAL_COUNCIL))
 	refresh()
 
 func bind_state(s: Node) -> void:
@@ -53,6 +56,8 @@ func refresh() -> void:
 	var dm := DoctrineManager.new()
 	_refresh_action(dm, religion, _edict_btn, DoctrineManager.ACTION_EDICT, "Edykt")
 	_refresh_action(dm, religion, _council_btn, DoctrineManager.ACTION_COUNCIL, "Sobór")
+	_imperial_btn.visible = religion.action_id == OwnActionManager.IMPERIAL_COUNCIL
+	_refresh_action(dm, religion, _imperial_btn, DoctrineManager.ACTION_IMPERIAL_COUNCIL, "Sobór cesarski")
 	_preview_label.text = _preview_text(dm, religion)
 
 func _refresh_action(dm: DoctrineManager, religion: Religion, btn: Button, kind: String, label: String) -> void:
@@ -80,12 +85,21 @@ func _preview_text(dm: DoctrineManager, religion: Religion) -> String:
 		lines.append("Edykt: %s" % BLOCK_TEXTS[edict_reason])
 	if council_reason != "":
 		lines.append("Sobór: %s" % BLOCK_TEXTS[council_reason])
+	var imperial: Array[Dictionary] = []
+	if _imperial_btn.visible:
+		var imperial_reason := dm.block_reason(state, religion, DoctrineManager.ACTION_IMPERIAL_COUNCIL, _axis, _direction)
+		if imperial_reason == "":
+			imperial = dm.preview(religion, DoctrineManager.ACTION_IMPERIAL_COUNCIL, _axis, _direction)
+		else:
+			lines.append("Sobór cesarski: %s" % OwnActionTexts.block_text(state, religion, imperial_reason))
 	lines.append("Napięcie frakcji:")
 	for i in edict.size():
 		var faction: Faction = edict[i]["faction"]
 		lines.append("%s: edykt %+.1f/turę · sobór %d→%d, potem %+.1f/turę" % [
 			faction.display_name, edict[i]["per_turn"],
 			roundi(faction.tension), roundi(council[i]["tension_after"]), council[i]["per_turn"]])
+		if not imperial.is_empty():
+			lines[-1] += " · cesarski %d→%d" % [roundi(faction.tension), roundi(imperial[i]["tension_after"])]
 	return "\n".join(lines)
 
 func _on_axis_pressed(axis: String) -> void:

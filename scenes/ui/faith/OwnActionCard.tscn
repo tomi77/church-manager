@@ -1,0 +1,26 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/faith/OwnActionCard.gd" id="1"]
+
+[node name="OwnActionCard" type="PanelContainer"]
+script = ExtResource("1")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+
+[node name="NameLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"Heading"
+autowrap_mode = 3
+
+[node name="DescriptionLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
+[node name="StatusLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="UseButton" type="Button" parent="VBox"]
+unique_name_in_owner = true
+size_flags_horizontal = 0

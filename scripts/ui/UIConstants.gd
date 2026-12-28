@@ -124,6 +124,40 @@ const TRAIT_INFO: Dictionary = {
 	},
 }
 
+# Własne akcje religii (spec 23, etap 8b). Liczby pochodzą z OwnActionManager; koszt i przerwę dopisuje OwnActionTexts.
+const ACTION_INFO: Dictionary = {
+	OwnActionManager.UMMA_CALL: {
+		"name": "Wezwanie Ummy",
+		"description": "Przez %d tur armia jest silniejsza o %d%% w ataku i w obronie." % [
+			OwnActionManager.UMMA_TURNS, OwnActionManager.UMMA_ARMY_BONUS * 100],
+	},
+	OwnActionManager.IMPERIAL_COUNCIL: {
+		"name": "Sobór cesarski",
+		"description": "Przesuwa oś o %d bez kosztu. Napięcie rozgniewanych frakcji rośnie o %d, a pozostałych o %d." % [
+			DoctrineManager.COUNCIL_MAX_DELTA, DoctrineManager.IMPERIAL_ANGERED_TENSION, DoctrineManager.FACTION_TENSION_FROM_SOBOR],
+	},
+	OwnActionManager.PAPAL_LEGATE: {
+		"name": "Legat papieski",
+		"description": "Podnosi zaufanie wybranej religii o %d." % OwnActionManager.LEGATE_TRUST,
+	},
+	OwnActionManager.SACRED_FIRE: {
+		"name": "Święty Ogień",
+		"description": "Usuwa obcą presję z własnej prowincji i przez %d tur nie dopuszcza nowej." % OwnActionManager.FIRE_TURNS,
+	},
+	OwnActionManager.DESERT_FATHER: {
+		"name": "Ojciec Pustyni",
+		"description": "Mnich naucza jak kaznodzieja, ale do %d kroków od ziem tej religii i poza limitem misji." % OwnActionManager.FATHER_RANGE,
+	},
+	OwnActionManager.MECCA_FAIR: {
+		"name": "Targ w Mekce",
+		"description": "Gdy religia ma Mekkę: współpraca gospodarcza z każdym sąsiadem, z którym nie ma wojny, rośnie o %d." % OwnActionManager.FAIR_ECONOMY,
+	},
+	OwnActionManager.KUPALA_FEAST: {
+		"name": "Święto Kupały",
+		"description": "Napięcie wszystkich frakcji spada o %d." % OwnActionManager.KUPALA_RELIEF,
+	},
+}
+
 # Faction phase colors — keys 0..3 muszą pokrywać wartości SchismManager.get_phase()
 # Test parytetu: tests/ui/test_faction_phase_parity.gd
 const FACTION_PHASE_COLORS: Dictionary = {
