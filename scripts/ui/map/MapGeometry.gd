@@ -7,6 +7,7 @@ extends RefCounted
 const PATH := "res://data/map_geometry.json"
 const BAND_INSET := 1.6		# pas koloru wzdłuż granicy leży wewnątrz prowincji
 const STRIPE_STEP := 9.0
+const SLIVER := 3.0				# mniejsze wielokąty na styku prowincji to błąd zaokrągleń, nie ziemia
 
 var size := Vector2.ZERO
 var land: Array[PackedVector2Array] = []
@@ -59,11 +60,41 @@ func bounds(province_id: String) -> Rect2:
 func inset(province_id: String, by: float = BAND_INSET) -> Array[PackedVector2Array]:
 	var key := "%s %.2f" % [province_id, by]
 	if not _insets.has(key):
-		var out: Array[PackedVector2Array] = []
-		for polygon in polygons(province_id):
-			out.append_array(Geometry2D.offset_polygon(polygon, -by))
-		_insets[key] = out
+		_insets[key] = shrink(polygons(province_id), by)
 	return _insets[key]
+
+# Pole wielokąta; ujemne dla dziury z merge_polygons.
+static func signed_area(ring: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in ring.size():
+		sum += ring[i - 1].cross(ring[i])
+	return sum * 0.5
+
+static func shrink(list: Array[PackedVector2Array], by: float) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for polygon in list:
+		out.append_array(Geometry2D.offset_polygon(polygon, -by))
+	return out
+
+# Łączy stykające się wielokąty w większe, bez granic w środku. Na stykach zostają szczeliny i okruchy;
+# pomija je razem z dziurami, bo żadna religia nie otacza obcej ziemi.
+static func join(list: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var waiting := list.duplicate()
+	while not waiting.is_empty():
+		var joined: PackedVector2Array = waiting.pop_back()
+		var i := 0
+		while i < waiting.size():
+			var outer := Geometry2D.merge_polygons(joined, waiting[i]).filter(func(ring: PackedVector2Array) -> bool:
+				return signed_area(ring) > SLIVER)
+			if outer.size() == 1:
+				joined = outer[0]
+				waiting.remove_at(i)
+				i = 0	# większy obszar może dotykać tych, które przedtem leżały osobno
+			else:
+				i += 1
+		out.append(joined)
+	return out
 
 # Ukośne pasy okupacji przycięte do kształtu prowincji.
 func stripes(province_id: String) -> Array[PackedVector2Array]:
