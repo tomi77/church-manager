@@ -34,13 +34,33 @@ const RELIGION_COLORS: Dictionary = {
 const RELIGION_COLOR_DEFAULT: Color = Color(0.3, 0.3, 0.3)
 
 # Mapa: rozmiary i kolory węzłów
-const MAP_NODE_SIZE: Vector2 = Vector2(112, 44)
-const MAP_NODE_OUTLINE_SELECTED: Color = Color(1.0, 1.0, 1.0)
-const MAP_NODE_OUTLINE_DEFAULT: Color = Color("c3a576")
-const MAP_NODE_OUTLINE_WIDTH_SELECTED: float = 3.0
-const MAP_NODE_OUTLINE_WIDTH_DEFAULT: float = 1.0
-const MAP_EDGE_WIDTH: float = 2.0
-const MAP_EDGE_COLOR: Color = Color("8c7957")
+const MAP_NODE_SIZE: Vector2 = Vector2(112, 48)
+
+# Kolory ziem na pergaminie: jaśniejsze niż paleta paneli i wyraźnie różne od siebie.
+const MAP_COLORS: Dictionary = {
+	"islam": Color("2f7a55"),
+	"western_christianity": Color("3a689c"),
+	"eastern_christianity": Color("7a4a86"),
+	"zoroastrianism": Color("b5522f"),
+	"coptic_christianity": Color("4f7a78"),
+	"arabian_paganism": Color("b3803a"),
+	"slavic_paganism": Color("5c8038"),
+}
+
+# Schizma ma jaśniejszy kolor rodzica, żeby dało się ją od niego odróżnić.
+static func map_color(religion_id: String) -> Color:
+	var base := base_religion(religion_id)
+	var color: Color = MAP_COLORS.get(base, religion_color(base))
+	return color if base == religion_id else color.lightened(0.3)
+
+# Id rodzica dla schizmy ("<rodzic>_<frakcja>_schizma"), inaczej to samo id.
+static func base_religion(religion_id: String) -> String:
+	if RELIGION_COLORS.has(religion_id):
+		return religion_id
+	for key: String in RELIGION_COLORS:
+		if religion_id.begins_with(key + "_"):
+			return key
+	return religion_id
 
 static func religion_color(religion_id: String) -> Color:
 	if RELIGION_COLORS.has(religion_id):
@@ -209,7 +229,6 @@ const COLOR_DANGER: Color = Color("ff9a79")
 const COLOR_RADAR_GRID: Color = Color("534b3d")
 const COLOR_RADAR_AXIS: Color = Color("887653")
 const COLOR_MODAL_DIM: Color = Color(0.03, 0.04, 0.03, 0.8)
-const MAP_CANVAS_SIZE: Vector2 = Vector2(1160, 590)
 const CARD_SIZE: Vector2 = Vector2(240, 150)
 const THEME: Theme = preload("res://assets/ui/manuscript_theme.tres")
 

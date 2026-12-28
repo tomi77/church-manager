@@ -1,33 +1,103 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/map/MapView.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/map/MapTerrainLayer.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/ui/map/MapProvinceLayer.gd" id="3"]
 
-[ext_resource type="Script" path="res://scripts/ui/ManuscriptBackdrop.gd" id="backdrop"]
+[sub_resource type="FastNoiseLite" id="noise"]
+frequency = 0.012
+fractal_octaves = 5
+
+[sub_resource type="Gradient" id="stain"]
+colors = PackedColorArray(0.35, 0.22, 0.08, 0, 0.35, 0.22, 0.08, 0.26)
+
+[sub_resource type="NoiseTexture2D" id="paper"]
+width = 512
+height = 256
+seamless = true
+noise = SubResource("noise")
+color_ramp = SubResource("stain")
 
 [node name="MapView" type="Control"]
 script = ExtResource("1")
 anchor_right = 1.0
 anchor_bottom = 1.0
-
-[node name="Backdrop" type="Control" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("backdrop")
-parchment = true
+clip_contents = true
+focus_mode = 2
 
 [node name="MapContent" type="Control" parent="."]
 unique_name_in_owner = true
-mouse_filter = 1
-
-[node name="EdgesLayer" type="Control" parent="MapContent"]
-unique_name_in_owner = true
-anchor_right = 1.0
-anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="Ground" type="Node2D" parent="MapContent"]
+script = ExtResource("2")
+
+[node name="Fill" type="Node2D" parent="MapContent"]
+unique_name_in_owner = true
+script = ExtResource("3")
+
+[node name="Water" type="Node2D" parent="MapContent"]
+unique_name_in_owner = true
+script = ExtResource("2")
+part = "water"
+
+[node name="Marks" type="Node2D" parent="MapContent"]
+unique_name_in_owner = true
+script = ExtResource("3")
+part = "marks"
+
+[node name="Alert" type="Node2D" parent="MapContent"]
+unique_name_in_owner = true
+script = ExtResource("3")
+part = "alert"
+
+[node name="Coast" type="Node2D" parent="MapContent"]
+unique_name_in_owner = true
+script = ExtResource("2")
+part = "coast"
+
+[node name="FarSymbols" type="Node2D" parent="MapContent"]
+unique_name_in_owner = true
+
+[node name="NearSymbols" type="Node2D" parent="MapContent"]
+unique_name_in_owner = true
+
+[node name="Paper" type="TextureRect" parent="MapContent"]
+offset_right = 2480.0
+offset_bottom = 1192.0
+mouse_filter = 2
+texture = SubResource("paper")
+expand_mode = 1
 
 [node name="NodesLayer" type="Control" parent="MapContent"]
 unique_name_in_owner = true
-anchor_right = 1.0
+mouse_filter = 2
+
+[node name="Controls" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchor_top = 1.0
 anchor_bottom = 1.0
-mouse_filter = 1
+offset_left = 12.0
+offset_top = -52.0
+offset_bottom = -12.0
+theme_override_constants/separation = 6
+
+[node name="ZoomInButton" type="Button" parent="Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+tooltip_text = "Przybliż"
+text = "+"
+
+[node name="ZoomOutButton" type="Button" parent="Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+tooltip_text = "Oddal"
+text = "−"
+
+[node name="WholeMapButton" type="Button" parent="Controls"]
+unique_name_in_owner = true
+text = "Cała mapa"
+
+[node name="HomeButton" type="Button" parent="Controls"]
+unique_name_in_owner = true
+text = "Moje ziemie"

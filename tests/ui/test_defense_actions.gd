@@ -216,8 +216,7 @@ func test_selecting_a_province_scrolls_the_panel_to_the_top() -> void:
 	assert_gt(scroll.get_v_scroll_bar().max_value, scroll.get_v_scroll_bar().page, "ten panel też się przewija")
 	assert_eq(scroll.scroll_vertical, 0)
 
-# Pierwsze kliknięcie dwukliku w mapę otwiera panel; przy persji i persepolis płatna reakcja
-# ląduje wtedy pod kursorem.
+# Pierwsze kliknięcie dwukliku w mapę otwiera panel, a płatna reakcja może wtedy wylądować pod kursorem.
 func test_reaction_waits_after_the_panel_opens() -> void:
 	var state := _state(20.0)
 	state.player_religion_id = "zoroastrianism"
@@ -225,21 +224,21 @@ func test_reaction_waits_after_the_panel_opens() -> void:
 	var province: Province = state.province_graph.get_province("persja")
 	province.pressure[EAST] = 80.0
 	var shell := await _viewport_shell(state)
-	var area: Rect2 = shell.get_node("%MapTab").get_node("%MapView").get_node_for_id("persja") \
-			.get_node("%ClickArea").get_global_rect()
+	var tab: MapTab = shell.get_node("%MapTab")
+	var map: MapView = tab.get_node("%MapView")
 	var defense: DefenseActions = _detail(shell).get_node("%Defense")
-	var position := area.get_center()
+	# Miasto trafia dokładnie tam, gdzie otwarty panel ma płatną reakcję.
+	await _select(shell, "persja")
+	var position: Vector2 = defense.get_node("%SuppressButton").get_global_rect().get_center()
+	tab.close_panel()
+	map.zoom_at(map.size * 0.5, 2.0)
+	map.pan(position - map.global_position - map.to_view(MapGeometry.shared().town("persja")))
+	await _settle()
+	assert_eq(map.province_at(position - map.global_position), "persja")
 	await _click_at(shell.get_viewport(), position, 0)
 	InputGuard.prolong(defense)
 	await _settle()
-	# Punkt mapy, który po otwarciu panelu przykryła płatna reakcja.
-	for button_name: String in ["%SuppressButton", "%DialogButton"]:
-		var overlap := area.intersection(defense.get_node(button_name).get_global_rect())
-		if overlap.has_area():
-			position = overlap.get_center()
-			break
-	assert_true(["%SuppressButton", "%DialogButton"].any(
-		func(n: String) -> bool: return defense.get_node(n).get_global_rect().has_point(position)),
+	assert_true(defense.get_node("%SuppressButton").get_global_rect().has_point(position),
 		"test ma sens tylko, gdy pod kursorem jest płatna reakcja")
 	await _click_at(shell.get_viewport(), position)
 	assert_eq(state.get_player_religion().prestige, 100)

@@ -27,7 +27,9 @@ func _select(shell: MainShell, province_id: String) -> ProvinceActions:
 	var tab: MapTab = shell.get_node("%MapTab")
 	tab.get_node("%MapView").get_node_for_id(province_id).get_node("%ClickArea").emit_signal("pressed")
 	await get_tree().process_frame
-	return tab.get_node("%DetailPanel").get_node("%Actions")
+	var actions: ProvinceActions = tab.get_node("%DetailPanel").get_node("%Actions")
+	InputGuard.expire(actions)	# otwarcie panelu blokuje kliknięcia (test_map_layout.gd)
+	return actions
 
 func _press(actions: ProvinceActions, button: String) -> void:
 	actions.get_node("%" + button).emit_signal("pressed")

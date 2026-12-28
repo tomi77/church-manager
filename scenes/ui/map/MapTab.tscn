@@ -4,16 +4,31 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/map/MapView.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/ProvinceDetailPanel.tscn" id="3"]
 
-[node name="MapTab" type="HBoxContainer"]
+[node name="MapTab" type="Control"]
 script = ExtResource("1")
 anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="MapView" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
-size_flags_horizontal = 3
-size_flags_vertical = 3
 
 [node name="DetailPanel" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -330.0
+
+[node name="CloseButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -376.0
+offset_top = 8.0
+offset_right = -336.0
+offset_bottom = 48.0
+tooltip_text = "Zamknij panel (Esc)"
+text = "×"

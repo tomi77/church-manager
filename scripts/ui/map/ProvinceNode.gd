@@ -1,26 +1,30 @@
 class_name ProvinceNode
 extends Control
 
+# Miasto prowincji: budowle religii właściciela, nazwa i przycisk dla klawiatury.
+# Rozmiar na ekranie jest stały; mysz obsługuje MapView, bo to samo miejsce służy też do przeciągania.
+
 signal pressed(province_id: String)
+
+const PRESSURE_SUBTLE_MIN: float = 61.0
+const PRESSURE_ALERT_MIN: float = 85.0
+const ICON_CENTER := Vector2(56, 15)
 
 var province: Province = null
 var is_selected: bool = false
-var _alert_tween: Tween = null
+var name_visible: bool = true:
+	set(value):
+		name_visible = value
+		if is_inside_tree():
+			_name_label.visible = value
 
-@onready var _polygon: Polygon2D = %Polygon
-@onready var _outline: Line2D = %Outline
 @onready var _name_label: Label = %NameLabel
 @onready var _click_area: Button = %ClickArea
 
 func _ready() -> void:
-	var extent := UIConstants.MAP_NODE_SIZE
-	custom_minimum_size = extent
-	_polygon.polygon = PackedVector2Array([Vector2.ZERO, Vector2(extent.x, 0), extent, Vector2(0, extent.y)])
-	_outline.points = PackedVector2Array([Vector2.ZERO, Vector2(extent.x, 0), extent, Vector2(0, extent.y), Vector2.ZERO])
-	_name_label.size = extent - Vector2(8, 4)
-	_name_label.position = Vector2(4, 2)
-	_click_area.size = extent
+	size = UIConstants.MAP_NODE_SIZE
 	_click_area.pressed.connect(_on_click_pressed)
+	_name_label.visible = name_visible
 	if province != null:
 		_refresh()
 
@@ -32,68 +36,110 @@ func set_province(p: Province) -> void:
 func set_selected(sel: bool) -> void:
 	is_selected = sel
 	if is_inside_tree():
-		_refresh_outline()
+		queue_redraw()
+
+# Ustawia miasto w punkcie mapy tak, żeby po przeskalowaniu mapy zachowało rozmiar na ekranie.
+func place(town: Vector2, zoom: float) -> void:
+	scale = Vector2.ONE / zoom
+	position = town - ICON_CENTER / zoom
+
+# Prostokąt nazwy względem punktu miasta, w pikselach ekranu.
+func name_rect() -> Rect2:
+	var width := _name_label.get_minimum_size().x
+	return Rect2(Vector2(-width * 0.5, _name_label.position.y - ICON_CENTER.y), Vector2(width, _name_label.size.y))
 
 func _refresh() -> void:
-	if province == null:
-		return
-	position = province.position
 	_name_label.text = province.display_name
-	_click_area.tooltip_text = province.display_name
-	_polygon.color = UIConstants.religion_color(province.owner)
-	_refresh_outline()
-	_apply_pressure_visual()
-
-func _refresh_outline() -> void:
-	_outline.default_color = UIConstants.MAP_NODE_OUTLINE_SELECTED if is_selected else UIConstants.MAP_NODE_OUTLINE_DEFAULT
-	_outline.width = UIConstants.MAP_NODE_OUTLINE_WIDTH_SELECTED if is_selected else UIConstants.MAP_NODE_OUTLINE_WIDTH_DEFAULT
+	_click_area.accessibility_name = province.display_name
+	queue_redraw()
 
 func _on_click_pressed() -> void:
 	if province != null:
 		emit_signal("pressed", province.id)
 
-const PRESSURE_SUBTLE_MIN: float = 61.0
-const PRESSURE_ALERT_MIN: float = 85.0
+# ---------- presja ----------
 
-func _max_foreign_pressure() -> Dictionary:
+func max_foreign_pressure() -> Dictionary:
+	var best := {"id": "", "value": 0.0}
 	if province == null:
-		return {"id": "", "value": 0.0}
-	var max_val := 0.0
-	var max_id := ""
+		return best
 	for rid: String in province.pressure:
-		if rid == province.owner:
-			continue
-		var v: float = float(province.pressure[rid])
-		if v > max_val:
-			max_val = v
-			max_id = rid
-	return {"id": max_id, "value": max_val}
+		var value := float(province.pressure[rid])
+		if rid != province.owner and value > best.value:
+			best = {"id": rid, "value": value}
+	return best
 
 func pressure_alert_state() -> String:
-	var max_val: float = _max_foreign_pressure().value
-	if max_val > PRESSURE_ALERT_MIN:
+	var value: float = max_foreign_pressure().value
+	if value > PRESSURE_ALERT_MIN:
 		return "alert"
-	if max_val >= PRESSURE_SUBTLE_MIN:
-		return "subtle"
-	return "none"
+	return "subtle" if value >= PRESSURE_SUBTLE_MIN else "none"
 
-func _apply_pressure_visual() -> void:
-	if _alert_tween != null:
-		_alert_tween.kill()
-		_alert_tween = null
-	var max_foreign := _max_foreign_pressure()
-	var s := pressure_alert_state()
-	if s == "none":
-		modulate = Color.WHITE
+# ---------- rysunek ----------
+
+func _draw() -> void:
+	if province == null:
 		return
-	var foreign_color: Color = UIConstants.religion_color(max_foreign.id)
-	if s == "subtle":
-		modulate = Color.WHITE.lerp(foreign_color.lightened(0.4), 0.3)
-	elif s == "alert":
-		if not OS.has_feature("headless"):
-			_start_alert_tween(foreign_color)
+	var color := UIConstants.map_color(province.owner)
+	var religion := UIConstants.base_religion(province.owner)
+	draw_circle(ICON_CENTER, 17.0, Color(MapTerrainLayer.PAPER, 0.85 if is_selected else 0.6), true, -1.0, true)
+	draw_set_transform(ICON_CENTER, 0.0, Vector2.ONE * 1.15)
+	if religion == "slavic_paganism":
+		_draw_grove(color)
+	else:
+		_draw_town(religion, color)
+	draw_set_transform(Vector2.ZERO)
+	if province.is_holy_site:
+		_draw_star(ICON_CENTER + Vector2(18, -7))
 
-func _start_alert_tween(target_color: Color) -> void:
-	_alert_tween = create_tween().set_loops()
-	_alert_tween.tween_property(self, "modulate", target_color.lightened(0.3), 0.5)
-	_alert_tween.tween_property(self, "modulate", Color.WHITE, 0.5)
+func _draw_grove(color: Color) -> void:
+	for x: float in [-8.0, 0.0, 8.0]:
+		_shape([x - 1.8, 8, x - 1.8, -4, x, -8, x + 1.8, -4, x + 1.8, 8], Color("a07a4c"))
+	draw_circle(Vector2(0, -10), 4.4, color, true, -1.0, true)
+	draw_arc(Vector2(0, -10), 4.4, 0, TAU, 20, MapSymbols.INK, 1.0, true)
+
+func _draw_town(religion: String, color: Color) -> void:
+	var wall := Color("efe3c3")
+	for h: Vector2 in [Vector2(-13, 1), Vector2(8, 2)]:
+		_shape([h.x, 8, h.x, h.y, h.x + 5, h.y, h.x + 5, 8], wall)
+		_shape([h.x - 1, h.y, h.x + 2.5, h.y - 4, h.x + 6, h.y], color.lightened(0.2))
+	_shape([-6, 8, -6, -2, 6, -2, 6, 8], wall)
+	match religion:
+		"western_christianity":
+			_shape([-7, -2, 0, -10, 7, -2], color)
+			_cross(Vector2(0, -10))
+		"zoroastrianism":
+			_shape([-7, -2, -5, -5, 5, -5, 7, -2], color)
+			_shape([-3, -5, -2, -10, 0, -14, 2.4, -9, 3, -5], Color("e8a03a"))
+		"arabian_paganism":
+			_shape([-7, -2, -7, -6, 7, -6, 7, -2], color)
+		_:
+			var dome: Array = []
+			for i in 13:
+				var v := Vector2(0, -2) + Vector2.from_angle(PI + PI * i / 12.0) * 6.2
+				dome.append_array([v.x, v.y])
+			_shape(dome, color)
+			if religion == "islam":
+				draw_arc(Vector2(0, -11.5), 2.4, 0.6, TAU - 0.6, 14, MapSymbols.INK, 1.5, true)
+			else:
+				_cross(Vector2(0, -8))
+	_shape([-1.8, 8, -1.8, 3, 1.8, 3, 1.8, 8], Color("6b4b2c"))
+
+func _draw_star(at: Vector2) -> void:
+	var star: Array = []
+	for i in 10:
+		var v := at + Vector2.from_angle(-PI / 2 + TAU * i / 10.0) * (6.5 if i % 2 == 0 else 2.8)
+		star.append_array([v.x, v.y])
+	_shape(star, Color("f2c230"))
+
+func _cross(base: Vector2) -> void:
+	draw_line(base, base + Vector2(0, -6), MapSymbols.INK, 1.4, true)
+	draw_line(base + Vector2(-2, -4), base + Vector2(2, -4), MapSymbols.INK, 1.4, true)
+
+func _shape(flat: Array, fill: Color) -> void:
+	var points := PackedVector2Array()
+	for i in range(0, flat.size(), 2):
+		points.append(Vector2(flat[i], flat[i + 1]))
+	draw_colored_polygon(points, fill)
+	points.append(points[0])
+	draw_polyline(points, MapSymbols.INK, 1.0, true)

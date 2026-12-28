@@ -290,6 +290,10 @@ func _on_attack_pressed() -> void:
 	if result["error"] == "":
 		_guard_next_click()
 
+# Panel otwiera się nad mapą, więc drugie kliknięcie dwukliku w prowincję mogłoby trafić w przycisk.
+func guard_clicks() -> void:
+	_guard_next_click()
+
 # Przed sygnałem, bo blokada ma działać już podczas odświeżania, i po nim, bo dopiero wtedy są nowe przyciski.
 func _guard_next_click() -> void:
 	_guard_until_msec = Time.get_ticks_msec() + LAYOUT_SHIFT_GUARD_MSEC

@@ -1,5 +1,7 @@
 extends GutTest
 
+const InputGuard := preload("res://tests/ui/input_guard.gd")
+
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 
@@ -41,6 +43,7 @@ func test_navigate_switches_to_world_tab():
 	await get_tree().process_frame
 	var panel = mapa_tab.get_node("%DetailPanel")
 	var actions = panel.get_node("%Actions")
+	InputGuard.expire(actions)
 	actions.get_node("%DiplomacyButton").emit_signal("pressed")
 	var tab_bar = shell.get_node("%TabBar")
 	assert_eq(tab_bar.current_tab, "world")
@@ -64,6 +67,7 @@ func test_missionaries_action_advances_engine_state():
 	lewant_node.get_node("%ClickArea").emit_signal("pressed")
 	var panel = mapa_tab.get_node("%DetailPanel")
 	var actions = panel.get_node("%Actions")
+	InputGuard.expire(actions)
 	var mission_btn: Button = actions.get_node("%MissionButton")
 	if mission_btn.disabled:
 		pending("Missionary gating prevents test; verify gating logic separately")
