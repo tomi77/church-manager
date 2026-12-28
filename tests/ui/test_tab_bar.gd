@@ -18,16 +18,17 @@ func _instance_tab_bar(state: Node) -> UITabBar:
 	tb.bind_state(state)
 	return tb
 
-func test_default_current_tab_is_swiat():
+func test_default_current_tab_is_map():
 	var state := _make_state()
 	add_child_autofree(state)
 	var tb := await _instance_tab_bar(state)
-	assert_eq(tb.current_tab, "world")
+	assert_eq(tb.current_tab, "map")
 
 func test_clicking_mapa_changes_current_tab():
 	var state := _make_state()
 	add_child_autofree(state)
 	var tb := await _instance_tab_bar(state)
+	tb.set_current_tab("world")
 	watch_signals(tb)
 	tb.get_node("%MapButton").emit_signal("pressed")
 	assert_eq(tb.current_tab, "map")

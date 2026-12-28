@@ -17,12 +17,13 @@ func _instance_shell(state: Node) -> MainShell:
 	s.bind_state(state)
 	return s
 
-func test_shell_default_shows_world_tab():
+func test_shell_default_shows_map_tab():
 	var state := _make_state()
 	add_child_autofree(state)
 	var shell := await _instance_shell(state)
-	assert_true(shell.get_node("%WorldTab").visible)
-	assert_false(shell.get_node("%MapTab").visible)
+	assert_eq(shell.get_node("%TabBar").current_tab, "map")
+	assert_true(shell.get_node("%MapTab").visible)
+	assert_false(shell.get_node("%WorldTab").visible)
 	assert_false(shell.get_node("%FaithTab").visible)
 	assert_false(shell.get_node("%FactionsTab").visible)
 

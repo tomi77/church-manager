@@ -6,7 +6,7 @@ signal tab_changed(tab_id: String)
 const TABS := ["map", "faith", "world", "factions"]
 const LABELS := {"map": "🗺 Mapa", "faith": "🕌 Wiara", "world": "🌍 Świat", "factions": "👥 Frakcje"}
 
-var current_tab: String = "world"
+var current_tab: String = "map"
 var state: Node = null
 
 @onready var _buttons := {
