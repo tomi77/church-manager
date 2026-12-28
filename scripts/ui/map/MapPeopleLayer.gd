@@ -10,6 +10,8 @@ const SCALE_PER_ZOOM := 0.7
 const WALK_SPEED := 16.0		# misjonarz, jednostki mapy na sekundę
 const TEACH_SECONDS := 9.0
 const STEP_SECONDS := 0.22
+const HELPER_SPACING := 9.0		# o tyle każdy wspierający poszerza swoją stronę bitwy
+const DRAW_MARGIN := 45.0		# zasięg rysunku scenki poza jej punktem
 const HIT := {	# obszar trafienia w jednostkach ludzika
 	"battle": Rect2(-34, -24, 68, 40), "camp": Rect2(-24, -24, 50, 36), "garrison": Rect2(-22, -24, 44, 36),
 	"preacher": Rect2(-24, -20, 60, 34), "missionary": Rect2(-10, -18, 20, 30), "farmer": Rect2(-12, -14, 34, 28),
@@ -24,6 +26,7 @@ var map: MapView = null
 var scenes: Array[MapScene] = []
 var time: float = 0.0
 var peace_alpha: float = 0.0:	# widoczność scenek pokojowych
+	# Przerysowuje także bez zmiany wartości: rysunek zależy od przesunięcia i przybliżenia mapy.
 	set(value):
 		peace_alpha = value
 		queue_redraw()
@@ -84,7 +87,7 @@ func scene_at(point: Vector2) -> MapScene:
 func _hit_rect(scene: MapScene) -> Rect2:
 	var rect: Rect2 = HIT[scene.kind]
 	if scene.kind == "battle":	# każdy wspierający poszerza swoją stronę
-		return rect.grow_individual(scene.helpers.size() * 9.0, 0, scene.other_helpers.size() * 9.0, 0)
+		return rect.grow_individual(scene.helpers.size() * HELPER_SPACING, 0, scene.other_helpers.size() * HELPER_SPACING, 0)
 	if scene.kind == "missionary" and _journey(scene).y == 0.0:	# razem ze słuchaczami
 		return rect.grow_individual(0, 0, 26, 0)
 	return rect
@@ -110,13 +113,17 @@ func _draw() -> void:
 	if map == null:
 		return
 	_scale = screen_scale(map.zoom) / map.zoom
-	var room := Rect2(map.to_map(Vector2.ZERO), map.size / map.zoom).grow(45.0 * _scale)
+	var view := Rect2(map.to_map(Vector2.ZERO), map.size / map.zoom)
 	for scene in scenes:
 		_origin = position_of(scene)
-		if not is_shown(scene) or not room.has_point(_origin):
+		if not is_shown(scene) or not view.grow(_reach(scene) * _scale).has_point(_origin):
 			continue
 		_tint = Color(1, 1, 1, peace_alpha if scene.is_peaceful() else 1.0)
 		call("_draw_" + scene.kind, scene)
+
+# Jak daleko od punktu scenki sięga rysunek, w jednostkach ludzika.
+func _reach(scene: MapScene) -> float:
+	return DRAW_MARGIN + HELPER_SPACING * maxi(scene.helpers.size(), scene.other_helpers.size())
 
 func _put(mesh: ArrayMesh, at: Vector2, size_ := 1.0, angle := 0.0, flip := false) -> void:
 	# Lustro odwraca także kąt, więc postać po prawej uderza tak samo jak ta po lewej.
@@ -141,9 +148,9 @@ func _color(religion_id: String) -> Color:
 func _draw_battle(scene: MapScene) -> void:
 	_put(MapFigures.prop("dust"), Vector2(0, 9))
 	for i in scene.helpers.size():
-		_warrior(scene, scene.helpers[i], Vector2(-30 - i * 9, -12 + i * 3), false, true, i + 5.0)
+		_warrior(scene, scene.helpers[i], Vector2(-30 - i * HELPER_SPACING, -12 + i * 3), false, true, i + 5.0)
 	for i in scene.other_helpers.size():
-		_warrior(scene, scene.other_helpers[i], Vector2(30 + i * 9, -12 + i * 3), true, true, i + 7.0)
+		_warrior(scene, scene.other_helpers[i], Vector2(30 + i * HELPER_SPACING, -12 + i * 3), true, true, i + 7.0)
 	_warrior(scene, scene.religion_id, Vector2(-22, -4), false, true, 1.0)
 	_warrior(scene, scene.other_id, Vector2(22, -5), true, true, 2.0)
 	_warrior(scene, scene.religion_id, Vector2(-10, 3), false, false, 0.0)

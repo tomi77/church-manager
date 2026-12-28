@@ -56,6 +56,19 @@ func _at(map: MapView, scene: MapScene) -> Vector2:
 func _positions(map: MapView) -> Array:
 	return _people(map).scenes.map(func(scene: MapScene) -> Vector2: return _people(map).position_of(scene))
 
+func _scene_in_the_middle(map: MapView, kind: String) -> MapScene:
+	var scene := MapScene.new()
+	scene.kind = kind
+	scene.religion_id = "islam"
+	scene.other_id = EAST
+	scene.at = map.to_map(map.size * 0.5)
+	scene.goal = scene.at + Vector2(20, 0)
+	return scene
+
+func _frames() -> void:
+	for i in 3:
+		await get_tree().process_frame
+
 func _click(map: MapView, at: Vector2) -> void:
 	for down: bool in [true, false]:
 		var event := InputEventMouseButton.new()
@@ -81,12 +94,23 @@ func test_people_keep_a_readable_size_on_screen() -> void:
 	assert_eq(MapPeopleLayer.screen_scale(0.1), MapPeopleLayer.MIN_SCALE)
 	assert_eq(MapPeopleLayer.screen_scale(50.0), MapPeopleLayer.MAX_SCALE)
 
-func test_every_kind_of_scene_can_be_drawn_and_hit() -> void:
+func test_every_kind_of_scene_has_a_drawing_and_a_hit_area() -> void:
 	var people: MapPeopleLayer = autofree(MapPeopleLayer.new())
 	var kinds: Array = MapScene.PEACE_KINDS + (["battle", "camp", "garrison", "preacher", "missionary"] as Array[String])
 	for kind: String in kinds:
 		assert_true(people.has_method("_draw_" + kind), kind)
 		assert_has(MapPeopleLayer.HIT, kind)
+
+func test_every_kind_is_really_drawn() -> void:
+	var map := await _view(_with_war())
+	var people := _people(map)
+	people.peace_alpha = 1.0
+	for kind: String in MapPeopleLayer.HIT:	# błąd w rysunku to błąd silnika, więc test go nie przepuści
+		var scene := _scene_in_the_middle(map, kind)
+		people.set_scenes([scene] as Array[MapScene])
+		watch_signals(people)
+		await _frames()
+		assert_signal_emitted(people, "draw", kind)
 
 # ---------- ruch ----------
 
@@ -97,6 +121,25 @@ func test_people_move_only_while_the_map_is_visible() -> void:
 	assert_false(_people(map).is_processing())
 	map.show()
 	assert_true(_people(map).is_processing())
+
+func test_moving_people_are_redrawn_on_their_own() -> void:
+	var map := await _view(_make_state())
+	watch_signals(_people(map))
+	await _frames()
+	assert_signal_emitted(_people(map), "draw")
+
+func test_a_still_map_is_redrawn_after_a_refresh_and_a_pan() -> void:
+	var map := await _view(_with_war())
+	var people := _people(map)
+	people.set_animated(false)
+	await _frames()
+	watch_signals(people)
+	map.refresh()
+	await _frames()
+	assert_signal_emit_count(people, "draw", 1, "odświeżenie")
+	map.pan(Vector2(-5, 0))
+	await _frames()
+	assert_signal_emit_count(people, "draw", 2, "przesunięcie")
 
 func test_the_switch_stops_people_but_keeps_them_on_the_map() -> void:
 	var map := await _view(_with_missionary())
@@ -131,7 +174,7 @@ func test_a_refresh_shows_a_new_war() -> void:
 	war.defender_id = EAST
 	gs.active_wars.append(war)
 	map.refresh()
-	assert_eq(_first(map, "battle").religion_id in ["islam", EAST], true)
+	assert_has(["islam", EAST], _first(map, "battle").religion_id)
 
 func test_walkers_face_the_way_they_go() -> void:
 	var map := await _view(_make_state())
@@ -177,6 +220,13 @@ func test_hovering_people_explains_what_they_do() -> void:
 	assert_eq(_people(map).scene_at(_at(map, battle) + edge * 1.4), battle, "wspierający też należą do bitwy")
 	battle.at = MapGeometry.shared().town("mezopotamia")
 	assert_eq(map._get_tooltip(_at(map, battle)), "Mezopotamia", "miasto wygrywa z ludzikami")
+
+func test_the_scene_drawn_later_is_hit_first() -> void:
+	var map := await _view(_make_state())
+	var under := _scene_in_the_middle(map, "battle")
+	var over := _scene_in_the_middle(map, "garrison")
+	_people(map).set_scenes([under, over] as Array[MapScene])
+	assert_eq(_people(map).scene_at(map.size * 0.5), over)
 
 func test_clicking_people_opens_their_province() -> void:
 	var map := await _view(_with_war())
