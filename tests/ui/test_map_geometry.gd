@@ -74,6 +74,14 @@ func test_provinces_do_not_overlap() -> void:
 						common += _area(c)
 			assert_lt(common, 20.0, "%s – %s" % [ids[i], ids[j]])
 
+func test_terrain_symbols_exist_for_every_kind() -> void:
+	for set_name: String in ["far", "near"]:
+		for kind: String in MapGeometry.shared().symbols[set_name]:
+			var multimesh := MapSymbols.multimesh(set_name, kind)
+			assert_gt(multimesh.instance_count, 0, kind)
+			assert_eq(multimesh.instance_count * 3, MapGeometry.shared().symbols[set_name][kind].size(), kind)
+			assert_gt(multimesh.mesh.get_surface_count(), 0, kind)
+
 func test_stripes_and_insets_stay_inside_the_province() -> void:
 	for id: String in ["lewant", "konstantynopol"]:
 		var geometry := MapGeometry.shared()
