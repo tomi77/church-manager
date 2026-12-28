@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/map/MapView.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/map/MapTerrainLayer.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/ui/map/MapProvinceLayer.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/map/MapPeopleLayer.gd" id="4"]
 
 [sub_resource type="FastNoiseLite" id="noise"]
 frequency = 0.012
@@ -74,6 +75,10 @@ mouse_filter = 2
 texture = SubResource("paper")
 expand_mode = 1
 
+[node name="People" type="Node2D" parent="MapContent"]
+unique_name_in_owner = true
+script = ExtResource("4")
+
 [node name="NodesLayer" type="Control" parent="MapContent"]
 unique_name_in_owner = true
 mouse_filter = 2
@@ -106,3 +111,9 @@ text = "Cała mapa"
 [node name="HomeButton" type="Button" parent="Controls"]
 unique_name_in_owner = true
 text = "Moje ziemie"
+
+[node name="AnimationsButton" type="Button" parent="Controls"]
+unique_name_in_owner = true
+tooltip_text = "Włącz albo zatrzymaj ruch ludzików"
+toggle_mode = true
+text = "Animacje"

@@ -22,7 +22,7 @@ static func multimesh(set_name: String, kind: String) -> MultiMesh:
 	return _multimeshes[key]
 
 static func _mesh(kind: String) -> ArrayMesh:
-	var p := _Pen.new()
+	var p := Pen.new()
 	match kind:
 		"mountain", "mountain_snow":
 			p.shape([-13, 6, -6, -5, -2, -13, 3, -7, 13, 6], Color("cdb98c"))
@@ -58,8 +58,8 @@ static func _mesh(kind: String) -> ArrayMesh:
 			p.shape([1, -14, 10, -7, 1, -3], Color("f0e4c4"))
 	return p.finish()
 
-# Zbiera trójkąty z kolorami wierzchołków.
-class _Pen:
+# Zbiera trójkąty z kolorami wierzchołków. Korzysta z niej też MapFigures.
+class Pen:
 	var _points := PackedVector2Array()
 	var _colors := PackedColorArray()
 
@@ -92,10 +92,13 @@ class _Pen:
 		fill_disc(center, radius, color)
 
 	func fill_disc(center: Vector2, radius: float, color: Color) -> void:
+		ellipse(center, Vector2(radius, radius), color)
+
+	func ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
 		for i in 12:
 			_add(center, color)
-			_add(center + Vector2.from_angle(TAU * i / 12.0) * radius, color)
-			_add(center + Vector2.from_angle(TAU * (i + 1) / 12.0) * radius, color)
+			_add(center + Vector2.from_angle(TAU * i / 12.0) * radii, color)
+			_add(center + Vector2.from_angle(TAU * (i + 1) / 12.0) * radii, color)
 
 	func finish() -> ArrayMesh:
 		var arrays := []

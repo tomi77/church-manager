@@ -1,0 +1,246 @@
+class_name MapPeopleLayer
+extends Node2D
+
+# Rysuje i porusza ludzikami. Pozycja zależy tylko od scenki i czasu animacji,
+# więc odświeżenie mapy niczego nie przestawia ani nie cofa.
+
+const MIN_SCALE := 0.85			# rozmiar ludzika na ekranie: z daleka i z bliska
+const MAX_SCALE := 1.9
+const SCALE_PER_ZOOM := 0.7
+const WALK_SPEED := 16.0		# misjonarz, jednostki mapy na sekundę
+const TEACH_SECONDS := 9.0
+const STEP_SECONDS := 0.22
+const HIT := {	# obszar trafienia w jednostkach ludzika
+	"battle": Rect2(-34, -24, 68, 40), "camp": Rect2(-24, -24, 50, 36), "garrison": Rect2(-22, -24, 44, 36),
+	"preacher": Rect2(-24, -20, 60, 34), "missionary": Rect2(-10, -18, 20, 30), "farmer": Rect2(-12, -14, 34, 28),
+	"shepherd": Rect2(-20, -14, 46, 28), "caravan": Rect2(-28, -14, 60, 28), "monk": Rect2(-9, -14, 20, 28),
+	"boat": Rect2(-14, -18, 28, 26),
+}
+const WANDER := {"shepherd": 9.0, "caravan": 16.0, "monk": 11.0, "boat": MapSpots.BOAT_RANGE}	# ile chodzi w każdą stronę, jednostki mapy
+
+static var animated: bool = true	# przełącznik „Animacje”; zostaje na następną partię
+
+var map: MapView = null
+var scenes: Array[MapScene] = []
+var time: float = 0.0
+var peace_alpha: float = 0.0:	# widoczność scenek pokojowych
+	set(value):
+		peace_alpha = value
+		queue_redraw()
+
+# Rysowana właśnie scenka
+var _origin := Vector2.ZERO
+var _scale: float = 1.0
+var _tint := Color.WHITE
+
+func _ready() -> void:
+	# Bez tego silnik bierze za obszar rysunku rozmiar siatki w (0, 0) i z bliska nie rysuje niczego.
+	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(Vector2.ZERO, MapGeometry.shared().size))
+	visibility_changed.connect(_update_process)	# własny sygnał: przy sygnale rodzica warstwa ma jeszcze stary stan
+	_update_process()
+
+func set_scenes(list: Array[MapScene]) -> void:
+	scenes = list
+	_update_process()
+	queue_redraw()
+
+func set_animated(on: bool) -> void:
+	animated = on
+	_update_process()
+	queue_redraw()
+
+func _update_process() -> void:
+	set_process(animated and is_visible_in_tree() and not scenes.is_empty())
+
+func _process(delta: float) -> void:
+	time += delta
+	queue_redraw()
+
+# ---------- położenie ----------
+
+static func screen_scale(zoom: float) -> float:
+	return clampf(zoom * SCALE_PER_ZOOM, MIN_SCALE, MAX_SCALE)
+
+func is_shown(scene: MapScene) -> bool:
+	return not scene.is_peaceful() or peace_alpha > 0.0
+
+# Punkt mapy, w którym scenka jest teraz.
+func position_of(scene: MapScene) -> Vector2:
+	if scene.kind == "missionary":
+		return scene.at.lerp(scene.goal, _journey(scene).x)
+	if not WANDER.has(scene.kind) or not animated:
+		return scene.at
+	return scene.at + Vector2(sin(_wander_angle(scene)) * WANDER[scene.kind], 0.0)
+
+# Scenka pod punktem widoku; ta narysowana później leży na wierzchu.
+func scene_at(point: Vector2) -> MapScene:
+	var size_ := screen_scale(map.zoom)
+	for i in range(scenes.size() - 1, -1, -1):
+		var scene := scenes[i]
+		if is_shown(scene) and _hit_rect(scene).has_point((point - map.to_view(position_of(scene))) / size_):
+			return scene
+	return null
+
+func _hit_rect(scene: MapScene) -> Rect2:
+	var rect: Rect2 = HIT[scene.kind]
+	if scene.kind == "battle":	# każdy wspierający poszerza swoją stronę
+		return rect.grow_individual(scene.helpers.size() * 9.0, 0, scene.other_helpers.size() * 9.0, 0)
+	if scene.kind == "missionary" and _journey(scene).y == 0.0:	# razem ze słuchaczami
+		return rect.grow_individual(0, 0, 26, 0)
+	return rect
+
+# x: część drogi za sobą, y: 1 naprzód, −1 z powrotem, 0 naucza. Bez animacji misjonarz naucza u celu.
+func _journey(scene: MapScene) -> Vector2:
+	if not animated:
+		return Vector2(1, 0)
+	var walk := scene.at.distance_to(scene.goal) / WALK_SPEED
+	var t := fposmod(time + scene.phase * 3.0, walk * 2.0 + TEACH_SECONDS)
+	if t < walk:
+		return Vector2(t / walk, 1)
+	if t < walk + TEACH_SECONDS:
+		return Vector2(1, 0)
+	return Vector2(1.0 - (t - walk - TEACH_SECONDS) / walk, -1)
+
+func _wander_angle(scene: MapScene) -> float:
+	return (time + scene.phase) * (5.0 / WANDER[scene.kind])
+
+# ---------- rysunek ----------
+
+func _draw() -> void:
+	if map == null:
+		return
+	_scale = screen_scale(map.zoom) / map.zoom
+	var room := Rect2(map.to_map(Vector2.ZERO), map.size / map.zoom).grow(45.0 * _scale)
+	for scene in scenes:
+		_origin = position_of(scene)
+		if not is_shown(scene) or not room.has_point(_origin):
+			continue
+		_tint = Color(1, 1, 1, peace_alpha if scene.is_peaceful() else 1.0)
+		call("_draw_" + scene.kind, scene)
+
+func _put(mesh: ArrayMesh, at: Vector2, size_ := 1.0, angle := 0.0, flip := false) -> void:
+	# Lustro odwraca także kąt, więc postać po prawej uderza tak samo jak ta po lewej.
+	var pose := Transform2D(angle, Vector2.ONE * size_ * _scale, 0.0, Vector2.ZERO)
+	if flip:
+		pose = Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2.ZERO) * pose
+	pose.origin = _origin + at * _scale
+	draw_mesh(mesh, null, pose, _tint)
+
+func _is_stride(scene: MapScene, shift := 0.0) -> bool:
+	return animated and int((time + scene.phase + shift) / STEP_SECONDS) % 2 == 0
+
+func _wave(scene: MapScene, speed: float, shift := 0.0) -> float:
+	return sin((time + scene.phase) * speed + shift) if animated else 0.0
+
+func _faces_left(scene: MapScene) -> bool:
+	return animated and cos(_wander_angle(scene)) < 0.0
+
+func _color(religion_id: String) -> Color:
+	return UIConstants.map_color(religion_id)
+
+func _draw_battle(scene: MapScene) -> void:
+	_put(MapFigures.prop("dust"), Vector2(0, 9))
+	for i in scene.helpers.size():
+		_warrior(scene, scene.helpers[i], Vector2(-30 - i * 9, -12 + i * 3), false, true, i + 5.0)
+	for i in scene.other_helpers.size():
+		_warrior(scene, scene.other_helpers[i], Vector2(30 + i * 9, -12 + i * 3), true, true, i + 7.0)
+	_warrior(scene, scene.religion_id, Vector2(-22, -4), false, true, 1.0)
+	_warrior(scene, scene.other_id, Vector2(22, -5), true, true, 2.0)
+	_warrior(scene, scene.religion_id, Vector2(-10, 3), false, false, 0.0)
+	_warrior(scene, scene.other_id, Vector2(10, 3), true, false, 0.6)
+	var flash := _wave(scene, 5.0)
+	if not animated or flash > 0.3:
+		_put(MapFigures.prop("spark"), Vector2(0, -8), 1.0 if not animated else 0.6 + flash * 0.5)
+
+func _warrior(scene: MapScene, religion_id: String, at: Vector2, flip: bool, spear: bool, shift: float) -> void:
+	var side := -1.0 if flip else 1.0
+	var blow := _wave(scene, 5.0, shift)
+	at += Vector2(blow * (2.4 if spear else 1.6) * side, 0)
+	_put(MapFigures.person(_color(religion_id), MapFigures.hat_for(religion_id, true), blow > 0.0), at, 1.0, 0.0, flip)
+	if spear:
+		_put(MapFigures.prop("spear"), at + Vector2(3 * side, 0), 1.0, -0.25, flip)
+	else:
+		_put(MapFigures.prop("sword"), at + Vector2(3.4 * side, -1), 1.0, -0.8 + blow * 0.6, flip)
+	_put(MapFigures.prop("shield", _color(religion_id)), at + Vector2(1.6 * side, 2), 1.0, 0.0, flip)
+
+func _draw_garrison(scene: MapScene) -> void:
+	_flag(scene, Vector2(0, -1))
+	for side: float in [-1.0, 1.0]:
+		var at := Vector2(12 * side, 1)
+		_put(MapFigures.person(_color(scene.religion_id), MapFigures.hat_for(scene.religion_id, true)), at, 1.0, 0.0, side < 0.0)
+		_put(MapFigures.prop("spear"), at + Vector2(5 * side, -1), 1.0, -PI / 2 + _wave(scene, 1.5, side) * 0.06)
+
+func _draw_camp(scene: MapScene) -> void:
+	_flag(scene, Vector2(13, -5))
+	_put(MapFigures.prop("tent", _color(scene.religion_id)), Vector2(-4, -1))
+	var at := Vector2(16 + _wave(scene, 0.8) * 5.0, 3)
+	var left := animated and cos((time + scene.phase) * 0.8) < 0.0
+	_put(MapFigures.person(_color(scene.religion_id), MapFigures.hat_for(scene.religion_id, true), _is_stride(scene)), at, 1.0, 0.0, left)
+	_put(MapFigures.prop("spear"), at + Vector2(-5 if left else 5, -1), 1.0, -PI / 2)
+
+func _flag(scene: MapScene, at: Vector2) -> void:
+	_put(MapFigures.prop("pole"), at)
+	_put(MapFigures.prop("flag", _color(scene.religion_id)), at + Vector2(0.8, -20), 1.0, _wave(scene, 2.6) * 0.12)
+
+func _draw_preacher(scene: MapScene) -> void:
+	_teacher(scene, Vector2(-12, 0))
+	for i in MapScenes.LISTENERS:	# nawróceni stoją najbliżej
+		_listener(scene, i, scene.religion_id if i < scene.converted else scene.other_id)
+
+func _draw_missionary(scene: MapScene) -> void:
+	var way := _journey(scene).y
+	if way == 0.0:
+		_teacher(scene, Vector2.ZERO)
+		for i in 2:
+			_listener(scene, i, scene.other_id, Vector2(12, 0))
+		return
+	var flip := (scene.goal.x - scene.at.x) * way < 0.0
+	if not MapSpots.is_land(_origin):
+		_put(MapFigures.prop("boat", _color(scene.religion_id)), Vector2(0, 4 + _wave(scene, 2.0)), 1.0, _wave(scene, 1.6) * 0.06, flip)
+		return
+	_put(MapFigures.person(_color(scene.religion_id), "hood", _is_stride(scene)), Vector2.ZERO, 1.0, 0.0, flip)
+	_put(_staff(scene.religion_id), Vector2(-6 if flip else 6, 0))
+
+func _teacher(scene: MapScene, at: Vector2) -> void:
+	_put(MapFigures.prop("light"), at + Vector2(0, -6), 1.0 + _wave(scene, 2.0) * 0.06)
+	_put(MapFigures.person(_color(scene.religion_id), "hood"), at)
+	_put(_staff(scene.religion_id), at + Vector2(-7, 0))
+	_put(MapFigures.prop("arm"), at + Vector2(3, -2), 1.0, _wave(scene, 3.0) * 0.35)
+
+func _listener(scene: MapScene, i: int, religion_id: String, shift := Vector2.ZERO) -> void:
+	var places: Array[Vector2] = [Vector2(6, 3), Vector2(16, -2), Vector2(23, 4), Vector2(32, 0)]
+	var nod := maxf(0.0, _wave(scene, 2.4, i * 1.7)) * 1.2
+	var hat := MapFigures.hat_for(religion_id, false) if i % 2 == 0 else ""
+	_put(MapFigures.person(_color(religion_id), hat), places[i] + shift - Vector2(0, nod), 0.86, 0.0, true)
+
+func _staff(religion_id: String) -> ArrayMesh:
+	return MapFigures.prop("cross" if UIConstants.base_religion(religion_id).ends_with("christianity") else "standard")
+
+func _draw_farmer(scene: MapScene) -> void:
+	_put(MapFigures.prop("crops"), Vector2(3, 3))
+	_put(MapFigures.person(_color(scene.religion_id), "straw"), Vector2(-5, 0))
+	_put(MapFigures.prop("hoe"), Vector2(-2, -1), 1.0, 0.1 + _wave(scene, 3.2) * 0.45)
+
+func _draw_shepherd(scene: MapScene) -> void:
+	var left := _faces_left(scene)
+	_put(MapFigures.person(_color(scene.religion_id), MapFigures.hat_for(scene.religion_id, false), _is_stride(scene)),
+		Vector2(-14, 0), 1.0, 0.0, left)
+	_put(MapFigures.prop("staff"), Vector2(-20 if left else -8, 0))
+	var flock: Array[Vector2] = [Vector2(4, 4), Vector2(15, -1), Vector2(19, 7)]
+	for i in flock.size():
+		_put(MapFigures.prop("sheep"), flock[i] + Vector2(_wave(scene, 1.1, i * 2.0) * 2.0, 0), 1.0, 0.0, left)
+
+func _draw_caravan(scene: MapScene) -> void:
+	var left := _faces_left(scene)
+	var side := -1.0 if left else 1.0
+	for x: float in [-20.0, 2.0]:
+		_put(MapFigures.prop("camel", _color(scene.religion_id)), Vector2(x * side, absf(_wave(scene, 4.0, x)) * -1.0), 0.9, 0.0, left)
+	_put(MapFigures.person(_color(scene.religion_id), "turban", _is_stride(scene)), Vector2(24 * side, 0), 1.0, 0.0, left)
+
+func _draw_monk(scene: MapScene) -> void:
+	var left := _faces_left(scene)
+	_put(MapFigures.person(_color(scene.religion_id).darkened(0.25), "hood", _is_stride(scene)), Vector2.ZERO, 1.0, 0.0, left)
+	_put(MapFigures.prop("staff"), Vector2(-6 if left else 6, 0))
+
+func _draw_boat(scene: MapScene) -> void:
+	_put(MapFigures.prop("boat", _color(scene.religion_id)), Vector2(0, _wave(scene, 2.0)), 1.0, _wave(scene, 1.6) * 0.06, _faces_left(scene))

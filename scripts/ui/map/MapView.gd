@@ -51,17 +51,21 @@ var _pulse: Tween = null
 @onready var _coast: MapTerrainLayer = %Coast
 @onready var _far_symbols: Node2D = %FarSymbols
 @onready var _near_symbols: Node2D = %NearSymbols
+@onready var _people: MapPeopleLayer = %People
 @onready var _nodes_layer: Control = %NodesLayer
 
 func _ready() -> void:
 	for layer: MapProvinceLayer in [_fill, _hover, _marks, _alert]:
 		layer.map = self
+	_people.map = self
 	_add_symbols(_far_symbols, "far")
 	_add_symbols(_near_symbols, "near")
 	%ZoomInButton.pressed.connect(func() -> void: zoom_at(size * 0.5, ZOOM_STEP))
 	%ZoomOutButton.pressed.connect(func() -> void: zoom_at(size * 0.5, 1.0 / ZOOM_STEP))
 	%WholeMapButton.pressed.connect(show_whole_map)
 	%HomeButton.pressed.connect(show_home)
+	%AnimationsButton.set_pressed_no_signal(MapPeopleLayer.animated)
+	%AnimationsButton.toggled.connect(_people.set_animated)
 	resized.connect(_on_resized)
 	mouse_exited.connect(_set_hovered.bind(""))
 	visibility_changed.connect(_on_visibility_changed)
@@ -86,6 +90,7 @@ func refresh() -> void:
 		_nodes[p.id].set_selected(p.id == selected_id)
 	for layer: MapProvinceLayer in [_fill, _hover, _marks, _alert]:
 		layer.queue_redraw()
+	_people.set_scenes(MapScenes.build(state))
 	_update_pulse()
 	_ensure_home_view()
 	_update_names()
@@ -137,13 +142,30 @@ func _on_node_pressed(province_id: String) -> void:
 	set_selected_id(province_id)
 	emit_signal("province_selected", province_id)
 
-# Prowincja pod punktem widoku; miasto wygrywa z ziemią sąsiada, na którą nachodzi.
+# Prowincja pod punktem widoku; miasto i ludziki wygrywają z ziemią sąsiada, na którą nachodzą.
 func province_at(point: Vector2) -> String:
+	var town := _town_at(point)
+	if town != "":
+		return town
+	var scene := _people.scene_at(point)
+	if scene != null:
+		return _province_of(scene)
+	return _land_at(to_map(point))
+
+func _town_at(point: Vector2) -> String:
 	for id: String in _nodes:
 		if TOWN_HIT.has_point(point - to_view(MapGeometry.shared().town(id))):
 			return id
-	var found := MapGeometry.shared().province_at(to_map(point))
+	return ""
+
+func _land_at(at: Vector2) -> String:
+	var found := MapGeometry.shared().province_at(at)
 	return found if _nodes.has(found) else ""
+
+# Misjonarz jest w drodze, więc otwiera prowincję, przez którą idzie; na morzu tę, do której zmierza.
+func _province_of(scene: MapScene) -> String:
+	var here := _land_at(_people.position_of(scene)) if scene.kind == "missionary" else ""
+	return scene.province_id if here == "" else here
 
 func _set_hovered(id: String) -> void:
 	if hovered_id != id:
@@ -151,6 +173,9 @@ func _set_hovered(id: String) -> void:
 		_hover.queue_redraw()
 
 func _get_tooltip(at: Vector2) -> String:
+	var scene := _people.scene_at(at) if _town_at(at) == "" else null
+	if scene != null:
+		return scene.description
 	var id := province_at(at)
 	return "" if id == "" else _nodes[id].province.display_name
 
@@ -236,6 +261,7 @@ func _apply_view() -> void:
 	_far_symbols.visible = near < 1.0
 	_near_symbols.modulate.a = near
 	_near_symbols.visible = near > 0.0
+	_people.peace_alpha = near
 	for id: String in _nodes:
 		_nodes[id].place(MapGeometry.shared().town(id), zoom)
 	_update_names()
