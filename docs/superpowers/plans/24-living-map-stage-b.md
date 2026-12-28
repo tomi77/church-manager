@@ -10,9 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/24-living-map-design.md`, „Część 24b” i „Jakość”. Ekran wyboru religii to plan 24c.
 
-## Założenia do przyjęcia przez użytkownika
+## Założenia przyjęte przez użytkownika
 
-Spec jest przyjęty. Plan rozstrzyga poniższe szczegóły; tak działa prototyp.
+Przyjęte 2026-12-28 bez zmian. Tak działa prototyp.
 
 1. **Misjonarz chodzi w kółko:** idzie od miasta swojej religii do ziemi drugiej religii, naucza tam 9 sekund i wraca. Na morzu płynie łodzią. Liczba tur do końca misji nie wpływa na jego położenie. Widać go także z daleka.
 2. **Kliknięcie w bitwę otwiera prowincję obrońcy,** a w misjonarza tę, przez którą idzie (na morzu tę, do której płynie).
