@@ -77,7 +77,7 @@ static func shrink(list: Array[PackedVector2Array], by: float) -> Array[PackedVe
 	return out
 
 # Łączy stykające się wielokąty w większe, bez granic w środku. Na stykach zostają szczeliny i okruchy;
-# pomija je razem z dziurami, bo żadna religia nie otacza obcej ziemi.
+# pomija je razem z dziurami, bo na początku gry żadna religia nie otacza obcej ziemi.
 static func join(list: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
 	var waiting := list.duplicate()

@@ -32,7 +32,7 @@ func _init() -> void:
 
 func refresh() -> void:
 	if state == null or state.province_graph == null or not _areas.is_empty():
-		return	# przed grą nic się nie zmienia, więc mapa powstaje raz
+		return	# przed grą nic się nie zmienia, więc mapa powstaje raz; kolejny stan jest ignorowany (nowa mapa = nowa scena)
 	for religion: Religion in state.all_religions():
 		var pieces: Array[PackedVector2Array] = []
 		for province: Province in state.province_graph.provinces_with_owner(religion.id):
@@ -43,6 +43,8 @@ func refresh() -> void:
 			_areas[religion.id] = MapGeometry.join(pieces)
 			_spawn_name(religion)
 	_scenes = MapScenes.build(state)
+	for layer: MapProvinceLayer in [_fill, _hover, _marks]:
+		layer.queue_redraw()
 	_on_resized()
 
 func set_selected_id(id: String) -> void:

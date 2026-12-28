@@ -58,6 +58,19 @@ func test_each_religions_land_is_one_area_without_inner_borders() -> void:
 	assert_eq(pieces, {"islam": 1, "western_christianity": 1, "eastern_christianity": 3, "zoroastrianism": 1,
 		"coptic_christianity": 1, "arabian_paganism": 1, "slavic_paganism": 1})
 
+func test_a_late_state_still_draws_the_map() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(EXTENT)
+	add_child_autofree(viewport)
+	var map: ReligionMap = ReligionMapScene.instantiate()
+	viewport.add_child(map)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	watch_signals(map.get_node("%Fill"))
+	map.bind_state(_make_state())
+	await get_tree().process_frame
+	assert_signal_emitted(map.get_node("%Fill"), "draw")
+
 func test_joining_does_not_depend_on_the_order() -> void:
 	var squares: Array[PackedVector2Array] = []
 	for x: float in [0.0, 20.0, 10.0]:	# środkowy łączy dwa, które leżały osobno
