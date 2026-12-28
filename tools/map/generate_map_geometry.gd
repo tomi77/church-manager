@@ -96,6 +96,10 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var file := FileAccess.open(OUT_PATH, FileAccess.WRITE)
+	if file == null:
+		push_error("Nie da się zapisać %s: %s" % [OUT_PATH, error_string(FileAccess.get_open_error())])
+		quit(1)
+		return
 	file.store_string(JSON.stringify(data, "", false))
 	file.close()
 	print("zapisano ", OUT_PATH, " szlaki=", routes)
@@ -113,7 +117,12 @@ func _town(id: String) -> Vector2:
 # ---------- dane źródłowe ----------
 
 func _features(file_name: String) -> Array:
-	return JSON.parse_string(FileAccess.get_file_as_string(_source.path_join(file_name + ".geojson"))).features
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(_source.path_join(file_name + ".geojson")))
+	if data is Dictionary and data.get("features") is Array:
+		return data.features
+	push_error("Nie da się wczytać %s.geojson" % file_name)
+	_failed = true
+	return []
 
 func _points(ring: Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
