@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/23-playable-core-design.md`, sekcje „8b: …”. Gałąź: `spec-23-stage-8b`.
 
-## Założenia (do przyjęcia przez użytkownika)
+## Założenia (przyjęte przez użytkownika 2026-12-28)
 
 1. **Koszt Wezwania Ummy nie osłabia armii.** Siła armii zależy też od prestiżu, więc bez tego wydane 20 prestiżu przy małym zapasie odbierałoby więcej niż daje premia (przy 50 prestiżu siła spadała o 18%). Dopóki premia działa, armia liczy się tak, jakby ten prestiż nadal był. Koszt i premia zostają zgodne ze specem.
 2. **Sobór cesarski ma przycisk obok edyktu i zwykłego soboru,** a nie na karcie akcji, bo wymaga tej samej osi i kierunku. Karta tylko tam odsyła.
