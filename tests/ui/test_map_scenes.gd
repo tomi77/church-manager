@@ -102,8 +102,50 @@ func test_a_war_is_fought_on_the_common_border_in_two_places_at_most() -> void:
 func test_each_side_stands_by_its_own_land() -> void:
 	_war("islam", EAST)
 	for scene: MapScene in _of("battle"):
-		var foe_is_left := MapGeometry.shared().town(scene.province_id).x < MapGeometry.shared().town("mezopotamia").x
-		assert_eq(scene.religion_id, EAST if foe_is_left else "islam", scene.province_id)
+		var islam_left := scene.religion_id == "islam"
+		assert_eq(scene.other_id, EAST if islam_left else "islam")
+		var left := "mezopotamia" if islam_left else scene.province_id
+		var right := scene.province_id if islam_left else "mezopotamia"
+		assert_gt(_on_own_land(scene.at, left, right), _on_own_land(scene.at, right, left), scene.province_id)
+
+# Ile miejsc walczących leży na ziemi swojej strony; liczone tu osobno, żeby sprawdzać wynik, a nie tę samą funkcję.
+func _on_own_land(at: Vector2, left: String, right: String) -> int:
+	var count := 0
+	for x in MapSpots.FOOTING:
+		for side: float in [-1.0, 1.0]:
+			var foot := at + Vector2(x * side, MapSpots.FEET)
+			if MapSpots.is_land(foot) and MapGeometry.shared().province_at(foot) == (left if side < 0.0 else right):
+				count += 1
+	return count
+
+# Bitwa jedynej wojny na świecie: a (islam) napada na b.
+func _only_battle(a: String, b: String) -> MapScene:
+	for province: Province in _state.province_graph.all_provinces():
+		province.change_owner("islam" if province.id == a else (EAST if province.id == b else "judaism"))
+	return _of("battle")[0]
+
+func test_no_battle_on_any_border_has_its_sides_reversed() -> void:
+	_war("islam", EAST)
+	var checked := 0
+	for a: String in MapGeometry.shared().province_ids():
+		for b: String in MapGeometry.shared().province_ids():
+			if a >= b or MapSpots.border(a, b).is_empty():
+				continue
+			var scene := _only_battle(a, b)
+			var left := a if scene.religion_id == "islam" else b
+			var right := b if left == a else a
+			var good := _on_own_land(scene.at, left, right)
+			assert_gte(good, _on_own_land(scene.at, right, left), "%s – %s: strony odwrócone" % [a, b])
+			assert_gt(good, 0, "%s – %s: nikt nie stoi u siebie" % [a, b])
+			checked += 1
+	assert_gt(checked, 30)
+
+func test_a_battle_near_the_sea_keeps_the_fighters_on_land() -> void:
+	_war("islam", EAST)
+	var at := _only_battle("italia_polnocna", "panonia").at
+	for x in MapSpots.FOOTING:
+		for side: float in [-1.0, 1.0]:
+			assert_true(MapSpots.is_land(at + Vector2(x * side, MapSpots.FEET)), "walczący na wodzie: %s" % [x * side])
 
 func test_supporters_stand_on_the_side_they_help() -> void:
 	var war := _war("islam", EAST)

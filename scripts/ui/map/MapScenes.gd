@@ -5,7 +5,7 @@ extends RefCounted
 # więc ten sam stan daje zawsze te same scenki w tych samych miejscach (spec 24b).
 
 const FRONTS_PER_WAR := 2
-const FRONT_GAP := 130.0		# dwie walki jednej wojny nie zlewają się nawet z daleka
+const FRONT_GAP := MapSpots.FRONT_BATTLE_ROOM	# dwie walki jednej wojny nie zlewają się nawet z daleka
 const BATTLE_ROOM := 55.0		# inne scenki na lądzie nie wchodzą na bitwę
 const PEACE_SCENES := 3
 const PEACE_SCENES_AT_WAR := 1
@@ -97,7 +97,9 @@ func _add_battle(war: War, own: String, foreign: String, at: Vector2) -> void:
 		if not side[1].is_empty():
 			lines.append("Po stronie %s: %s" % [_name(side[0]), ", ".join(side[1].map(_name))])
 	scene.description = "\n".join(lines)
-	if MapGeometry.shared().town(own).x > MapGeometry.shared().town(foreign).x:	# każdy stoi od strony swojej ziemi
+	# Każdy stoi na swojej ziemi; gdy granica nie rozstrzyga, od strony swojego miasta.
+	var support := MapSpots.footing(at, own, foreign) - MapSpots.footing(at, foreign, own)
+	if support < 0 or support == 0 and MapGeometry.shared().town(own).x > MapGeometry.shared().town(foreign).x:
 		scene.religion_id = war.defender_id
 		scene.other_id = war.attacker_id
 		var left := scene.other_helpers

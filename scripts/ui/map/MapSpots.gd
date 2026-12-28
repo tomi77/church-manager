@@ -10,6 +10,10 @@ const GRID := 13.0
 const TOWN_ROOM := Rect2(-38, -22, 76, 50)	# miasto z nazwą w chwili, gdy pojawiają się scenki
 const TOWN_CAP := 45.0					# dalej od miasta nie jest już lepiej
 const FRONT_TOWN_CAP := 60.0
+const FRONT_TOWN_ROOM := 25.0				# tyle od miasta wystarczy, żeby bitwa go nie zasłaniała
+const FRONT_BATTLE_ROOM := 130.0			# a tyle od innej bitwy, żeby się z nią nie zlewała
+const FOOTING: Array[float] = [5.0, 10.0, 16.0, 23.0]	# jak daleko od środka bitwy stoją walczący, z bliska i z daleka
+const FEET := 5.0							# ich stopy są poniżej punktu bitwy
 const SPOT_GAPS: Array[float] = [40.0, 28.0]	# odstęp scenek; mniejszy dopiero w małej prowincji
 const EDGE_ROOMS: Array[float] = [14.0, 9.0, 5.0]	# od granicy i brzegu; mniej dopiero w wąskiej prowincji
 const SEA_ROOM := 13.0
@@ -59,32 +63,49 @@ static func border(a: String, b: String) -> PackedVector2Array:
 		_borders[key] = _find_border(a, b) if a < b else _find_border(b, a)
 	return _borders[key]
 
-# Punkt granicy daleko od miast i od bitew, które już stoją w innych miejscach.
+# Punkt granicy, który nie zasłania miast ani innych bitew, a walczący mają na nim jak najwięcej własnej ziemi.
+# Kolejność prowincji nie zmienia wyniku.
 static func front(a: String, b: String, battles: Array[Vector2] = []) -> Vector2:
 	var best := Vector2.INF
-	var best_room := -INF
+	var best_score: Array = []
 	var towns := _towns_near(MapGeometry.shared().bounds(a).merge(MapGeometry.shared().bounds(b)))
-	for point in _dry_border(a, b):
-		var room := minf(_town_distance(point, towns), FRONT_TOWN_CAP)
+	for place: Array in _dry_border(a, b):
+		var point: Vector2 = place[0]
+		var town_room := _town_distance(point, towns)
+		var clear := minf(town_room / FRONT_TOWN_ROOM, 1.0)	# 1 = nic nie jest zasłonięte
+		var room := minf(town_room, FRONT_TOWN_CAP)
 		# Ten sam limit co dla miast: druga bitwa przestaje przeszkadzać dopiero dwa limity dalej.
 		for battle in battles:
+			clear = minf(clear, point.distance_to(battle) / FRONT_BATTLE_ROOM)
 			room = minf(room, point.distance_to(battle) - FRONT_TOWN_CAP)
-		if room > best_room:
+		var score := [clear, place[1], room]
+		if best_score.is_empty() or score > best_score:
 			best = point
-			best_room = room
+			best_score = score
 	return best
+
+# Ile miejsc walczących leży na ziemi swojej strony, gdy strona left stoi po lewej. Woda i cudza ziemia się nie liczą.
+static func footing(at: Vector2, left: String, right: String) -> int:
+	var geometry := MapGeometry.shared()
+	var count := 0
+	for x in FOOTING:
+		for foot: Array in [[Vector2(-x, FEET), left], [Vector2(x, FEET), right]]:
+			var point: Vector2 = at + foot[0]
+			if geometry.bounds(foot[1]).has_point(point) and _in_any(point, geometry.polygons(foot[1])) and not _in_shapes(point, "lakes"):
+				count += 1
+	return count
 
 static func is_land(point: Vector2) -> bool:
 	return _in_shapes(point, "land") and not _in_shapes(point, "lakes")
 
-# Punkty granicy na lądzie; zapamiętane, bo is_land jest wolne.
-static func _dry_border(a: String, b: String) -> PackedVector2Array:
+# [punkt granicy na lądzie, oparcie w lepszym ustawieniu stron]; zapamiętane, bo szukanie w kształtach jest wolne.
+static func _dry_border(a: String, b: String) -> Array:
 	var key := "%s %s" % ([a, b] if a < b else [b, a])
 	if not _dry.has(key):
-		var out := PackedVector2Array()
+		var out: Array = []
 		for point in border(a, b):
 			if is_land(point):
-				out.append(point)
+				out.append([point, maxi(footing(point, a, b), footing(point, b, a))])
 		_dry[key] = out
 	return _dry[key]
 
