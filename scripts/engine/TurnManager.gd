@@ -39,6 +39,7 @@ func process_turn(state: Node) -> void:
 	SupportManager.new().refuse_unanswered(state)
 	_clear_turn_events(state)
 	_expire_ideas(state)
+	_npc_use_own_actions(state)
 	_apply_passive_pressure(state)
 	_apply_province_prestige(state)
 	_update_faction_tensions(state)
@@ -77,6 +78,21 @@ func process_turn(state: Node) -> void:
 func _clear_turn_events(state: Node) -> void:
 	state.turn_events.assign(state.turn_events.filter(func(event: Dictionary) -> bool:
 		return event["kind"] in PLAYER_TURN_KINDS and event["turn"] == state.current_turn))
+
+# Na początku rozliczenia, czyli w tej samej chwili co akcja gracza: premie na kilka tur trwają u obu tak samo długo.
+func _npc_use_own_actions(state: Node) -> void:
+	var ai := _get_ai()
+	for religion: Religion in state.all_religions():
+		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1:
+			continue
+		var held_back := religion.action_id == OwnActionManager.DESERT_FATHER and _is_held_back(state, religion)
+		var choice := {} if held_back else ai.choose_own_action(state, religion, _only_target(state))
+		if choice.is_empty() or not ai.should_use_own_action():
+			continue
+		if choice["axis"] != "":
+			DoctrineManager.new().perform(state, religion, DoctrineManager.ACTION_IMPERIAL_COUNCIL, choice["axis"], choice["direction"])
+		else:
+			OwnActionManager.new().use(state, religion, choice["target_id"])
 
 func _apply_passive_pressure(state: Node) -> void:
 	var graph: ProvinceGraph = state.province_graph

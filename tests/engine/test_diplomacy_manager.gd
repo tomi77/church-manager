@@ -15,6 +15,8 @@ class NoDiplomacyAI extends AIManager:
 		return false
 	func should_renounce_suzerainty(_state: Node, _client: Religion) -> bool:
 		return false
+	func should_use_own_action() -> bool:	# legat i targ też zmieniają zaufanie i współpracę
+		return false
 
 func _turns_without_npc_diplomacy() -> TurnManager:
 	var tm := TurnManager.new()

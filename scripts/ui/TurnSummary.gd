@@ -62,6 +62,10 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"support_called": return "Wzywasz na pomoc: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"support_refused": return "Odmawiasz pomocy w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"support_ended": return "Zmęczenie kończy Twoje wsparcie w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
+		"umma_call": return "Wezwanie Ummy wzmacnia Twoją armię (przeciwnik: %s)." % other
+		"legate_sent": return "Wysyłasz legata: %s (zaufanie %+d)." % [other, event["amount"]]
+		"sacred_fire": return "Święty Ogień usuwa z Twojej prowincji obcą presję: %s (%s)." % [province, other]
+		"mecca_fair": return "Targ w Mekce, korzysta: %s." % other
 		"war_prestige": return "Prestiż za wynik wojny: %+d (przeciwnik: %s)." % [event["amount"], other]
 	return _unknown_kind(event)
 
@@ -101,6 +105,13 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"support_called": return "Wezwanie na pomoc w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"support_refused": return "Odmawia Ci pomocy w wojnie: %s (przeciwnik: %s)." % [other, _third(event, state)]
 		"support_ended": return "Zmęczenie kończy wsparcie dla Ciebie: %s (przeciwnik: %s)." % [other, _third(event, state)]
+		# NPC działa na początku rozliczenia, więc w podsumowaniu pierwsza tura premii i ochrony już minęła.
+		"umma_call": return "Wezwanie Ummy: armia przeciwnika jest silniejsza o %d%% jeszcze przez %s (%s)." % [
+			roundi(OwnActionManager.UMMA_ARMY_BONUS * 100), UIConstants.turns_text(OwnActionManager.UMMA_TURNS - 1), other]
+		"legate_sent": return "Przybywa do Ciebie legat papieski: %s (zaufanie %+d)." % [other, event["amount"]]
+		"sacred_fire": return "Święty Ogień usuwa Twoją presję i jeszcze przez %s nie dopuszcza nowej: %s (%s)." % [
+			UIConstants.turns_text(OwnActionManager.FIRE_TURNS - 1), province, other]
+		"mecca_fair": return "Targ w Mekce: współpraca gospodarcza rośnie o %d (%s)." % [int(OwnActionManager.FAIR_ECONOMY), other]
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 	return _unknown_kind(event)
 

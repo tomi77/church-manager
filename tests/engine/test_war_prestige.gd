@@ -7,8 +7,10 @@ const EAST := "eastern_christianity"
 
 var wm := WarManager.new()
 
-# Bez uczonych, kaznodziejów, wojen i interdyktów NPC: prestiż zmieniają tylko badane reguły.
+# Bez uczonych, kaznodziejów, wojen, interdyktów i własnych akcji NPC: prestiż zmieniają tylko badane reguły.
 class QuietAI extends AIManager:
+	func should_use_own_action() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_preach(_religion: Religion) -> bool:

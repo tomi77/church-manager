@@ -21,7 +21,7 @@ func test_random_games_keep_support_and_coalition_rules() -> void:
 		for player_id: String in VictoryManager.UNIQUE_VICTORIES:
 			_play(player_id, game_seed)
 	assert_eq(_broken, [] as Array[String])
-	for what: String in ["wojna gracza", "uderzenie gracza", "wsparcie sojusznika", "wsparcie koalicji", "koalicja", "odpowiedź na wezwanie", "sojusz gracza"]:
+	for what: String in ["wojna gracza", "uderzenie gracza", "wsparcie sojusznika", "wsparcie koalicji", "koalicja", "odpowiedź na wezwanie", "sojusz gracza", "własna akcja gracza"]:
 		assert_true(_seen.has(what), "w żadnej partii nie było: " + what)
 
 func _play(player_id: String, game_seed: int) -> void:
@@ -85,7 +85,7 @@ func _act(gs: Node) -> void:
 			wm.propose_peace(war, me, wm.annexation_terms(war, gs), gs)
 	var others: Array = gs.all_religions().filter(func(r: Religion) -> bool: return r.id != me)
 	var other: Religion = _pick(others)
-	match _rng.randi() % 9:
+	match _rng.randi() % 11:
 		0, 1:
 			var reasons := wm.declarable_casus_belli(gs.get_player_religion(), other, gs)
 			if not reasons.is_empty() and wm.declare_war(me, other.id, _pick(reasons), gs) != null:
@@ -98,6 +98,19 @@ func _act(gs: Node) -> void:
 		6: cm.leave(gs, me, other.id)
 		7: dm.proclaim_interdict(gs, me, other.id)
 		8: pm.dispatch(gs, me, _pick(gs.province_graph.all_provinces()).id)
+		9, 10:
+			if _use_own_action(gs):
+				_seen["własna akcja gracza"] = true
+
+func _use_own_action(gs: Node) -> bool:
+	var player: Religion = gs.get_player_religion()
+	if player.action_id == OwnActionManager.IMPERIAL_COUNCIL:
+		return DoctrineManager.new().perform(gs, player, DoctrineManager.ACTION_IMPERIAL_COUNCIL, _pick(player.axes.keys()), _pick([-1, 1]))
+	var actions := OwnActionManager.new()
+	var ids: Array = gs.all_religions().map(func(r: Religion) -> String: return r.id) \
+			+ gs.province_graph.all_provinces().map(func(p: Province) -> String: return p.id)
+	var targets := ids.filter(func(id: String) -> bool: return actions.block_reason(gs, player, id) == "")
+	return not targets.is_empty() and actions.use(gs, player, _pick(targets))
 
 func _expect(ok: bool, gs: Node, what: String) -> void:
 	if not ok:
@@ -119,6 +132,10 @@ func _check(gs: Node) -> void:
 		for id: String in war.coalition_supporters:
 			_seen["wsparcie koalicji"] = true
 			_expect(cm.supported_side(gs, war, id) == war.coalition_supporters[id], gs, "%s pomaga bez koalicji" % id)
+	for province: Province in gs.province_graph.all_provinces():
+		if province.is_protected(gs.current_turn - 1):	# także w ostatniej turze ognia
+			for id: String in province.pressure:
+				_expect(id == province.owner or province.get_pressure(id) == 0.0, gs, "obca presja w chronionej prowincji %s" % province.id)
 	var targets: Array[String] = []
 	for coalition: Coalition in gs.active_coalitions:
 		_seen["koalicja"] = true

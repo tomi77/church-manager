@@ -113,7 +113,8 @@ func test_every_event_kind_has_a_text() -> void:
 			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "alliance_broken",
 			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured",
 			"support_called", "support_given", "support_refused", "support_ended",
-			"coalition_formed", "coalition_joined", "coalition_left", "coalition_dissolved"]:
+			"coalition_formed", "coalition_joined", "coalition_left", "coalition_dissolved",
+			"umma_call", "legate_sent", "sacred_fire", "mecca_fair"]:
 		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
 			state.turn_events.clear()
 			state.record_event(kind, ids[0], ids[1], "karthago")
@@ -492,3 +493,32 @@ func test_occupation_lines_concern_only_the_player() -> void:
 	state.get_player_religion().defeated_at_turn = -1
 	state.game_outcome = GameOutcome.new()
 	assert_eq(TurnSummary.build(state)["own"][0], occupied, "po końcu gry")
+
+class EagerAI extends AIManager:
+	func should_use_own_action() -> bool:
+		return true
+
+# NPC działa na początku rozliczenia, więc gracz czyta o premii, gdy jedna tura już minęła.
+func test_npc_bonuses_are_counted_from_the_turn_the_player_reads_about_them() -> void:
+	var gs: Node = GameStateScript.new()
+	add_child_autofree(gs)
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	gs.initialize("eastern_christianity", ReligionLoader.with_provinces(
+		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+	for religion: Religion in gs.all_religions():
+		religion.prestige = 100
+	var war := War.new()
+	war.attacker_id = "eastern_christianity"
+	war.defender_id = "islam"
+	war.state = "BATTLING"
+	gs.active_wars.append(war)
+	var persepolis: Province = graph.get_province("persepolis")
+	persepolis.pressure["eastern_christianity"] = 80.0
+	var tm := TurnManager.new()
+	tm.set_ai_override(EagerAI.new())
+	tm.process_turn(gs)
+	var texts := str(TurnSummary.build(gs))
+	assert_string_contains(texts, "silniejsza o 15%% jeszcze przez %s" % UIConstants.turns_text(
+		gs.get_religion("islam").army_bonus_until - gs.current_turn))
+	assert_string_contains(texts, "usuwa Twoją presję i jeszcze przez %s" % UIConstants.turns_text(
+		persepolis.protected_until - gs.current_turn))

@@ -44,8 +44,10 @@ func test_passive_pressure_foreign_religion_increases_on_border_province() -> vo
 	tm.process_turn(gs)
 	assert_gt(persja.get_pressure("islam"), initial_islam)
 
-# Uczeni NPC kosztują prestiż i startują losowo.
+# Uczeni i własne akcje NPC kosztują prestiż i zależą od losu.
 class NoScholarAI extends AIManager:
+	func should_use_own_action() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 

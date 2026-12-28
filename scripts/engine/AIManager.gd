@@ -38,6 +38,13 @@ const AI_COALITION_TENSION := 50.0
 const AI_COALITION_MIN_PRESTIGE := 50
 const AI_COALITION_CHANCE := 0.2	# na turę, gdy jest przeciw komu
 
+# === Spec 23 etap 8b: własne akcje ===
+const AI_OWN_ACTION_MIN_PRESTIGE := 50	# nie dotyczy darmowego Soboru cesarskiego
+const AI_OWN_ACTION_CHANCE := 0.25	# na turę, gdy jest powód
+const AI_COUNCIL_MIN_DRIFT := 10.0	# o tyle oś musi odejść od początkowej; = DoctrineManager.COUNCIL_MAX_DELTA, stroić razem
+const AI_FIRE_PRESSURE := 60.0
+const AI_FEAST_TENSION := 40.0
+
 var rng: RandomNumberGenerator
 
 func _init(injected_rng: RandomNumberGenerator = null) -> void:
@@ -230,7 +237,7 @@ func choose_preach_target(state: Node, religion: Religion, only_owner_id: String
 	for province: Province in state.province_graph.all_provinces():
 		if only_owner_id != "" and province.owner != only_owner_id:
 			continue
-		if pm.block_reason(state, religion.id, province.id) == "" \
+		if pm.block_reason(state, religion.id, province.id) == "" and not province.is_protected(state.current_turn) \
 				and (best == null or province.get_pressure(religion.id) > best.get_pressure(religion.id)):
 			best = province
 	return "" if best == null else best.id
@@ -399,3 +406,100 @@ func hostile_allies(state: Node, religion: Religion) -> Array[String]:
 				and religion.id in [rel.religion_a_id, rel.religion_b_id]:
 			result.append(rel.religion_b_id if rel.religion_a_id == religion.id else rel.religion_a_id)
 	return result
+
+# === Własne akcje (spec 23, etap 8b) ===
+
+# Osobno, żeby testy mogły wyłączyć los.
+func should_use_own_action() -> bool:
+	return rng.randf() < AI_OWN_ACTION_CHANCE
+
+# {} = nie ma powodu albo nie wolno; inaczej {target_id, axis, direction} (oś i kierunek tylko dla Soboru cesarskiego).
+# only_owner_id != "" zawęża cele Ojca Pustyni do prowincji jednej religii.
+func choose_own_action(state: Node, religion: Religion, only_owner_id: String = "") -> Dictionary:
+	var actions := OwnActionManager.new()
+	if actions.ready_block_reason(state, religion) != "":
+		return {}
+	if religion.action_id == OwnActionManager.IMPERIAL_COUNCIL:
+		return _imperial_council_choice(state, religion)
+	if religion.prestige < AI_OWN_ACTION_MIN_PRESTIGE:
+		return {}
+	var target_id := ""
+	match religion.action_id:
+		OwnActionManager.UMMA_CALL:
+			if not state.active_wars.any(func(war: War) -> bool: return war.state == "BATTLING" and war.has_side(religion.id)):
+				return {}
+		OwnActionManager.PAPAL_LEGATE:
+			target_id = _legate_target(state, religion)
+		OwnActionManager.SACRED_FIRE:
+			target_id = _fire_target(state, religion)
+		OwnActionManager.DESERT_FATHER:
+			target_id = _father_target(state, religion, only_owner_id)
+		OwnActionManager.MECCA_FAIR:
+			var dm := DiplomacyManager.new()
+			if not actions.fair_partners(state, religion).any(func(id: String) -> bool:
+					return not dm.get_or_create_relation(state, religion.id, id).alliance_active):
+				return {}
+		OwnActionManager.KUPALA_FEAST:
+			if not religion.factions.any(func(f: Faction) -> bool: return f.tension > AI_FEAST_TENSION):
+				return {}
+	if actions.block_reason(state, religion, target_id) != "":
+		return {}
+	return {"target_id": target_id, "axis": "", "direction": 0}
+
+# Cofa oś, która najdalej odeszła od początkowej, jeśli drażni to frakcje, a skok napięcia po soborze nie zbliży
+# żadnej z nich do schizmy.
+func _imperial_council_choice(state: Node, religion: Religion) -> Dictionary:
+	var doctrine := DoctrineManager.new()
+	var kind := DoctrineManager.ACTION_IMPERIAL_COUNCIL
+	var best := {}
+	var best_drift := 0.0
+	for axis: String in religion.baseline_axes:
+		var drift := religion.get_axis(axis) - float(religion.baseline_axes[axis])
+		var direction := -1 if drift > 0.0 else 1
+		if absf(drift) < AI_COUNCIL_MIN_DRIFT or absf(drift) <= best_drift \
+				or doctrine.block_reason(state, religion, kind, axis, direction) != "":
+			continue
+		var opposed := religion.factions.any(func(f: Faction) -> bool:
+			return f.axis_preferences.any(func(pref: Dictionary) -> bool:
+				return pref.get("axis", "") == axis and pref.get("direction", 0) == direction))
+		var calm := doctrine.preview(religion, kind, axis, direction).all(func(entry: Dictionary) -> bool:
+			return entry["tension_after"] < SchismManager.NPC_RESPONSE_TENSION)
+		if opposed and calm:
+			best = {"target_id": "", "axis": axis, "direction": direction}
+			best_drift = absf(drift)
+	return best
+
+# Pierwszy partner, u którego legat przekroczy próg soboru albo sojuszu; "" = żaden.
+func _legate_target(state: Node, religion: Religion) -> String:
+	var dm := DiplomacyManager.new()
+	var actions := OwnActionManager.new()
+	for id: String in diplomatic_partners(state, religion):
+		var before := dm.get_or_create_relation(state, religion.id, id).theological_trust
+		var after := actions.legate_trust(state, religion, id)
+		if (before <= DiplomacyManager.COUNCIL_TRUST_THRESHOLD and after > DiplomacyManager.COUNCIL_TRUST_THRESHOLD) \
+				or (before < DiplomacyManager.ALLIANCE_TRUST_THRESHOLD and after >= DiplomacyManager.ALLIANCE_TRUST_THRESHOLD):
+			return id
+	return ""
+
+# Własna prowincja z najsilniejszą obcą presją; ostatniej nie da się nawrócić, więc jej nie chroni.
+func _fire_target(state: Node, religion: Religion) -> String:
+	var pm := PreacherManager.new()
+	var best := ""
+	var best_pressure := AI_FIRE_PRESSURE
+	for province: Province in state.province_graph.provinces_with_owner(religion.id):
+		var pressure := province.get_pressure(pm.top_threat(state, province))
+		if pressure > best_pressure and not pm.is_last_province(state, province):
+			best = province.id
+			best_pressure = pressure
+	return best
+
+func _father_target(state: Node, religion: Religion, only_owner_id: String) -> String:
+	var pm := PreacherManager.new()
+	var best: Province = null
+	for province: Province in state.province_graph.all_provinces():
+		if (only_owner_id == "" or province.owner == only_owner_id) \
+				and pm.father_block_reason(state, religion.id, province.id) == "" \
+				and not province.is_protected(state.current_turn) \
+				and (best == null or province.get_pressure(religion.id) > best.get_pressure(religion.id)):
+			best = province
+	return "" if best == null else best.id

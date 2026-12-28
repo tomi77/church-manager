@@ -345,3 +345,159 @@ func test_kupala_feast_needs_any_tension() -> void:
 	for faction: Faction in slavs.factions:
 		faction.tension = 0.0
 	assert_eq(actions.block_reason(gs, slavs), "calm")
+
+# === NPC ===
+
+class EagerAI extends AIManager:
+	var eager := true
+	func should_use_own_action() -> bool:
+		return eager
+
+func _npc_turn(gs: Node, eager: bool = true) -> void:
+	var tm := TurnManager.new()
+	var ai := EagerAI.new()
+	ai.eager = eager
+	tm.set_ai_override(ai)
+	tm._npc_use_own_actions(gs)
+
+func _choice(gs: Node, id: String) -> Dictionary:
+	return AIManager.new().choose_own_action(gs, gs.get_religion(id))
+
+func test_npc_needs_a_reason_prestige_and_luck() -> void:
+	var gs := _state()
+	var slavs: Religion = gs.get_religion(SLAVS)
+	slavs.factions[0].tension = AIManager.AI_FEAST_TENSION
+	assert_eq(_choice(gs, SLAVS), {})
+	slavs.factions[0].tension += 1.0
+	assert_ne(_choice(gs, SLAVS), {})
+	slavs.prestige = AIManager.AI_OWN_ACTION_MIN_PRESTIGE - 1
+	assert_eq(_choice(gs, SLAVS), {})
+	slavs.prestige = AIManager.AI_OWN_ACTION_MIN_PRESTIGE
+	_npc_turn(gs, false)
+	assert_eq(slavs.action_ready_turn, 0)
+	_npc_turn(gs)
+	assert_eq(slavs.action_ready_turn, 1 + OwnActionManager.COOLDOWNS[OwnActionManager.KUPALA_FEAST])
+	assert_eq(_choice(gs, SLAVS), {}, "przerwa")
+
+func test_npc_never_acts_for_the_player_or_a_defeated_religion() -> void:
+	var gs := _state(SLAVS)
+	gs.get_religion(SLAVS).factions[0].tension = 60.0
+	_war(gs, ISLAM, ZORO)
+	gs.get_religion(ISLAM).defeated_at_turn = 1
+	_npc_turn(gs)
+	assert_eq(gs.get_religion(SLAVS).action_ready_turn, 0)
+	assert_eq(gs.get_religion(ISLAM).action_ready_turn, 0)
+
+func test_npc_islam_calls_the_umma_once_it_can_fight() -> void:
+	var gs := _state(WEST)
+	assert_eq(_choice(gs, ISLAM), {})
+	var war := _war(gs, ZORO, ISLAM)
+	war.state = "MOBILIZING"
+	assert_eq(_choice(gs, ISLAM), {})
+	war.state = "BATTLING"
+	_npc_turn(gs)
+	assert_gt(gs.get_religion(ISLAM).army_bonus_until, gs.current_turn)
+
+func test_npc_east_brings_a_drifted_axis_back() -> void:
+	var gs := _state(WEST)
+	var east: Religion = gs.get_religion(EAST)
+	assert_eq(_choice(gs, EAST), {})
+	var pref: Dictionary = east.dominant_faction().axis_preferences[0]
+	var axis: String = pref["axis"]
+	var start: float = east.baseline_axes[axis]
+	east.axes[axis] = start - (AIManager.AI_COUNCIL_MIN_DRIFT - 1.0) * pref["direction"]
+	assert_eq(_choice(gs, EAST), {}, "za małe odejście")
+	east.axes[axis] = start - AIManager.AI_COUNCIL_MIN_DRIFT * pref["direction"]
+	east.factions[0].tension = SchismManager.NPC_RESPONSE_TENSION
+	assert_eq(_choice(gs, EAST), {}, "sobór zbliżyłby schizmę")
+	east.factions[0].tension = 20.0
+	east.prestige = 0
+	_npc_turn(gs)
+	assert_eq(east.get_axis(axis), start, "darmowy, więc bez progu prestiżu")
+
+func test_npc_east_picks_the_axis_that_drifted_most() -> void:
+	var gs := _state(WEST)
+	var east: Religion = gs.get_religion(EAST)
+	for order: Array in [["A", "B"], ["B", "A"]]:
+		for i in 2:
+			var axis: String = order[i]
+			var toward: int = 0
+			for faction: Faction in east.factions:
+				for pref: Dictionary in faction.axis_preferences:
+					if pref["axis"] == axis:
+						toward = pref["direction"]
+			east.axes[axis] = east.baseline_axes[axis] - (15.0 - 5.0 * i) * toward
+		assert_eq(_choice(gs, EAST).get("axis", ""), order[0])
+
+func test_npc_preachers_skip_a_protected_province() -> void:
+	var gs := _state(WEST)
+	var ai := AIManager.new()
+	for province: Province in gs.province_graph.all_provinces():
+		province.protected_until = gs.current_turn + 1
+	assert_eq(ai.choose_preach_target(gs, gs.get_religion(COPTS)), "")
+	assert_eq(_choice(gs, COPTS), {})
+	_province(gs, "jerozolima").protected_until = 0
+	assert_eq(ai.choose_preach_target(gs, gs.get_religion(COPTS)), "jerozolima")
+	assert_eq(_choice(gs, COPTS)["target_id"], "jerozolima")
+
+func test_npc_west_sends_a_legate_where_it_opens_a_treaty() -> void:
+	var gs := _state(ISLAM)
+	for other: Religion in gs.all_religions():
+		if other.id != WEST:
+			dm.get_or_create_relation(gs, WEST, other.id).theological_trust = 10.0
+	assert_eq(_choice(gs, WEST), {}, "10 + 15 nie przekracza progu")
+	var rel := dm.get_or_create_relation(gs, WEST, COPTS)
+	for row: Array in [[26.0, true], [25.0, false], [42.0, true], [34.0, true], [60.0, false]]:
+		rel.theological_trust = row[0]
+		assert_eq(_choice(gs, WEST).get("target_id", "") == COPTS, row[1], str(row[0]))
+	rel.theological_trust = 30.0
+	rel.military_tension = AIManager.AI_DIPLOMACY_TENSION
+	assert_eq(_choice(gs, WEST), {}, "wrogość")
+
+func test_npc_zoroastrians_guard_the_most_endangered_province() -> void:
+	var gs := _state(WEST)
+	assert_eq(gs.province_graph.provinces_with_owner(ZORO).size(), 2)
+	for province: Province in gs.province_graph.provinces_with_owner(ZORO):
+		province.pressure = {ISLAM: AIManager.AI_FIRE_PRESSURE}
+	assert_eq(_choice(gs, ZORO), {})
+	_province(gs, "persepolis").pressure[ISLAM] = AIManager.AI_FIRE_PRESSURE + 5.0
+	assert_eq(_choice(gs, ZORO)["target_id"], "persepolis")
+	for province: Province in gs.province_graph.provinces_with_owner(ZORO):
+		if province.id != "persepolis":
+			province.owner = ISLAM
+	assert_eq(_choice(gs, ZORO), {}, "ostatniej prowincji nie da się nawrócić")
+
+func test_npc_copts_send_a_monk_after_the_grace_period() -> void:
+	var gs := _state(WEST)
+	_province(gs, "jerozolima").pressure[COPTS] = 40.0
+	_npc_turn(gs)
+	assert_true(gs.preacher_missions.is_empty())
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1
+	_npc_turn(gs)
+	assert_not_null(pm.mission_of(gs, COPTS, "jerozolima"))
+
+func test_provoked_copts_send_a_monk_only_to_the_player() -> void:
+	var gs := _state(EAST)
+	_province(gs, "mekka").pressure[COPTS] = 45.0	# lepszy cel, ale nie gracza
+	gs.provoked_by_player[COPTS] = true
+	_npc_turn(gs)
+	assert_eq(gs.preacher_missions.size(), 1)
+	assert_eq(_province(gs, gs.preacher_missions[0].province_id).owner, EAST)
+
+func test_npc_arabs_hold_the_fair_until_everyone_is_an_ally() -> void:
+	var gs := _state(WEST)
+	assert_ne(_choice(gs, ARABS), {})
+	for id: String in actions.fair_partners(gs, gs.get_religion(ARABS)):
+		dm.get_or_create_relation(gs, ARABS, id).alliance_active = true
+	assert_eq(_choice(gs, ARABS), {})
+
+func test_npc_acts_before_the_rest_of_the_turn() -> void:
+	var gs := _state(WEST)
+	var province := _province(gs, "persepolis")
+	province.pressure = {ISLAM: 95.0}
+	province.conversion_turns = {ISLAM: PreacherManager.CONVERSION_TURNS - 1}
+	var tm := TurnManager.new()
+	tm.set_ai_override(EagerAI.new())
+	tm.process_turn(gs)
+	assert_eq(province.owner, ZORO, "ogień zdążył przed nawróceniem")
+	assert_eq(province.get_pressure(ISLAM), 0.0)
