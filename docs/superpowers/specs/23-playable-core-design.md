@@ -1016,7 +1016,7 @@ Pierwotne Wezwanie Ummy (mniejsze zmęczenie wojną) odpadło: to samo robi Sob�
 
 - Te same reguły dla gracza i NPC. Religie powstałe ze schizmy nie mają akcji.
 - Akcja nie zajmuje miejsca edyktu ani soboru. Wyjątkiem jest Sobór cesarski: to akcja doktrynalna tej tury.
-- Szansa bitwy od razu uwzględnia Wezwanie Ummy.
+- Szansa bitwy od razu uwzględnia Wezwanie Ummy. Siła armii zależy też od prestiżu, więc dopóki premia działa, liczy się tak, jakby wydane 20 prestiżu nadal było; inaczej akcja osłabiałaby armię.
 - Święty Ogień: kaznodzieje obecni w prowincji zostają, ale w tym czasie nic nie dodają; licznik nawrócenia się zeruje. Zmiana właściciela prowincji gasi ogień.
 - Ojciec Pustyni: obowiązują zakazy zwykłych kaznodziejów poza wspólną granicą i limitem (wojna, sojusz, ostatnia prowincja), a wysłanie podnosi napięcie o 10. Mnicha widać na mapie, a obrońca może go stłumić.
 - Legat i Targ pomijają religie pokonane i te, z którymi trwa wojna.
@@ -1150,7 +1150,7 @@ TDD w GUT. Każdy etap dodaje testy silnika, testy UI dla nowych kontrolek i utr
 
 ## Plany
 
-Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`, dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`, dla 7a: `docs/superpowers/plans/23-playable-core-stage-7a.md`, dla 7b: `docs/superpowers/plans/23-playable-core-stage-7b.md`, dla 8a: `docs/superpowers/plans/23-playable-core-stage-8a.md`.
+Osobny plan na etap. Plan dla etapów 1–2: `docs/superpowers/plans/23-playable-core-stage-1-2.md`, dla 2b: `docs/superpowers/plans/23-playable-core-stage-2b.md`, dla 3: `docs/superpowers/plans/23-playable-core-stage-3.md`, dla 3b: `docs/superpowers/plans/23-playable-core-stage-3b.md`, dla 3c: `docs/superpowers/plans/23-playable-core-stage-3c.md`, dla 4: `docs/superpowers/plans/23-playable-core-stage-4.md`, dla 5a: `docs/superpowers/plans/23-playable-core-stage-5a.md`, dla 5b: `docs/superpowers/plans/23-playable-core-stage-5b.md`, dla 6a: `docs/superpowers/plans/23-playable-core-stage-6a.md`, dla 6b: `docs/superpowers/plans/23-playable-core-stage-6b.md`, dla 7a: `docs/superpowers/plans/23-playable-core-stage-7a.md`, dla 7b: `docs/superpowers/plans/23-playable-core-stage-7b.md`, dla 8a: `docs/superpowers/plans/23-playable-core-stage-8a.md`, dla 8b: `docs/superpowers/plans/23-playable-core-stage-8b.md`.
 
 ## Uwagi z wdrożenia etapów 1–2 (do planów kolejnych etapów)
 
