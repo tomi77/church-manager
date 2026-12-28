@@ -297,6 +297,7 @@ func test_the_players_name_wins_over_an_alphabetically_earlier_one() -> void:
 	map.refresh()
 	assert_true(map.get_node_for_id("jemen").name_visible)
 	assert_false(map.get_node_for_id("abisynia").name_visible)
+
 # ---------- oznaczenia ----------
 
 func test_occupation_names_the_occupier_and_ends_with_the_war() -> void:
