@@ -21,8 +21,8 @@ const PEACE_PRESTIGE_PER_TURN := 2
 const PEACE_PRESTIGE_AFTER_TURNS := 10	# tyle pełnych tur bez wojny musi minąć przed pierwszą nagrodą
 
 # --- Stałe siły militarnej ---
-const BASE_POPULATION_FACTOR := 0.1
-const BASE_PRESTIGE_FACTOR := 2.0
+const BASE_POPULATION_FACTOR := 0.3
+const BASE_PRESTIGE_FACTOR := 0.5
 
 const CB_BONUS: Dictionary = {
 	"krucjata": 0.30,
@@ -242,7 +242,8 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 			axis_modifier += rule["bonus"]
 		elif rule.has("max") and value <= rule["max"]:
 			axis_modifier += rule["bonus"]
-	var cb_modifier: float = CB_BONUS.get(war.casus_belli, 0.0)
+	# Powód wojny wzmacnia tylko napastnika (spec 23, etap 9b)
+	var cb_modifier: float = CB_BONUS.get(war.casus_belli, 0.0) if religion.id == war.attacker_id else 0.0
 	var weariness_penalty := 0.0
 	for rule: Dictionary in WEARINESS_PENALTIES:
 		if religion.war_weariness >= rule["min"]:

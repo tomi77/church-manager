@@ -222,6 +222,10 @@ func _make_war_for(att_id: String, def_id: String, cb: String, gs: Node) -> War:
 	war.state = "BATTLING"
 	return war
 
+# Siła bez modyfikatorów, liczona ze stałych.
+func _base_strength(population: int, prestige: int) -> float:
+	return population * WarManagerScript.BASE_POPULATION_FACTOR + prestige * WarManagerScript.BASE_PRESTIGE_FACTOR
+
 func test_compute_strength_base_no_modifiers() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
@@ -233,9 +237,8 @@ func test_compute_strength_base_no_modifiers() -> void:
 	var target: Province = gs.province_graph.get_province("lewant")
 	var war := _make_war_for("islam", "eastern_christianity", "wojna_sprawiedliwa", gs)
 	war.casus_belli = ""  # neutralne CB żeby wyłączyć bonus
-	# Baza: 400 * 0.1 + 300 * 2.0 = 40 + 600 = 640
 	var strength := wm.compute_army_strength(rel, target, war, gs)
-	assert_almost_eq(strength, 640.0, 0.5)
+	assert_almost_eq(strength, _base_strength(400, 300), 0.001)
 
 func test_compute_strength_with_dogmatyzm_modifier() -> void:
 	var wm := WarManagerScript.new()
@@ -246,9 +249,8 @@ func test_compute_strength_with_dogmatyzm_modifier() -> void:
 	rel.war_weariness = 0.0
 	var target: Province = gs.province_graph.get_province("lewant")
 	var war := _make_war_for("islam", "eastern_christianity", "", gs)
-	# 640 * 1.15 = 736
 	var strength := wm.compute_army_strength(rel, target, war, gs)
-	assert_almost_eq(strength, 736.0, 0.5)
+	assert_almost_eq(strength, _base_strength(400, 300) * 1.15, 0.001)
 
 func test_compute_strength_with_cb_bonus() -> void:
 	var wm := WarManagerScript.new()
@@ -259,9 +261,8 @@ func test_compute_strength_with_cb_bonus() -> void:
 	rel.war_weariness = 0.0
 	var target: Province = gs.province_graph.get_province("lewant")
 	var war := _make_war_for("islam", "eastern_christianity", "dzihad", gs)  # +0.40
-	# 640 * 1.40 = 896
 	var strength := wm.compute_army_strength(rel, target, war, gs)
-	assert_almost_eq(strength, 896.0, 0.5)
+	assert_almost_eq(strength, _base_strength(400, 300) * (1.0 + WarManagerScript.CB_BONUS["dzihad"]), 0.001)
 
 func test_compute_strength_with_weariness_penalty() -> void:
 	var wm := WarManagerScript.new()
@@ -272,9 +273,8 @@ func test_compute_strength_with_weariness_penalty() -> void:
 	rel.war_weariness = 60.0  # >55 → -0.20
 	var target: Province = gs.province_graph.get_province("lewant")
 	var war := _make_war_for("islam", "eastern_christianity", "", gs)
-	# 640 * 0.80 = 512
 	var strength := wm.compute_army_strength(rel, target, war, gs)
-	assert_almost_eq(strength, 512.0, 0.5)
+	assert_almost_eq(strength, _base_strength(400, 300) * 0.80, 0.001)
 
 func test_compute_strength_terrain_modifier_for_the_owner() -> void:
 	var wm := WarManagerScript.new()
@@ -288,11 +288,9 @@ func test_compute_strength_terrain_modifier_for_the_owner() -> void:
 	var war := _make_war_for("islam", "eastern_christianity", "", gs)
 	# Suma populacji eastern_christianity (Plan 15): lewant(300) + jerozolima(150) + anatolia(400)
 	# + konstantynopol(600) + armenia(200) + libia(200) + karthago(300) + tracja(300) = 2450
-	# Baza: 2450 * 0.1 + 100 * 2.0 = 245 + 200 = 445
 	# Modyfikator terenu (mountains): +0.15 dla właściciela
-	# 445 * 1.15 = 511.75
 	var strength := wm.compute_army_strength(rel, target, war, gs)
-	assert_almost_eq(strength, 511.75, 0.5)
+	assert_almost_eq(strength, _base_strength(2450, 100) * 1.15, 0.001)
 
 func test_compute_strength_terrain_modifier_skipped_for_the_striker() -> void:
 	var wm := WarManagerScript.new()
@@ -304,9 +302,72 @@ func test_compute_strength_terrain_modifier_skipped_for_the_striker() -> void:
 	var target: Province = gs.province_graph.get_province("armenia")  # mountains
 	var war := _make_war_for("islam", "eastern_christianity", "", gs)
 	# islam nie trzyma Armenii, więc nie ma premii terenu
-	# Baza 640
 	var strength := wm.compute_army_strength(rel, target, war, gs)
-	assert_almost_eq(strength, 640.0, 0.5)
+	assert_almost_eq(strength, _base_strength(400, 300), 0.001)
+
+# --- Siła i powód wojny (spec 23, etap 9b) ---
+
+# Wszystkie osie w środku, więc doktryna nie zmienia siły.
+func _neutral_state() -> Node:
+	var gs := _make_state()
+	autofree(gs)
+	for religion: Religion in gs.all_religions():
+		_pin_axes(religion, 50.0, 50.0, 50.0, 50.0)
+		religion.prestige = 200
+	return gs
+
+func test_strength_grows_with_believers_and_prestige_by_the_constants() -> void:
+	var wm := WarManagerScript.new()
+	var gs := _neutral_state()
+	var rel: Religion = gs.get_religion("islam")
+	var war := _make_war_for("islam", "eastern_christianity", "", gs)
+	var before := wm.compute_army_strength(rel, null, war, gs)
+	gs.province_graph.get_province("mezopotamia").population += 100
+	var more_believers := wm.compute_army_strength(rel, null, war, gs)
+	assert_almost_eq(more_believers - before, 100 * WarManagerScript.BASE_POPULATION_FACTOR, 0.001)
+	rel.prestige += 100
+	assert_almost_eq(wm.compute_army_strength(rel, null, war, gs) - more_believers,
+			100 * WarManagerScript.BASE_PRESTIGE_FACTOR, 0.001)
+	assert_eq(WarManagerScript.BASE_POPULATION_FACTOR, 0.3)
+	assert_eq(WarManagerScript.BASE_PRESTIGE_FACTOR, 0.5)
+
+# Uderzenie napastnika na Lewant i obrona Lewantu, który napastnik już zajął.
+func test_a_casus_belli_bonus_raises_the_attackers_chance_in_strike_and_in_defense() -> void:
+	var wm := WarManagerScript.new()
+	var gs := _neutral_state()
+	var holy := _make_war_for("islam", "eastern_christianity", "dzihad", gs)
+	var border := _make_war_for("islam", "eastern_christianity", WarManagerScript.BORDER_DISPUTE_CB, gs)
+	assert_gt(wm.win_chance(holy, "islam", "lewant", gs), wm.win_chance(border, "islam", "lewant", gs), "uderzenie")
+	for war: War in [holy, border]:
+		war.contested_provinces = ["lewant"]
+	assert_lt(wm.win_chance(holy, "eastern_christianity", "lewant", gs),
+			wm.win_chance(border, "eastern_christianity", "lewant", gs), "obrona zajętej prowincji")
+
+func test_a_casus_belli_bonus_does_not_help_the_defender_or_supporters() -> void:
+	var wm := WarManagerScript.new()
+	var gs := _neutral_state()
+	var holy := _make_war_for("islam", "eastern_christianity", "dzihad", gs)
+	var plain := _make_war_for("islam", "eastern_christianity", "", gs)
+	# Obrońca, jego sojusznik i członek koalicji po stronie napastnika.
+	for war: War in [holy, plain]:
+		war.ally_supporters = ["western_christianity"]
+		war.coalition_supporters = {"coptic_christianity": "islam"}
+	for id: String in ["eastern_christianity", "western_christianity", "coptic_christianity"]:
+		var rel: Religion = gs.get_religion(id)
+		assert_eq(wm.compute_army_strength(rel, null, holy, gs), wm.compute_army_strength(rel, null, plain, gs), id)
+
+func test_the_forecast_of_a_bonus_reason_matches_the_war_and_counts_its_cost() -> void:
+	var wm := WarManagerScript.new()
+	var sm := SupportManager.new()
+	var gs := _neutral_state()
+	_pin_axes(gs.get_religion("islam"), 50.0, 50.0, 20.0, 75.0)	# Dżihad dostępny
+	var forecast := sm.forecast(gs, "islam", "eastern_christianity", "dzihad")
+	var chance := wm.win_chance(forecast, "islam", "lewant", gs)
+	forecast.unpaid_prestige = 0
+	assert_gt(wm.win_chance(forecast, "islam", "lewant", gs), chance, "koszt wypowiedzenia obniża prognozę")
+	var war := wm.declare_war("islam", "eastern_christianity", "dzihad", gs)
+	war.state = "BATTLING"
+	assert_almost_eq(wm.win_chance(war, "islam", "lewant", gs), chance, 0.000001)
 
 func test_attack_province_fails_when_not_in_battling_state() -> void:
 	var wm := WarManagerScript.new()

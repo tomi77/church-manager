@@ -224,13 +224,13 @@ func test_should_declare_war_true_when_all_conditions_met() -> void:
 	# 1 CB wystarcza dla declare → happy path.
 	var gs := _make_state()
 	var attacker: Religion = gs.get_religion("islam")
-	attacker.prestige = 500	# dość siły na próg szansy (spec 23, etap 7b)
+	attacker.prestige = 2000	# dość siły na próg szansy (spec 23, etap 7b)
 	var defender: Religion = gs.get_religion("eastern_christianity")
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(gs, "islam", "eastern_christianity")
 	rel.military_tension = 80.0
 	var ai := AIManagerScript.new()
-	assert_true(ai.should_declare_war(attacker, defender, gs), "Islam→Eastern: tension 80 + prestige 500 + nawrocenie_mieczem → true")
+	assert_true(ai.should_declare_war(attacker, defender, gs), "Islam→Eastern: tension 80 + prestige 2000 + nawrocenie_mieczem → true")
 
 func test_should_declare_war_false_when_self() -> void:
 	var gs := _make_state()
@@ -251,7 +251,7 @@ func test_should_declare_war_false_when_prestige_below_required() -> void:
 func test_should_declare_war_false_when_already_at_war() -> void:
 	var gs := _make_state()
 	var attacker: Religion = gs.get_religion("islam")
-	attacker.prestige = 500	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
+	attacker.prestige = 2000	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
 	var defender: Religion = gs.get_religion("eastern_christianity")
 	# Setup existing war.
 	var existing := WarScript.new()
@@ -267,7 +267,7 @@ func test_should_declare_war_false_when_already_at_war() -> void:
 func test_should_declare_war_false_when_allied() -> void:
 	var gs := _make_state()
 	var attacker: Religion = gs.get_religion("islam")
-	attacker.prestige = 500	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
+	attacker.prestige = 2000	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
 	var defender: Religion = gs.get_religion("eastern_christianity")
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(gs, "islam", "eastern_christianity")
@@ -279,7 +279,7 @@ func test_should_declare_war_false_when_allied() -> void:
 func test_should_declare_war_false_when_vassal_relation() -> void:
 	var gs := _make_state()
 	var attacker: Religion = gs.get_religion("islam")
-	attacker.prestige = 500	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
+	attacker.prestige = 2000	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
 	var defender: Religion = gs.get_religion("eastern_christianity")
 	defender.suzerain_id = "islam"  # defender is vassal of attacker
 	var dm := DiplomacyManager.new()
@@ -291,7 +291,7 @@ func test_should_declare_war_false_when_same_coalition() -> void:
 	# AC #8: coalition guard. Setup: Islam + Eastern w tej samej coalition.
 	var gs := _make_state()
 	var attacker: Religion = gs.get_religion("islam")
-	attacker.prestige = 500	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
+	attacker.prestige = 2000	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
 	var defender: Religion = gs.get_religion("eastern_christianity")
 	var dm := DiplomacyManager.new()
 	dm.get_or_create_relation(gs, "islam", "eastern_christianity").military_tension = 80.0
@@ -304,7 +304,7 @@ func test_should_declare_war_false_when_same_coalition() -> void:
 func test_should_declare_war_false_when_tension_below_threshold() -> void:
 	var gs := _make_state()
 	var attacker: Religion = gs.get_religion("islam")
-	attacker.prestige = 500	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
+	attacker.prestige = 2000	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
 	var defender: Religion = gs.get_religion("eastern_christianity")
 	var dm := DiplomacyManager.new()
 	dm.get_or_create_relation(gs, "islam", "eastern_christianity").military_tension = 69.0  # próg ostry 70
@@ -315,7 +315,7 @@ func test_choose_war_target_returns_empty_when_rng_above_threshold() -> void:
 	# Seeded RNG seed=0 → first randf()=0.2023 (>= AI_WAR_DECLARE_CHANCE=0.2) → {} regardless of eligible targets.
 	var gs := _make_state()
 	var attacker: Religion = gs.get_religion("islam")
-	attacker.prestige = 500	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
+	attacker.prestige = 2000	# bez powodu niżej zaatakowałby (próg szansy z etapu 7b)
 	# Setup eligible target (tension 80) — to prove RNG gate blocks even with available target.
 	var dm := DiplomacyManager.new()
 	dm.get_or_create_relation(gs, "islam", "eastern_christianity").military_tension = 80.0
@@ -330,7 +330,7 @@ func test_choose_war_target_picks_highest_tension() -> void:
 	# Seeded RNG seed=13 → first randf()=0.0621 (< 0.2) — gate passes.
 	var gs := _make_state()
 	var attacker: Religion = gs.get_religion("islam")
-	attacker.prestige = 500	# dość siły na próg szansy (spec 23, etap 7b)
+	attacker.prestige = 2000	# dość siły na próg szansy (spec 23, etap 7b)
 	var dm := DiplomacyManager.new()
 	dm.get_or_create_relation(gs, "islam", "eastern_christianity").military_tension = 80.0
 	dm.get_or_create_relation(gs, "islam", "zoroastrianism").military_tension = 90.0

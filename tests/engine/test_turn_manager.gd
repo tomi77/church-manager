@@ -524,6 +524,9 @@ func test_npc_declares_war_when_tension_high() -> void:
 		if r.id != gs.player_religion_id and r.id != "western_christianity":
 			r.prestige = 0
 	gs.get_religion("eastern_christianity").war_weariness = 75.0	# słaby obrońca: próg szansy z etapu 7b
+	# Armia zależy głównie od wiernych (spec 23, etap 9b), a prestiż napastnika musi zostać niski.
+	for province: Province in gs.province_graph.provinces_with_owner("western_christianity"):
+		province.population *= 3
 	var initial_wars: int = gs.active_wars.size()
 	tm.process_turn(gs)
 	# Western should declare war.
