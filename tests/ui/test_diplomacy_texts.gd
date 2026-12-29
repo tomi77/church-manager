@@ -438,6 +438,12 @@ func test_the_guard_works_during_the_refresh_and_is_renewed_after_it() -> void:
 	assert_gt(during_refresh[0], 0)
 	assert_gt(panel._guard_until_msec, 0)
 
+func test_the_missing_reason_for_a_coalition_names_the_annexation_in_a_war() -> void:
+	var state := _coalition_state()
+	state.get_religion(EAST).condemned_until = 0
+	assert_string_contains(DiplomacyTexts.coalition(state, "islam", EAST),
+		"nie zabrała ziemi w takiej wojnie od %d tur" % CoalitionManager.ANNEXATION_MEMORY_TURNS)
+
 func test_every_reason_against_a_coalition_has_a_text() -> void:
 	for code: String in ["target_defeated", "bond", "partner", "exists", "tension", "no_reason", "tired",
 			"prestige", "nobody"]:

@@ -387,6 +387,21 @@ func _show_picker(kind: String) -> void:
 		_picker.reset()
 		_picker_label.text = "Sobór wasalski — wybór ustępstwa:"
 	_picker_container.visible = true
+	_reveal_picker()
+
+# Wybór otwiera się pod przyciskami, zwykle poza widokiem okna. Przewinięcie podkłada pod kursor inną treść.
+func _reveal_picker() -> void:
+	_guard_next_click()
+	for i in 2:	# układ potrzebuje dwóch klatek
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	var node := get_parent()
+	while node != null and not node is ScrollContainer:
+		node = node.get_parent()
+	if node != null and _picker_container.visible:
+		(node as ScrollContainer).ensure_control_visible(_picker_container)
+		_guard_next_click()
 
 func _refresh_council_picker() -> void:
 	_council_picker.show_axes(state, state.player_religion_id, target_id)

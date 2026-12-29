@@ -170,7 +170,7 @@ static func coalition(state: Node, player_id: String, target_id: String) -> Stri
 				DiplomacyManager.new().get_or_create_relation(state, player_id, target_id).military_tension),
 				int(CoalitionManager.MIN_TENSION)]
 		"no_reason":
-			return "Brak powodu: nie prowadzi wojny, którą sama wypowiedziała, nie zabrała w takiej ziemi od %d tur i nie jest potępiona." % CoalitionManager.ANNEXATION_MEMORY_TURNS
+			return "Brak powodu: nie prowadzi wojny, którą sama wypowiedziała, nie zabrała ziemi w takiej wojnie od %d tur i nie jest potępiona." % CoalitionManager.ANNEXATION_MEMORY_TURNS
 		"nobody":
 			return "Nikt się nie zgodzi. Każda inna religia już przegrała, jest zmęczona wojną, ma z celem napięcie poniżej %d, łączy ją z nim sojusz, wasalstwo albo koalicja, walczy z Tobą albo jedno z Was działa przeciw drugiemu (wsparcie wroga, koalicja)." % int(CoalitionManager.MIN_TENSION)
 		"tired":

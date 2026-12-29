@@ -102,9 +102,39 @@ func test_war_sorted_first():
 	var first_child: RelationListItem = l.get_child(0)
 	assert_eq(first_child.religion.id, "zoroastrianism")
 
+# Znaczniki bierzemy z prawdziwej listy, więc nowy albo zmieniony bez opisu wyjdzie w teście.
 func test_every_marker_has_a_description() -> void:
-	for marker: String in ["⚔", "●", "🔗", "↑👑", "⛰", "⚠"]:
-		assert_true(RelationListItem.MARKER_TEXTS.has(marker), marker)
+	var seen: Dictionary = {}
+	for kind: String in ["war", "coalition", "alliance", "vassal", "patron", "grievance"]:
+		var state := _make_state()
+		add_child_autofree(state)
+		var player: Religion = state.get_player_religion()
+		var other: Religion = state.get_religion("western_christianity")
+		match kind:
+			"war":
+				var war: War = WarScript.new()
+				war.attacker_id = player.id
+				war.defender_id = other.id
+				state.active_wars.append(war)
+			"coalition":
+				var c: Coalition = CoalitionScript.new()
+				c.target_id = player.id
+				c.members = [other.id]
+				state.active_coalitions.append(c)
+			"alliance":
+				DiplomacyManager.new().get_or_create_relation(state, player.id, other.id).alliance_active = true
+			"vassal":
+				other.suzerain_id = player.id
+			"patron":
+				player.suzerain_id = other.id
+			"grievance":
+				player.interdict_grievance_from_id = other.id
+				player.interdict_grievance_until = state.current_turn + 5
+		var l := await _instance_list(state)
+		var marker := l._compute_marker(other)
+		assert_true(RelationListItem.MARKER_TEXTS.has(marker), "%s: „%s”" % [kind, marker])
+		seen[marker] = true
+	assert_eq(seen.size(), RelationListItem.MARKER_TEXTS.size(), "każdy opis ma swój stan")
 
 func test_refresh_keeps_the_buttons_and_the_focus() -> void:
 	var state := _make_state()

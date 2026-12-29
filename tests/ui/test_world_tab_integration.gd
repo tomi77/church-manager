@@ -3,6 +3,7 @@ extends GutTest
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const WarScript := preload("res://scripts/engine/War.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -173,6 +174,76 @@ func test_full_loop_end_turn_advances():
 
 	assert_eq(state.current_turn, initial_turn + 1)
 	assert_string_contains(shell.get_node("%Header").get_node("%TurnLabel").text, str(state.current_turn))
+
+# Otwiera okno Świat 1280x720 z religią, z którą można zwołać oba sobory.
+func _council_world(state: Node) -> WorldTab:
+	var player: Religion = state.get_player_religion()
+	var west: Religion = state.get_religion("western_christianity")
+	player.prestige = 1000
+	player.axes["B"] = 80.0
+	player.axes["C"] = 50.0
+	west.factions.clear()
+	DiplomacyManager.new().get_or_create_relation(state, player.id, west.id).theological_trust = 45.0
+	var shell: MainShell = MainShellScene.instantiate()
+	add_child_autofree(shell)
+	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	shell.size = Vector2(1280, 720)
+	shell.bind_state(state)
+	shell.set_current_tab("world")
+	var world: WorldTab = shell.get_node("%WorldTab")
+	world.preselect_religion(west.id)
+	return world
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+func test_a_council_picker_opens_in_sight_and_ignores_the_second_click() -> void:
+	for button: String in ["EcuCouncilButton", "VassalCouncilButton"]:
+		var state := _make_state()
+		add_child_autofree(state)
+		if button == "VassalCouncilButton":
+			state.get_religion("western_christianity").suzerain_id = "islam"
+		var world := _council_world(state)
+		await _frames(4)
+		var panel: ActionPanel = world.get_node("%ActionPanel")
+		var picker: Control = panel.get_node("%PickerContainer")
+		var choose := func() -> void:
+			if button == "EcuCouncilButton":
+				for axis: String in ["A", "B", "C", "D"]:
+					var option: Button = panel._council_picker.get_node("%" + axis + "Button")
+					if not option.disabled:
+						option.emit_signal("pressed")
+						return
+				fail_test("żadna oś soboru nie jest dostępna")
+			else:
+				panel._picker.executed.emit("A", 5.0)
+		var prestige: int = state.get_player_religion().prestige
+		assert_false(panel.get_node("%" + button).disabled, button)
+		panel.get_node("%" + button).emit_signal("pressed")
+		choose.call()
+		assert_eq(state.get_player_religion().prestige, prestige, "drugie kliknięcie: " + button)
+		InputGuard.expire(panel)
+		await _frames(4)
+		var view: Rect2 = world.get_node("%Scroll").get_global_rect()
+		assert_true(view.encloses(picker.get_global_rect()), "%s: %s w %s" % [button, picker.get_global_rect(), view])
+		assert_gt(panel._guard_until_msec, 0, "blokada po przewinięciu: " + button)
+		InputGuard.expire(panel)
+		choose.call()
+		assert_ne(state.get_player_religion().prestige, prestige, button)
+
+func test_a_picker_closed_right_away_does_not_scroll_the_window() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	var world := _council_world(state)
+	await _frames(4)
+	var panel: ActionPanel = world.get_node("%ActionPanel")
+	var scroll: ScrollContainer = world.get_node("%Scroll")
+	var before := scroll.scroll_vertical
+	panel.get_node("%EcuCouncilButton").emit_signal("pressed")
+	panel.set_target(panel.target_id)	# zamyka wybór
+	await _frames(4)
+	assert_eq(scroll.scroll_vertical, before)
 
 func test_action_panel_stays_inside_the_window_in_every_bond():
 	for row: Array in [["vassal", "RenounceButton"], ["patron", "ReleaseButton"],

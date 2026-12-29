@@ -259,6 +259,7 @@ func test_picker_execute_invokes_ecu_council():
 	rel.theological_trust = 70.0
 	var p := await _instance(state, "western_christianity")
 	p.get_node("%EcuCouncilButton").emit_signal("pressed")
+	InputGuard.expire(p)
 	assert_true(p._council_picker.is_visible_in_tree())
 	assert_false(p._picker.is_visible_in_tree())
 	assert_string_contains(p.get_node("%PickerLabel").text, "Płacisz 45 prestiżu, potem obie strony zyskują po 15")
@@ -316,6 +317,7 @@ func test_council_picker_closes_after_an_interdict_and_survives_a_cancelled_one(
 		rel.theological_trust = 45.0	# interdykt zbija poniżej progu soboru
 		var p := await _instance(state, west.id)
 		p.get_node("%EcuCouncilButton").emit_signal("pressed")
+		InputGuard.expire(p)
 		p.get_node("%InterdictButton").emit_signal("pressed")
 		p.get_node("%ConfirmDialog").hide()
 		p.get_node("%ConfirmDialog").emit_signal("confirmed" if confirmed else "canceled")
@@ -343,6 +345,7 @@ func test_vassal_council_picker_closes_with_the_right_to_hold_it():
 		var state := _vassal_council_state()
 		var p := await _instance(state, "western_christianity")
 		p.get_node("%VassalCouncilButton").emit_signal("pressed")
+		InputGuard.expire(p)
 		assert_true(p._picker.is_visible_in_tree(), reason)
 		if reason == "release":
 			p.get_node("%ReleaseButton").emit_signal("pressed")
@@ -357,6 +360,7 @@ func test_vassal_council_works_after_a_cancelled_interdict():
 	var state := _vassal_council_state()
 	var p := await _instance(state, "western_christianity")
 	p.get_node("%VassalCouncilButton").emit_signal("pressed")
+	InputGuard.expire(p)
 	p._picker.get_node("%AButton").emit_signal("pressed")
 	p._picker.get_node("%DeltaPlus5Button").emit_signal("pressed")
 	p.get_node("%InterdictButton").emit_signal("pressed")
@@ -754,9 +758,11 @@ func test_every_immediate_action_guards_the_next_click() -> void:
 		match action:
 			"council":
 				p.get_node("%EcuCouncilButton").pressed.emit()
+				InputGuard.expire(p)
 				p._council_picker.get_node("%AButton").pressed.emit()
 			"vassal_council":
 				p.get_node("%VassalCouncilButton").pressed.emit()
+				InputGuard.expire(p)
 				p._picker.executed.emit("A", 5.0)
 			_:
 				assert_false(p.get_node("%" + action).disabled, action)

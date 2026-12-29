@@ -59,6 +59,27 @@ func test_the_religions_fit_the_narrow_window() -> void:
 	for item: Control in t.get_node("%RelationList").get_children():
 		assert_lte(item.get_global_rect().end.x, scroll.get_v_scroll_bar().global_position.x - 4.0, item.name)
 
+# Paski są jeszcze widać, ale nazwa uciekła nad okno.
+func test_a_hidden_name_of_the_chosen_religion_comes_back() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	var t := await _instance(state)
+	t.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	t.size = Vector2(580, 400)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll: ScrollContainer = t.get_node("%Scroll")
+	var panel: ActionPanel = t.get_node("%ActionPanel")
+	var title: Control = panel.get_node("%TargetNameLabel")
+	scroll.scroll_vertical = int(title.get_global_rect().end.y - scroll.global_position.y)
+	await get_tree().process_frame
+	assert_true(scroll.get_global_rect().encloses(panel.get_node("%Bars").get_global_rect()), "paski widać")
+	assert_false(scroll.get_global_rect().encloses(title.get_global_rect()), "nazwy nie widać")
+	t.preselect_religion(panel.target_id)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(scroll.get_global_rect().encloses(title.get_global_rect()))
+
 func test_a_religion_chosen_elsewhere_is_shown_from_its_name() -> void:
 	var state := _make_state()
 	add_child_autofree(state)

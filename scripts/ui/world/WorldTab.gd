@@ -53,9 +53,11 @@ func preselect_religion(religion_id: String) -> void:
 
 # Wybór spoza okna (mapa, ostrzeżenie): jej nazwa i paski mają być widoczne, choćby okno było przewinięte.
 func _show_selected() -> void:
-	var bars: Control = _action_panel.get_node("%Bars")
-	if not _scroll.get_global_rect().encloses(bars.get_global_rect()):
-		_scroll.scroll_vertical = int(_list.position.y)
+	var view := _scroll.get_global_rect()
+	for path: String in ["%TargetNameLabel", "%Bars"]:
+		if not view.encloses((_action_panel.get_node(path) as Control).get_global_rect()):
+			_scroll.scroll_vertical = int(_list.position.y)
+			return
 
 func _on_state_changed() -> void:
 	refresh()
