@@ -1070,6 +1070,20 @@ Do etapu 9:
 - Odmiana w `UIConstants.ACTION_INFO` i `OwnActionTexts` („3 kroki”) pasuje do obecnych liczb. Po strojeniu trzeba ją przejrzeć.
 - Do rundy wyglądu paneli: w `ActionPanel` sojusz, misjonarze i wasalstwo nie włączają blokady kliknięcia po użyciu (legat już tak), a legat i „Zwolnij wasala” mają tę samą ikonę.
 
+## Etapy 9–11: podział po recenzji projektu (decyzja z 2026-12-29)
+
+Zastępuje pierwotny etap 9 (ogłoszenia i samo strojenie). Testy z ludźmi są po naprawie podstaw, żeby testerzy nie zgłaszali znanych błędów.
+
+| Etap | Zakres |
+|---|---|
+| 9a. Porządki | „Wyjdź z gry” ukryte w przeglądarce, README, podział `CLAUDE.md` |
+| 9b. Podstawy | wpływ prestiżu na siłę armii, casus belli bez wpływu na szansę, korzyść i koszt krańców doktryny, warunki zwycięstwa, na końcu zgrubne strojenie |
+| 9c. Pierwsze tury | brakujące ogłoszenia (pozycja 7 listy mechanik), krótkie wprowadzenie, podstawowe dźwięki |
+| 10. Testy z ludźmi | wersja 0.3.0 w przeglądarce, 3–5 osób, lista pytań |
+| 11. Po testach | dokładne strojenie, uproszczenie albo usunięcie reguł, których gracze nie zauważają (w tym koalicji) |
+
+Potem zapis partii i język angielski. Pozycje „wypada” wracają do rozważenia po etapie 11. Uwagi „do etapu 9” niżej należą do 9b, o ile dotyczą wymienionych tam podstaw, a pozostałe do 11.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Progi i liczby stroimy raz, po zamknięciu listy mechanik niżej. Do tego czasu znany stan: bierne partie kończą się z medianą około tury 58, zwykle wygraną Słowian albo Zoroastryzmu. Cel strojenia: NPC wygrywa z biernym graczem około tury 100.
