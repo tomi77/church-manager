@@ -21,6 +21,7 @@ func _ready() -> void:
 	_map.religion_selected.connect(_on_religion_selected)
 	_map.selection_cleared.connect(close_card)
 	_close_button.pressed.connect(close_card)
+	%QuitButton.pressed.connect(_quit_game)	# bez pytania: nie ma tu czego stracić
 	_card.start_pressed.connect(_on_start_pressed)
 	_map.bind_state(_preview)
 	_map.grab_focus()	# Tab przechodzi stąd po nazwach religii
@@ -58,6 +59,9 @@ func _on_start_pressed() -> void:
 
 func _open_game() -> void:
 	get_tree().change_scene_to_file("res://scenes/ui/MainShell.tscn")
+
+func _quit_game() -> void:
+	get_tree().quit()
 
 func _start_game(religion_id: String) -> void:
 	var graph := _load_graph()

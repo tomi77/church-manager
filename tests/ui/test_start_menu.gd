@@ -6,9 +6,13 @@ const InputGuard := preload("res://tests/ui/input_guard.gd")
 # Prawdziwy ekran, tylko bez zmiany sceny na końcu.
 class QuietMenu extends StartMenu:
 	var opened: int = 0
+	var quits: int = 0
 
 	func _open_game() -> void:
 		opened += 1
+
+	func _quit_game() -> void:
+		quits += 1
 
 func after_each() -> void:
 	GameState.reset()
@@ -237,3 +241,14 @@ func test_the_close_button_lies_inside_the_card() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(m.get_node("%Card").get_global_rect().encloses(m.get_node("%CloseButton").get_global_rect()))
+
+func test_the_quit_button_leaves_the_game_and_stays_clear_of_the_card() -> void:
+	var m := await _instance_menu()
+	var quit: Button = m.get_node("%QuitButton")
+	_click_name(m, "islam")
+	await get_tree().process_frame
+	assert_true(_card(m).visible)
+	assert_false(quit.get_global_rect().intersects(_card(m).get_global_rect()))
+	assert_true(Rect2(0, 0, 1280, 720).encloses(quit.get_global_rect()))
+	_click(m, quit.get_global_rect().get_center())
+	assert_eq(m.quits, 1)

@@ -54,6 +54,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -330.0
 
+[node name="QuitButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -164.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 58.0
+theme = ExtResource("5")
+text = "Wyjdź z gry"
+
 [node name="CloseButton" type="Button" parent="VBox/MapArea/Card/VBox/Title"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 32)
