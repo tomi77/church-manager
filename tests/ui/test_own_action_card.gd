@@ -125,12 +125,12 @@ func test_imperial_council_button_sits_with_the_other_doctrine_actions() -> void
 	var button: Button = doctrine.get_node("%ImperialCouncilButton")
 	assert_true(button.visible)
 	assert_true(button.disabled, "nie wybrano osi")
-	doctrine.get_node("%AButton").pressed.emit()
-	doctrine.get_node("%DownButton").pressed.emit()
+	doctrine.get_node("%ASlider").choose(-1)
 	assert_false(button.disabled)
 	for entry: Dictionary in DoctrineManager.new().preview(gs.get_player_religion(), DoctrineManager.ACTION_IMPERIAL_COUNCIL, "A", -1):
-		assert_string_contains(_text(doctrine, "PreviewLabel"), "cesarski %d→%d" % [
-			roundi(entry["faction"].tension), roundi(entry["tension_after"])])
+		assert_true(doctrine.get_node("%Forecast").get_children().any(func(cell: Label) -> bool:
+			return cell.text.begins_with("%d→%d, potem" % [roundi(entry["faction"].tension), roundi(entry["tension_after"])])))
+	assert_eq(doctrine.get_node("%Forecast").columns, 4, "kolumna Soboru cesarskiego")
 	var before: float = gs.get_player_religion().get_axis("A")
 	button.pressed.emit()
 	assert_eq(gs.get_player_religion().get_axis("A"), before - DoctrineManager.COUNCIL_MAX_DELTA)

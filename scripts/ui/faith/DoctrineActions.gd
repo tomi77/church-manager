@@ -4,7 +4,7 @@ extends VBoxContainer
 signal doctrine_changed
 
 const BLOCK_TEXTS: Dictionary = {
-	"invalid": "Wybierz oś i kierunek.",
+	"invalid": "Strzałką przy osi wybierz kierunek zmiany.",
 	"game_over": "Twoja rozgrywka jest już zakończona.",
 	"used": "W tej turze doktryna była już zmieniana.",
 	"axis_limit": "Oś jest już na skraju.",
@@ -16,20 +16,17 @@ var state: Node = null
 var _axis: String = ""
 var _direction: int = 0
 
-@onready var _up_btn: Button = %UpButton
-@onready var _down_btn: Button = %DownButton
 @onready var _edict_btn: Button = %EdictButton
 @onready var _council_btn: Button = %CouncilButton
 @onready var _imperial_btn: Button = %ImperialCouncilButton	# własna akcja, tylko Chrześcijaństwo Wschodnie
-@onready var _preview_label: Label = %PreviewLabel
+@onready var _preview_label: Label = %PreviewLabel	# powody i podpowiedzi; sama prognoza jest w tabeli
+@onready var _forecast: GridContainer = %Forecast
 
 func _ready() -> void:
 	for axis: String in AXES:
-		var btn: Button = get_node("%%%sButton" % axis)
-		btn.text = "%s / %s" % [UIConstants.AXIS_POLE_NAMES[axis][1], UIConstants.AXIS_POLE_NAMES[axis][-1]]
-		btn.pressed.connect(_on_axis_pressed.bind(axis))
-	_up_btn.pressed.connect(_on_direction_pressed.bind(1))
-	_down_btn.pressed.connect(_on_direction_pressed.bind(-1))
+		var slider := _slider(axis)
+		slider.set_poles(UIConstants.AXIS_POLE_NAMES[axis][-1], UIConstants.AXIS_POLE_NAMES[axis][1])
+		slider.direction_chosen.connect(_on_direction_chosen.bind(axis))
 	_edict_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_EDICT))
 	_council_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_COUNCIL))
 	_imperial_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_IMPERIAL_COUNCIL))
@@ -41,38 +38,59 @@ func bind_state(s: Node) -> void:
 		refresh()
 
 func refresh() -> void:
-	for axis: String in AXES:
-		(get_node("%%%sButton" % axis) as Button).set_pressed_no_signal(axis == _axis)
-	_up_btn.set_pressed_no_signal(_direction == 1)
-	_down_btn.set_pressed_no_signal(_direction == -1)
-	_up_btn.disabled = _axis == ""
-	_down_btn.disabled = _axis == ""
-	_up_btn.text = "—" if _axis == "" else UIConstants.AXIS_POLE_NAMES[_axis][1]
-	_down_btn.text = "—" if _axis == "" else UIConstants.AXIS_POLE_NAMES[_axis][-1]
 	if state == null or state.get_player_religion() == null:
 		return
 	var religion: Religion = state.get_player_religion()
 	var dm := DoctrineManager.new()
+	for axis: String in AXES:
+		_refresh_slider(dm, religion, axis)
 	_refresh_action(dm, religion, _edict_btn, DoctrineManager.ACTION_EDICT, "Edykt")
 	_refresh_action(dm, religion, _council_btn, DoctrineManager.ACTION_COUNCIL, "Sobór")
 	_imperial_btn.visible = religion.action_id == OwnActionManager.IMPERIAL_COUNCIL
 	_refresh_action(dm, religion, _imperial_btn, DoctrineManager.ACTION_IMPERIAL_COUNCIL, "Sobór cesarski")
+	_clear_forecast()
 	_preview_label.text = _preview_text(dm, religion)
+	_preview_label.visible = _preview_label.text != ""
+
+func _slider(axis: String) -> AxisSlider:
+	return get_node("%%%sSlider" % axis)
+
+func _refresh_slider(dm: DoctrineManager, religion: Religion, axis: String) -> void:
+	var value := religion.get_axis(axis)
+	var direction := _direction if axis == _axis and _closed_reason(dm, religion) == "" else 0
+	var after: Array[float] = []
+	if direction != 0:
+		for kind: String in [DoctrineManager.ACTION_EDICT, DoctrineManager.ACTION_COUNCIL]:
+			after.append(_after(dm, value, kind))
+	_slider(axis).set_locked(_closed_reason(dm, religion) != "")
+	_slider(axis).show_axis(value, religion.baseline_axes.get(axis, value), direction, after)
+
+func _after(dm: DoctrineManager, value: float, kind: String) -> float:
+	return clampf(value + dm.action_delta(kind) * _direction, 0.0, 100.0)
 
 func _refresh_action(dm: DoctrineManager, religion: Religion, btn: Button, kind: String, label: String) -> void:
-	btn.text = "%s ±%d (%d⚑)" % [label, int(dm.action_delta(kind)), dm.action_cost(kind)]
+	var change := "±%d" % int(dm.action_delta(kind))
+	if _axis != "" and _closed_reason(dm, religion) == "":
+		var value := religion.get_axis(_axis)
+		if _after(dm, value, kind) != value:	# na skraju osi nie ma dokąd iść
+			change = "%d→%d" % [roundi(value), roundi(_after(dm, value, kind))]
+	btn.text = "%s %s (%d⚑)" % [label, change, dm.action_cost(kind)]
 	var reason := dm.block_reason(state, religion, kind, _axis, _direction)
 	btn.disabled = reason != ""
 	# Przerwa dotyczy tylko Soboru cesarskiego, a jej liczbę tur zna tekst własnej akcji.
 	btn.tooltip_text = OwnActionTexts.block_text(state, religion, reason) if reason == "cooldown" else BLOCK_TEXTS.get(reason, "")
 
+# Powód, przez który w tej turze nie da się już zmienić żadnej osi. Próbne argumenty, bo nie zależy od wyboru.
+func _closed_reason(dm: DoctrineManager, religion: Religion) -> String:
+	var reason := dm.block_reason(state, religion, DoctrineManager.ACTION_EDICT, AXES[0], 1)
+	return reason if reason in ["game_over", "used"] else ""
+
 func _preview_text(dm: DoctrineManager, religion: Religion) -> String:
-	# Próbne argumenty: "game_over" i "used" nie zależą od wyboru, więc widać je od razu.
-	var blocked := dm.block_reason(state, religion, DoctrineManager.ACTION_EDICT, AXES[0], 1)
-	if blocked == "game_over" or blocked == "used":
-		return BLOCK_TEXTS[blocked]
+	var closed := _closed_reason(dm, religion)
+	if closed != "":
+		return BLOCK_TEXTS[closed]
 	if _axis == "" or _direction == 0:
-		return "Wybierz oś i kierunek, aby zobaczyć reakcję frakcji."
+		return "Strzałką przy osi wybierz kierunek zmiany, a zobaczysz reakcję frakcji."
 	var edict_reason := dm.block_reason(state, religion, DoctrineManager.ACTION_EDICT, _axis, _direction)
 	var council_reason := dm.block_reason(state, religion, DoctrineManager.ACTION_COUNCIL, _axis, _direction)
 	# Skraj osi dotyczy obu akcji, więc nie ma czego prognozować.
@@ -92,21 +110,44 @@ func _preview_text(dm: DoctrineManager, religion: Religion) -> String:
 			imperial = dm.preview(religion, DoctrineManager.ACTION_IMPERIAL_COUNCIL, _axis, _direction)
 		else:
 			lines.append("Sobór cesarski: %s" % OwnActionTexts.block_text(state, religion, imperial_reason))
-	lines.append("Napięcie frakcji:")
-	for i in edict.size():
-		var faction: Faction = edict[i]["faction"]
-		lines.append("%s: edykt %+.1f/turę · sobór %d→%d, potem %+.1f/turę" % [
-			faction.display_name, edict[i]["per_turn"],
-			roundi(faction.tension), roundi(council[i]["tension_after"]), council[i]["per_turn"]])
-		if not imperial.is_empty():
-			lines[-1] += " · cesarski %d→%d" % [roundi(faction.tension), roundi(imperial[i]["tension_after"])]
+	_fill_forecast(edict, council, imperial)
 	return "\n".join(lines)
 
-func _on_axis_pressed(axis: String) -> void:
-	_axis = axis
-	refresh()
+func _clear_forecast() -> void:
+	for cell: Node in _forecast.get_children():
+		_forecast.remove_child(cell)
+		cell.queue_free()
 
-func _on_direction_pressed(direction: int) -> void:
+# Wiersz na frakcję, kolumna na akcję: edykt zmienia tylko tempo, sobór także od razu dodaje napięcia.
+func _fill_forecast(edict: Array[Dictionary], council: Array[Dictionary], imperial: Array[Dictionary]) -> void:
+	var titles: Array[String] = ["Napięcie frakcji", "Edykt", "Sobór"]
+	if not imperial.is_empty():
+		titles.append("Sobór cesarski")
+	_forecast.columns = titles.size()
+	for title: String in titles:
+		_add_cell(title, 0.0)
+	for i in edict.size():
+		var faction: Faction = edict[i]["faction"]
+		_add_cell(faction.display_name, 0.0)
+		_add_cell(_pace(edict[i]["per_turn"]), edict[i]["per_turn"])
+		for preview: Array[Dictionary] in [council, imperial]:
+			if not preview.is_empty():
+				_add_cell("%d→%d, potem %s" % [roundi(faction.tension), roundi(preview[i]["tension_after"]), _pace(preview[i]["per_turn"])], preview[i]["per_turn"])
+
+func _pace(per_turn: float) -> String:
+	return "bez zmian" if absf(per_turn) < 0.05 else "%+.1f/turę" % per_turn
+
+# Czerwień: napięcie będzie rosło, zieleń: będzie spadało.
+func _add_cell(text: String, per_turn: float) -> void:
+	var cell := Label.new()
+	cell.theme_type_variation = &"Caption"
+	cell.text = text
+	if absf(per_turn) >= 0.05:
+		cell.add_theme_color_override("font_color", UIConstants.COLOR_AXIS_CHANGE if per_turn > 0.0 else UIConstants.COLOR_CALMER)
+	_forecast.add_child(cell)
+
+func _on_direction_chosen(direction: int, axis: String) -> void:
+	_axis = axis if direction != 0 else ""
 	_direction = direction
 	refresh()
 

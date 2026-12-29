@@ -27,6 +27,12 @@ func _tab(state: Node) -> FaithTab:
 func _pick(actions: DoctrineActions, button: String) -> void:
 	(actions.get_node("%" + button) as Button).pressed.emit()
 
+func _slider(actions: DoctrineActions, axis: String) -> AxisSlider:
+	return actions.get_node("%%%sSlider" % axis)
+
+func _choose(actions: DoctrineActions, axis: String, direction: int) -> void:
+	(_slider(actions, axis).get_node("%RightButton" if direction == 1 else "%LeftButton") as Button).pressed.emit()
+
 func test_nothing_selected_disables_actions() -> void:
 	var t := await _tab(_state())
 	var actions: DoctrineActions = t.get_node("%DoctrineActions")
@@ -36,13 +42,17 @@ func test_nothing_selected_disables_actions() -> void:
 func test_selection_shows_direction_names_and_preview() -> void:
 	var t := await _tab(_state())
 	var actions: DoctrineActions = t.get_node("%DoctrineActions")
-	_pick(actions, "BButton")
-	_pick(actions, "DownButton")
-	assert_eq(actions.get_node("%DownButton").text, "Równouprawnienie")
-	var preview: String = actions.get_node("%PreviewLabel").text
+	_choose(actions, "B", -1)
+	assert_eq(_slider(actions, "B").get_node("%LowLabel").text, "Równouprawnienie")
+	assert_eq(_slider(actions, "B").get_node("%HighLabel").text, "Hierarchia")
+	assert_true(_slider(actions, "B").get_node("%LeftButton").button_pressed)
+	var preview := _forecast(actions)
 	assert_string_contains(preview, "Papiestwo")
 	assert_string_contains(preview, "20→28")
 	assert_false(actions.get_node("%CouncilButton").disabled)
+	var value := roundi(t.state.get_player_religion().get_axis("B"))
+	assert_eq(actions.get_node("%EdictButton").text, "Edykt %d→%d (15⚑)" % [value, value - 5])
+	assert_eq(actions.get_node("%CouncilButton").text, "Sobór %d→%d (30⚑)" % [value, value - 10])
 
 func test_council_button_changes_axis_and_blocks_the_turn() -> void:
 	var state := _state()
@@ -50,14 +60,13 @@ func test_council_button_changes_axis_and_blocks_the_turn() -> void:
 	var actions: DoctrineActions = t.get_node("%DoctrineActions")
 	watch_signals(t)
 	var before: float = state.get_player_religion().get_axis("B")
-	_pick(actions, "BButton")
-	_pick(actions, "DownButton")
+	_choose(actions, "B", -1)
 	_pick(actions, "CouncilButton")
 	assert_eq(state.get_player_religion().get_axis("B"), before - 10.0)
 	assert_signal_emitted(t, "state_changed")
 	assert_true(actions.get_node("%EdictButton").disabled)
 	assert_eq(actions.get_node("%EdictButton").tooltip_text, "W tej turze doktryna była już zmieniana.")
-	assert_eq(t.get_node("%AxisRadar").get_node("%ValueLabelB").text, "B: %d" % int(before - 10.0))
+	assert_eq(_slider(actions, "B").get_node("%ValueLabel").text, str(roundi(before - 10.0)))
 
 func test_shell_refreshes_header_after_action() -> void:
 	var state := _state()
@@ -69,14 +78,12 @@ func test_shell_refreshes_header_after_action() -> void:
 	var header: Header = shell.get_node("%Header")
 	var before: String = header.get_node("%PrestigeLabel").text
 	var actions: DoctrineActions = shell.get_node("%FaithTab").get_node("%DoctrineActions")
-	_pick(actions, "BButton")
-	_pick(actions, "DownButton")
+	_choose(actions, "B", -1)
 	_pick(actions, "EdictButton")
 	assert_ne(header.get_node("%PrestigeLabel").text, before)
 
 func test_content_clears_the_scrollbar() -> void:
 	var t := await _tab(_state())
-	t.get_node("%AxisRadar").visible = false	# jego 480 px wysokości rozpycha rząd
 	(t.get_parent() as Control).size = Vector2(1240, 200)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -85,6 +92,9 @@ func test_content_clears_the_scrollbar() -> void:
 	var card: Control = t.get_node("%TraitCard")
 	assert_lt(card.get_global_rect().end.x, bar.get_global_rect().position.x - 8.0)
 
+func _forecast(actions: Node) -> String:
+	return "|".join(actions.get_node("%Forecast").get_children().map(func(cell: Label) -> String: return cell.text))
+
 func _preview(actions: DoctrineActions) -> String:
 	return (actions.get_node("%PreviewLabel") as Label).text
 
@@ -92,25 +102,27 @@ func test_used_turn_shows_reason_instead_of_forecast() -> void:
 	var state := _state()
 	var t := await _tab(state)
 	var actions: DoctrineActions = t.get_node("%DoctrineActions")
-	_pick(actions, "BButton")
-	_pick(actions, "DownButton")
-	assert_string_starts_with(_preview(actions), "Napięcie frakcji:\n")
+	_choose(actions, "B", -1)
+	assert_string_starts_with(_forecast(actions), "Napięcie frakcji|Edykt|Sobór|")
 	_pick(actions, "CouncilButton")
 	assert_eq(_preview(actions), "W tej turze doktryna była już zmieniana.")
+	assert_eq(_forecast(actions), "")
+	assert_false(_slider(actions, "B").get_node("%Track").tooltip_text.contains("Po edykcie"), "suwak niczego już nie zapowiada")
+	assert_eq(actions.get_node("%EdictButton").text, "Edykt ±5 (15⚑)")
+	assert_true(_slider(actions, "B").get_node("%LeftButton").disabled)
 	state.advance_turn()
 	t.refresh()
 	assert_false(actions.get_node("%EdictButton").disabled)
 	assert_false(actions.get_node("%CouncilButton").disabled)
-	assert_string_starts_with(_preview(actions), "Napięcie frakcji:\n")
+	assert_string_starts_with(_forecast(actions), "Napięcie frakcji|Edykt|Sobór|")
 
 func test_unaffordable_council_is_named_next_to_the_forecast() -> void:
 	var state := _state()
 	state.get_player_religion().prestige = DoctrineManager.SOBOR_PRESTIGE_COST - 1
 	var t := await _tab(state)
 	var actions: DoctrineActions = t.get_node("%DoctrineActions")
-	_pick(actions, "BButton")
-	_pick(actions, "DownButton")
-	assert_string_starts_with(_preview(actions), "Sobór: Za mało prestiżu.\nNapięcie frakcji:\n")
+	_choose(actions, "B", -1)
+	assert_eq(_preview(actions), "Sobór: Za mało prestiżu.")
 	assert_false(_preview(actions).contains("Edykt:"))
 
 func test_axis_limit_shows_reason_without_forecast() -> void:
@@ -118,9 +130,10 @@ func test_axis_limit_shows_reason_without_forecast() -> void:
 	state.get_player_religion().axes["B"] = 0.0
 	var t := await _tab(state)
 	var actions: DoctrineActions = t.get_node("%DoctrineActions")
-	_pick(actions, "BButton")
-	_pick(actions, "DownButton")
+	_choose(actions, "B", -1)
 	assert_eq(_preview(actions), "Oś jest już na skraju.")
+	assert_eq(actions.get_node("%EdictButton").text, "Edykt ±5 (15⚑)")
+	assert_eq(_forecast(actions), "")
 
 func test_defeated_player_sees_game_over_without_selection() -> void:
 	var state := _state()
@@ -129,3 +142,34 @@ func test_defeated_player_sees_game_over_without_selection() -> void:
 	state.get_player_religion().defeated_at_turn = 1
 	t.refresh()
 	assert_eq(_preview(actions), "Twoja rozgrywka jest już zakończona.")
+
+func test_slider_shows_now_the_start_and_both_changes() -> void:
+	var state := _state()
+	var west: Religion = state.get_player_religion()
+	west.axes["B"] = 97.0
+	west.baseline_axes["B"] = 80.0
+	var t := await _tab(state)
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	var track: Control = _slider(actions, "B").get_node("%Track")
+	assert_eq(track.tooltip_text, "Teraz 97, na początku 80.")
+	_choose(actions, "B", 1)
+	assert_eq(track.tooltip_text, "Teraz 97, na początku 80. Po edykcie 100, po soborze 100.", "oś kończy się na 100")
+	_choose(actions, "B", -1)
+	assert_eq(track.tooltip_text, "Teraz 97, na początku 80. Po edykcie 92, po soborze 87.")
+
+func test_only_one_direction_is_chosen_and_a_second_press_takes_it_back() -> void:
+	var t := await _tab(_state())
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	_choose(actions, "B", -1)
+	_choose(actions, "D", 1)
+	var pressed: Array = []
+	for axis: String in DoctrineActions.AXES:
+		for button: String in ["%LeftButton", "%RightButton"]:
+			if (_slider(actions, axis).get_node(button) as Button).button_pressed:
+				pressed.append(axis + button)
+	assert_eq(pressed, ["D%RightButton"])
+	assert_false(_slider(actions, "B").get_node("%Track").tooltip_text.contains("Po edykcie"))
+	_choose(actions, "D", 1)
+	assert_false(_slider(actions, "D").get_node("%RightButton").button_pressed)
+	assert_true(actions.get_node("%EdictButton").disabled)
+	assert_string_starts_with(_preview(actions), "Strzałką przy osi wybierz kierunek")

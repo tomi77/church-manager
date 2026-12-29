@@ -86,9 +86,9 @@ func test_card_without_a_trait():
 	assert_eq(c.get_node("%NameLabel").text, "Cecha: brak")
 	assert_eq(c.get_node("%StatusLabel").text, "")
 
-func test_card_uses_the_plain_panel_of_the_theme():
+# Karta leży wprost na pergaminie okna, bez ramki w ramce.
+func test_card_has_no_frame_of_its_own():
 	var c: TraitCard = TraitCardScene.instantiate()
 	add_child_autofree(c)
 	await get_tree().process_frame
-	var style: StyleBox = c.get_theme_stylebox("panel")
-	assert_eq(style, UIConstants.THEME.get_stylebox("panel", "PanelContainer"))
+	assert_is(c.get_theme_stylebox("panel"), StyleBoxEmpty)

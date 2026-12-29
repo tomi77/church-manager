@@ -140,5 +140,5 @@ func test_shell_auto_binds_to_initialized_gamestate_autoload():
 	assert_eq(s.state, GameState)
 	var wiara: FaithTab = s.get_node("%FaithTab")
 	assert_eq(wiara.state, GameState)
-	# Etykiety osi pokazują wartości Islamu (A=70), nie zera.
-	assert_eq(wiara.get_node("%AxisRadar").get_node("%ValueLabelA").text, "A: 70")
+	# Suwaki osi pokazują wartości Islamu (A=70), nie zera.
+	assert_eq(wiara.get_node("%DoctrineActions").get_node("%ASlider").get_node("%ValueLabel").text, "70")

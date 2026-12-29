@@ -83,7 +83,7 @@ static func _ready_text(state: Node, religion: Religion) -> String:
 				return war.has_side(religion.id) or war.is_supported_by(religion.id))
 			return "Gotowa." if fights else "Gotowa. Nie prowadzisz teraz wojny, więc premia może się zmarnować."
 		OwnActionManager.IMPERIAL_COUNCIL:
-			return "Gotowa. Wybierz oś i kierunek wyżej, w części „Tradycja i doktryna”."
+			return "Gotowa. Wybierz niżej kierunek na jednej z osi."
 		OwnActionManager.PAPAL_LEGATE:
 			return "Gotowa. Wybierz religię w zakładce Świat."
 		OwnActionManager.SACRED_FIRE:

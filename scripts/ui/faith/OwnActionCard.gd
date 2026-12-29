@@ -1,13 +1,13 @@
 class_name OwnActionCard
 extends PanelContainer
 
-# Własna akcja religii gracza (spec 23, etap 8b): opis, stan i przycisk. Akcja z celem tylko przenosi do zakładki,
-# w której się go wybiera, a Sobór cesarski ma przycisk w DoctrineActions.
+# Własna akcja religii gracza (spec 23, etap 8b): opis, stan i przycisk. Akcja z celem tylko przenosi tam,
+# gdzie się go wybiera, a Sobór cesarski ma przycisk w DoctrineActions.
 signal action_used
 signal target_requested(tab_id: String)
 
 const TARGET_TABS: Dictionary = {
-	OwnActionManager.PAPAL_LEGATE: ["world", "Przejdź do zakładki Świat"],
+	OwnActionManager.PAPAL_LEGATE: ["world", "Przejdź do okna Świat"],
 	OwnActionManager.SACRED_FIRE: ["map", "Przejdź do mapy"],
 	OwnActionManager.DESERT_FATHER: ["map", "Przejdź do mapy"],
 }

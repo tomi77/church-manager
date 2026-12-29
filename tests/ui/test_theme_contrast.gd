@@ -50,6 +50,11 @@ func test_war_count_is_readable_on_the_top_bar() -> void:
 	for color: Color in [UIConstants.COLOR_WARS_ACTIVE, UIConstants.COLOR_WARS_IDLE]:
 		_check("skóra", "liczba wojen", color, ground, TEXT)
 
+func test_forecast_colors_are_readable_in_the_window() -> void:
+	for color: Color in [UIConstants.COLOR_AXIS_CHANGE, UIConstants.COLOR_CALMER]:
+		_check("pergamin", "prognoza", color, UIConstants.COLOR_WINDOW, TEXT)
+	assert_gte(_ratio(UIConstants.COLOR_AXIS_LINE, UIConstants.COLOR_WINDOW), LARGE, "oś")
+
 func test_tension_bars_stand_out_from_their_track() -> void:
 	var track: Color = THEMES["pergamin"].get_stylebox("background", "ProgressBar").bg_color
 	for phase: int in UIConstants.FACTION_PHASE_COLORS:

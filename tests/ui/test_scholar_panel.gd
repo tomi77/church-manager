@@ -108,6 +108,7 @@ func test_fits_the_window_without_scrolling() -> void:
 	shell.bind_state(state)
 	shell.set_current_tab("faith")
 	var tab: FaithTab = shell.get_node("%FaithTab")
+	tab.show_page(FaithTab.Page.SCHOLARS)
 	var panel: ScholarPanel = tab.get_node("%ScholarPanel")
 	_pick(panel, ISLAM)
 	await get_tree().process_frame

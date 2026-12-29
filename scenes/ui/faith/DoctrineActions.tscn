@@ -1,59 +1,39 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/faith/DoctrineActions.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/faith/AxisSlider.tscn" id="2"]
 
 [node name="DoctrineActions" type="VBoxContainer"]
 script = ExtResource("1")
+theme_override_constants/separation = 4
 
-[node name="Axes" type="GridContainer" parent="."]
-columns = 2
+[node name="LegendLabel" type="Label" parent="."]
+theme_type_variation = &"Caption"
+text = "●  teraz     |  na początku gry     ○  po edykcie     ◆  po soborze"
 
-[node name="AButton" type="Button" parent="Axes"]
+[node name="ASlider" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
-size_flags_horizontal = 3
-toggle_mode = true
 
-[node name="BButton" type="Button" parent="Axes"]
+[node name="BSlider" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
-size_flags_horizontal = 3
-toggle_mode = true
 
-[node name="CButton" type="Button" parent="Axes"]
+[node name="CSlider" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
-size_flags_horizontal = 3
-toggle_mode = true
 
-[node name="DButton" type="Button" parent="Axes"]
+[node name="DSlider" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
-size_flags_horizontal = 3
-toggle_mode = true
 
-[node name="Directions" type="HBoxContainer" parent="."]
-
-[node name="DirectionLabel" type="Label" parent="Directions"]
-text = "W stronę:"
-
-[node name="UpButton" type="Button" parent="Directions"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-toggle_mode = true
-
-[node name="DownButton" type="Button" parent="Directions"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-toggle_mode = true
-
-[node name="Actions" type="HBoxContainer" parent="."]
+[node name="Actions" type="HFlowContainer" parent="."]
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
 
 [node name="EdictButton" type="Button" parent="Actions"]
 unique_name_in_owner = true
-size_flags_horizontal = 3
 
 [node name="CouncilButton" type="Button" parent="Actions"]
 unique_name_in_owner = true
-size_flags_horizontal = 3
 
-[node name="ImperialCouncilButton" type="Button" parent="."]
+[node name="ImperialCouncilButton" type="Button" parent="Actions"]
 unique_name_in_owner = true
 visible = false
 
@@ -61,3 +41,8 @@ visible = false
 unique_name_in_owner = true
 autowrap_mode = 3
 theme_type_variation = &"Caption"
+
+[node name="Forecast" type="GridContainer" parent="."]
+unique_name_in_owner = true
+theme_override_constants/h_separation = 22
+theme_override_constants/v_separation = 2

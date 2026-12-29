@@ -20,7 +20,7 @@ func show_idea(idea: Idea, state: Node) -> void:
 	var value := player.get_axis(idea.axis)
 	var turns_left := dm.idea_turns_left(idea, state)
 	_body.text = "\n".join([
-		"Zmiana: %s (oś %s: %d → %d)." % [UIConstants.axis_shift_text(idea.axis, idea.delta), idea.axis,
+		"Zmiana: %s (%d → %d)." % [UIConstants.axis_shift_text(idea.axis, idea.delta),
 			roundi(value), roundi(clampf(value + idea.delta, 0.0, 100.0))],
 		UIConstants.angered_text(dm.preview_shift(player, idea.axis, idea.delta)),
 		"Ostatnia tura na decyzję." if turns_left <= 1 else "Przepadnie za %s." % UIConstants.turns_text(turns_left),

@@ -1,17 +1,21 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/faith/TraitCard.gd" id="1"]
 
+[sub_resource type="StyleBoxEmpty" id="plain"]
+
 [node name="TraitCard" type="PanelContainer"]
 script = ExtResource("1")
-custom_minimum_size = Vector2(0, 80)
+theme_override_styles/panel = SubResource("plain")
 
 [node name="VBox" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 2
 
 [node name="NameLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 text = "(brak)"
 theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 18
 
 [node name="DescriptionLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
