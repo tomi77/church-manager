@@ -24,6 +24,10 @@ static func change_line(axis: String, value: float, after_edict: float, after_co
 	return "%s próg %d:\n%s" % ["Edykt i sobór przekroczą" if both else "Tylko sobór przekroczy",
 		DoctrineEffects.HIGH if council == 1 else DoctrineEffects.LOW, _effects(axis, council)]
 
+# Położenie osi z dokładnością do 0,1, zaokrąglone w stronę środka: „65” i „35” widać dopiero, gdy kraniec działa.
+static func axis_value(value: float) -> String:
+	return UIConstants.format_number(value if value >= 50.0 else ceilf(value * 10.0 - 1e-6) / 10.0)
+
 # Oba krańce osi, do podpowiedzi paska.
 static func limits(axis: String) -> String:
 	var lines: Array[String] = []

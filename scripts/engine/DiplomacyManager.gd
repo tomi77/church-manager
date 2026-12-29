@@ -427,13 +427,17 @@ func _any_axis_block_reason(state: Node, source_id: String, target_id: String) -
 			result = reason
 	return result
 
+# Zaufanie po soborze, który zwołuje ta religia, razem z jej doktryną.
+func council_trust_gain(source: Religion) -> float:
+	return COUNCIL_TRUST_GAIN * DoctrineEffects.new().trust_factor(source)
+
 func ecumenical_council(state: Node, source_id: String, target_id: String, axis: String) -> bool:
 	if axis == "" or council_block_reason(state, source_id, target_id, axis) != "":
 		return false
 	var source: Religion = state.get_religion(source_id)
 	var target: Religion = state.get_religion(target_id)
 	var rel := get_or_create_relation(state, source_id, target_id)
-	var trust_gain := COUNCIL_TRUST_GAIN * DoctrineEffects.new().trust_factor(source)	# przed przesunięciem osi
+	var trust_gain := council_trust_gain(source)	# przed przesunięciem osi
 	var shift := council_shift(state, source_id, target_id, axis)
 	source.add_prestige(-action_cost(state, COUNCIL_PRESTIGE_COST, source_id, target_id))
 	source.shift_axis(axis, shift)

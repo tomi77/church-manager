@@ -80,6 +80,12 @@ func test_doctrine_page_fits_the_smallest_window_for_every_religion() -> void:
 		for prestige: int in [start, 20, 0]:
 			religion.prestige = prestige
 			await _assert_doctrine_fits(state, "%s, prestiż %d" % [id, prestige])
+		# Po soborach i ideach osie mają ułamki, więc napisy na przyciskach są dłuższe.
+		var axes := religion.axes.duplicate()
+		for axis: String in DoctrineActions.AXES:
+			religion.axes[axis] += 0.5
+		await _assert_doctrine_fits(state, "%s, ułamki" % id)
+		religion.axes = axes
 		if religion.action_id == OwnActionManager.SACRED_FIRE:
 			religion.prestige = start
 			var province: Province = state.province_graph.provinces_with_owner(id)[0]
@@ -110,6 +116,9 @@ func _assert_doctrine_fits(state: Node, label: String) -> void:
 			await get_tree().process_frame
 		var where := "%s, wybór %s %d" % [label, choice[0], choice[1]]
 		assert_lte(bar.max_value, bar.page, where)
+		assert_lte(actions.get_global_rect().end.x, scroll.get_global_rect().end.x, where)
+		for button: Button in actions.find_children("*", "Button", true, false):
+			assert_lte(button.get_global_rect().end.x, scroll.get_global_rect().end.x, "%s, %s" % [where, button.text])
 		for axis: String in DoctrineActions.AXES:
 			var line: Label = actions.get_node("%%%sSlider" % axis).get_node("%EffectsLabel")
 			assert_eq(line.get_visible_line_count(), line.get_line_count(), where)

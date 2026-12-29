@@ -605,6 +605,24 @@ func test_each_proposal_says_what_it_changes_and_waits_for_the_answer() -> void:
 			if not accept:
 				assert_eq(state.get_player_religion().prestige, before)
 
+func test_the_council_invitation_shows_the_trust_it_really_gives() -> void:
+	var copts := "coptic_christianity"
+	var shown: Array[String] = []
+	for syncretism: float in [DoctrineEffects.LOW, 50.0, DoctrineEffects.HIGH]:
+		var state := _proposal_state()
+		state.get_religion(copts).axes["C"] = syncretism
+		assert_true(ProposalManager.new().submit(state, "council", copts, "eastern_christianity", "A"))
+		var rel := DiplomacyManager.new().get_or_create_relation(state, copts, "eastern_christianity")
+		var before := rel.theological_trust
+		var shell := await _shell(state)
+		var text: String = shell._war_dialog.get_node("%BodyLabel").text
+		_option(shell, 0).emit_signal("pressed")
+		var gain := UIConstants.format_number(rel.theological_trust - before)
+		assert_string_contains(text, "zaufanie wzrośnie o %s," % gain)
+		shown.append(gain)
+	assert_ne(shown[0], shown[1])
+	assert_ne(shown[1], shown[2])
+
 func test_the_west_sees_its_bigger_patron_bonus() -> void:
 	var state := _proposal_state()
 	var west := "western_christianity"

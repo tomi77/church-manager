@@ -55,10 +55,10 @@ func show_axis(value: float, baseline: float, direction: int, after: Array[float
 	_after = after
 	_left.set_pressed_no_signal(direction == -1)
 	_right.set_pressed_no_signal(direction == 1)
-	(%ValueLabel as Label).text = str(roundi(value))
-	_track.tooltip_text = "Teraz %d, na początku %d." % [roundi(value), roundi(baseline)]
+	(%ValueLabel as Label).text = DoctrineTexts.axis_value(value)
+	_track.tooltip_text = "Teraz %s, na początku %s." % [DoctrineTexts.axis_value(value), DoctrineTexts.axis_value(baseline)]
 	if not after.is_empty():
-		_track.tooltip_text += " Po edykcie %d, po soborze %d." % [roundi(after[0]), roundi(after[1])]
+		_track.tooltip_text += " Po edykcie %s, po soborze %s." % [DoctrineTexts.axis_value(after[0]), DoctrineTexts.axis_value(after[1])]
 	if _limits != "":
 		_track.tooltip_text += "\n" + _limits
 	_track.queue_redraw()

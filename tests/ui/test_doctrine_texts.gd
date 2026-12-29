@@ -76,3 +76,10 @@ func test_leaving_a_pole_names_what_is_lost_and_what_goes_away() -> void:
 		assert_string_starts_with(text, row[2])
 		assert_string_contains(text, "✗ Przepada: %s." % DoctrineTexts.gain("D", pole))
 		assert_string_contains(text, "✓ Znika: %s." % DoctrineTexts.cost("D", pole))
+
+func test_axis_value_shows_a_threshold_only_when_the_pole_works() -> void:
+	for value: float in [34.96, 35.0, 35.04, 35.4, 64.5, 64.96, 65.0, 65.04]:
+		var shown := float(DoctrineTexts.axis_value(value))
+		assert_eq(DoctrineEffects.pole(shown), DoctrineEffects.pole(value), str(value))
+	assert_eq(DoctrineTexts.axis_value(70.0), "70")
+	assert_eq(DoctrineTexts.axis_value(35.4), "35.4")

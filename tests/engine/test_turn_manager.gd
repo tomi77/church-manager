@@ -816,6 +816,10 @@ func test_player_aggression_lets_only_the_attacked_religion_strike_back_early() 
 	dm.get_or_create_relation(gs, "zoroastrianism", "islam").military_tension = 80.0
 	dm.get_or_create_relation(gs, "zoroastrianism", "eastern_christianity").military_tension = 100.0
 	dm.get_or_create_relation(gs, "arabian_paganism", "islam").military_tension = 100.0
+	gs.get_religion("zoroastrianism").prestige = 2000
+	var chance := AIManager.best_attack_chance(SupportManager.new().forecast(
+			gs, "zoroastrianism", "eastern_christianity", WarManager.BORDER_DISPUTE_CB), gs)
+	assert_gt(chance, AIManager.AI_WAR_MIN_WIN_CHANCE, "Wschodu broni tylko okres ochronny, nie słaba szansa")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var tm := TurnManager.new()

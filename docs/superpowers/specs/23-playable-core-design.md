@@ -1116,6 +1116,7 @@ Kraniec to wartość osi co najmniej 65 albo najwyżej 35. Skutki są lustrzane,
 
 - Zastępują `AXIS_STRENGTH_MODIFIERS` oraz premie Hierarchii i Synkretyzmu w `DiplomacyManager`. Mnożą się z cechami religii.
 - „Obca presja” to sąsiedztwo i kaznodzieje. Kaznodziejów dotyczą naraz doktryna wysyłającego i właściciela prowincji.
+- Przyrost zaufania dotyczy misjonarzy i soboru ekumenicznego. Legat papieski daje stałą wartość.
 - Zmęczenie: tylko strony wojny, nie wspierający.
 - Progi akcji, sojuszy, soborów i powodów wojny zostają bez zmian.
 - Wszystkie mnożniki daje jedna klasa silnika, a UI bierze z niej opisy, więc liczby w tekstach zgadzają się z zasadami.

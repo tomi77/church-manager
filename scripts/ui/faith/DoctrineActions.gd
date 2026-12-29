@@ -79,7 +79,7 @@ func _refresh_action(dm: DoctrineManager, religion: Religion, btn: Button, kind:
 	if _axis != "" and _closed_reason(dm, religion) == "":
 		var value := religion.get_axis(_axis)
 		if _after(dm, value, kind) != value:	# na skraju osi nie ma dokąd iść
-			change = "%d→%d" % [roundi(value), roundi(_after(dm, value, kind))]
+			change = "%s→%s" % [DoctrineTexts.axis_value(value), DoctrineTexts.axis_value(_after(dm, value, kind))]
 	btn.text = "%s %s (%d⚑)" % [label, change, dm.action_cost(kind)]
 	var reason := dm.block_reason(state, religion, kind, _axis, _direction)
 	btn.disabled = reason != ""

@@ -273,8 +273,8 @@ static func ally_help(state: Node, player_id: String, ally_id: String) -> String
 	return "Pomoc w obronie: możesz na nią liczyć, chyba że napadnie Cię ktoś, z kim łączy ją więź (%s)." % names(state, friends)
 
 # Kto wesprze którą stronę, gdy gracz wypowie tę wojnę, i jak zmieni to szansę.
-# Szansa różni się między powodami tylko przez ich koszt (liczy się po zapłacie), bo premia CB mnoży siłę wszystkich stron
-# tak samo. `cbs` to powody, na które gracza stać; bez nich wynik to "". province_id: szansa ataku na tę prowincję,
+# Szansa różni się między powodami: premia wzmacnia tylko napastnika, a siła liczy się po zapłacie kosztu.
+# `cbs` to powody, na które gracza stać; bez nich wynik to "". province_id: szansa ataku na tę prowincję,
 # "" = w najlepszym ataku. Wojna jest tymczasowa, więc pytanie niczego nie zmienia.
 static func war_forecast(state: Node, defender_id: String, cbs: Array[String], province_id: String = "") -> String:
 	if cbs.is_empty():

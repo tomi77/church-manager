@@ -104,7 +104,7 @@ func pay(state: Node, religion: Religion) -> void:
 func army_factor(state: Node, religion: Religion) -> float:
 	return 1.0 + UMMA_ARMY_BONUS if state.current_turn < religion.army_bonus_until else 1.0
 
-# Siła armii zależy od prestiżu, więc sam koszt Wezwania Ummy osłabiałby ją bardziej, niż wzmacnia premia.
+# Siła armii zależy od prestiżu, więc koszt Wezwania Ummy zjadałby część premii.
 # Dopóki premia działa, armia liczy się tak, jakby ten prestiż nadal był.
 func army_prestige(state: Node, religion: Religion) -> int:
 	return COSTS[UMMA_CALL] if state.current_turn < religion.army_bonus_until else 0

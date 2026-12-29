@@ -150,8 +150,9 @@ func show_proposal(offer: Dictionary) -> void:
 		"council":
 			_title.text = "Zaproszenie na sobór: %s" % sender
 			lines = [DiplomacyTexts.council_forecast(_state, _state.player_religion_id, sender_id, offer["axis"]),
-				"Obie strony zyskają po %d prestiżu, zaufanie wzrośnie co najmniej o %d, a napięcie spadnie o %d. %s" % [
-					DiplomacyManager.COUNCIL_PRESTIGE_GAIN, int(DiplomacyManager.COUNCIL_TRUST_GAIN),
+				"Obie strony zyskają po %d prestiżu, zaufanie wzrośnie o %s, a napięcie spadnie o %d. %s" % [
+					DiplomacyManager.COUNCIL_PRESTIGE_GAIN,
+					UIConstants.format_number(DiplomacyManager.new().council_trust_gain(_state.get_religion(sender_id))),
 					int(DiplomacyManager.COUNCIL_TENSION_DROP), relation],
 				"Koszt ponosi druga strona. Odmowa nic nie kosztuje."]
 		"patronage":
