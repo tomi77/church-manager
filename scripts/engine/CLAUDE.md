@@ -6,7 +6,6 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 
 ## Zasady wspólne (spec 23)
 
-- etap jest ukończony dopiero, gdy mechaniki da się użyć z UI w prawdziwej grze.
 - Napięcie frakcji liczone względem `baseline_axes`; w grze 7 religii z prowincjami.
 - Edykt ±5 i sobór ±10 z okna Wiara, jedna akcja na turę; w każdej z 7 religii startowych każdy kierunek zmiany ma przeciwną frakcję.
 
@@ -33,7 +32,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 ## Etap 5a: kaznodzieje, okres ochronny
 
 - `PreacherManager` trzyma reguły kaznodziejów, nawrócenia i obrony, wspólne dla gracza i NPC (`block_reason`, `react_block_reason`).
-- Rozliczenie idzie po schizmach, żeby prognoza `will_split_next_turn` była prawdziwa.
+- Rozliczenie kaznodziejów idzie po schizmach, żeby prognoza `will_split_next_turn` była prawdziwa.
 - Właściciela prowincji w trakcie gry zmienia tylko `Province.change_owner`.
 - Relacje startowe wczytuje `RelationLoader` ze `StartMenu`; `GameState.initialize` ich nie tworzy.
 - Przez `TurnManager.NPC_GRACE_TURNS` tur NPC nie zaczynają wojen, kaznodziejów ani interdyktów; religia zaatakowana przez gracza (wojna, kaznodzieje, interdykt; `GameState.provoked_by_player`) może, ale tylko przeciw niemu.
@@ -55,7 +54,6 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 
 - każda akcja dyplomatyczna ma w `DiplomacyManager` jedną bramkę `*_block_reason` (`alliance`, `council`, `missionaries`, `suzerainty`, `vassal_council`, `interdict`), wspólną dla gracza, NPC i UI; kody z przedrostkiem `npc_` to odmowa NPC i pojawiają się tylko, gdy o tej stronie nie decyduje gracz (`WarManager.player_decides`).
 - Teksty powodów są w `DiplomacyTexts`; nowy kod wymaga tam tekstu.
-- Otwarty wybór soboru w `ActionPanel` zależy od widoczności, nie od `_pending_action` (to pole ma tylko okno potwierdzenia).
 - Koszt sojuszu, soboru i misjonarzy liczy `action_cost` (Hierarchia ×0,8, brak kontaktu ×1,5; `has_contact`).
 - Sobór przesuwa obie strony o `council_shift`, para raz na `COUNCIL_REPEAT_TURNS` tur (`RelationState.council_turn`).
 - Religii, która przegrała, nikt nie wypowie wojny (`target_defeated`) ani nie zaproponuje dyplomacji; wyjść z istniejącej więzi można.
@@ -93,7 +91,6 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - `battles_won` i `battles_lost` to bitwy wygrane przez napastnika i przez obrońcę, bez względu na to, kto uderzał.
 - W zdarzeniach `occupied`, `recaptured` i `annexed` `from_id` traci, a `to_id` zyskuje.
 - Test z całymi turami, który nie bada bitew, wyłącza je przez `should_attack_in_war` w podstawionym `AIManager`.
-- Test podwójnego kliknięcia używa `tests/ui/input_guard.gd`, a blokadę w UI ustawia się przed sygnałem i ponownie po odświeżeniu.
 
 ## Etap 7b: wsparcie i koalicje
 
@@ -103,7 +100,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Każda nowa droga wypowiedzenia wojny musi przejść przez `declare_war` (wzywa sojuszników i koalicję), zakończenia przez `_end_war`, zerwania sojuszu przez `break_alliance`, a wyjścia z koalicji przez `CoalitionManager.leave` albo `on_defeat`; tam kończy się wsparcie i znikają wezwania.
 - Wspierający nie jest stroną wojny (`War.has_side`), dostaje +1 zmęczenia na turę za każdą wspieraną wojnę zamiast odpoczywać i odpada przy `SupportManager.WEARINESS_LIMIT` (60; to nie `is_exhausted`, czyli 81).
 - `SupportManager.forecast` tworzy tymczasową `War` do oceny przed wypowiedzeniem: nigdy nie dodawaj jej do `active_wars`.
-- Twórz ją osobno dla każdego casus belli, bo odejmuje jego koszt (`War.unpaid_prestige`, zero w prawdziwej wojnie); premia `CB_BONUS` mnoży siłę wszystkich stron, więc szansy nie zmienia.
+- Tymczasową `War` z `forecast` twórz osobno dla każdego casus belli, bo odejmuje jego koszt (`War.unpaid_prestige`, zero w prawdziwej wojnie); premia `CB_BONUS` mnoży siłę wszystkich stron, więc szansy nie zmienia.
 - Casus belli NPC wybiera tylko `AIManager.choose_casus_belli`, wspólnie dla oceny szansy i wypowiedzenia.
 - Zgody NPC (`accepts_support_call`, `accepts_coalition`) nie mogą losować, bo UI pokazuje je z góry.
 - Koalicja ma jedną bramkę `CoalitionManager.block_reason`; na jeden cel przypada najwyżej jedna koalicja, a cel nigdy nie jest członkiem; nic nie powstaje samo.
@@ -111,11 +108,10 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Zmęczony zwołuje tylko przeciw religii, z którą sam walczy (`tired`), a zmęczonego członka, który sam walczy z celem, nikt nie wzywa z tytułu koalicji do wojen innych członków.
 - Nowa koalicja i dołączenie do niej włączają pomoc tylko w wojnach z jej celem (`start_coalition_support`).
 - Skutki odmowy, wyjścia i zerwania sojuszu dla UI liczą `SupportManager.lost_support` (wojny, w których religia przestanie pomagać), `lost_helpers` (kto przestanie pomagać jej) i `dropped_calls` (które inne wezwania znikną).
-- W `ActionPanel` `OK` okienka potwierdzenia jest nieaktywne przez `ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC` (400 ms) po otwarciu, a po potwierdzeniu panel przez tyle samo nie przyjmuje kliknięć; test, który potem klika dalej, wywołuje `InputGuard.expire`.
 - Kod `opposed` nie pozwala na sojusz ani patronat, gdy jedna z religii wspiera wroga drugiej w wojnie albo należy do koalicji przeciw niej.
 - `pending_support_calls` bez odpowiedzi przy End Turn to odmowa, `pending_coalition_invites` nie; ważność przed pokazaniem sprawdzają `is_call_valid` i `is_invite_valid`.
 - Zaproszenie wygasa razem z powodem koalicji, także gdy ona już działa.
-- Jeśli w międzyczasie zwołał ją ktoś inny, zostaje ważne, o ile zapraszający do niej należy.
+- Jeśli w międzyczasie koalicję zwołał ktoś inny, zaproszenie zostaje ważne, o ile zapraszający do niej należy.
 - Klęska którejkolwiek strony wojny usuwa wezwanie bez kary.
 - Religia pokonana zawiera tylko biały pokój i nie bierze ziemi: czytaj `WarManager.claimable_provinces`, nie `provinces_occupied_by`, gdy chodzi o aneksję.
 - Zdarzenie o trzech religiach używa pola `third_id` i potrzebuje też tekstu w `TurnSummary._text_with_player`.
@@ -146,11 +142,10 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Akcja bez celu z własnym powodem blokady trafia też do listy w `OwnActionTexts.status`.
 - Akcja z celem wymaga wpisu w `OwnActionCard.TARGET_TABS` i przycisku w docelowym oknie.
 - Akcja zaczepna wobec innej religii musi w `_npc_use_own_actions` respektować `_is_held_back` i `_only_target` (dziś robi to tylko Ojciec Pustyni).
-- Karta wyboru religii ledwie mieści się w oknie 1280x720, więc dłuższy opis cechy albo akcji może ją przepełnić (pilnuje tego `test_every_card_fits_in_the_smallest_window`).
 
 ## Historia planów 13–22
 
-Stan z chwili wdrożenia; późniejsze etapy speca 23 mają pierwszeństwo.
+Opisy z chwili wdrożenia, miejscami uzupełnione o późniejsze zmiany. Gdy coś kłóci się z etapami wyżej, obowiązują etapy. Plan 12 to podstawowe warunki zwycięstwa i porażki (`docs/superpowers/specs/12-victory-conditions-design.md`).
 
 - Plan 13 (`docs/superpowers/specs/13-victory-extensions-design.md`) rozszerza Plan 12 o D3 schizma totalna (3 frakcje w fazie 3 przez 2 tury) i 3 unikalne warunki wygranej: Reformacja Apostolska (Chrześcijaństwo Zachodnie), Dharmiczna Trwałość (Hinduizm), Środkowa Droga Globalna (Buddyzm).
 - Plan 14 (`docs/superpowers/specs/14-coptic-citadel-design.md`) dodaje unikalny warunek "Cytadela Pustelnicza" dla Koptyjskiego Kościoła + 4 nowe prowincje (aleksandria, abisynia, libia, karthago).
@@ -161,13 +156,12 @@ Stan z chwili wdrożenia; późniejsze etapy speca 23 mają pierwszeństwo.
 - Nowa klasa `AIManager` (stateless, RefCounted, RNG injection dla testów).
 - `TurnManager` ma `set_ai_override` setter dla test isolation.
 - Plan 19 (`docs/superpowers/specs/19-war-ai-attack-design.md`) — pierwsza war AI: NPC atakujący wykonują `attack_province` per turn (cel musi graniczyć z atakującym — sąsiedztwo jest wymagane od spec 23; od etapu 7a uderza też obrońca, a odbicie własnej prowincji nie wymaga granicy).
-- Brak NPC declarations/peace (Plan 20+).
 - Plan 20 (`docs/superpowers/specs/20-war-ai-declare-peace-design.md`) — NPC proaktywnie deklarują wojny (tension >= 70 + pełne guards, od etapu 7b także szansa co najmniej `AI_WAR_MIN_WIN_CHANCE` w najlepszym ataku) i oferują pokój kontekstowo (attacker: contested OR weariness > 70; defender: weariness > 60; od etapu 7a okupant, także obrońca, żąda aneksji od razu i proponuje pierwszy).
 - NPC rozstrzyga swoje klęski od spec 23 (`TurnManager._npc_resolve_defeats`); smart CB + forced_council — Plan 21+.
 - Plan 21 (`docs/superpowers/specs/21-trust-bootstrap-design.md`) — bootstrap `theological_trust` przez asymetryczny drift do per-pair `affinity` (3-tier: same=35, related=20, cross=5, Iranian-bridge model).
 - Religia ma nowe pole `religious_family` (4 rodziny: abrahamic, iranian, dharmic, pagan).
-- Drift +0.5/turn aplikowany w `_process_diplomacy`.
+- Drift zaufania: +0.5/turn, aplikowany w `_process_diplomacy`.
 - Bootstrap odblokowuje misjonarzy (>30) organicznie po ~70 turach dla same-family; suzerainty i sobór wymagają zaufania >40, a od etapu 6b (spec 23) NPC inicjują je same.
 - Plan 22 (`docs/superpowers/specs/22-economic-cooperation-bootstrap-design.md`) — bootstrap `economic_cooperation` przez asymetryczny drift do per-pair geographic affinity (3-tier z liczby par sąsiadujących prowincji: strong border 3+ → 30, limited 1-2 → 15, no contact → 5).
-- Drift +0.5/turn aplikowany w `_process_diplomacy` **wewnątrz war guard** (różnica od Plan 21 trust drift, który pozostaje poza war guard — handel rozpada się podczas wojny, dogmat nie).
+- Drift współpracy gospodarczej: +0.5/turn, aplikowany w `_process_diplomacy` **wewnątrz war guard** (różnica od Plan 21 trust drift, który pozostaje poza war guard — handel rozpada się podczas wojny, dogmat nie).
 - Bootstrap aktywuje econ-path do alliance threshold (60) jako realny budżet (po suzerainty: 30+20=50), a od etapu 6b (spec 23) sojusz mogą zawrzeć także same NPC.

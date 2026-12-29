@@ -7,10 +7,10 @@ Turowa gra strategiczna o religiach VII wieku: doktryna, frakcje, dyplomacja, wo
 ## O grze
 
 - **7 grywalnych religii:** islam, chrześcijaństwo zachodnie, wschodnie i koptyjskie, zoroastryzm, religie arabskie i słowiańskie. Każda ma własną cechę, akcję i warunek zwycięstwa.
-- **Doktryna** na czterech osiach (Dogmatyzm, Hierarchia, Synkretyzm, Transcendencja). Każda zmiana drażni którąś z frakcji, a zaniedbana frakcja może odejść w schizmę.
+- **Doktryna** na czterech osiach (Dogmatyzm, Hierarchia, Synkretyzm, Transcendencja). Odejście od początkowej doktryny drażni którąś z frakcji, a zaniedbana frakcja może odejść w schizmę.
 - **Dyplomacja:** sojusze, sobory, interdykty, misjonarze, patronat i koalicje.
 - **Wojna** o prowincje, z casus belli, okupacją i pokojem na warunkach.
-- **Nawracanie** sąsiednich prowincji przez kaznodziejów.
+- **Nawracanie** prowincji przez kaznodziejów.
 
 W danych jest jeszcze 5 religii (judaizm, manicheizm, hinduizm, buddyzm, religie germańskie). Nie mają prowincji, więc nie da się nimi grać.
 

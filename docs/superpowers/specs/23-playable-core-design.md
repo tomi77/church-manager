@@ -1082,11 +1082,17 @@ Zastępuje pierwotny etap 9 (ogłoszenia i samo strojenie). Testy z ludźmi są 
 | 10. Testy z ludźmi | wersja 0.3.0 w przeglądarce, 3–5 osób, lista pytań |
 | 11. Po testach | dokładne strojenie, uproszczenie albo usunięcie reguł, których gracze nie zauważają (w tym koalicji) |
 
-Potem zapis partii i język angielski. Pozycje „wypada” wracają do rozważenia po etapie 11. Uwagi „do etapu 9” niżej należą do 9b, o ile dotyczą wymienionych tam podstaw, a pozostałe do 11.
+Potem zapis partii i język angielski. Pozycje „wypada” wracają do rozważenia po etapie 11. Uwagi „do etapu 9” w całym specu dzielą się tak:
+
+- **9b:** te, które dotyczą podstaw z tabeli (siła armii, casus belli, doktryna, warunki zwycięstwa, długość partii);
+- **9c:** znane usterki UI, żeby nie trafiły do testerów: brak blokady kliknięcia po sojuszu, misjonarzach i wasalstwie, wyjście ze zwierzchnictwa bez potwierdzenia, kilka okienek klęski po kolei;
+- **11:** pozostałe.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
-Progi i liczby stroimy raz, po zamknięciu listy mechanik niżej. Do tego czasu znany stan: bierne partie kończą się z medianą około tury 58, zwykle wygraną Słowian albo Zoroastryzmu. Cel strojenia: NPC wygrywa z biernym graczem około tury 100.
+Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.
+
+Pierwotna decyzja: progi i liczby stroimy raz, po zamknięciu listy mechanik niżej. Do tego czasu znany stan: bierne partie kończą się z medianą około tury 58, zwykle wygraną Słowian albo Zoroastryzmu. Cel strojenia: NPC wygrywa z biernym graczem około tury 100.
 
 Punkt wyjścia (70 biernych partii, 7 religii × 10 ziaren, symulacje bez zmian w repo, kod `a19c2fe`):
 
@@ -1175,7 +1181,7 @@ Mechaniki zaprojektowane, których nie da się użyć w grze. Braki sprawdził n
 | 25 | Ciągłe bonusy osi (01) | tylko progi | M | wypada | wypada |
 | 26 | „Rośnie / słabnie” na karcie frakcji (11) | brak | M | wypada | wypada |
 
-„Wypada” znaczy: poza pierwszą wersją. Te pozycje wracają do rozważenia po strojeniu; dodanie którejś może wymagać częściowego ponownego strojenia.
+„Wypada” znaczy: poza pierwszą wersją. Te pozycje wracają do rozważenia po etapie 11; dodanie którejś może wymagać częściowego ponownego strojenia.
 
 Decyzja użytkownika (2026-12-25): przed strojeniem robimy 1–9 i 13, pozostałe wypadają z pierwszej wersji. Skoro 10 i 11 wypadają, teksty w UI obiecujące akcje progowe i liczby zasobów bez znaczenia w nagłówku trzeba usunąć (mała praca, przed strojeniem) (załatwione w etapie 5b; zostały opisy cech, etap 8).
 

@@ -1,6 +1,6 @@
 # Spec 26: Menu gry i zakończenie partii
 
-Data: 2026-12-29. Status: projekt zatwierdzony przez użytkownika, scalony do `master`. Uzupełnienie z etapu 9a: wersja webowa nie ma przycisków „Wyjdź z gry” (`GameMenu.quit_available`), bo w przeglądarce nie ma czego zamknąć.
+Data: 2026-12-29. Status: projekt zatwierdzony przez użytkownika, scalony do `master`. Uzupełnienie z etapu 9a: wersja webowa nie ma przycisków „Wyjdź z gry” (`GameMenu.quit_available`), bo zamknięcie gry w przeglądarce zostawia kartę z martwym obrazem. Dotyczy to wszystkich wzmianek o tym przycisku niżej.
 
 ## Cel
 

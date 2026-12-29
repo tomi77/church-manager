@@ -3,7 +3,7 @@
 Przeczytaj przed zmianą w `scripts/ui/map/`, `data/map_geometry.json`, `tools/map/` albo na ekranie wyboru religii.
 
 - **Map rendering** (`scripts/ui/map/`, spec 24): `MapCanvas` to wspólna podstawa map: widok, mysz, klawisze i warstwy podzielone na obszary (area).
-- To klasa abstrakcyjna: podklasa musi mieć `refresh`, `area_ids`, `polygons`, `inset`, `area_at`, `_area_name`, `_select` i `_focus_box`, a resztę (np. `owner_of`) nadpisuje w razie potrzeby.
+- `MapCanvas` to klasa abstrakcyjna: podklasa musi mieć `refresh`, `area_ids`, `polygons`, `inset`, `area_at`, `_area_name`, `_select` i `_focus_box`, a resztę (np. `owner_of`) nadpisuje w razie potrzeby.
 - Dziedziczą z niej `MapView` (gra, obszar = prowincja) i `ReligionMap` (wybór religii, obszar = połączone ziemie religii z `MapGeometry.join`); scena `ReligionMap.tscn` dziedziczy po `MapView.tscn`.
 - Warstwy od dołu: `ground` → `fill` → `hover` → `water` → `marks` → `alert` → `coast` → symbole terenu z `MapSymbols` (MultiMesh, zestaw `far` i `near`) → papier → ludziki `MapPeopleLayer` → miasta `ProvinceNode` (w `ReligionMap` nazwy religii); `ground`, `water` i `coast` to `MapTerrainLayer`, a `fill`, `hover`, `marks` i `alert` to `MapProvinceLayer`.
 - Zmiana najechania odświeża tylko `%Hover`, bo pełne rysowanie `fill` kosztuje ok. 11 ms.
@@ -11,7 +11,7 @@ Przeczytaj przed zmianą w `scripts/ui/map/`, `data/map_geometry.json`, `tools/m
 - Jedyny wyjątek to zmiana wysokości ostrzeżeń: gdy urosną, setter `alerts_height` zsuwa zasłonięte wybrane miasto pod nie (`_uncover_selected`, tylko przy otwartym panelu prowincji), a gdy zmaleją, `_apply_view` cofa zbędne wysunięcie mapy.
 - Zakres przejścia symboli `MapCanvas.NEAR_SYMBOLS_FROM`–`NEAR_SYMBOLS_FULL` jest dobrany do układu 1280x720 i zależy od wysokości górnego paska; pilnuje go `test_wheel_and_buttons_never_stop_between_symbol_sets`.
 - Kształty daje `MapGeometry.shared()` z `data/map_geometry.json`; tego pliku nie edytuj ręcznie, robi go `tools/map/generate_map_geometry.gd` z danych Natural Earth (polecenie w nagłówku skryptu). **Prowincje stykają się na mapie wtedy i tylko wtedy, gdy sąsiadują w `provinces_historical.json`;** wyjątkiem są dwa szlaki morskie.
-- Pilnuje tego `test_map_geometry.gd`, więc zmiana sąsiedztwa albo nowa prowincja wymaga punktów w `SEEDS` generatora i nowego pliku.
+- Zgodności styku z sąsiedztwem pilnuje `test_map_geometry.gd`, więc zmiana sąsiedztwa albo nowa prowincja wymaga punktów w `SEEDS` generatora i nowego pliku.
 - `position` w JSON-ie nie służy już mapie.
 - Mysz obsługuje `MapCanvas` (przycisk miasta albo nazwy ją przepuszcza i służy klawiaturze); gdy wybrany obszar nie mieści się obok panelu, `reveal` po kliknięciu pilnuje tylko klikniętego miejsca, a z klawiatury ustawia obszar na środku.
 - Kolory ziem bierz z `UIConstants.map_color`, nie z `religion_color`.

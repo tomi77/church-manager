@@ -16,8 +16,8 @@ Test runner (GUT — Godot Unit Testing addon at `addons/gut/`):
 # Full suite (currently 1723 tests)
 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
 
-# Single test file (use res:// absolute path — relative names may not be picked up)
-godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests/ui -gtest=res://tests/ui/test_map_view.gd -gexit
+# Single test file (use res:// absolute path; z -gdir ruszyłby cały katalog)
+godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gtest=res://tests/ui/test_map_view.gd -gexit
 
 # Subdirectory only
 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests/engine -gexit
@@ -44,11 +44,11 @@ The engine layer is split into **data classes** (resources/data containers — `
 
 ### Szczegóły w podkatalogach
 
-**Zanim zmienisz kod w danym katalogu, przeczytaj jego `CLAUDE.md`** (narzędzia inne niż Read mogą go nie wczytać same):
+**Przed zmianą przeczytaj plik, którego zakres obejmuje** (narzędzia inne niż Read mogą go nie wczytać same):
 
-- `scripts/engine/CLAUDE.md`: reguły gry według etapów speca 23, wspólne bramki, na co uważać w testach;
-- `scripts/ui/CLAUDE.md`: okna, klawiatura, blokada kliknięć, motywy, koniec gry;
-- `scripts/ui/map/CLAUDE.md`: mapa, warstwy, ludziki, geometria, ekran wyboru religii.
+- `scripts/engine/CLAUDE.md`: reguły gry według etapów speca 23. Zakres: `scripts/engine/`, `tests/engine/`, `data/provinces_historical.json`, `data/religions_historical.json`, `data/relations_historical.json` oraz teksty UI o akcjach, cechach, zdarzeniach i powodach blokad;
+- `scripts/ui/CLAUDE.md`: okna, klawiatura, blokada kliknięć, motywy, koniec gry. Zakres: `scripts/ui/`, `scenes/`, `assets/ui/`, `tests/ui/`;
+- `scripts/ui/map/CLAUDE.md`: mapa, warstwy, ludziki, geometria. Zakres: `scripts/ui/map/`, `tools/map/`, `data/map_geometry.json`, sąsiedztwo prowincji, ekran wyboru religii (`StartMenu`) i nowa religia w grze.
 
 Nową regułę dopisuj do pliku najbliżej kodu, nie tutaj.
 
@@ -66,4 +66,4 @@ Nową regułę dopisuj do pliku najbliżej kodu, nie tutaj.
 
 `docs/superpowers/specs/` holds design specs (numbered 01-09: doctrine, war, diplomacy, map, religion profiles, UI, vassalage, diplomacy-war bridge, diplomacy UI). `docs/superpowers/plans/` holds TDD implementation plans (01-09) that decompose specs into bite-sized tasks. Plans drive the **superpowers:writing-plans** and **superpowers:subagent-driven-development** skills — each task in a plan is a discrete TDD cycle (failing test → minimal impl → verify pass → commit), reviewed by spec-compliance + code-quality subagents before being marked complete.
 
-When implementing a new feature, the workflow is: spec → plan → per-task TDD via subagents. Don't shortcut by writing implementation before tests, and don't pollute commits with multiple tasks. Od etapu 9 (decyzja użytkownika, 2026-12-29): plan opisuje cel, zasady i testy zamiast całego kodu, a drobna zmiana bez nowych zasad gry nie potrzebuje specu ani planu, tylko testów i jednej recenzji na końcu.
+When implementing a new feature, the workflow is: spec → plan → per-task TDD via subagents. Don't shortcut by writing implementation before tests, and don't pollute commits with multiple tasks. Od etapu 9 (decyzja użytkownika, 2026-12-29): plan opisuje cel, zasady i testy zamiast całego kodu, a drobna zmiana bez nowych zasad gry nie potrzebuje specu ani planu, tylko testów i jednej recenzji na końcu. Etap jest ukończony dopiero, gdy mechaniki da się użyć z UI w prawdziwej grze.
