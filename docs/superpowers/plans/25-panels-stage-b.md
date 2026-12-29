@@ -10,9 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/25-panels-design.md`, „Część 25b” i „Sprawdzenie”.
 
-## Do decyzji użytkownika
+## Założenia (przyjęte przez użytkownika 2026-12-29)
 
-Spec jest przyjęty. Plan rozstrzyga poniższe szczegóły; tak działa prototyp.
+Plan rozstrzyga poniższe szczegóły speca.
 
 1. **Otwarcie okna Świat przesuwa mapę,** gdy nie widać żadnego miasta wybranej religii. Gdy któreś widać, mapa stoi.
 2. **Własna ziemia przy otwartym oknie Świat** otwiera prowincję, a okno się zamyka. Obca ziemia tylko zmienia wybraną religię.
