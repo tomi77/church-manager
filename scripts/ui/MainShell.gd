@@ -4,6 +4,7 @@ extends Control
 const GameOverDialogScene := preload("res://scenes/ui/dialogs/GameOverDialog.tscn")
 const WarDecisionDialogScene := preload("res://scenes/ui/dialogs/WarDecisionDialog.tscn")
 const TurnSummaryDialogScene := preload("res://scenes/ui/dialogs/TurnSummaryDialog.tscn")
+const GameMenuScene := preload("res://scenes/ui/dialogs/GameMenu.tscn")
 # Po decyzji pod kursorem ląduje następne okienko albo przycisk okna, a po turze
 # okienko dostaje fokus, więc drugie kliknięcie ani drugi Enter nie mogą w nie trafić.
 const DECISION_CLOSE_GUARD_SEC: float = 0.4
@@ -33,6 +34,8 @@ var _shown_defeat_modal: bool = false
 var _active_dialog: GameOverDialog = null
 var _war_dialog: WarDecisionDialog = null
 var _summary_dialog: TurnSummaryDialog = null
+var _menu: GameMenu = null
+var _focus_before_menu: Control = null
 var _pending_summary: Dictionary = {}	# czeka, aż gracz rozstrzygnie decyzje wojenne
 var _click_blocker: Control = null
 # „Zakończ turę” miał fokus: oddać go po blokadzie za ostatnim okienkiem tury.
@@ -61,6 +64,7 @@ func _ready() -> void:
 	# Po reakcji przyciski przeskakują, a obok płatnych leży darmowe Ignoruj.
 	_map_tab.province_defended.connect(func() -> void: _block_input_to(_map_tab.close_button()))
 	_header.turn_ended.connect(_on_turn_ended)
+	_header.menu_requested.connect(_open_menu)
 	_faith_tab.state_changed.connect(_on_world_state_changed)
 	# Pod kursorem ląduje następna idea, a decyzji nie da się cofnąć.
 	_faith_tab.idea_decided.connect(func() -> void: _block_input_to(_faith_tab.page_button()))
@@ -124,8 +128,7 @@ func _refresh_war_decision() -> void:
 		return
 	var player: Religion = state.get_player_religion()
 	# Po końcu gry i po klęsce gracz niczego już nie rozstrzyga, także w otwartym okienku.
-	var closed: bool = state.game_outcome != null or player == null or player.defeated_at_turn != -1
-	if closed:
+	if _is_decided():
 		_close_war_dialog()
 		_close_summary_dialog()
 		_pending_summary = {}
@@ -137,12 +140,17 @@ func _refresh_war_decision() -> void:
 	_wire_keyboard()
 	_update_keyboard_lock()
 
+# Partia skończona albo religia gracza pokonana.
+func _is_decided() -> bool:
+	var player: Religion = state.get_player_religion()
+	return state.game_outcome != null or player == null or player.defeated_at_turn != -1
+
 # Przyciemnienie zatrzymuje tylko mysz, więc wszystko pod okienkiem traci też fokus.
 # W czasie krótkiej blokady klawisze nie trafiają nigdzie, także w nowe okienko.
 func _update_keyboard_lock() -> void:
 	var modal: Control = _active_dialog if _active_dialog != null else _war_dialog
 	if modal == null:
-		modal = _summary_dialog
+		modal = _summary_dialog if _summary_dialog != null else _menu
 	for child: Node in get_children():
 		var control := child as Control
 		if control == null or control == _click_blocker:
@@ -159,8 +167,10 @@ func _update_keyboard_lock() -> void:
 		_active_dialog.focus_default_button()
 	elif _war_dialog != null:
 		_war_dialog.focus_first_option()
-	else:
+	elif _summary_dialog != null:
 		_summary_dialog.focus_close_button()
+	else:
+		_menu.focus_default_button()
 
 func _show_next_war_decision(player: Religion) -> void:
 	for event: DefeatEvent in state.pending_defeat_events:
@@ -282,7 +292,35 @@ func _show_player_defeat_dialog(player: Religion) -> void:
 func _on_new_game_pressed() -> void:
 	if state != null and state.has_method("reset"):
 		state.reset()
+	_open_start_screen()
+
+func _open_start_screen() -> void:
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")
+
+func _quit_game() -> void:
+	get_tree().quit()
+
+# ---------- menu gry (spec 26) ----------
+
+func _open_menu() -> void:
+	if state == null or _click_blocker != null or _active_dialog != null or _war_dialog != null \
+			or _summary_dialog != null or _menu != null:
+		return
+	_focus_before_menu = get_viewport().gui_get_focus_owner()
+	_map_tab.release_press()	# Esc przy wciśniętym przycisku: puszczenie nie otworzy prowincji pod menu
+	_menu = GameMenuScene.instantiate()
+	_menu.needs_confirmation = not _is_decided()
+	add_child(_menu)
+	_menu.resumed.connect(_close_menu)
+	_menu.page_changed.connect(_block_input_briefly)
+	_menu.end_game_chosen.connect(_on_new_game_pressed)
+	_menu.quit_chosen.connect(_quit_game)
+	_update_keyboard_lock()
+
+func _close_menu() -> void:
+	_menu.queue_free()
+	_menu = null
+	_block_input_to(_focus_before_menu)	# pod „Wróć do gry” leży mapa
 
 func _close_game_over_dialog() -> void:
 	if _active_dialog != null:
@@ -374,11 +412,16 @@ func _input(event: InputEvent) -> void:
 		_keyboard_used = event is InputEventKey
 
 # Pod okienkiem i w czasie blokady fokus jest wyłączony; wtedy Esc nie należy do okna.
+# Otwartą prowincję zamyka wcześniej MapTab, więc menu pokazuje się dopiero, gdy nic nie jest otwarte.
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and _window.visible \
-			and _window_close.get_focus_mode_with_override() != Control.FOCUS_NONE:
+	if not event.is_action_pressed("ui_cancel") \
+			or _window_close.get_focus_mode_with_override() == Control.FOCUS_NONE:
+		return
+	if _window.visible:
 		_close_window()
-		get_viewport().set_input_as_handled()
+	else:
+		_open_menu()
+	get_viewport().set_input_as_handled()
 
 func _on_turn_ended() -> void:
 	# Przed refresh(): tekst opisuje samą turę, bez tego, co gracz zrobi potem.

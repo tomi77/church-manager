@@ -278,6 +278,10 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 
 # Przeciąganie przerwane ukryciem mapy nie może trwać po powrocie.
 func _on_visibility_changed() -> void:
+	release_press()
+
+# Zapomina wciśnięty przycisk myszy: jego puszczenie nie będzie już kliknięciem ani końcem przeciągania.
+func release_press() -> void:
 	_pressed_at = Vector2.INF
 	_dragging = false
 	mouse_default_cursor_shape = Control.CURSOR_ARROW

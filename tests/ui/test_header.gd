@@ -111,5 +111,5 @@ func test_top_bar_fits_the_smallest_window() -> void:
 		assert_lte(shell.get_node("%TopBar").get_combined_minimum_size().x, 1280.0, name_)
 		var h: Header = shell.get_node("%Header")
 		assert_lte(h.get_node("%WarsLabel").get_global_rect().end.x, shell.get_node("%TabBar").global_position.x, name_)
-		assert_lte(h.get_node("%EndTurnButton").get_global_rect().end.x, shell.global_position.x + 1280.0, name_)
+		assert_lte(h.get_node("%GameMenuButton").get_global_rect().end.x, shell.global_position.x + 1280.0, name_)
 		assert_eq(h.get_node("%NameLabel").tooltip_text, name_)

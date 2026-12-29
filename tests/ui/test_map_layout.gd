@@ -208,9 +208,11 @@ func test_the_keyboard_goes_from_the_bar_to_the_window() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
 	var end_turn: Button = shell.get_node("%Header").get_node("%EndTurnButton")
 	shell.set_current_tab("faith")
-	assert_eq(end_turn.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
+	var menu: Button = shell.get_node("%Header").get_node("%GameMenuButton")
+	assert_eq(end_turn.find_next_valid_focus(), menu)
+	assert_eq(menu.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
 	shell.set_current_tab(UITabBar.MAP)
-	assert_ne(end_turn.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
+	assert_ne(menu.find_next_valid_focus(), shell.get_node("%WindowCloseButton"))
 
 func _key(code: Key, shift := false) -> Control:
 	for down in [true, false]:
@@ -221,12 +223,13 @@ func _key(code: Key, shift := false) -> Control:
 		_tab.get_viewport().push_input(event, true)
 	return _tab.get_viewport().gui_get_focus_owner()
 
-# Wiara, Świat, Frakcje, Zakończ turę.
+# Wiara, Świat, Frakcje, Zakończ turę, ☰.
 func _bar(shell: MainShell) -> Array[Control]:
 	var row: Array[Control] = []
 	for path: String in ["%FaithButton", "%WorldButton", "%FactionsButton"]:
 		row.append(shell.get_node("%TabBar").get_node(path))
-	row.append(shell.get_node("%Header").get_node("%EndTurnButton"))
+	for path: String in ["%EndTurnButton", "%GameMenuButton"]:
+		row.append(shell.get_node("%Header").get_node(path))
 	return row
 
 # Tab od Wiary aż z powrotem do niej; oddaje odwiedzone kontrolki po kolei.
@@ -266,9 +269,9 @@ func test_arrows_walk_the_bar_and_stop_at_its_ends() -> void:
 		shell.set_current_tab(tab)
 		await _settle()
 		row[0].grab_focus()
-		for i: int in [1, 2, 3, 3]:
+		for i: int in [1, 2, 3, 4, 4]:
 			assert_eq(_key(KEY_RIGHT), row[i], "%s: w prawo" % tab)
-		for i: int in [2, 1, 0, 0]:
+		for i: int in [3, 2, 1, 0, 0]:
 			assert_eq(_key(KEY_LEFT), row[i], "%s: w lewo" % tab)
 
 # Po końcu gry „Zakończ turę” jest nieaktywny, a okna nadal można przeglądać.
@@ -283,13 +286,21 @@ func test_a_disabled_end_turn_does_not_cut_off_the_window() -> void:
 		if child is GameOverDialog:
 			child.emit_signal("closed")
 	assert_true(shell.is_end_turn_disabled())
-	var row := _bar(shell).slice(0, 3)
+	var row := _bar(shell)
+	var end_turn: Control = row.pop_at(3)
 	for tab: String in UITabBar.TABS:
 		shell.set_current_tab(tab)
 		await _settle()
 		_assert_round(shell, row, tab)
-	row[2].grab_focus()
-	assert_eq(_key(KEY_RIGHT), row[2], "w prawo nie ma dokąd")
+	for tab: String in [UITabBar.MAP, "faith"]:
+		shell.set_current_tab(tab)
+		row[2].grab_focus()
+		assert_eq(_key(KEY_RIGHT), row[3], "w prawo omija nieaktywny przycisk")
+		assert_eq(_key(KEY_LEFT), row[2])
+		assert_eq(_key(KEY_TAB), row[3])
+		assert_eq(_key(KEY_TAB, true), row[2])
+		end_turn.grab_focus()
+		assert_eq(_key(KEY_TAB), row[3], "fokus mógł zostać na nieaktywnym")
 
 var _view_before: Array = []
 
@@ -626,15 +637,15 @@ func test_going_to_diplomacy_keeps_the_province_in_sight() -> void:
 # Otwarta prowincja jest dla klawiatury tym samym, co otwarte okno: z paska wchodzi się od razu na jej ×.
 func test_tab_goes_from_the_bar_to_the_open_province() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
-	var end_turn: Button = shell.get_node("%Header").get_node("%EndTurnButton")
+	var menu: Button = shell.get_node("%Header").get_node("%GameMenuButton")
 	_tab.open_province("aleksandria")
 	await _settle()
 	assert_eq(_panel.get_node("%TitleLabel").text, "Aleksandria")
-	end_turn.grab_focus()
+	menu.grab_focus()
 	assert_eq(_key(KEY_TAB), _tab.close_button())
-	assert_eq(_key(KEY_TAB, true), end_turn)
+	assert_eq(_key(KEY_TAB, true), menu)
 	_tab.close_panel()
-	assert_ne(end_turn.find_next_valid_focus(), _tab.close_button())
+	assert_ne(menu.find_next_valid_focus(), _tab.close_button())
 
 # Przycisk, który był wciśnięty, znika razem z decyzją; fokus zostaje w tym samym oknie.
 func test_the_focus_stays_in_the_window_after_a_decision() -> void:

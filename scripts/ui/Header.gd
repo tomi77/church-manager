@@ -2,6 +2,7 @@ class_name Header
 extends HBoxContainer
 
 signal turn_ended
+signal menu_requested
 
 const NAME_MAX_WIDTH := 300.0	# dłuższa nazwa jest przycinana, żeby zmieściły się przyciski okien
 
@@ -11,11 +12,13 @@ const NAME_MAX_WIDTH := 300.0	# dłuższa nazwa jest przycinana, żeby zmieści�
 @onready var _prestige: Label = %PrestigeLabel
 @onready var _wars: Label = %WarsLabel
 @onready var _end_turn_btn: Button = %EndTurnButton
+@onready var _menu_btn: Button = %GameMenuButton
 
 var state: Node = null
 
 func _ready() -> void:
 	_end_turn_btn.pressed.connect(_on_end_turn_pressed)
+	_menu_btn.pressed.connect(func() -> void: emit_signal("menu_requested"))
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -69,24 +72,29 @@ func set_end_turn_enabled(enabled: bool) -> void:
 func is_end_turn_disabled() -> bool:
 	return _end_turn_btn.disabled if is_inside_tree() else false
 
-# Klawiatura na pasku (spec 25). Strzałki chodzą po przyciskach okien i „Zakończ turę”, a nie na mapę.
-# Przy otwartym oknie Tab z końca paska prowadzi prosto do niego, a nie przez wszystkie miasta mapy;
-# nieaktywny „Zakończ turę” wypada z tej drogi. window_close == null: żadne okno nie jest otwarte.
+# Klawiatura na pasku (spec 25). Strzałki chodzą po przyciskach okien, „Zakończ turę” i „☰”, a nie na mapę.
+# Przy otwartym oknie Tab z „☰” prowadzi prosto do niego, a nie przez wszystkie miasta mapy;
+# nieaktywny „Zakończ turę” wypada z drogi. window_close == null: żadne okno nie jest otwarte.
 func wire_keyboard(tab_buttons: Array[Button], window_close: Control) -> void:
 	var row := tab_buttons.duplicate()
-	row.append(_end_turn_btn)
-	var last: Button = tab_buttons[-1] if _end_turn_btn.disabled else _end_turn_btn
-	var end := row.find(last)
+	if not _end_turn_btn.disabled:
+		row.append(_end_turn_btn)
+	row.append(_menu_btn)
 	for i in row.size():
 		var button: Button = row[i]
+		var next: Button = row[mini(i + 1, row.size() - 1)]
 		button.focus_neighbor_left = button.get_path_to(row[maxi(i - 1, 0)])
-		button.focus_neighbor_right = button.get_path_to(row[i + 1] if i < end else button)
-		button.focus_next = NodePath()
+		button.focus_neighbor_right = button.get_path_to(next)
+		button.focus_next = button.get_path_to(next) if next != button else NodePath()
+	_menu_btn.focus_previous = _menu_btn.get_path_to(row[-2])
+	if _end_turn_btn.disabled:	# fokus mógł na nim zostać
+		_end_turn_btn.focus_neighbor_left = _end_turn_btn.get_path_to(tab_buttons[-1])
+		_end_turn_btn.focus_neighbor_right = _end_turn_btn.get_path_to(_menu_btn)
+		_end_turn_btn.focus_next = _end_turn_btn.get_path_to(_menu_btn)
 	if window_close == null:
 		return
-	last.focus_next = last.get_path_to(window_close)
-	_end_turn_btn.focus_next = _end_turn_btn.get_path_to(window_close)	# fokus mógł na nim zostać
-	window_close.focus_previous = window_close.get_path_to(last)
+	_menu_btn.focus_next = _menu_btn.get_path_to(window_close)
+	window_close.focus_previous = window_close.get_path_to(_menu_btn)
 
 # Polish plural: 0 → brak, 1 → wojna, 2-4 (except 12-14) → wojny, else → wojen.
 func _wars_label(n: int) -> String:

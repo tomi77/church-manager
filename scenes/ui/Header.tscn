@@ -40,3 +40,10 @@ text = "Zakończ turę →"
 theme_type_variation = &"PrimaryButton"
 size_flags_vertical = 4
 custom_minimum_size = Vector2(160, 38)
+
+[node name="GameMenuButton" type="Button" parent="."]
+unique_name_in_owner = true
+text = "☰"
+tooltip_text = "Menu gry (Esc)"
+size_flags_vertical = 4
+custom_minimum_size = Vector2(44, 38)

@@ -64,6 +64,9 @@ func covered_right() -> float:
 func close_button() -> Button:
 	return _close_button
 
+func release_press() -> void:
+	_map_view.release_press()
+
 func focus_map() -> void:
 	_map_view.grab_focus()
 

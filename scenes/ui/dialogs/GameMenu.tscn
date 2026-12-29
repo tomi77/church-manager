@@ -1,0 +1,60 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dialogs/GameMenu.gd" id="1"]
+
+[node name="GameMenu" type="Control"]
+script = ExtResource("1")
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="BackgroundDim" type="ColorRect" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(420, 0)
+
+[node name="MenuPage" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="MenuTitle" type="Label" parent="Center/Panel/MenuPage"]
+theme_type_variation = &"Heading"
+text = "Menu gry"
+
+[node name="ResumeButton" type="Button" parent="Center/Panel/MenuPage"]
+unique_name_in_owner = true
+text = "Wróć do gry"
+theme_type_variation = &"PrimaryButton"
+
+[node name="EndGameButton" type="Button" parent="Center/Panel/MenuPage"]
+unique_name_in_owner = true
+text = "Zakończ partię"
+
+[node name="QuitButton" type="Button" parent="Center/Panel/MenuPage"]
+unique_name_in_owner = true
+text = "Wyjdź z gry"
+
+[node name="ConfirmPage" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="ConfirmTitle" type="Label" parent="Center/Panel/ConfirmPage"]
+unique_name_in_owner = true
+theme_type_variation = &"Heading"
+
+[node name="ConfirmBody" type="Label" parent="Center/Panel/ConfirmPage"]
+text = "Partia przepadnie, bo gra jej nie zapisuje."
+autowrap_mode = 3
+
+[node name="ConfirmButton" type="Button" parent="Center/Panel/ConfirmPage"]
+unique_name_in_owner = true
+
+[node name="CancelButton" type="Button" parent="Center/Panel/ConfirmPage"]
+unique_name_in_owner = true
+text = "Anuluj"
