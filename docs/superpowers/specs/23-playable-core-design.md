@@ -1088,6 +1088,67 @@ Potem zapis partii i język angielski. Pozycje „wypada” wracają do rozważe
 - **9c:** znane usterki UI, żeby nie trafiły do testerów: brak blokady kliknięcia po sojuszu, misjonarzach i wasalstwie, wyjście ze zwierzchnictwa bez potwierdzenia, kilka okienek klęski po kolei;
 - **11:** pozostałe.
 
+## Etap 9b: podstawy balansu (decyzje z 2026-12-29)
+
+Dwie części, każda scalana osobno: **9b-1** (armia, powód wojny, doktryna) i **9b-2** (własne zwycięstwa, zgrubne strojenie). Liczby są punktem wyjścia do strojenia, zasady są ustalone.
+
+### 9b-1: siła armii
+
+- Siła = 30% wiernych + połowa prestiżu (dziś 10% i dwukrotność). Dalej działają doktryna, cechy, własne akcje, zmęczenie i teren.
+- Powód: na starcie prestiż dawał od 57% siły (Słowianie) do 93% (islam, Zachód), więc podbój prawie nie wzmacniał, a wydatki na dyplomację osłabiały armię.
+
+### 9b-1: powód wojny
+
+- Premia `CB_BONUS` działa tylko dla napastnika, przez całą wojnę: gdy uderza i gdy broni zajętej ziemi. Obrońca i wspierający obu stron jej nie dostają.
+- Spór graniczny nadal nie daje premii i kosztuje dwa razy więcej.
+- Prognoza przed wypowiedzeniem i szansa na mapie liczą się z tą premią same, bo używają `win_chance`.
+
+### 9b-1: krańce doktryny
+
+Kraniec to wartość osi co najmniej 65 albo najwyżej 35. Skutki są lustrzane, środek jest neutralny.
+
+| Oś | Od 65 w górę | Od 35 w dół |
+|---|---|---|
+| A Dogmatyzm | obca presja −25%, presja własnych kaznodziejów −25% | presja własnych kaznodziejów +25%, obca presja +25% |
+| B Hierarchia | koszt dyplomacji −20%, napięcie frakcji rośnie o 25% szybciej | napięcie rośnie o 25% wolniej, koszt dyplomacji +20% |
+| C Synkretyzm | przyrost zaufania z akcji +20%, siła armii −15% | siła armii +15%, przyrost zaufania −20% |
+| D Transcendencja | +2 prestiżu na turę, zmęczenie wojną rośnie o 25% szybciej | zmęczenie rośnie o 25% wolniej, −2 prestiżu na turę (nie poniżej zera) |
+
+- Zastępują `AXIS_STRENGTH_MODIFIERS` oraz premie Hierarchii i Synkretyzmu w `DiplomacyManager`. Mnożą się z cechami religii.
+- „Obca presja” to sąsiedztwo i kaznodzieje. Kaznodziejów dotyczą naraz doktryna wysyłającego i właściciela prowincji.
+- Zmęczenie: tylko strony wojny, nie wspierający.
+- Progi akcji, sojuszy, soborów i powodów wojny zostają bez zmian.
+- Wszystkie mnożniki daje jedna klasa silnika, a UI bierze z niej opisy, więc liczby w tekstach zgadzają się z zasadami.
+- **UI:** przy każdym suwaku w oknie „Wiara” widać, co daje obecne położenie, a po wybraniu kierunku także to, co zmieni edykt i sobór. Na pasku są zaznaczone progi 35 i 65.
+
+### 9b-2: własne zwycięstwa
+
+Każde trzeba utrzymać przez 10 kolejnych tur.
+
+| Religia | Warunki |
+|---|---|
+| Islam | Mekka, Jerozolima, razem 5 prowincji |
+| Chrześcijaństwo Zachodnie | Rzym, razem 5 prowincji, prestiż co najmniej 600 |
+| Chrześcijaństwo Wschodnie | Konstantynopol, Lewant, Jerozolima, Aleksandria, Rzym |
+| Zoroastryzm | Persepolis, razem 5 prowincji |
+| Koptyjski Kościół | Aleksandria, Egipt, Abisynia i 2 inne prowincje, Transcendencja od 85, trzy frakcje z napięciem poniżej 50 |
+| Religie Słowiańskie | siedem świętych gajów i 2 inne prowincje, Dogmatyzm i Hierarchia najwyżej 30 |
+| Religie Arabskie | bez zmian warunków (dziś 15 tur) |
+
+- Prowincje bezpośrednich wasali liczą się patronowi, także święte miejsca. Dopóki religia jest wasalem, jej własne zwycięstwo się nie nalicza, więc nikt nie wygrywa ziemią, którą liczy patron.
+- „2 inne prowincje” zastępują warunek wygranej wojny albo zdobytej prowincji (`homeland_secured`). Sama wygrana wojna już nie wystarcza.
+- Zwycięstwa wspólne (dominacja, hegemonia, święte miejsca) i przegrane bez zmian; liczą tylko własne prowincje.
+
+### 9b-2: zgrubne strojenie
+
+70 partii z biernym graczem i 70 z prostym aktywnym graczem. Cele:
+
+- mediana końca biernych partii około tury 100;
+- żadna religia nie wygrywa więcej niż 30% partii;
+- każda religia wygrywa własnym zwycięstwem choć raz, a jeśli NPC tego nie potrafi, robi to prosty aktywny gracz.
+
+Najpierw obniżamy liczby. Zmiana zachowania NPC wymaga decyzji użytkownika.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.
