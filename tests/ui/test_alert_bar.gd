@@ -129,7 +129,7 @@ func test_shows_own_progress_without_warning() -> void:
 	var bar := await _bar_for(state)
 	var label: Label = bar.get_node("%OwnVictory")
 	assert_true(label.visible)
-	assert_eq(label.text, "👑 Za 5 tur wygrasz")
+	assert_eq(label.text, "👑 Wygrasz za 5 tur")
 	assert_eq(label.theme_type_variation, &"AlertLabel")
 	assert_ne(label.mouse_filter, Control.MOUSE_FILTER_IGNORE, "tooltip musi działać")
 	assert_false(bar.get_node("%RivalVictory").visible)
@@ -164,7 +164,7 @@ func test_picks_the_nearest_rival_and_the_nearest_own_victory() -> void:
 	var bar := await _bar_for(state)
 	assert_eq(bar.get_node("%RivalVictory").text,
 		"👑 Za 1 turę wygra: %s" % state.get_religion("slavic_paganism").display_name)
-	assert_eq(bar.get_node("%OwnVictory").text, "👑 Za 2 tury wygrasz")
+	assert_eq(bar.get_node("%OwnVictory").text, "👑 Wygrasz za 2 tury")
 
 func test_tooltip_lists_every_progress_with_its_rule() -> void:
 	var state := _many_counters_state()
@@ -200,7 +200,7 @@ func test_victory_progress_follows_changes_and_disappears() -> void:
 	_set_left(state, "islam", "prestige_hegemony_turns", 9)
 	bar.refresh()
 	assert_false(bar.get_node("%RivalVictory").visible)
-	assert_eq(bar.get_node("%OwnVictory").text, "👑 Za 9 tur wygrasz")
+	assert_eq(bar.get_node("%OwnVictory").text, "👑 Wygrasz za 9 tur")
 	_set_counter(state, "islam", "prestige_hegemony_turns", 0)
 	bar.refresh()
 	assert_false(bar.get_node("%OwnVictory").visible)
@@ -229,7 +229,7 @@ func test_marks_own_broken_progress() -> void:
 	var bar := await _bar_for(state)
 	var label: Label = bar.get_node("%OwnVictory")
 	assert_true(label.visible)
-	assert_eq(label.text, "👑 Może za 1 turę wygrasz")
+	assert_eq(label.text, "👑 Możesz wygrać za 1 turę")
 	assert_string_contains(label.tooltip_text, OWN_UNMET_NOTE)
 
 # Niespełniony licznik z mniejszą liczbą tur nie zasłania spełnionego zagrożenia.
@@ -249,7 +249,7 @@ func test_prefers_a_met_own_victory_over_a_nearer_unmet_one() -> void:
 	_set_left(state, "islam", "prestige_hegemony_turns", 9)
 	_set_left(state, "islam", "holy_land_turns", 1)
 	var bar := await _bar_for(state)
-	assert_eq(bar.get_node("%OwnVictory").text, "👑 Za 9 tur wygrasz")
+	assert_eq(bar.get_node("%OwnVictory").text, "👑 Wygrasz za 9 tur")
 
 # Remis tłumi napis tylko między dwoma spełnionymi.
 func test_shows_both_on_a_tie_between_met_and_unmet() -> void:
@@ -258,7 +258,7 @@ func test_shows_both_on_a_tie_between_met_and_unmet() -> void:
 	_set_left(state, "islam", "prestige_hegemony_turns", 2)
 	_set_left(state, EAST, "holy_land_turns", 2)
 	var bar := await _bar_for(state)
-	assert_eq(bar.get_node("%OwnVictory").text, "👑 Za 2 tury wygrasz")
+	assert_eq(bar.get_node("%OwnVictory").text, "👑 Wygrasz za 2 tury")
 	assert_eq(bar.get_node("%RivalVictory").text,
 		"👑 Może za 2 tury wygra: %s" % state.get_religion(EAST).display_name)
 	assert_true(bar.get_node("%RivalVictory").visible)
@@ -280,7 +280,7 @@ func test_promises_only_one_winner_on_a_tie() -> void:
 	var state := _many_counters_state()
 	_set_left(state, "slavic_paganism", "slavic_sacred_groves_turns", 2)
 	var bar := await _bar_for(state)
-	assert_eq(bar.get_node("%OwnVictory").text, "👑 Za 2 tury wygrasz")
+	assert_eq(bar.get_node("%OwnVictory").text, "👑 Wygrasz za 2 tury")
 	assert_false(bar.get_node("%RivalVictory").visible)
 	assert_string_contains(bar.get_node("%OwnVictory").tooltip_text, "wygra pierwszy z listy")
 	_set_left(state, EAST, "prestige_hegemony_turns", 2)
@@ -433,7 +433,7 @@ func test_all_alerts_fit_next_to_an_open_window() -> void:
 		state.province_graph.get_province("jerozolima").owner = EAST
 		shell.refresh()
 		await get_tree().process_frame
-		assert_eq(bar.get_node("%OwnVictory").text, "👑 Może za 19 tur wygrasz")
+		assert_eq(bar.get_node("%OwnVictory").text, "👑 Możesz wygrać za 19 tur")
 		assert_string_starts_with(bar.get_node("%RivalVictory").text, "👑 Może za 9 tur wygra: ")
 		for name_: String in ["%RivalVictory", "%OwnVictory"]:
 			assert_lte(bar.get_node(name_).get_global_rect().end.x, shell.get_node("%GameWindow").global_position.x, name_)

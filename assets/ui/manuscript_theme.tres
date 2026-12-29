@@ -270,7 +270,7 @@ corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
 
 [sub_resource type="StyleBoxFlat" id="chip_plain"]
-bg_color = Color(0.92549, 0.86275, 0.71373, 0.85)
+bg_color = Color(0.92549, 0.86275, 0.71373, 1)
 border_color = Color(0.41961, 0.29020, 0.14902, 1)
 border_width_left = 0
 border_width_top = 0

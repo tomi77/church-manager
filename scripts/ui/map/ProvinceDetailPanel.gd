@@ -12,6 +12,7 @@ signal own_action_used(province_id: String)
 var state: Node = null
 var current_province_id: String = ""
 
+@onready var _title: Label = %TitleLabel
 @onready var _header: ProvinceDetailHeader = %Header
 @onready var _pressure: PressureBars = %Pressure
 @onready var _protection: Label = %ProtectionLabel
@@ -38,6 +39,8 @@ func set_province(province_id: String) -> void:
 	current_province_id = province_id
 	if state == null:
 		return
+	var province: Province = state.province_graph.get_province(province_id)
+	_title.text = "" if province == null else province.display_name
 	_header.bind(state, province_id)
 	_pressure.bind(state, province_id)
 	_actions.bind(state, province_id)

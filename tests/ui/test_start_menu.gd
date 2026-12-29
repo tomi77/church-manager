@@ -56,7 +56,7 @@ func test_the_map_shows_7_playable_religions_and_no_card() -> void:
 	var m := await _instance_menu()
 	assert_eq(_map(m).area_ids().size(), 7)
 	assert_false(_card(m).visible)
-	assert_false(m.get_node("%CloseButton").visible)
+	assert_false(m.get_node("%CloseButton").is_visible_in_tree())
 
 func test_people_move_from_the_start() -> void:
 	var m := await _instance_menu()
@@ -172,7 +172,7 @@ func test_the_card_closes_with_escape_button_and_sea() -> void:
 		assert_true(_card(m).visible)
 		ways[way].call()
 		assert_false(_card(m).visible, way)
-		assert_false(m.get_node("%CloseButton").visible, way)
+		assert_false(m.get_node("%CloseButton").is_visible_in_tree(), way)
 		assert_eq(_map(m).selected_id, "", way)
 		assert_eq(_map(m).covered_right, 0.0, way)
 		assert_eq(m.get_viewport().gui_get_focus_owner(), _map(m), way)
@@ -230,3 +230,10 @@ func test_new_game_starts_with_historical_relations() -> void:
 	m._start_game("islam")
 	assert_eq(GameState.player_religion_id, "islam")
 	assert_eq(DiplomacyManager.new().get_or_create_relation(GameState, "islam", "zoroastrianism").military_tension, 80.0)
+
+func test_the_close_button_lies_inside_the_card() -> void:
+	var m := await _instance_menu()
+	_map(m)._select("western_christianity")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(m.get_node("%Card").get_global_rect().encloses(m.get_node("%CloseButton").get_global_rect()))

@@ -61,6 +61,12 @@ func set_alerts_height(height: float) -> void:
 func covered_right() -> float:
 	return _map_view.covered_right
 
+func close_button() -> Button:
+	return _close_button
+
+func focus_map() -> void:
+	_map_view.grab_focus()
+
 func has_open_province() -> bool:
 	return _detail_panel.visible
 

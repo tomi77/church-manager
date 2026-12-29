@@ -438,7 +438,7 @@ func test_interdict_against_the_player_is_reported_with_its_supporters() -> void
 	assert_true(dm.proclaim_interdict(state, WEST, EAST))
 	var summary := TurnSummary.build(state)
 	assert_eq(summary["own"], [
-		"Interdykt przeciw Tobie, autor: %s. Szczegóły w zakładce Świat." % state.get_religion(WEST).display_name,
+		"Interdykt przeciw Tobie, autor: %s. Szczegóły w oknie Świat." % state.get_religion(WEST).display_name,
 		"Do potępienia Twojej religii dołącza: %s." % state.get_religion(SLAVS).display_name] as Array[String])
 	state.turn_events.clear()
 	dm.get_or_create_relation(state, SLAVS, "islam").military_tension = 60.0

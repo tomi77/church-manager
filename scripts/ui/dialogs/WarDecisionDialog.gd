@@ -156,7 +156,7 @@ func show_proposal(offer: Dictionary) -> void:
 				"Koszt ponosi druga strona. Odmowa nic nie kosztuje."]
 		"patronage":
 			_title.text = "Prośba o patronat: %s" % sender
-			lines = ["Ta religia czuje się zagrożona i chce zostać Twoim wasalem. Zyskasz +%d prestiżu i +%d współpracy ekonomicznej, a wojna między wami będzie wykluczona. %s" % [
+			lines = ["Ta religia czuje się zagrożona i chce zostać Twoim wasalem. Zyskasz +%d prestiżu i +%d współpracy gospodarczej, a wojna między wami będzie wykluczona. %s" % [
 					TraitManager.new().vassal_prestige(_state.get_player_religion()), int(DiplomacyManager.SUZERAINTY_ECON_GAIN), relation],
 				"Wasal może później wypowiedzieć zwierzchnictwo; napięcie między wami wzrośnie wtedy o %d." % int(DiplomacyManager.RENOUNCE_TENSION_INCREASE),
 				"Odmowa nic nie kosztuje."]

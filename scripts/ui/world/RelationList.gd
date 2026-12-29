@@ -45,7 +45,7 @@ func refresh() -> void:
 			add_child(item)
 			item.chosen.connect(_on_item_pressed)
 			_items[r.id] = item
-		_items[r.id].set_data(r, _compute_marker(r))
+		_items[r.id].set_data(r, _compute_marker(r), _get_relation(r.id))
 		_items[r.id].set_selected(r.id == _selected_id)
 		move_child(_items[r.id], i)
 
@@ -73,7 +73,7 @@ func _sort_key(r: Religion) -> String:
 	var player: Religion = state.get_player_religion()
 	if player != null and player.suzerain_id == r.id:
 		return "4_" + r.id
-	return "5_" + r.display_name
+	return "5_" + UIConstants.short_name(r)
 
 func _compute_marker(r: Religion) -> String:
 	var player_id: String = state.player_religion_id

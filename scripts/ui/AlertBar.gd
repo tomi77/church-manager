@@ -121,7 +121,7 @@ func _refresh_victory_progress(player: Religion) -> void:
 			UIConstants.turns_text(rival["turns_left"]), state.get_religion(rival["religion_id"]).display_name]
 	_own_victory.visible = not own.is_empty()
 	if not own.is_empty():
-		_own_victory.text = "👑 %s %s wygrasz" % [_countdown_prefix(own), UIConstants.turns_text(own["turns_left"])]
+		_own_victory.text = "👑 %s za %s" % ["Wygrasz" if own["condition_met"] else "Możesz wygrać", UIConstants.turns_text(own["turns_left"])]
 	var tooltip := _victory_tooltip(entries, player)
 	_rival_victory.tooltip_text = tooltip
 	_own_victory.tooltip_text = tooltip

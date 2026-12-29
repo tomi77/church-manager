@@ -622,3 +622,118 @@ func test_going_to_diplomacy_keeps_the_province_in_sight() -> void:
 	await _settle()
 	assert_eq(_map.shown_religion, "eastern_christianity")
 	assert_true(_map.free_room().has_point(_town("tracja") - _map.global_position), "mapa nie idzie najpierw do islamu")
+
+# Otwarta prowincja jest dla klawiatury tym samym, co otwarte okno: z paska wchodzi się od razu na jej ×.
+func test_tab_goes_from_the_bar_to_the_open_province() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	var end_turn: Button = shell.get_node("%Header").get_node("%EndTurnButton")
+	_tab.open_province("aleksandria")
+	await _settle()
+	assert_eq(_panel.get_node("%TitleLabel").text, "Aleksandria")
+	end_turn.grab_focus()
+	assert_eq(_key(KEY_TAB), _tab.close_button())
+	assert_eq(_key(KEY_TAB, true), end_turn)
+	_tab.close_panel()
+	assert_ne(end_turn.find_next_valid_focus(), _tab.close_button())
+
+# Przycisk, który był wciśnięty, znika razem z decyzją; fokus zostaje w tym samym oknie.
+func test_the_focus_stays_in_the_window_after_a_decision() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	_tab.open_province("aleksandria")
+	await _settle()
+	_tab.emit_signal("province_defended")
+	await InputGuard.wait_out(shell)
+	assert_true(_tab.close_button().has_focus())
+	var state: Node = _tab.state
+	state.pending_ideas.append(DoctrineManager.new().generate_idea(state.player_religion_id, "islam", state))
+	state.advance_turn()
+	shell.set_current_tab("faith")
+	shell.refresh()
+	var faith: FaithTab = shell.get_node("%FaithTab")
+	var card: Node = faith.get_node("%IdeaInbox").get_node("%Cards").get_child(0)
+	card.get_node("%RejectButton").grab_focus()
+	_key(KEY_ENTER)
+	assert_true(state.pending_ideas.is_empty(), "Enter odrzucił ideę")
+	await InputGuard.wait_out(shell)
+	assert_true(faith.get_node("%ScholarsButton").has_focus(true), "z widoczną ramką")
+
+func test_the_keyboard_stays_in_the_window_when_an_action_hides_its_button() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	var state: Node = _tab.state
+	var close: Button = shell.get_node("%WindowCloseButton")
+	state.get_player_religion().factions[0].tension = 45.0
+	shell.set_current_tab("factions")
+	shell.refresh()
+	await _settle()
+	shell.get_node("%FactionsTab").find_child("SuppressButton", true, false).grab_focus()
+	_key(KEY_ENTER)
+	await _settle()
+	assert_eq(state.get_player_religion().factions[0].tension, 30.0)
+	assert_true(close.has_focus(true))
+	var rel: RelationState = DiplomacyManager.new().get_or_create_relation(state, state.player_religion_id, "western_christianity")
+	rel.theological_trust = 80.0
+	rel.military_tension = 0.0
+	shell.set_current_tab("world")
+	shell.get_node("%WorldTab").preselect_religion("western_christianity")
+	await _settle()
+	var alliance: Button = shell.get_node("%WorldTab").get_node("%ActionPanel").get_node("%AllianceButton")
+	assert_false(alliance.disabled)
+	alliance.grab_focus()
+	_key(KEY_ENTER)
+	await _settle()
+	assert_true(rel.alliance_active)
+	assert_true(close.has_focus(true))
+	var war := War.new()
+	war.attacker_id = "islam"
+	war.defender_id = state.player_religion_id
+	war.state = "BATTLING"
+	state.active_wars.append(war)
+	state.get_player_religion().prestige = 100
+	shell.refresh()
+	await _settle()
+	var council: Button = shell.get_node("%WorldTab").get_node("%ConflictSection").find_children("*", "Button", true, false)[0]
+	assert_string_starts_with(council.text, "Sobór Pokojowy")
+	council.grab_focus()
+	_key(KEY_ENTER)
+	await _settle()
+	assert_true(state.active_wars.size() == 1 and close.has_focus(true), "wojna trwa, a wiersz jest nowy")
+
+func test_a_confirmation_by_key_brings_back_the_focus_ring() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.set_current_tab("world")
+	await _settle()
+	var panel: ActionPanel = shell.get_node("%WorldTab").get_node("%ActionPanel")
+	panel.get_node("%InterdictButton").grab_focus()
+	panel.get_node("%InterdictButton").pressed.emit()	# otwarte myszą
+	var popup: ConfirmPopup = panel.get_node("%ConfirmDialog")
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	popup.push_input(escape)
+	assert_false(popup.visible)
+	await InputGuard.wait_out(shell)
+	assert_true(panel.get_node("%InterdictButton").has_focus(true))
+
+# Okienko leży nad całą grą, więc po nim blokada obejmuje wszystko, nie tylko przyciski akcji.
+func test_nothing_takes_the_second_click_after_a_confirmation() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.set_current_tab("world")
+	await _settle()
+	var panel: ActionPanel = shell.get_node("%WorldTab").get_node("%ActionPanel")
+	for button: String in ["get_ok_button", "get_cancel_button"]:
+		panel.get_node("%InterdictButton").pressed.emit()
+		var popup: ConfirmPopup = panel.get_node("%ConfirmDialog")
+		popup.call(button).pressed.emit()
+		InputGuard.hold(shell)
+		var target := panel.target_id
+		var item: Control = shell.get_node("%WorldTab").get_node("%RelationList").get_child(3)
+		assert_ne(item.religion.id, target)
+		await _click(item.get_global_rect().get_center())
+		assert_eq(panel.target_id, target, button)
+		await InputGuard.wait_out(shell)
+		InputGuard.expire(panel)
+		await _click(item.get_global_rect().get_center())
+		assert_ne(panel.target_id, target, "po blokadzie klik działa")
+		shell.get_node("%WorldTab").preselect_religion(target)
+		_tab.state.get_player_religion().last_interdicts.clear()
+		panel.refresh()

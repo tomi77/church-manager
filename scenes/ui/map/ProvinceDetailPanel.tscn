@@ -16,9 +16,11 @@ script = ExtResource("1")
 [node name="TitleRow" type="HBoxContainer" parent="Frame"]
 
 [node name="TitleLabel" type="Label" parent="Frame/TitleRow"]
+unique_name_in_owner = true
 size_flags_horizontal = 3
-theme_type_variation = &"Caption"
-text = "Prowincja"
+autowrap_mode = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
 
 [node name="Scroll" type="ScrollContainer" parent="Frame"]
 unique_name_in_owner = true
@@ -61,7 +63,7 @@ unique_name_in_owner = true
 
 [node name="ActionsTitle" type="Label" parent="Frame/Scroll/Gutter/VBox"]
 unique_name_in_owner = true
-text = "Dostępne akcje:"
+text = "Akcje:"
 
 [node name="Actions" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("4")]
 unique_name_in_owner = true

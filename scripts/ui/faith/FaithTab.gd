@@ -71,6 +71,9 @@ func refresh() -> void:
 			break
 	_seen_items = items
 
+func page_button() -> Button:
+	return _page_buttons[page]
+
 func show_page(index: int) -> void:
 	page = index
 	for i in _pages.size():

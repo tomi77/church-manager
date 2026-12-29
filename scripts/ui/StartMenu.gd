@@ -35,7 +35,6 @@ func _load_playable(graph: ProvinceGraph) -> Array[Religion]:
 func _on_religion_selected(religion_id: String) -> void:
 	var by_keyboard := get_viewport().gui_get_focus_owner() is Button
 	_card.show_religion(_preview.get_religion(religion_id), _preview)
-	_close_button.visible = true
 	_map.covered_right = _card.size.x
 	_map.reveal(religion_id)
 	if by_keyboard:
@@ -44,7 +43,6 @@ func _on_religion_selected(religion_id: String) -> void:
 
 func close_card() -> void:
 	_card.clear()
-	_close_button.visible = false
 	_map.covered_right = 0.0
 	_map.set_selected_id("")
 	_map.grab_focus()

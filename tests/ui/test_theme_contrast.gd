@@ -50,6 +50,10 @@ func test_war_count_is_readable_on_the_top_bar() -> void:
 	for color: Color in [UIConstants.COLOR_WARS_ACTIVE, UIConstants.COLOR_WARS_IDLE]:
 		_check("skóra", "liczba wojen", color, ground, TEXT)
 
+func test_labels_over_the_map_do_not_let_it_through() -> void:
+	for type: String in ["AlertButton", "AlertLabel"]:
+		assert_eq(THEMES["pergamin"].get_stylebox("normal", type).bg_color.a, 1.0, type)
+
 func test_forecast_colors_are_readable_in_the_window() -> void:
 	for color: Color in [UIConstants.COLOR_AXIS_CHANGE, UIConstants.COLOR_CALMER]:
 		_check("pergamin", "prognoza", color, UIConstants.COLOR_WINDOW, TEXT)

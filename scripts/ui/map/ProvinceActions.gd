@@ -25,7 +25,7 @@ const DECLARE_BLOCK_TEXTS: Dictionary = {
 }
 const ATTACK_BLOCK_TEXTS: Dictionary = {
 	"used": "Twoje wojsko już uderzyło w tej wojnie. Kolejne uderzenie w następnej turze.",
-	"occupied": "Prowincja jest już okupowana. Przejmiesz ją w traktacie pokojowym (zakładka Świat).",
+	"occupied": "Prowincja jest już okupowana. Przejmiesz ją w traktacie pokojowym (okno Świat).",
 	"not_adjacent": "Żadna Twoja prowincja nie sąsiaduje z tą prowincją.",
 	"invalid_target": "Ta prowincja nie należy do przeciwnika.",
 }
@@ -89,6 +89,7 @@ func refresh() -> void:
 	_preach_btn.visible = not is_player_owned
 	_preach_info.visible = not is_player_owned
 	_refresh_own_action(player, prov)
+	_place_info(_own_info, _own_btn)
 	if is_player_owned:
 		_refresh_recapture(player, prov)
 		_mission_btn.visible = false
@@ -103,6 +104,7 @@ func refresh() -> void:
 	_refresh_war(player, target, prov)
 	_refresh_mission_button(player, target)
 	_refresh_preach_button(player, target)
+	_place_info(_preach_info, _preach_btn)
 	_diplomacy_btn.disabled = false
 	_diplomacy_btn.tooltip_text = "Otwórz panel dyplomacji dla religii %s" % target.display_name
 
@@ -214,13 +216,18 @@ func _mission_block_text(player: Religion, target: Religion) -> String:
 	if closed != "":
 		return closed
 	var text := DiplomacyTexts.missionaries(state, player.id, target.id)
-	return "" if text == "" else "Misjonarze: " + text
+	return "" if text == "" else "Misjonarze: " + text.left(1).to_lower() + text.substr(1)
 
-# Wspólne z interdyktem w zakładce Świat. "" = krok nic już nie zmienia: ochrona minęła albo gracz ją zdjął wcześniej.
+# Wspólne z interdyktem w oknie Świat. "" = krok nic już nie zmienia: ochrona minęła albo gracz ją zdjął wcześniej.
 static func aggression_warning(game: Node, religion_id: String) -> String:
 	var protected: bool = game.current_turn <= TurnManager.NPC_GRACE_TURNS \
 			and not game.provoked_by_player.has(religion_id)
 	return AGGRESSION_WARNING if protected else ""
+
+# Skutek i ostrzeżenie stoją nad przyciskiem, żeby przeczytać je przed kliknięciem; powód blokady pod nim, jak u reszty.
+func _place_info(info: Label, button: Button) -> void:
+	var at := button.get_index() - (1 if info.get_index() < button.get_index() else 0)
+	move_child(info, at + 1 if button.disabled else at)
 
 func _refresh_preach_button(player: Religion, target: Religion) -> void:
 	var pm := PreacherManager.new()

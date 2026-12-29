@@ -57,32 +57,6 @@ static func religion_color(religion_id: String) -> Color:
 	# Schizma dziedziczy kolor rodzica.
 	return RELIGION_COLORS.get(base_religion(religion_id), RELIGION_COLOR_DEFAULT)
 
-# Kolory akcentu religii (per spec 06 sekcja 3 — outline radaru, obrysy, akcenty)
-const RELIGION_ACCENT_COLORS: Dictionary = {
-	"islam": Color("5aaa5a"),
-	"western_christianity": Color("83b8e3"),
-	"eastern_christianity": Color("d59ac7"),
-	"judaism": Color("bbaa00"),
-	"zoroastrianism": Color("cc7a1a"),
-	"coptic_christianity": Color("4aaa6a"),
-	"manichaeism": Color("cc55cc"),
-	"arabian_paganism": Color("dd9922"),
-	"hinduism": Color("ee5533"),
-	"buddhism": Color("33bbcc"),
-	"germanic_paganism": Color("88cc44"),
-	"slavic_paganism": Color("55bb88"),
-}
-const RELIGION_ACCENT_COLOR_DEFAULT: Color = Color(0.7, 0.7, 0.7)
-
-static func religion_accent_color(religion_id: String) -> Color:
-	if RELIGION_ACCENT_COLORS.has(religion_id):
-		return RELIGION_ACCENT_COLORS[religion_id]
-	for key: String in RELIGION_ACCENT_COLORS:
-		if religion_id.begins_with(key + "_"):
-			return RELIGION_ACCENT_COLORS[key]
-	return RELIGION_ACCENT_COLOR_DEFAULT
-
-# Cechy religii w grze (spec 23, etap 8a). Liczby pochodzą z TraitManager.
 # Nazwy na przyciski, na których pełna się nie mieści; religia ze schizmy ma tylko pełną.
 const SHORT_NAMES: Dictionary = {
 	"western_christianity": "Zachód",
@@ -95,6 +69,7 @@ const SHORT_NAMES: Dictionary = {
 static func short_name(religion: Religion) -> String:
 	return SHORT_NAMES.get(religion.id, religion.display_name)
 
+# Cechy religii w grze (spec 23, etap 8a). Liczby pochodzą z TraitManager.
 const TRAIT_INFO: Dictionary = {
 	TraitManager.UMMA: {
 		"name": "Umma",

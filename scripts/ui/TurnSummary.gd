@@ -87,7 +87,7 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"preachers_sent": return "Obcy kaznodzieje na Twojej ziemi: %s (wysyła: %s)." % [province, other]
 		"preachers_suppressed": return "Twoi kaznodzieje wypędzeni: %s (właściciel: %s)." % [province, other]
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
-		"interdict": return "Interdykt przeciw Tobie, autor: %s. Szczegóły w zakładce Świat." % other
+		"interdict": return "Interdykt przeciw Tobie, autor: %s. Szczegóły w oknie Świat." % other
 		"condemnation_joined": return "Do potępienia Twojej religii dołącza: %s." % other
 		"alliance_made": return "Zawierasz sojusz: %s." % other
 		"alliance_broken": return "Sojusz z Tobą zrywa: %s." % other
@@ -136,7 +136,7 @@ static func _recapture_hint(state: Node) -> String:
 
 static func _scholar_text(event: Dictionary, target: String) -> String:
 	if event["kind"] == "scholar_returned":
-		return "Uczeni wrócili z ideą: %s. Decyzja czeka w zakładce Wiara." % target
+		return "Uczeni wrócili z ideą: %s. Decyzja czeka w oknie Wiara." % target
 	return "Uczeni wrócili bez idei: %s." % target
 
 static func _world_text(event: Dictionary, state: Node) -> String:

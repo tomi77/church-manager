@@ -19,7 +19,8 @@ var is_selected: bool = false
 func _ready() -> void:
 	pressed.connect(_on_pressed)
 
-func set_data(r: Religion, marker_text: String) -> void:
+# Podpowiedź ma też miary relacji, żeby porównać religie bez otwierania każdej.
+func set_data(r: Religion, marker_text: String, rel: RelationState = null) -> void:
 	religion = r
 	marker = marker_text
 	text = "%s %s %s" % [r.icon, UIConstants.short_name(r), marker]
@@ -27,6 +28,8 @@ func set_data(r: Religion, marker_text: String) -> void:
 	tooltip_text = r.display_name
 	if marker != "":
 		tooltip_text += ": " + MARKER_TEXTS[marker]
+	if rel != null:
+		tooltip_text += "\nZaufanie %s, gospodarka %s, napięcie %s" % [rel.theological_trust, rel.economic_cooperation, rel.military_tension].map(UIConstants.format_number)
 
 func set_selected(sel: bool) -> void:
 	is_selected = sel

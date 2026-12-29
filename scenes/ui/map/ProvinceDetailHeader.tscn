@@ -7,34 +7,13 @@ script = ExtResource("1")
 
 [node name="TopRow" type="VBoxContainer" parent="."]
 
-[node name="NameLabel" type="Label" parent="TopRow"]
-autowrap_mode = 3
-theme_type_variation = &"Heading"
-unique_name_in_owner = true
-text = ""
-
-[node name="Separator1" type="Label" parent="TopRow"]
-autowrap_mode = 3
-text = " · "
-visible = false
-
 [node name="OwnerLabel" type="Label" parent="TopRow"]
 autowrap_mode = 3
 unique_name_in_owner = true
 
-[node name="Separator2" type="Label" parent="TopRow"]
-autowrap_mode = 3
-text = " · "
-visible = false
-
 [node name="TerrainLabel" type="Label" parent="TopRow"]
 autowrap_mode = 3
 unique_name_in_owner = true
-
-[node name="Separator3" type="Label" parent="TopRow"]
-autowrap_mode = 3
-text = " · "
-visible = false
 
 [node name="HolySiteLabel" type="Label" parent="TopRow"]
 autowrap_mode = 3

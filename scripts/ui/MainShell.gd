@@ -4,7 +4,7 @@ extends Control
 const GameOverDialogScene := preload("res://scenes/ui/dialogs/GameOverDialog.tscn")
 const WarDecisionDialogScene := preload("res://scenes/ui/dialogs/WarDecisionDialog.tscn")
 const TurnSummaryDialogScene := preload("res://scenes/ui/dialogs/TurnSummaryDialog.tscn")
-# Po decyzji pod kursorem ląduje następne okienko albo przycisk zakładki, a po turze
+# Po decyzji pod kursorem ląduje następne okienko albo przycisk okna, a po turze
 # okienko dostaje fokus, więc drugie kliknięcie ani drugi Enter nie mogą w nie trafić.
 const DECISION_CLOSE_GUARD_SEC: float = 0.4
 # Okno zajmuje około połowy ekranu; na szerokim nie rośnie bez końca, żeby wiersze dało się czytać.
@@ -39,6 +39,7 @@ var _click_blocker: Control = null
 var _refocus_end_turn: bool = false
 var _focus_after_guard: Control = null	# dokąd wraca fokus po przejściu do okna albo prowincji
 var _focus_ring: bool = false	# przed przejściem ramka fokusu była widoczna, czyli gracz używa klawiatury
+var _keyboard_used: bool = false	# ostatnio wciśnięto klawisz, a nie przycisk myszy
 
 func _ready() -> void:
 	_tab_bar.tab_changed.connect(_on_tab_changed)
@@ -47,9 +48,10 @@ func _ready() -> void:
 	_alert_bar.religion_requested.connect(_on_navigate_to_diplomacy)
 	_alert_bar.province_requested.connect(func(id: String) -> void:
 		_go_to(_map_tab.open_province.bind(id), _alert_bar.get_node("%ThreatAlert")))
-	_map_tab.province_opened.connect(func() -> void: set_current_tab(UITabBar.MAP))
-	_map_tab.province_closed.connect(_place_alerts)
+	_map_tab.province_opened.connect(_on_province_opened)
+	_map_tab.province_closed.connect(_on_province_closed)
 	_map_tab.religion_picked.connect(func(id: String) -> void: _world_tab.preselect_religion(id))
+	_world_tab.confirm_closed.connect(_on_confirm_closed)
 	_world_tab.religion_shown.connect(_on_religion_shown)
 	_top_bar.resized.connect(_place)
 	resized.connect(_place)
@@ -57,11 +59,11 @@ func _ready() -> void:
 	_map_tab.navigate_to_diplomacy.connect(_on_navigate_to_diplomacy)
 	_map_tab.state_changed.connect(_on_world_state_changed)
 	# Po reakcji przyciski przeskakują, a obok płatnych leży darmowe Ignoruj.
-	_map_tab.province_defended.connect(_block_input_briefly)
+	_map_tab.province_defended.connect(func() -> void: _block_input_to(_map_tab.close_button()))
 	_header.turn_ended.connect(_on_turn_ended)
 	_faith_tab.state_changed.connect(_on_world_state_changed)
 	# Pod kursorem ląduje następna idea, a decyzji nie da się cofnąć.
-	_faith_tab.idea_decided.connect(_block_input_briefly)
+	_faith_tab.idea_decided.connect(func() -> void: _block_input_to(_faith_tab.page_button()))
 	_faith_tab.tab_requested.connect(func(id: String) -> void:
 		_go_to(set_current_tab.bind(id), _window_close if id != UITabBar.MAP else _tab_bar.get_node("%FaithButton")))
 	_factions_tab.state_changed.connect(_on_world_state_changed)
@@ -290,6 +292,7 @@ func _close_game_over_dialog() -> void:
 func _on_dialog_closed() -> void:
 	_close_game_over_dialog()
 	_update_keyboard_lock()
+	_map_tab.focus_map()	# nie na przycisku: kolejny Enter nie może niczego uruchomić
 
 # Test helpers — publiczne by testy mogły inspekcjonować stan modalu.
 
@@ -325,7 +328,10 @@ func _on_religion_shown(religion_id: String) -> void:
 
 # Wołane po każdej zmianie okna i stanu „Zakończ turę”.
 func _wire_keyboard() -> void:
-	_header.wire_keyboard(_tab_bar.buttons(), _window_close if _window.visible else null)
+	var close: Button = _window_close if _window.visible else null
+	if _map_tab.has_open_province():
+		close = _map_tab.close_button()
+	_header.wire_keyboard(_tab_bar.buttons(), close)
 
 # ---------- układ: mapa pod spodem, pasek u góry, okno z prawej ----------
 
@@ -358,6 +364,11 @@ func _close_window() -> void:
 	if closed != UITabBar.MAP and focus_lost:
 		_tab_bar.focus_tab(closed, not ring)
 
+# Tylko do ramki fokusu: przycisk, który był wciśnięty, zwykle już nie istnieje, gdy trzeba ją odtworzyć.
+func _input(event: InputEvent) -> void:
+	if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		_keyboard_used = event is InputEventKey
+
 # Pod okienkiem i w czasie blokady fokus jest wyłączony; wtedy Esc nie należy do okna.
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _window.visible \
@@ -375,6 +386,19 @@ func _on_turn_ended() -> void:
 
 func _on_world_state_changed() -> void:
 	refresh()
+	_keep_focus_in_window.call_deferred()	# po odświeżeniu samego okna, które może schować wciśnięty przycisk
+
+# Akcja schowała swój przycisk: klawiatura zostaje w oknie, zamiast wrócić na mapę.
+func _keep_focus_in_window() -> void:
+	if _keyboard_used and _window.visible and _click_blocker == null and _active_dialog == null \
+			and get_viewport().gui_get_focus_owner() == null \
+			and _window_close.get_focus_mode_with_override() != Control.FOCUS_NONE:
+		_window_close.grab_focus()
+
+func _on_confirm_closed(by_key: bool) -> void:
+	_keyboard_used = by_key
+	var focused := get_viewport().gui_get_focus_owner()	# może już należeć do okienka, które otworzyła sama akcja
+	_block_input_to(focused if focused != null and _window.is_ancestor_of(focused) else _window_close)
 
 func _on_navigate_to_diplomacy(religion_id: String) -> void:
 	_go_to(func() -> void:
@@ -388,6 +412,20 @@ func _go_to(open: Callable, focus: Control) -> void:
 	open.call()
 	_focus_after_guard = focus
 	_block_input_briefly()
+
+# Kliknięty przycisk właśnie zniknął albo zmienił treść, więc fokus wraca na bezpieczny przycisk obok.
+func _block_input_to(focus: Control) -> void:
+	_focus_ring = _keyboard_used
+	_focus_after_guard = focus
+	_block_input_briefly()
+
+func _on_province_opened() -> void:
+	set_current_tab(UITabBar.MAP)
+	_wire_keyboard()
+
+func _on_province_closed() -> void:
+	_wire_keyboard()
+	_place_alerts()
 
 func set_current_tab(tab_id: String) -> void:
 	_tab_bar.set_current_tab(tab_id)

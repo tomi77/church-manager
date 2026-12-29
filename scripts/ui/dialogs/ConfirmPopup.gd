@@ -10,6 +10,8 @@ var dialog_text: String:
 	get: return _body.text
 	set(value): _body.text = value
 
+var closed_by_key: bool = false	# okienko ma własne wejście, więc gra sama nie wie, czym je zamknięto
+
 @onready var _body: Label = %BodyLabel
 @onready var _ok: Button = %OkButton
 @onready var _cancel: Button = %CancelButton
@@ -40,6 +42,8 @@ func _close(result: String) -> void:
 	emit_signal(result)
 
 func _input(event: InputEvent) -> void:
+	if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		closed_by_key = event is InputEventKey
 	if visible and event.is_action_pressed("ui_cancel"):
 		set_input_as_handled()
 		_close("canceled")

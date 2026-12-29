@@ -298,7 +298,6 @@ func test_turn_pipeline_runs_after_schism_and_child_shares_parent_color() -> voi
 	assert_true(gs.victory_progress.has(new_id))
 	assert_true(gs.defeat_progress.has(new_id))
 	assert_eq(UIConstants.religion_color(new_id), UIConstants.religion_color(rel.id))
-	assert_eq(UIConstants.religion_accent_color(new_id), UIConstants.religion_accent_color(rel.id))
 
 func test_schism_does_not_leave_stale_counter_on_skipped_faction() -> void:
 	var gs := _make_state()

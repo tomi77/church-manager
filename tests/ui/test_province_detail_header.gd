@@ -17,12 +17,6 @@ func _instance(state: Node, province_id: String) -> ProvinceDetailHeader:
 	h.bind(state, province_id)
 	return h
 
-func test_header_renders_province_name():
-	var state := _make_state()
-	add_child_autofree(state)
-	var h := await _instance(state, "mekka")
-	assert_eq(h.get_node("%NameLabel").text, "Mekka")
-
 func test_header_renders_owner_religion():
 	var state := _make_state()
 	add_child_autofree(state)
@@ -44,17 +38,18 @@ func test_header_hides_holy_site_badge_when_false():
 	var h := await _instance(state, "lewant")
 	assert_false(h.get_node("%HolySiteLabel").visible)
 
+# Wiersze opisują się słowami: symbole miały różne style i szerokości.
 func test_header_renders_terrain():
 	var state := _make_state()
 	add_child_autofree(state)
 	var h := await _instance(state, "mekka")  # terrain=desert
-	assert_string_contains(h.get_node("%TerrainLabel").text, "pustynia")
+	assert_eq(h.get_node("%TerrainLabel").text, "Teren: pustynia")
 
 func test_header_renders_population():
 	var state := _make_state()
 	add_child_autofree(state)
 	var h := await _instance(state, "mekka")  # population=200
-	assert_eq(h.get_node("%PopulationLabel").text, "👥 200")
+	assert_eq(h.get_node("%PopulationLabel").text, "Wierni: 200")
 
 func test_header_shows_no_gold_or_food():
 	var state := _make_state()

@@ -1,7 +1,7 @@
 class_name DiplomacyTexts
 extends RefCounted
 
-# Teksty bramek z DiplomacyManager; wspólne dla zakładki Świat i panelu prowincji.
+# Teksty bramek z DiplomacyManager; wspólne dla okna Świat i panelu prowincji.
 # Pierwszą religią jest gracz (wyjątek: `suzerainty`, gdzie kolejność to klient, patron). "" = akcja dostępna, a NPC się zgodzi.
 
 const UNAVAILABLE: String = "Niedostępne."

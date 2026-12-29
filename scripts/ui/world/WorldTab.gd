@@ -2,6 +2,7 @@ class_name WorldTab
 extends Control
 
 signal state_changed
+signal confirm_closed(by_key: bool)
 signal religion_shown(religion_id: String)
 
 var state: Node = null
@@ -14,6 +15,7 @@ var state: Node = null
 func _ready() -> void:
 	_list.religion_selected.connect(_on_religion_selected)
 	_action_panel.state_changed.connect(_on_state_changed)
+	_action_panel.confirm_closed.connect(func(by_key: bool) -> void: emit_signal("confirm_closed", by_key))
 	_conflict.state_changed.connect(_on_state_changed)
 
 func bind_state(s: Node) -> void:

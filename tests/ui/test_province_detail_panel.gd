@@ -70,7 +70,7 @@ func test_panel_relays_missionaries_sent_signal():
 	actions.emit_signal("missionaries_sent", "eastern_christianity")
 	assert_signal_emitted_with_parameters(p, "missionaries_sent", ["eastern_christianity"])
 
-# Własna prowincja nie ma akcji, więc sam nagłówek „Dostępne akcje:” wisiałby nad pustką.
+# Własna prowincja nie ma akcji, więc sam nagłówek „Akcje:” wisiałby nad pustką.
 func test_actions_heading_hidden_for_own_province():
 	var state := _make_state()
 	add_child_autofree(state)

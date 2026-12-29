@@ -85,7 +85,7 @@ static func _ready_text(state: Node, religion: Religion) -> String:
 		OwnActionManager.IMPERIAL_COUNCIL:
 			return "Gotowa. Wybierz niżej kierunek na jednej z osi."
 		OwnActionManager.PAPAL_LEGATE:
-			return "Gotowa. Wybierz religię w zakładce Świat."
+			return "Gotowa. Wybierz religię w oknie Świat."
 		OwnActionManager.SACRED_FIRE:
 			return "Gotowa. Wybierz swoją prowincję na mapie."
 		OwnActionManager.DESERT_FATHER:

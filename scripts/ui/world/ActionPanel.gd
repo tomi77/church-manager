@@ -2,6 +2,7 @@ class_name ActionPanel
 extends VBoxContainer
 
 signal state_changed
+signal confirm_closed(by_key: bool)	# okienko zniknęło; pod kursorem może być dowolna część gry
 
 const AxisDeltaPickerScene := preload("res://scenes/ui/world/AxisDeltaPicker.tscn")
 const CouncilAxisPickerScene := preload("res://scenes/ui/world/CouncilAxisPicker.tscn")
@@ -479,6 +480,10 @@ func _patronage_break_text() -> String:
 	return "Do patronatu możecie wrócić od tury %d." % (state.current_turn + DiplomacyManager.VASSALAGE_REPEAT_TURNS)
 
 func _on_confirmed() -> void:
+	_execute_pending()
+	emit_signal("confirm_closed", _confirm_dialog.closed_by_key)
+
+func _execute_pending() -> void:
 	if _is_closed():
 		return
 	var action: String = _pending_action
@@ -504,6 +509,7 @@ func _on_confirmed() -> void:
 func _on_confirm_canceled() -> void:
 	_pending_action = ""
 	_guard_next_click()
+	emit_signal("confirm_closed", _confirm_dialog.closed_by_key)
 
 # === Helpers ===
 func _get_rel() -> RelationState:
