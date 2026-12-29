@@ -36,6 +36,9 @@ func _draw() -> void:
 			for id: String in ids:
 				if map.threat_level(id) == "subtle":
 					_draw_threat(id, 0.7)
+			for polygon in map.religion_outline:
+				MapTerrainLayer.outline(self, polygon, MapSymbols.INK, SELECTED_WIDTH * line_scale)
+				MapTerrainLayer.outline(self, polygon, HIGHLIGHT, 3.2 * line_scale)
 			if map.selected_id in ids:
 				for polygon in map.polygons(map.selected_id):
 					MapTerrainLayer.outline(self, polygon, MapSymbols.INK, SELECTED_WIDTH * line_scale)

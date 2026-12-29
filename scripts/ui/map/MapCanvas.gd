@@ -26,6 +26,7 @@ const ALERT_CLEARANCE := 20.0	# miasto wystaje 16 px nad swój punkt
 var state: Node = null
 var selected_id: String = ""
 var hovered_id: String = ""
+var religion_outline: Array[PackedVector2Array] = []	# obrys wyróżnionych ziem, rysowany jak wybrany obszar
 var zoom: float = 1.0
 var covered_right: float = 0.0:	# szerokość okna, które zasłania prawy brzeg
 	set(value):

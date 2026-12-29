@@ -22,7 +22,7 @@ const ALERT_MARGIN: float = 12.0
 @onready var _window_close: Button = %WindowCloseButton
 @onready var _map_tab: MapTab = %MapTab
 @onready var _faith_tab: FaithTab = %FaithTab
-@onready var _world_tab: Control = %WorldTab
+@onready var _world_tab: WorldTab = %WorldTab
 @onready var _factions_tab: FactionsTab = %FactionsTab
 
 var state: Node = null
@@ -49,6 +49,8 @@ func _ready() -> void:
 		_go_to(_map_tab.open_province.bind(id), _alert_bar.get_node("%ThreatAlert")))
 	_map_tab.province_opened.connect(func() -> void: set_current_tab(UITabBar.MAP))
 	_map_tab.province_closed.connect(_place_alerts)
+	_map_tab.religion_picked.connect(func(id: String) -> void: _world_tab.preselect_religion(id))
+	_world_tab.religion_shown.connect(_on_religion_shown)
 	_top_bar.resized.connect(_place)
 	resized.connect(_place)
 	_place()
@@ -309,9 +311,17 @@ func _on_tab_changed(tab_id: String) -> void:
 	_window.visible = opened
 	_window_title.text = WINDOW_TITLES.get(tab_id, "")
 	_wire_keyboard()
+	_map_tab.show_religion(_world_tab.shown_religion() if _world_tab.visible else "")
 	if opened and _map_tab.has_open_province():
 		_map_tab.close_panel()
 	_cover_map()
+	if _world_tab.visible:
+		_map_tab.reveal_religion(_world_tab.shown_religion())
+
+func _on_religion_shown(religion_id: String) -> void:
+	if _world_tab.visible:
+		_map_tab.show_religion(religion_id)
+		_map_tab.reveal_religion(religion_id)
 
 # Wołane po każdej zmianie okna i stanu „Zakończ turę”.
 func _wire_keyboard() -> void:
@@ -368,8 +378,8 @@ func _on_world_state_changed() -> void:
 
 func _on_navigate_to_diplomacy(religion_id: String) -> void:
 	_go_to(func() -> void:
-		_tab_bar.set_current_tab("world")
-		_world_tab.preselect_religion(religion_id), _window_close)
+		_world_tab.preselect_religion(religion_id)	# przed otwarciem, bo ono przesuwa mapę na wybraną religię
+		_tab_bar.set_current_tab("world"), _window_close)
 
 # Nowa treść ląduje pod kursorem, więc drugi klik dwukliku nie może w nią trafić (akcje kosztują prestiż).
 func _go_to(open: Callable, focus: Control) -> void:

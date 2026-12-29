@@ -2,6 +2,7 @@ class_name WorldTab
 extends Control
 
 signal state_changed
+signal religion_shown(religion_id: String)
 
 var state: Node = null
 
@@ -42,6 +43,10 @@ func _auto_select_first() -> void:
 func _on_religion_selected(id: String) -> void:
 	_list.set_selected(id)
 	_action_panel.set_target(id)
+	emit_signal("religion_shown", id)
+
+func shown_religion() -> String:
+	return _action_panel.target_id
 
 func preselect_religion(religion_id: String) -> void:
 	if state == null:

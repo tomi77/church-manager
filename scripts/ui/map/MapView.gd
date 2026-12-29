@@ -4,6 +4,7 @@ extends MapCanvas
 # Mapa świata w grze: prowincje, miasta i ich oznaczenia (spec 24a).
 # Tylko odczytuje stan gry. Odświeżenie zmienia kolory i oznaczenia, nigdy widoku.
 
+signal religion_picked(religion_id: String)
 signal province_selected(province_id: String)
 
 const ProvinceNodeScene := preload("res://scenes/ui/map/ProvinceNode.tscn")
@@ -14,6 +15,8 @@ var _nodes: Dictionary = {}		# id → ProvinceNode
 var _occupiers: Dictionary = {}	# prowincja → okupant
 var _view_owner: String = ""	# religia, dla której ustawiono widok startowy
 var _pulse: Tween = null
+var shown_religion: String = ""	# wybrana w oknie Świat; "" = okno zamknięte
+var _outlined: Array = []	# prowincje, z których powstał jej obrys
 
 func _ready() -> void:
 	super()
@@ -33,6 +36,7 @@ func refresh() -> void:
 	for layer: MapProvinceLayer in [_fill, _hover, _marks, _alert]:
 		layer.queue_redraw()
 	_people.set_scenes(MapScenes.build(state))
+	_refresh_outline()
 	_update_pulse()
 	_ensure_home_view()
 	_update_names()
@@ -80,6 +84,42 @@ func _find_occupiers() -> Dictionary:
 				out[id] = side
 	return out
 
+# ---------- religia wybrana w oknie Świat ----------
+
+# Obrys obejmuje całe ziemie religii, bez granic między jej prowincjami.
+func show_religion(religion_id: String) -> void:
+	shown_religion = religion_id
+	_refresh_outline()
+
+func _refresh_outline() -> void:
+	var ids: Array = [] if shown_religion == "" else _nodes.keys().filter(
+		func(id: String) -> bool: return owner_of(id) == shown_religion)
+	if ids == _outlined:
+		return
+	_outlined = ids
+	var pieces: Array[PackedVector2Array] = []
+	for id: String in ids:
+		pieces.append_array(polygons(id))
+	religion_outline = MapGeometry.join(pieces) if not pieces.is_empty() else pieces
+	_marks.queue_redraw()
+
+# Przesuwa mapę tylko wtedy, gdy nie widać żadnego miasta tej religii.
+func reveal_religion(religion_id: String) -> void:
+	var room := free_room()
+	var nearest := ""
+	var best := INF
+	for id: String in _nodes:
+		if owner_of(id) != religion_id:
+			continue
+		var at := to_view(MapGeometry.shared().town(id))
+		if room.has_point(at):
+			return
+		var distance := at.distance_to(room.get_center())
+		if distance < best:
+			best = distance
+			nearest = id
+	reveal(nearest)
+
 # ---------- wybór ----------
 
 func set_selected_id(id: String) -> void:
@@ -90,6 +130,10 @@ func set_selected_id(id: String) -> void:
 	_update_names()
 
 func _select(province_id: String) -> void:
+	# Przy otwartym oknie Świat obca ziemia wskazuje swoją religię, a własna otwiera się jak zwykle.
+	if shown_religion != "" and owner_of(province_id) != state.player_religion_id:
+		emit_signal("religion_picked", owner_of(province_id))
+		return
 	set_selected_id(province_id)
 	emit_signal("province_selected", province_id)
 

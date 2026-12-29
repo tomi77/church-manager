@@ -399,7 +399,7 @@ func _reveal_picker() -> void:
 	var node := get_parent()
 	while node != null and not node is ScrollContainer:
 		node = node.get_parent()
-	if node != null and _picker_container.visible:
+	if node != null and _picker_container.is_visible_in_tree():
 		(node as ScrollContainer).ensure_control_visible(_picker_container)
 		_guard_next_click()
 

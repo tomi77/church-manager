@@ -314,6 +314,7 @@ func test_clicks_and_wheel_on_a_window_and_the_bar_do_not_reach_the_map() -> voi
 	for tab: String in ["faith", "world", "factions"]:
 		shell.set_current_tab(tab)
 		await _settle()
+		_view_before = [_map.zoom, _map.to_view(Vector2.ZERO)]	# okno Świat samo przesuwa mapę na wybraną religię
 		for scroll: ScrollContainer in shell.get_node("%GameWindow").find_children("*", "ScrollContainer", true, false):
 			if not scroll.is_visible_in_tree():
 				continue
@@ -530,3 +531,77 @@ func test_the_game_starts_with_the_view_of_my_lands() -> void:
 	_map.show_home()
 	assert_eq(_map.zoom, zoom)
 	assert_eq(_map._offset, offset)
+
+# Okno Świat i mapa wskazują tę samą religię; obca ziemia ją zmienia, własna otwiera prowincję.
+func test_the_world_window_and_the_map_choose_the_same_religion() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	var panel: ActionPanel = shell.get_node("%WorldTab").get_node("%ActionPanel")
+	assert_true(_map.religion_outline.is_empty())
+	_map.reveal("arkona")
+	shell.set_current_tab("world")
+	await _settle()
+	var towns := _map._nodes.keys().filter(func(id: String) -> bool: return _map.owner_of(id) == panel.target_id)
+	assert_true(towns.any(func(id: String) -> bool: return _map.free_room().has_point(_town(id) - _map.global_position)),
+		"otwarcie okna pokazuje ziemie wybranej religii")
+	shell.get_node("%WorldTab").preselect_religion("western_christianity")
+	assert_eq(_map.shown_religion, "western_christianity")
+	assert_false(_map.religion_outline.is_empty())
+	_map.reveal("konstantynopol")
+	await _click(_town("konstantynopol"))
+	assert_eq(panel.target_id, "eastern_christianity")
+	assert_eq(_map.shown_religion, "eastern_christianity")
+	assert_true(shell.get_node("%WorldTab").get_node("%RelationList")._items["eastern_christianity"].is_selected)
+	assert_true(shell.get_node("%GameWindow").visible)
+	assert_false(_panel.visible, "prowincja się nie otwiera")
+	assert_eq(_map.selected_id, "")
+	_map.reveal("egipt")
+	await _click(_town("egipt"))
+	assert_true(_panel.visible, "własna ziemia otwiera prowincję")
+	assert_eq(_map.shown_religion, "", "okno Świat się zamknęło")
+	assert_true(_map.religion_outline.is_empty())
+	_map.reveal("rzym")
+	await _click(_town("rzym"))
+	assert_eq(_panel.current_province_id, "rzym", "bez okna Świat obca prowincja otwiera się jak zwykle")
+
+func test_the_outline_follows_the_owners_and_only_the_world_window_shows_it() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.set_current_tab("faith")
+	assert_true(_map.religion_outline.is_empty())
+	shell.set_current_tab("world")
+	shell.get_node("%WorldTab").preselect_religion("western_christianity")
+	var before := _map.religion_outline.duplicate()
+	shell.refresh()
+	assert_eq(_map.religion_outline, before)
+	_tab.state.province_graph.get_province("rzym").owner = "islam"
+	shell.refresh()
+	assert_ne(_map.religion_outline, before)
+	for province: Province in _tab.state.province_graph.provinces_with_owner("western_christianity"):
+		province.owner = "islam"
+	shell.refresh()
+	assert_true(_map.religion_outline.is_empty(), "religia bez ziem")
+
+func test_the_map_moves_only_to_lands_out_of_sight() -> void:
+	var shell := await _shell(Vector2i(1280, 720), "western_christianity")
+	var world: WorldTab = shell.get_node("%WorldTab")
+	_map.zoom_at(_map.size * 0.5, 2.0)
+	shell.set_current_tab("world")
+	await _settle()
+	for id: String in ["islam", "slavic_paganism", "coptic_christianity"]:
+		world.get_node("%RelationList")._items[id].pressed.emit()
+		var towns: Array = _map.province_ids().filter(func(p: String) -> bool: return _map.owner_of(p) == id)
+		assert_true(towns.any(func(p: String) -> bool: return _map.free_room().has_point(_town(p) - _map.global_position)), id)
+	var seen := _map._offset
+	world.get_node("%RelationList")._items["coptic_christianity"].pressed.emit()
+	assert_eq(_map._offset, seen)
+
+func test_going_to_diplomacy_keeps_the_province_in_sight() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.get_node("%WorldTab").preselect_religion("islam")
+	_map.zoom_at(_map.size * 0.5, 2.0)
+	_tab.open_province("tracja")
+	await _settle()
+	_map.reveal("tracja")
+	_tab.emit_signal("navigate_to_diplomacy", "eastern_christianity")
+	await _settle()
+	assert_eq(_map.shown_religion, "eastern_christianity")
+	assert_true(_map.free_room().has_point(_town("tracja") - _map.global_position), "mapa nie idzie najpierw do islamu")

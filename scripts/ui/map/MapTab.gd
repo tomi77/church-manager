@@ -6,6 +6,7 @@ signal state_changed
 signal province_defended
 signal province_opened
 signal province_closed
+signal religion_picked(religion_id: String)
 
 var state: Node = null
 
@@ -16,6 +17,7 @@ var state: Node = null
 func _ready() -> void:
 	_map_view.province_selected.connect(_on_province_selected)
 	_map_view.selection_cleared.connect(close_panel)
+	_map_view.religion_picked.connect(func(id: String) -> void: emit_signal("religion_picked", id))
 	_close_button.pressed.connect(close_panel)
 	_detail_panel.navigate_to_diplomacy.connect(_on_navigate)
 	_detail_panel.war_declared.connect(func(_defender_id: String, _cb: String): emit_signal("state_changed"))
@@ -45,6 +47,13 @@ func set_covered_top(height: float) -> void:
 # Szerokość okna MainShell nad mapą; panel prowincji ustawia ją sam.
 func set_covered_right(width: float) -> void:
 	_map_view.covered_right = width
+
+# Religia wybrana w oknie Świat; "" = okno zamknięte.
+func show_religion(religion_id: String) -> void:
+	_map_view.show_religion(religion_id)
+
+func reveal_religion(religion_id: String) -> void:
+	_map_view.reveal_religion(religion_id)
 
 func set_alerts_height(height: float) -> void:
 	_map_view.alerts_height = height
