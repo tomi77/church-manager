@@ -43,8 +43,9 @@ unique_name_in_owner = true
 text = ""
 theme_type_variation = &"Caption"
 
-[node name="SchismWarningLabel" type="Label" parent="VBox"]
+[node name="SchismWarningLabel" type="Label" parent="VBox/State"]
 autowrap_mode = 3
+size_flags_horizontal = 3
 unique_name_in_owner = true
 visible = false
 text = "Schizma w następnej turze!"

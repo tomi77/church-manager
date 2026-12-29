@@ -21,6 +21,7 @@ theme_override_constants/margin_bottom = 0
 
 [node name="VBox" type="VBoxContainer" parent="Scroll/Gutter"]
 size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
 [node name="InfoLabel" type="Label" parent="Scroll/Gutter/VBox"]
 unique_name_in_owner = true
@@ -31,3 +32,4 @@ theme_type_variation = &"Caption"
 [node name="CardsContainer" type="VBoxContainer" parent="Scroll/Gutter/VBox"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
+theme_override_constants/separation = 8

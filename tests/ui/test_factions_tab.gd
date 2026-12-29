@@ -358,16 +358,38 @@ func test_cards_follow_their_factions_when_the_order_changes() -> void:
 
 # Spec 25: trzy karty, w tym jedna z odpowiedziami, mieszczą się w najmniejszym oknie.
 func test_three_cards_fit_the_smallest_window() -> void:
-	var state := _make_state("eastern_christianity")
-	add_child_autofree(state)
-	state.get_player_religion().factions[1].tension = 70.0
-	var shell: MainShell = preload("res://scenes/ui/MainShell.tscn").instantiate()
-	add_child_autofree(shell)
-	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	shell.size = Vector2(1280, 720)
-	shell.bind_state(state)
-	shell.set_current_tab("factions")
-	for i in 4:
-		await get_tree().process_frame
-	var bar: VScrollBar = shell.get_node("%FactionsTab").get_node("Scroll").get_v_scroll_bar()
-	assert_lte(bar.max_value, bar.page)
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	var ids := ReligionLoader.with_provinces(
+		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph).map(
+		func(religion: Religion) -> String: return religion.id)
+	assert_eq(ids.size(), 7)
+	var warnings := 0
+	for id: String in ids:
+		var state := _make_state(id)
+		add_child(state)
+		var shell: MainShell = preload("res://scenes/ui/MainShell.tscn").instantiate()
+		add_child(shell)
+		shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		shell.size = Vector2(1280, 720)
+		shell.bind_state(state)
+		shell.set_current_tab("factions")
+		var tab: FactionsTab = shell.get_node("%FactionsTab")
+		var bar: VScrollBar = tab.get_node("Scroll").get_v_scroll_bar()
+		var factions: Array = state.get_player_religion().factions
+		for tense: Faction in factions:
+			# [napięcie, tury w fazie 3]: odpowiedzi w fazie 2 i ostrzeżenie o schizmie.
+			for c: Array in [[70.0, 0], [90.0, 1]]:
+				for faction: Faction in factions:
+					faction.tension = c[0] if faction == tense else 20.0
+					faction.turns_in_phase3 = c[1] if faction == tense else 0
+				shell.refresh()
+				# Zawijanie tekstu ustala wysokość dopiero po kilku klatkach.
+				for i in 4:
+					await get_tree().process_frame
+				assert_lte(bar.max_value, bar.page, "%s, %s, napięcie %d" % [id, tense.id, int(c[0])])
+				for card: FactionCard in _cards(tab):
+					if card.get_node("%SchismWarningLabel").visible:
+						warnings += 1
+		shell.free()
+		state.free()
+	assert_gt(warnings, 0, "żaden stan nie pokazał ostrzeżenia o schizmie")
