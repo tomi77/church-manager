@@ -5,7 +5,7 @@
 
 [node name="DoctrineActions" type="VBoxContainer"]
 script = ExtResource("1")
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="LegendLabel" type="Label" parent="."]
 theme_type_variation = &"Caption"
@@ -45,4 +45,4 @@ theme_type_variation = &"Caption"
 [node name="Forecast" type="GridContainer" parent="."]
 unique_name_in_owner = true
 theme_override_constants/h_separation = 22
-theme_override_constants/v_separation = 2
+theme_override_constants/v_separation = 0

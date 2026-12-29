@@ -65,25 +65,41 @@ func test_two_pages_and_one_visible_at_a_time() -> void:
 		assert_eq(t.get_node("%DoctrineButton").button_pressed, row[1])
 		assert_eq(t.get_node("%ScholarsButton").button_pressed, not row[1])
 
-# Spec 25: przy 1280x720 strona „Doktryna” mieści się bez przewijania, także z prognozą.
+# Spec 25: przy 1280x720 strona „Doktryna” mieści się bez przewijania, także z prognozą i z powodami blokad.
 func test_doctrine_page_fits_the_smallest_window_for_every_religion() -> void:
 	var state := _make_state()
 	add_child_autofree(state)
 	var ids: Array = state.all_religions().map(func(r: Religion) -> String: return r.id).filter(
 		func(id: String) -> bool: return not state.province_graph.provinces_with_owner(id).is_empty())
 	assert_eq(ids.size(), 7)
+	var fires := 0
 	for id: String in ids:
 		state.player_religion_id = id
-		var shell: MainShell = preload("res://scenes/ui/MainShell.tscn").instantiate()
-		add_child(shell)
-		shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		shell.size = Vector2(1280, 720)
-		shell.bind_state(state)
-		shell.set_current_tab("faith")
-		var t: FaithTab = shell.get_node("%FaithTab")
-		t.get_node("%DoctrineActions").get_node("%BSlider").choose(-1)
-		for i in 4:
-			await get_tree().process_frame
-		var bar: VScrollBar = t.get_node("%Scroll").get_v_scroll_bar()
-		assert_lte(bar.max_value, bar.page, id)
-		shell.free()
+		var religion: Religion = state.get_player_religion()
+		var start := religion.prestige
+		for prestige: int in [start, 20, 0]:
+			religion.prestige = prestige
+			await _assert_doctrine_fits(state, "%s, prestiż %d" % [id, prestige])
+		if religion.action_id == OwnActionManager.SACRED_FIRE:
+			religion.prestige = start
+			var province: Province = state.province_graph.provinces_with_owner(id)[0]
+			assert_true(OwnActionManager.new().use(state, religion, province.id))
+			state.current_turn += 1
+			await _assert_doctrine_fits(state, "%s, po Świętym Ogniu" % id)
+			fires += 1
+	assert_eq(fires, 1)
+
+func _assert_doctrine_fits(state: Node, label: String) -> void:
+	var shell: MainShell = preload("res://scenes/ui/MainShell.tscn").instantiate()
+	add_child(shell)
+	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	shell.size = Vector2(1280, 720)
+	shell.bind_state(state)
+	shell.set_current_tab("faith")
+	var t: FaithTab = shell.get_node("%FaithTab")
+	t.get_node("%DoctrineActions").get_node("%BSlider").choose(-1)
+	for i in 4:
+		await get_tree().process_frame
+	var bar: VScrollBar = t.get_node("%Scroll").get_v_scroll_bar()
+	assert_lte(bar.max_value, bar.page, label)
+	shell.free()

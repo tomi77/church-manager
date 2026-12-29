@@ -134,6 +134,7 @@ func test_axis_limit_shows_reason_without_forecast() -> void:
 	assert_eq(_preview(actions), "Oś jest już na skraju.")
 	assert_eq(actions.get_node("%EdictButton").text, "Edykt ±5 (15⚑)")
 	assert_eq(_forecast(actions), "")
+	assert_false(_slider(actions, "B").get_node("%Track").tooltip_text.contains("Po edykcie"), "na skraju nic się nie zmieni")
 
 func test_defeated_player_sees_game_over_without_selection() -> void:
 	var state := _state()

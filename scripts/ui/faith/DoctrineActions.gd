@@ -59,7 +59,7 @@ func _refresh_slider(dm: DoctrineManager, religion: Religion, axis: String) -> v
 	var value := religion.get_axis(axis)
 	var direction := _direction if axis == _axis and _closed_reason(dm, religion) == "" else 0
 	var after: Array[float] = []
-	if direction != 0:
+	if direction != 0 and _after(dm, value, DoctrineManager.ACTION_EDICT) != value:
 		for kind: String in [DoctrineManager.ACTION_EDICT, DoctrineManager.ACTION_COUNCIL]:
 			after.append(_after(dm, value, kind))
 	_slider(axis).set_locked(_closed_reason(dm, religion) != "")
@@ -89,7 +89,7 @@ func _preview_text(dm: DoctrineManager, religion: Religion) -> String:
 	var closed := _closed_reason(dm, religion)
 	if closed != "":
 		return BLOCK_TEXTS[closed]
-	if _axis == "" or _direction == 0:
+	if _direction == 0:
 		return "Strzałką przy osi wybierz kierunek zmiany, a zobaczysz reakcję frakcji."
 	var edict_reason := dm.block_reason(state, religion, DoctrineManager.ACTION_EDICT, _axis, _direction)
 	var council_reason := dm.block_reason(state, religion, DoctrineManager.ACTION_COUNCIL, _axis, _direction)
@@ -111,7 +111,7 @@ func _preview_text(dm: DoctrineManager, religion: Religion) -> String:
 		else:
 			lines.append("Sobór cesarski: %s" % OwnActionTexts.block_text(state, religion, imperial_reason))
 	_fill_forecast(edict, council, imperial)
-	return "\n".join(lines)
+	return " ".join(lines)
 
 func _clear_forecast() -> void:
 	for cell: Node in _forecast.get_children():
