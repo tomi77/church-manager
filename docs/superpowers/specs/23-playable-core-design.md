@@ -1127,8 +1127,8 @@ Po 70 partii na wariant (7 religii × 10 ziaren). „Aktywny” gracz to prosty 
 
 | Wariant | Mediana, bierny | Mediana, aktywny | „Święte miejsca” kończą (bierny / aktywny) |
 |---|---|---|---|
-| obecny kod | 56,5 | 50 | 36 / 37 |
-| 9b-1 | 57 | 49,5 | 29 / 37 |
+| obecny kod | 56,5 | 50 | 36 / 36 |
+| 9b-1 | 57 | 49,5 | 29 / 36 |
 | 9b-1 + nowe własne zwycięstwa | 61 | 56 | 38 / 50 |
 | to samo bez „świętych miejsc” | 72,5 | 84 | 0 / 0 |
 
