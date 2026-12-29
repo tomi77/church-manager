@@ -4,6 +4,9 @@ extends PanelContainer
 signal cb_chosen(cb: String, defender_id: String)
 signal cancelled
 
+# Stan fokusu z chwili „Anuluj”: po close() nie da się go już odczytać.
+var cancelled_with_focus: bool = false
+var cancelled_with_ring: bool = false
 var _defender_id: String = ""
 
 @onready var _list: VBoxContainer = %CBList
@@ -42,5 +45,8 @@ func _on_cb_pressed(cb: String) -> void:
 	emit_signal("cb_chosen", cb, _defender_id)
 
 func _on_cancel() -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	cancelled_with_focus = focused != null and is_ancestor_of(focused)
+	cancelled_with_ring = cancelled_with_focus and focused.has_focus(true)
 	close()
 	emit_signal("cancelled")

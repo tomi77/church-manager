@@ -349,6 +349,9 @@ func _on_cb_chosen(cb: String, defender_id: String) -> void:
 func _on_cb_cancelled() -> void:
 	if state != null and province_id != "":
 		refresh()
+	# Lista zniknęła razem z fokusem: wraca na przycisk, który ją otworzył.
+	if _cb_picker.cancelled_with_focus:
+		_war_btn.grab_focus(not _cb_picker.cancelled_with_ring)
 	_guard_next_click()
 
 func _execute_war(defender_id: String, cb: String) -> void:

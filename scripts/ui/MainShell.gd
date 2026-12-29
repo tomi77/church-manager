@@ -292,7 +292,11 @@ func _close_game_over_dialog() -> void:
 func _on_dialog_closed() -> void:
 	_close_game_over_dialog()
 	_update_keyboard_lock()
-	_map_tab.focus_map()	# nie na przycisku: kolejny Enter nie może niczego uruchomić
+	# Nie na przycisku akcji: kolejny Enter nie może niczego uruchomić (× tylko zamyka okno).
+	if _window.visible:
+		_window_close.grab_focus()
+	else:
+		_map_tab.focus_map()
 
 # Test helpers — publiczne by testy mogły inspekcjonować stan modalu.
 
@@ -388,12 +392,13 @@ func _on_world_state_changed() -> void:
 	refresh()
 	_keep_focus_in_window.call_deferred()	# po odświeżeniu samego okna, które może schować wciśnięty przycisk
 
-# Akcja schowała swój przycisk: klawiatura zostaje w oknie, zamiast wrócić na mapę.
+# Akcja schowała swój przycisk: klawiatura zostaje w oknie albo panelu prowincji, zamiast wrócić na mapę.
 func _keep_focus_in_window() -> void:
-	if _keyboard_used and _window.visible and _click_blocker == null and _active_dialog == null \
+	var close: Button = _map_tab.close_button() if _map_tab.has_open_province() else _window_close
+	if _keyboard_used and close.is_visible_in_tree() and _click_blocker == null and _active_dialog == null \
 			and get_viewport().gui_get_focus_owner() == null \
-			and _window_close.get_focus_mode_with_override() != Control.FOCUS_NONE:
-		_window_close.grab_focus()
+			and close.get_focus_mode_with_override() != Control.FOCUS_NONE:
+		close.grab_focus()
 
 func _on_confirm_closed(by_key: bool) -> void:
 	_keyboard_used = by_key

@@ -169,6 +169,19 @@ func test_dialog_is_keyboard_usable_and_closing_it_unlocks_the_shell():
 	await _key(viewport, KEY_ENTER)
 	assert_eq(gs.current_turn, 2)
 
+func test_closing_the_dialog_over_an_open_window_focuses_its_close_button():
+	var gs := _make_state()
+	add_child_autofree(gs)
+	var shell := await _viewport_shell(gs)
+	shell.set_current_tab("faith")
+	gs.get_player_religion().defeated_at_turn = gs.current_turn
+	shell.refresh()
+	await _settle()
+	_dialog_button(shell, "CloseButton").grab_focus()
+	await _key(shell.get_viewport(), KEY_ENTER)
+	await _settle()
+	assert_eq(shell.get_viewport().gui_get_focus_owner(), shell.get_node("%WindowCloseButton"))
+
 func test_second_enter_after_end_turn_does_not_answer_the_defeat_dialog():
 	var gs := _make_state()
 	add_child_autofree(gs)

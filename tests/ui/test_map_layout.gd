@@ -657,6 +657,61 @@ func test_the_focus_stays_in_the_window_after_a_decision() -> void:
 	await InputGuard.wait_out(shell)
 	assert_true(faith.get_node("%ScholarsButton").has_focus(true), "z widoczną ramką")
 
+# Lista powodów wojny chowa swój przycisk razem z fokusem; klawiatura zostaje w panelu prowincji.
+func test_the_keyboard_stays_in_the_province_panel_around_the_list_of_reasons() -> void:
+	await _shell(Vector2i(1280, 720))
+	_tab.open_province("jerozolima")
+	await _settle()
+	var actions: ProvinceActions = _panel.get_node("%Actions")
+	var war: Button = actions.get_node("%WarButton")
+	var picker: CBPicker = actions.get_node("%CBPicker")
+	assert_false(war.disabled)
+	InputGuard.expire(actions)
+	war.grab_focus()
+	_key(KEY_ENTER)
+	await _settle()
+	picker.get_node("%CancelButton").grab_focus()
+	_key(KEY_ENTER)
+	await _settle()
+	assert_false(picker.visible)
+	assert_true(war.has_focus(true), "po Anuluj fokus wraca z ramką na wypowiedzenie")
+	var after_cancel := _key(KEY_TAB)
+	assert_true(after_cancel != null and _panel.is_ancestor_of(after_cancel), "Tab po Anuluj zostaje w panelu")
+	InputGuard.expire(actions)
+	war.grab_focus()
+	_key(KEY_ENTER)
+	await _settle()
+	picker.get_node("%CBList").get_child(0).grab_focus()
+	_key(KEY_ENTER)
+	await _settle()
+	assert_eq(_tab.state.active_wars.size(), 1, "Enter wypowiedział wojnę")
+	assert_true(_tab.close_button().has_focus(true), "fokus na × prowincji")
+	var next := _key(KEY_TAB)
+	assert_true(next != null and _panel.is_ancestor_of(next), "Tab po wypowiedzeniu zostaje w panelu")
+
+# Okienko decyzji otwarte przez samą potwierdzoną akcję dostaje fokus po blokadzie, a nie przycisk pod nim.
+func test_a_decision_opened_by_a_confirmed_action_takes_the_focus() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.set_current_tab("world")
+	await _settle()
+	var state: Node = _tab.state
+	var event := DefeatEvent.new()
+	event.religion_id = state.player_religion_id
+	event.opponent_id = "islam"
+	event.options = [{"label": "Pokora", "axis": "A", "delta": 5.0}]
+	var panel: ActionPanel = shell.get_node("%WorldTab").get_node("%ActionPanel")
+	panel.get_node("%InterdictButton").pressed.emit()
+	state.pending_defeat_events.append(event)
+	panel.get_node("%ConfirmDialog").get_ok_button().pressed.emit()
+	await InputGuard.wait_out(shell)
+	var dialogs := shell.find_children("*", "WarDecisionDialog", false, false)
+	assert_eq(dialogs.size(), 1)
+	var focused := shell.get_viewport().gui_get_focus_owner()
+	assert_true(focused != null and dialogs[0].is_ancestor_of(focused), "fokus w okienku decyzji")
+	dialogs[0].get_node("%OptionsBox").get_child(0).pressed.emit()
+	await InputGuard.wait_out(shell)
+	assert_true(shell.get_node("%WindowCloseButton").has_focus())
+
 func test_the_keyboard_stays_in_the_window_when_an_action_hides_its_button() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
 	var state: Node = _tab.state

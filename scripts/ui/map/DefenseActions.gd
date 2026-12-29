@@ -2,7 +2,7 @@ class_name DefenseActions
 extends VBoxContainer
 
 # Własna prowincja: obcy kaznodzieje, zagrożenie nawróceniem i reakcje (spec 23, etap 5a).
-# Drugie kliknięcie po reakcji blokuje MainShell, bo dotyczy też zakładek i klawiatury.
+# Drugie kliknięcie po reakcji blokuje MainShell, bo dotyczy też okien i klawiatury.
 signal reacted(province_id: String)
 
 const NAMES: Dictionary = {"suppress": "Stłum", "dialog": "Dialoguj"}
