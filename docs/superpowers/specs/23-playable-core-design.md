@@ -1121,6 +1121,20 @@ Kraniec to wartość osi co najmniej 65 albo najwyżej 35. Skutki są lustrzane,
 - Wszystkie mnożniki daje jedna klasa silnika, a UI bierze z niej opisy, więc liczby w tekstach zgadzają się z zasadami.
 - **UI:** przy każdym suwaku w oknie „Wiara” widać, co daje obecne położenie, a po wybraniu kierunku także to, co zmieni edykt i sobór. Na pasku są zaznaczone progi 35 i 65.
 
+### 9b: pomiar prototypów (2026-12-29)
+
+Po 70 partii na wariant (7 religii × 10 ziaren). „Aktywny” gracz to prosty automat: wysyła kaznodziejów, wypowiada wojnę przy szansie od 50% i uderza tam, gdzie szansa jest największa.
+
+| Wariant | Mediana, bierny | Mediana, aktywny | „Święte miejsca” kończą (bierny / aktywny) |
+|---|---|---|---|
+| obecny kod | 56,5 | 50 | 36 / 37 |
+| 9b-1 | 57 | 49,5 | 29 / 37 |
+| 9b-1 + nowe własne zwycięstwa | 61 | 56 | 38 / 50 |
+| to samo bez „świętych miejsc” | 72,5 | 84 | 0 / 0 |
+
+- **Wspólne zwycięstwo „święte miejsca” kończy około połowy partii**, najczęściej wygrywają nim Koptowie po zdobyciu Jerozolimy. Bez jego zmiany cel około 100 tur jest poza zasięgiem. Do decyzji użytkownika przed 9b-2.
+- Zachód zaczyna wygrywać własnym zwycięstwem (5 biernych partii). Islam nie wygrał własnym ani razu.
+
 ### 9b-2: własne zwycięstwa
 
 Każde trzeba utrzymać przez 10 kolejnych tur.
