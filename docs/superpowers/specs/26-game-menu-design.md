@@ -1,6 +1,6 @@
 # Spec 26: Menu gry i zakończenie partii
 
-Data: 2026-12-29. Status: projekt zatwierdzony przez użytkownika.
+Data: 2026-12-29. Status: projekt zatwierdzony przez użytkownika, wdrożony na gałęzi `spec-26-end-game`.
 
 ## Cel
 

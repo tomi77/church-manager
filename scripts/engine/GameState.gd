@@ -75,8 +75,8 @@ func record_event(kind: String, from_id: String, to_id: String, province_id: Str
 		"amount": amount, "third_id": third_id, "turn": current_turn})
 
 func reset() -> void:
-	# Zeruje wszystkie pola do stanu sprzed initialize(). Wywoływane przez GameOverDialog
-	# "Nowa gra" przed change_scene_to_file. Autoload jest persistent w Godot — brak resetu
+	# Zeruje wszystkie pola do stanu sprzed initialize(). Wywoływane przez MainShell
+	# („Nowa gra” i „Zakończ partię”) przed change_scene_to_file. Autoload jest persistent w Godot — brak resetu
 	# powoduje wyciek stanu między grami.
 	#
 	# CRITICAL: gdy w przyszłości dojdzie nowe pole do GameState, MUSI tu trafić.
