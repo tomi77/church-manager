@@ -6,17 +6,28 @@ signal state_changed
 const AxisDeltaPickerScene := preload("res://scenes/ui/world/AxisDeltaPicker.tscn")
 const CouncilAxisPickerScene := preload("res://scenes/ui/world/CouncilAxisPicker.tscn")
 
+# Przycisk potwierdzenia nazywa akcję, zamiast mówić „OK”.
+const CONFIRM_NAMES: Dictionary = {
+	"interdykt": "Rzuć interdykt",
+	"rewanz": "Wypowiedz wojnę",
+	"break_alliance": "Zerwij sojusz",
+	"convene": "Zwołaj koalicję",
+	"leave_coalition": "Wystąp z koalicji",
+	"renounce": "Wypowiedz zwierzchnictwo",
+	"release": "Zwolnij wasala",
+}
+
 var state: Node = null
 var target_id: String = ""
 var _pending_action: String = ""	# akcja czekająca na potwierdzenie; otwarty wybór soboru od niej nie zależy
 var _guard_until_msec: int = 0
 
 @onready var _name_label: Label = %TargetNameLabel
-@onready var _subtitle_label: Label = %SubtitleLabel
 @onready var _trait_label: Label = %TraitLabel
-@onready var _trust_label: Label = %TrustLabel
-@onready var _econ_label: Label = %EconLabel
-@onready var _tension_label: Label = %TensionLabel
+@onready var _bars: VBoxContainer = %Bars
+@onready var _rows: VBoxContainer = %Rows
+@onready var _available_label: Label = %AvailableLabel
+@onready var _blocked_label: Label = %BlockedLabel
 @onready var _grievance_box: PanelContainer = %GrievanceBox
 @onready var _grievance_label: Label = %GrievanceLabel
 @onready var _coalition_box: PanelContainer = %CoalitionBox
@@ -39,13 +50,16 @@ var _guard_until_msec: int = 0
 @onready var _closed_label: Label = %ClosedLabel
 @onready var _picker_container: VBoxContainer = %PickerContainer
 @onready var _picker_label: Label = %PickerLabel
-@onready var _confirm_dialog: ConfirmationDialog = %ConfirmDialog
+@onready var _confirm_dialog: ConfirmPopup = %ConfirmDialog
 
 var _picker: AxisDeltaPicker = null			# sobór wasalski: oś i wielkość
 var _council_picker: CouncilAxisPicker = null	# sobór ekumeniczny: sama oś
+var _order: Dictionary = {}		# wiersz → miejsce ze sceny; wiersze wędrują między grupami
 var _ok_guard: Timer = null	# do końca OK okienka potwierdzenia jest nieaktywne
 
 func _ready() -> void:
+	for row: Node in _rows.get_children():
+		_order[row] = _order.size()
 	_picker = AxisDeltaPickerScene.instantiate()
 	_picker_container.add_child(_picker)
 	_picker.executed.connect(_on_picker_executed)
@@ -99,12 +113,13 @@ func refresh() -> void:
 		_hide_all()
 		return
 
-	_name_label.text = "%s %s" % [target.icon, target.display_name]
+	_bars.visible = true
+	_rows.visible = true
+	_name_label.text = "%s %s · %s" % [target.icon, target.display_name, _build_subtitle(target, player)]
 	var rel := _get_rel()
-	_trust_label.text = "Zaufanie %s" % UIConstants.format_number(rel.theological_trust)
-	_econ_label.text = "Ekonomia %d" % int(rel.economic_cooperation)
-	_tension_label.text = "Napięcie %d" % int(rel.military_tension)
-	_subtitle_label.text = _build_subtitle(target, player)
+	(%TrustBar as RelationBar).show_value(rel.theological_trust, DiplomacyTexts.trust_mark(rel.theological_trust))
+	(%EconomyBar as RelationBar).show_value(rel.economic_cooperation, DiplomacyTexts.economy_mark())
+	(%TensionBar as RelationBar).show_value(rel.military_tension, DiplomacyTexts.tension_mark(rel.military_tension))
 	_trait_label.text = TraitTexts.line(target)
 	_trait_label.visible = _trait_label.text != ""
 
@@ -113,6 +128,7 @@ func refresh() -> void:
 	_refresh_buttons(player, target, rel)
 	if closed != "":
 		_disable_buttons(closed)
+	_sort_rows()
 	_refresh_open_picker()
 
 # "" = gracz może działać; inaczej powód blokady wszystkich akcji.
@@ -133,10 +149,9 @@ func _is_blocked() -> bool:
 func _guard_next_click() -> void:
 	_guard_until_msec = Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC
 
-# Okienko otwiera się nad przyciskami, więc drugie kliknięcie w przycisk nie może trafić w jego OK.
-func _open_confirm() -> void:
-	_confirm_dialog.reset_size()
-	_confirm_dialog.popup_centered()
+# Okienko otwiera się nad przyciskami, więc drugie kliknięcie w przycisk nie może trafić w jego potwierdzenie.
+func _open_confirm(action_name: String) -> void:
+	_confirm_dialog.ask(action_name)
 	_confirm_dialog.get_ok_button().disabled = true
 	_ok_guard.start(ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC / 1000.0)
 
@@ -152,10 +167,37 @@ func _cancel_pending() -> void:
 	_confirm_dialog.hide()
 
 func _disable_buttons(reason: String) -> void:
-	for button: Button in [_alliance_btn, _break_alliance_btn, _interdict_btn, _missionaries_btn, _ecu_council_btn,
-			_legate_btn, _convene_btn, _leave_coalition_btn, _vassal_patron_btn, _vassal_client_btn, _vassal_council_btn, _renounce_btn, _release_btn, _rewanz_btn]:
-		button.disabled = true
-		button.tooltip_text = reason
+	for row: Node in _rows.get_children():
+		if row is HBoxContainer:
+			_set_row(row.get_child(0), reason, "")
+			row.get_child(1).text = ""	# powód jest już raz nad przyciskami
+
+# Wiersz akcji: przycisk, a obok niego skutek albo powód blokady.
+func _set_row(button: Button, blocked: String, effect: String) -> void:
+	button.disabled = blocked != ""
+	button.tooltip_text = blocked
+	(button.get_parent().get_child(1) as Label).text = blocked if blocked != "" else effect
+
+# Najpierw to, co można zrobić. Przestawienie wiersza nie zabiera fokusu przyciskowi.
+func _sort_rows() -> void:
+	var groups: Array = [[], []]
+	for row: Node in _rows.get_children():
+		if row is HBoxContainer:
+			var button: Button = row.get_child(0)
+			row.visible = button.visible
+			if button.visible:
+				groups[1 if button.disabled else 0].append(row)
+	var at := 0
+	for i in 2:
+		var heading: Label = [_available_label, _blocked_label][i]
+		heading.visible = not groups[i].is_empty()
+		for node: Node in [heading] + _in_order(groups[i]):
+			_rows.move_child(node, at)
+			at += 1
+
+func _in_order(rows: Array) -> Array:
+	rows.sort_custom(func(a: Node, b: Node) -> bool: return _order[a] < _order[b])
+	return rows
 
 func _build_subtitle(target: Religion, player: Religion) -> String:
 	var parts: Array[String] = []
@@ -226,120 +268,112 @@ func _refresh_coalition(player: Religion, target: Religion) -> void:
 	_coalition_label.text = "\n".join(lines)
 
 func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) -> void:
-	_alliance_btn.visible = not rel.alliance_active
-	_break_alliance_btn.visible = rel.alliance_active
-	_break_alliance_btn.text = "💔 Zerwij sojusz (−%d⚑)" % DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS
-	_renounce_btn.text = "⛓ Wypowiedz zwierzchnictwo (−%d⚑)" % DiplomacyManager.RENOUNCE_PRESTIGE_LOSS
-	_break_alliance_btn.disabled = false
-	_break_alliance_btn.tooltip_text = "Wymaga potwierdzenia"
 	var dm := DiplomacyManager.new()
-	var terms: Array[String] = []
-	_refresh_action(_alliance_btn, "🔗 Sojusz", "Sojusz", DiplomacyTexts.alliance(state, player.id, target.id), terms,
+	var notes: Array[String] = []
+	_alliance_btn.visible = not rel.alliance_active
+	_refresh_action(_alliance_btn, "🔗 Sojusz", DiplomacyTexts.alliance(state, player.id, target.id),
+		"Zgodzi się. Napięcie spada o %d." % int(DiplomacyManager.ALLIANCE_TENSION_DROP),
 		dm.action_cost(state, DiplomacyManager.ALLIANCE_PRESTIGE_COST, player.id, target.id))
-	_refresh_action(_ecu_council_btn, "⚖ Sobór ekum.", "Sobór", DiplomacyTexts.council(state, player.id, target.id), terms,
+	_refresh_action(_ecu_council_btn, "⚖ Sobór ekum.", DiplomacyTexts.council(state, player.id, target.id),
+		"Zgodzi się. Zbliżacie się na wybranej osi, a zaufanie rośnie.",
 		dm.action_cost(state, DiplomacyManager.COUNCIL_PRESTIGE_COST, player.id, target.id))
-	_refresh_action(_missionaries_btn, "📜 Misjonarze", "Misjonarze", DiplomacyTexts.missionaries(state, player.id, target.id), terms,
+	_refresh_action(_missionaries_btn, "📜 Misjonarze", DiplomacyTexts.missionaries(state, player.id, target.id),
+		"Zaufanie wzrośnie za %s." % UIConstants.turns_text(DiplomacyManager.MISSIONARIES_TURNS),
 		dm.action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player.id, target.id))
-	_refresh_action(_interdict_btn, "⛔ Interdykt", "Interdykt", DiplomacyTexts.interdict(state, player.id, target.id), terms,
+	_refresh_action(_interdict_btn, "⛔ Interdykt", DiplomacyTexts.interdict(state, player.id, target.id),
+		"Zaufanie spada o %d, a napięcie rośnie o %d." % [
+			int(DiplomacyManager.INTERDICT_TRUST_DECREASE), int(DiplomacyManager.INTERDICT_TENSION_INCREASE)],
 		DiplomacyManager.INTERDICT_PRESTIGE_COST)
 	_legate_btn.visible = player.action_id == OwnActionManager.PAPAL_LEGATE
 	if _legate_btn.visible:
-		_refresh_legate(player, target, rel, terms)
+		_refresh_legate(player, target, rel)
 	var coalition := CoalitionManager.new().find_against(state, target.id)
 	var is_member := coalition != null and player.id in coalition.members
-	_leave_coalition_btn.visible = is_member
-	_leave_coalition_btn.text = "🔻 Wystąp z koalicji (−%d⚑)" % CoalitionManager.LEAVE_PRESTIGE_LOSS
-	_leave_coalition_btn.disabled = false
-	_leave_coalition_btn.tooltip_text = "Wymaga potwierdzenia"
 	_convene_btn.visible = not is_member
-	_refresh_action(_convene_btn, "🔻 Zwołaj koalicję", "Koalicja", DiplomacyTexts.coalition(state, player.id, target.id), terms,
-		CoalitionManager.PRESTIGE_COST, DiplomacyTexts.coalition_call(state, player.id, target.id))
-	if rel.alliance_active:
-		terms.append(DiplomacyTexts.ally_help(state, player.id, target.id))
+	_refresh_action(_convene_btn, "🔻 Zwołaj koalicję", DiplomacyTexts.coalition(state, player.id, target.id),
+		_sentence(DiplomacyTexts.coalition_call(state, player.id, target.id)), CoalitionManager.PRESTIGE_COST)
 	# O zostaniu wasalem decyduje sam gracz, więc jego przewaga nie chowa przycisku.
 	var can_bond := player.suzerain_id == "" and target.suzerain_id != player.id
 	_vassal_patron_btn.visible = can_bond
-	_refresh_action(_vassal_patron_btn, "👑 Wasal: patron", "Ty jako patron", DiplomacyTexts.suzerainty(state, target.id, player.id), terms)
+	_refresh_action(_vassal_patron_btn, "👑 Przyjmij wasala", DiplomacyTexts.suzerainty(state, target.id, player.id),
+		"Zgodzi się. Zostaje Twoim wasalem, a Ty zyskujesz %d prestiżu." % TraitManager.new().vassal_prestige(player))
 	_vassal_client_btn.visible = can_bond
-	_refresh_action(_vassal_client_btn, "⛰ Wasal: klient", "Ty jako wasal", DiplomacyTexts.suzerainty(state, player.id, target.id), terms)
+	_refresh_action(_vassal_client_btn, "⛰ Zostań wasalem", DiplomacyTexts.suzerainty(state, player.id, target.id),
+		"Ta religia zostaje Twoim patronem i dostaje od Ciebie trybut.")
 	_vassal_council_btn.visible = target.suzerain_id == player.id
-	_refresh_action(_vassal_council_btn, "⚖↓ Sobór wasalski", "Sobór wasalski", DiplomacyTexts.vassal_council(state, player.id, target.id), terms,
-		DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST)
+	_refresh_action(_vassal_council_btn, "⚖↓ Sobór wasalski", DiplomacyTexts.vassal_council(state, player.id, target.id),
+		"Przesuwasz wybraną oś wasala.", DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST)
+
+	# Wyjścia z więzi zawsze można użyć; skutki rozwija okienko potwierdzenia.
+	_break_alliance_btn.visible = rel.alliance_active
+	_refresh_action(_break_alliance_btn, "💔 Zerwij sojusz (−%d⚑)" % DiplomacyManager.BREAK_ALLIANCE_PRESTIGE_LOSS, "",
+		"Napięcie rośnie o %d." % int(DiplomacyManager.BREAK_ALLIANCE_TENSION_INCREASE))
+	_leave_coalition_btn.visible = is_member
+	_refresh_action(_leave_coalition_btn, "🔻 Wystąp z koalicji (−%d⚑)" % CoalitionManager.LEAVE_PRESTIGE_LOSS, "",
+		"Kończy się Twoja pomoc w wojnach koalicji.")
+	_renounce_btn.visible = player.suzerain_id == target.id
+	_refresh_action(_renounce_btn, "⛓ Wypowiedz zwierzchnictwo (−%d⚑)" % DiplomacyManager.RENOUNCE_PRESTIGE_LOSS, "",
+		"Napięcie rośnie o %d." % int(DiplomacyManager.RENOUNCE_TENSION_INCREASE))
+	_release_btn.visible = target.suzerain_id == player.id
+	_refresh_action(_release_btn, "🔓 Zwolnij wasala", "",
+		"Bez kosztu. Napięcie spada o %d." % int(DiplomacyManager.RELEASE_TENSION_DROP))
+	_rewanz_btn.visible = _grievance_active(player, target)
+	_refresh_action(_rewanz_btn, "⚔ Rewanż", _rewanz_block_text(player, target) if _rewanz_btn.visible else "",
+		"Wypowiadasz wojnę.", WarManager.new().declare_cost("rewanz"))
+
+	if rel.alliance_active:
+		notes.append(DiplomacyTexts.ally_help(state, player.id, target.id))
 	if not dm.has_contact(state, player.id, target.id):
 		var pricier := "sobór i misjonarze" if rel.alliance_active else "sojusz, sobór i misjonarze"
-		terms.append("Brak kontaktu: %s kosztują więcej (×%.1f)." % [pricier, DiplomacyManager.NO_CONTACT_COST_MULTIPLIER])
-	_terms_label.text = "\n".join(terms)
-	_terms_label.visible = _closed_text() == ""
-	_renounce_btn.visible = player.suzerain_id == target.id
-	_release_btn.visible = target.suzerain_id == player.id
-	for button: Button in [_renounce_btn, _release_btn]:
-		button.disabled = false
-		button.tooltip_text = "Wymaga potwierdzenia"
-	_rewanz_btn.visible = _grievance_active(player, target)
-	_rewanz_btn.tooltip_text = _rewanz_block_text(player, target) if _rewanz_btn.visible else ""
-	_rewanz_btn.disabled = _rewanz_btn.tooltip_text != ""
+		notes.append("Brak kontaktu: %s kosztują więcej (×%.1f)." % [pricier, DiplomacyManager.NO_CONTACT_COST_MULTIPLIER])
+	_terms_label.text = "\n".join(notes)
+	_terms_label.visible = _closed_text() == "" and not notes.is_empty()
 
-func _refresh_legate(player: Religion, target: Religion, rel: RelationState, terms: Array[String]) -> void:
+func _sentence(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
+
+func _refresh_legate(player: Religion, target: Religion, rel: RelationState) -> void:
 	var actions := OwnActionManager.new()
-	_refresh_action(_legate_btn, "🕊 Legat papieski", "Legat papieski",
-		OwnActionTexts.block_text(state, player, actions.block_reason(state, player, target.id)), terms, actions.cost(player),
-		"zaufanie %s → %s, następny za %s." % [UIConstants.format_number(rel.theological_trust),
+	_refresh_action(_legate_btn, "🕊 Legat papieski",
+		OwnActionTexts.block_text(state, player, actions.block_reason(state, player, target.id)),
+		"Zaufanie %s → %s, następny za %s." % [UIConstants.format_number(rel.theological_trust),
 			UIConstants.format_number(actions.legate_trust(state, player, target.id)),
-			UIConstants.turns_text(OwnActionManager.COOLDOWNS[OwnActionManager.PAPAL_LEGATE])])
+			UIConstants.turns_text(OwnActionManager.COOLDOWNS[OwnActionManager.PAPAL_LEGATE])], actions.cost(player))
 
-# Akcja, której warunki widać przed kliknięciem: koszt na przycisku, odpowiedź NPC albo powód odmowy pod przyciskami.
-func _refresh_action(button: Button, caption: String, term: String, blocked: String, terms: Array[String], cost: int = 0,
-		allowed: String = "możliwe.") -> void:
+func _refresh_action(button: Button, caption: String, blocked: String, effect: String, cost: int = 0) -> void:
 	button.text = caption if cost == 0 else "%s (%d⚑)" % [caption, cost]
-	button.disabled = blocked != ""
-	button.tooltip_text = blocked
-	if button.visible:
-		terms.append("%s: %s" % [term, blocked if blocked != "" else allowed])
+	_set_row(button, blocked, effect)
 
 # === Akcje ===
 func _invoke_alliance() -> void:
-	if _is_blocked():
-		return
-	var dm := DiplomacyManager.new()
-	var _ok := dm.declare_alliance(state, state.player_religion_id, target_id)
-	emit_signal("state_changed")
-	refresh()
+	if not _is_blocked():
+		_finish(DiplomacyManager.new().declare_alliance(state, state.player_religion_id, target_id))
 
 func _invoke_missionaries() -> void:
-	if _is_blocked():
-		return
-	var dm := DiplomacyManager.new()
-	var _ok := dm.send_missionaries(state, state.player_religion_id, target_id)
-	emit_signal("state_changed")
-	refresh()
+	if not _is_blocked():
+		_finish(DiplomacyManager.new().send_missionaries(state, state.player_religion_id, target_id))
 
 func _invoke_legate() -> void:
-	if _is_blocked():
-		return
-	if not OwnActionManager.new().use(state, state.get_player_religion(), target_id):
-		refresh()
-		return
-	# Teksty pod przyciskami się skracają i przewinięty panel się dosuwa, więc drugi klik mógłby trafić w inny przycisk.
-	_guard_next_click()
-	emit_signal("state_changed")
-	refresh()
-	_guard_next_click()
+	if not _is_blocked():
+		_finish(OwnActionManager.new().use(state, state.get_player_religion(), target_id))
 
 func _invoke_vassal_patron() -> void:
-	if _is_blocked():
-		return
-	var dm := DiplomacyManager.new()
-	var _ok := dm.recognize_suzerainty(state, target_id, state.player_religion_id)
-	emit_signal("state_changed")
-	refresh()
+	if not _is_blocked():
+		_finish(DiplomacyManager.new().recognize_suzerainty(state, target_id, state.player_religion_id))
 
 func _invoke_vassal_client() -> void:
-	if _is_blocked():
-		return
-	var dm := DiplomacyManager.new()
-	var _ok := dm.recognize_suzerainty(state, state.player_religion_id, target_id)
-	emit_signal("state_changed")
+	if not _is_blocked():
+		_finish(DiplomacyManager.new().recognize_suzerainty(state, state.player_religion_id, target_id))
+
+# Wiersze przechodzą między grupami, więc drugi klik dwukliku trafiłby w inną akcję.
+# Blokada działa już podczas sygnału, a czas liczy się od końca odświeżenia.
+func _finish(ok: bool) -> void:
+	if ok:
+		_guard_next_click()
+		emit_signal("state_changed")
 	refresh()
+	if ok:
+		_guard_next_click()
 
 func _show_picker(kind: String) -> void:
 	if _is_blocked():
@@ -373,18 +407,16 @@ func _refresh_open_picker() -> void:
 func _on_council_axis_chosen(axis: String) -> void:
 	if _is_blocked():
 		return
-	var _ok := DiplomacyManager.new().ecumenical_council(state, state.player_religion_id, target_id, axis)
+	var ok := DiplomacyManager.new().ecumenical_council(state, state.player_religion_id, target_id, axis)
 	_picker_container.visible = false
-	emit_signal("state_changed")
-	refresh()
+	_finish(ok)
 
 func _on_picker_executed(axis: String, delta: float) -> void:
 	if _is_blocked():
 		return
-	var _ok := DiplomacyManager.new().vassal_council(state, state.player_religion_id, target_id, axis, delta)
+	var ok := DiplomacyManager.new().vassal_council(state, state.player_religion_id, target_id, axis, delta)
 	_picker_container.visible = false
-	emit_signal("state_changed")
-	refresh()
+	_finish(ok)
 
 func _request_confirm(kind: String) -> void:
 	if _is_blocked():
@@ -426,7 +458,7 @@ func _request_confirm(kind: String) -> void:
 	elif kind == "release":
 		_confirm_dialog.dialog_text = "Zwolnić wasala: %s?\nBez kosztu, napięcie spada o %d.\n%s" % [
 			name, int(DiplomacyManager.RELEASE_TENSION_DROP), _patronage_break_text()]
-	_open_confirm()
+	_open_confirm(CONFIRM_NAMES[kind])
 
 func _patronage_break_text() -> String:
 	return "Do patronatu możecie wrócić od tury %d." % (state.current_turn + DiplomacyManager.VASSALAGE_REPEAT_TURNS)
@@ -452,10 +484,7 @@ func _on_confirmed() -> void:
 		DiplomacyManager.new().renounce_suzerainty(state, state.player_religion_id)
 	elif action == "release":
 		DiplomacyManager.new().release_vassal(state, state.player_religion_id, target_id)
-	_guard_next_click()	# przed sygnałem i ponownie po odświeżeniu, które trwa
-	emit_signal("state_changed")
-	refresh()
-	_guard_next_click()
+	_finish(true)
 
 func _on_confirm_canceled() -> void:
 	_pending_action = ""
@@ -478,5 +507,7 @@ func _hide_all() -> void:
 	_name_label.text = ""
 	_trait_label.visible = false
 	_terms_label.visible = false
+	_bars.visible = false
+	_rows.visible = false
 	_grievance_box.visible = false
 	_coalition_box.visible = false

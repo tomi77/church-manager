@@ -213,7 +213,7 @@ func test_action_panel_stays_inside_the_window_in_every_bond():
 		for i in 4:
 			await get_tree().process_frame
 		var panel: ActionPanel = world.get_node("%ActionPanel")
-		var scroll: ScrollContainer = world.get_node("VBox/MasterDetail/ActionScroll")
+		var scroll: ScrollContainer = world.get_node("%Scroll")
 		var content: Control = world.get_parent()
 		assert_true(panel.get_node("%" + row[1]).is_visible_in_tree(), row[0])
 		assert_lte(scroll.get_global_rect().end.x, content.get_global_rect().end.x, row[0])

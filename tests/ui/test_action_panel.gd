@@ -114,7 +114,7 @@ func test_the_second_click_of_a_double_click_does_not_confirm():
 	for i in 4:
 		await get_tree().process_frame
 	_push_click(viewport, p.get_node("%InterdictButton").get_global_rect().get_center())
-	var dialog: ConfirmationDialog = p.get_node("%ConfirmDialog")
+	var dialog: ConfirmPopup = p.get_node("%ConfirmDialog")
 	var timer: Timer = p._ok_guard
 	timer.paused = true	# drugie kliknięcie nie może ścigać się z zegarem
 	assert_true(dialog.visible)
@@ -522,10 +522,11 @@ func test_interdict_confirmation_warns_about_lost_protection_only_while_it_matte
 		state.current_turn = row[0]
 		state.provoked_by_player = {"western_christianity": true} if row[1] else {}
 		p.get_node("%InterdictButton").emit_signal("pressed")
-		var dialog: ConfirmationDialog = p.get_node("%ConfirmDialog")
+		var dialog: ConfirmPopup = p.get_node("%ConfirmDialog")
 		assert_eq(dialog.dialog_text.contains(ProvinceActions.AGGRESSION_WARNING), row[2], str(row))
 		await get_tree().process_frame
-		assert_true(dialog.size.x <= 1280 and dialog.size.y <= 720, "okno %s" % dialog.size)
+		var box: Vector2 = dialog.get_node("Center/Panel").size
+		assert_true(box.x <= 1280 and box.y <= 720, "okienko %s" % box)
 		dialog.hide()
 
 # Uraza wobec Zachodu do tury 15 (wyłącznie); trwa tura 10.
@@ -655,7 +656,7 @@ func test_the_break_in_patronage_is_announced_before_and_after_the_click():
 	west.suzerain_id = "islam"
 	DiplomacyManager.new().get_or_create_relation(state, "islam", west.id).theological_trust = 60.0
 	var p := await _instance(state, west.id)
-	var dialog: ConfirmationDialog = p.get_node("%ConfirmDialog")
+	var dialog: ConfirmPopup = p.get_node("%ConfirmDialog")
 	p.get_node("%ReleaseButton").emit_signal("pressed")
 	assert_string_contains(dialog.dialog_text, "napięcie spada o 10")
 	assert_string_contains(dialog.dialog_text, "Do patronatu możecie wrócić od tury 40.")
@@ -668,7 +669,7 @@ func test_the_break_in_patronage_is_announced_before_and_after_the_click():
 		assert_eq(p.get_node("%" + button).tooltip_text, "Po rozstaniu możecie wrócić do patronatu od tury 40.")
 	state.current_turn = 40
 	p.refresh()
-	assert_false(p.get_node("%TermsLabel").text.contains("Po rozstaniu"))
+	assert_false(p.get_node("%VassalPatronButton").tooltip_text.contains("Po rozstaniu"))
 	state.get_player_religion().suzerain_id = west.id
 	p.refresh()
 	p.get_node("%RenounceButton").emit_signal("pressed")
@@ -684,3 +685,107 @@ func test_panel_shows_the_trait_of_the_selected_religion() -> void:
 	state.get_religion("eastern_christianity").trait_id = ""
 	panel.refresh()
 	assert_false(label.visible, "religia ze schizmy nie ma cechy")
+
+func _rows(p: ActionPanel) -> Array:
+	return p.get_node("%Rows").get_children().filter(func(row: Control) -> bool: return row.visible)
+
+# Najpierw to, co można zrobić; obok każdego przycisku skutek albo powód blokady.
+func test_actions_are_split_into_available_and_blocked_with_a_text_each() -> void:
+	var state := _ready_to_act_state()
+	var p := await _instance(state, "western_christianity")
+	for prestige: int in [1000, 0]:
+		state.get_player_religion().prestige = prestige
+		p.refresh()
+		var rows := _rows(p)
+		var blocked := false
+		var counts := [0, 0]
+		assert_eq(rows[0], p.get_node("%AvailableLabel"))
+		for row: Control in rows.slice(1):
+			if row == p.get_node("%BlockedLabel"):
+				blocked = true
+				continue
+			var button: Button = row.get_child(0)
+			counts[int(blocked)] += 1
+			assert_eq(button.disabled, blocked, button.name)
+			assert_ne(row.get_child(1).text, "", button.name)
+			if blocked:
+				assert_eq(row.get_child(1).text, button.tooltip_text)
+		assert_gt(counts[0], 0)
+		assert_gt(counts[1], 0)
+
+func test_a_row_that_changes_groups_keeps_the_focus() -> void:
+	var state := _ready_to_act_state()
+	var p := await _instance(state, "western_christianity")
+	var button: Button = p.get_node("%InterdictButton")
+	button.grab_focus()
+	state.get_player_religion().prestige = 0
+	p.refresh()
+	assert_true(button.disabled)
+	assert_true(button.has_focus())
+
+func test_bars_show_the_value_and_the_nearest_threshold() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity")
+	var p := await _instance(state, "western_christianity")
+	for row: Array in [[15.0, "misjonarze: ponad 30"], [35.0, "sobór: ponad 40"], [45.0, "sojusz: od 50"], [80.0, "sojusz: od 50"]]:
+		rel.theological_trust = row[0]
+		p.refresh()
+		assert_eq(p.get_node("%TrustBar").get_node("%Bar").value, row[0])
+		assert_eq(p.get_node("%TrustBar").get_node("%MarkLabel").text, row[1])
+	for row: Array in [[10.0, "sojusz: poniżej 50"], [90.0, "rozmowy: do 85"]]:
+		rel.military_tension = row[0]
+		p.refresh()
+		assert_eq(p.get_node("%TensionBar").get_node("%MarkLabel").text, row[1])
+	assert_eq(p.get_node("%EconomyBar").get_node("%MarkLabel").text, "sojusz: od 60")
+
+# Drugi klik dwukliku: wiersze przeszły między grupami, więc pod kursorem może leżeć inna akcja.
+func test_every_immediate_action_guards_the_next_click() -> void:
+	for action: String in ["AllianceButton", "MissionariesButton", "VassalPatronButton", "VassalClientButton", "council", "vassal_council"]:
+		var state := _vassal_council_state() if action == "vassal_council" else _ready_to_act_state()
+		var west: Religion = state.get_religion("western_christianity")
+		west.factions.clear()
+		west.axes = {"A": 40.0, "B": 50.0, "C": 50.0, "D": 50.0}
+		if action == "VassalPatronButton":
+			for province: Province in state.province_graph.provinces_with_owner("eastern_christianity"):
+				province.owner = "islam"
+			DiplomacyManager.new().get_or_create_relation(state, west.id, "slavic_paganism").military_tension = 80.0
+		var p := await _instance(state, west.id)
+		match action:
+			"council":
+				p.get_node("%EcuCouncilButton").pressed.emit()
+				p._council_picker.get_node("%AButton").pressed.emit()
+			"vassal_council":
+				p.get_node("%VassalCouncilButton").pressed.emit()
+				p._picker.executed.emit("A", 5.0)
+			_:
+				assert_false(p.get_node("%" + action).disabled, action)
+				p.get_node("%" + action).pressed.emit()
+		InputGuard.prolong(p)
+		var prestige: int = state.get_player_religion().prestige
+		p.get_node("%InterdictButton").pressed.emit()
+		assert_false(p.get_node("%ConfirmDialog").visible, action)
+		assert_eq(state.get_player_religion().prestige, prestige, action)
+
+func test_confirmation_names_the_action_covers_the_game_and_closes_with_escape() -> void:
+	var state := _ready_to_act_state()
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.gui_embed_subwindows = true
+	add_child_autofree(viewport)
+	var p: ActionPanel = ActionPanelScene.instantiate()
+	viewport.add_child(p)
+	p.bind_state(state)
+	p.set_target("western_christianity")
+	var dialog: ConfirmPopup = p.get_node("%ConfirmDialog")
+	for row: Array in [["InterdictButton", "Rzuć interdykt"], ["RewanzButton", "Wypowiedz wojnę"]]:
+		InputGuard.expire(p)
+		p.get_node("%" + row[0]).pressed.emit()
+		assert_eq(dialog.get_ok_button().text, row[1])
+		assert_eq(Rect2i(dialog.position, dialog.size), Rect2i(0, 0, 1280, 720))
+		var event := InputEventKey.new()
+		event.keycode = KEY_ESCAPE
+		event.pressed = true
+		dialog.push_input(event)
+		assert_false(dialog.visible)
+	assert_eq(state.get_player_religion().prestige, 1000)

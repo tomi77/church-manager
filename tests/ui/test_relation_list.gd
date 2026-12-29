@@ -99,5 +99,23 @@ func test_war_sorted_first():
 	war.state = "BATTLING"
 	state.active_wars.append(war)
 	var l := await _instance_list(state)
-	var first_child: RelationListItem = l.get_node("%ItemsVBox").get_child(0)
+	var first_child: RelationListItem = l.get_child(0)
 	assert_eq(first_child.religion.id, "zoroastrianism")
+
+func test_every_marker_has_a_description() -> void:
+	for marker: String in ["⚔", "●", "🔗", "↑👑", "⛰", "⚠"]:
+		assert_true(RelationListItem.MARKER_TEXTS.has(marker), marker)
+
+func test_refresh_keeps_the_buttons_and_the_focus() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	var l := await _instance_list(state)
+	var item: RelationListItem = l._items["zoroastrianism"]
+	item.grab_focus()
+	var war: War = WarScript.new()
+	war.attacker_id = "islam"
+	war.defender_id = "zoroastrianism"
+	state.active_wars.append(war)
+	l.refresh()
+	assert_eq(l.get_child(0), item, "wojna na początku")
+	assert_true(item.has_focus())

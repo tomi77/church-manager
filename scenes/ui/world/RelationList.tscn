@@ -2,12 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/ui/world/RelationList.gd" id="1"]
 
-[node name="RelationList" type="ScrollContainer"]
+[node name="RelationList" type="GridContainer"]
 script = ExtResource("1")
-custom_minimum_size = Vector2(160, 0)
-horizontal_scroll_mode = 0
-
-[node name="ItemsVBox" type="VBoxContainer" parent="."]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-size_flags_vertical = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 3

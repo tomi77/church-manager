@@ -2,41 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/ui/world/RelationListItem.gd" id="1"]
 
-[node name="RelationListItem" type="PanelContainer"]
+[node name="RelationListItem" type="Button"]
 script = ExtResource("1")
-
-[node name="HBox" type="VBoxContainer" parent="."]
-mouse_filter = 2
-
-[node name="NameLabel" type="Label" parent="HBox"]
-unique_name_in_owner = true
 size_flags_horizontal = 3
-text = "?"
-autowrap_mode = 3
-
-[node name="Metrics" type="HBoxContainer" parent="HBox"]
-
-[node name="ZLabel" type="Label" parent="HBox/Metrics"]
-theme_type_variation = &"Caption"
-unique_name_in_owner = true
-text = "Z ?"
-
-[node name="ELabel" type="Label" parent="HBox/Metrics"]
-theme_type_variation = &"Caption"
-unique_name_in_owner = true
-text = "E ?"
-
-[node name="NLabel" type="Label" parent="HBox/Metrics"]
-theme_type_variation = &"Caption"
-unique_name_in_owner = true
-text = "N ?"
-
-[node name="MarkerLabel" type="Label" parent="HBox/Metrics"]
-theme_type_variation = &"Caption"
-unique_name_in_owner = true
-text = ""
-
-[node name="RowButton" type="Button" parent="."]
-unique_name_in_owner = true
-flat = true
-theme_type_variation = &"OverlayButton"
+custom_minimum_size = Vector2(120, 0)
+toggle_mode = true
+clip_text = true
+text_overrun_behavior = 3

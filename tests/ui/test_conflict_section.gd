@@ -386,10 +386,9 @@ func _scroll(s: ConflictSection) -> ScrollContainer:
 
 func test_six_wars_leave_room_for_relations():
 	var shell := await _world_shell(_many_wars_state(6))
-	var detail: Control = shell.find_child("MasterDetail", true, false)
-	var rect := detail.get_global_rect()
+	var rect: Rect2 = shell.find_child("RelationList", true, false).get_global_rect()
 	assert_true(Rect2(0, 0, 1280, 720).encloses(rect), str(rect))
-	assert_gte(rect.size.y, 200.0)
+	assert_gte(720.0 - rect.position.y, 200.0)
 	var scroll := _scroll(shell.find_child("ConflictSection", true, false))
 	assert_not_null(scroll)
 	if scroll == null:

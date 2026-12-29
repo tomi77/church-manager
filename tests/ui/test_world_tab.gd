@@ -44,26 +44,33 @@ func test_action_state_change_emits_state_changed_up():
 	t.get_node("%ActionPanel").get_node("%AllianceButton").emit_signal("pressed")
 	assert_signal_emitted(t, "state_changed")
 
-func test_long_numbers_do_not_bring_a_horizontal_scrollbar_to_the_list():
+# Sześć religii i długa nazwa ze schizmy mieszczą się bez paska i bez wychodzenia za okno.
+func test_the_religions_fit_the_narrow_window() -> void:
 	var state := _make_state()
 	add_child_autofree(state)
-	var war := War.new()
-	war.attacker_id = "islam"
-	war.defender_id = "western_christianity"
-	war.state = "BATTLING"
-	state.active_wars.append(war)
-	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity")
-	rel.theological_trust = 35.5
-	rel.economic_cooperation = 30.0
-	rel.military_tension = 100.0
+	state.get_religion("slavic_paganism").display_name = "Plemienna Starszyzna (Schizma)"
 	var t := await _instance(state)
 	t.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	t.size = Vector2(580, 720)
+	t.size = Vector2(580, 600)
 	for i in 4:
 		await get_tree().process_frame
-	var list: RelationList = t.get_node("%RelationList")
-	var bar := list.get_v_scroll_bar()
-	assert_true(bar.visible, "test ma sens tylko z pionowym paskiem")
-	assert_false(list.get_h_scroll_bar().visible)
-	var row: RelationListItem = list._items["western_christianity"]
-	assert_lte(row.get_global_rect().end.x, list.get_global_rect().end.x - bar.size.x)
+	var scroll: ScrollContainer = t.get_node("%Scroll")
+	assert_false(scroll.get_h_scroll_bar().visible)
+	for item: Control in t.get_node("%RelationList").get_children():
+		assert_lte(item.get_global_rect().end.x, scroll.get_v_scroll_bar().global_position.x - 4.0, item.name)
+
+func test_a_religion_chosen_elsewhere_is_shown_from_its_name() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	var t := await _instance(state)
+	t.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	t.size = Vector2(580, 400)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll: ScrollContainer = t.get_node("%Scroll")
+	scroll.scroll_vertical = 1000
+	assert_gt(scroll.scroll_vertical, 200, "test wymaga przewinięcia")
+	t.preselect_religion("western_christianity")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(scroll.get_global_rect().encloses(t.get_node("%ActionPanel").get_node("%Bars").get_global_rect()))

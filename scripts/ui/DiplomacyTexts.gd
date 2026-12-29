@@ -29,7 +29,7 @@ static func alliance(state: Node, player_id: String, target_id: String) -> Strin
 			return "Twój Ekskluzywizm jest za wysoki dla religii o takim Synkretyzmie."
 		"closeness":
 			var enemy: Religion = state.get_religion(dm.common_enemy(state, player_id, target_id))
-			return "Nie zgodzi się: potrzeba zaufania od %d (jest %s), ekonomii od %d (jest %s) albo zaufania od %d przy wspólnym wrogu (%s)." % [
+			return "Nie zgodzi się: potrzeba zaufania od %d (jest %s), gospodarki od %d (jest %s) albo zaufania od %d przy wspólnym wrogu (%s)." % [
 				int(DiplomacyManager.ALLIANCE_TRUST_THRESHOLD), UIConstants.format_number(rel.theological_trust),
 				int(DiplomacyManager.ALLIANCE_ECONOMIC_THRESHOLD), UIConstants.format_number(rel.economic_cooperation),
 				int(DiplomacyManager.ALLIANCE_COMMON_ENEMY_TRUST), "brak" if enemy == null else enemy.display_name]
@@ -70,7 +70,7 @@ static func council_axis(state: Node, player_id: String, target_id: String, axis
 			return "jej frakcje są przeciw"
 	return UNAVAILABLE
 
-# Oś i przesunięcie obu stron. Jak w zakładce Wiara: pierwszy biegun wysoki, bo liczba rośnie w jego stronę.
+# Oś i przesunięcie obu stron. Pierwszy biegun wysoki, bo liczba rośnie w jego stronę.
 static func council_forecast(state: Node, player_id: String, other_id: String, axis: String) -> String:
 	var shift := DiplomacyManager.new().council_shift(state, player_id, other_id, axis)
 	var own: float = state.get_religion(player_id).get_axis(axis)
@@ -170,7 +170,7 @@ static func coalition(state: Node, player_id: String, target_id: String) -> Stri
 				DiplomacyManager.new().get_or_create_relation(state, player_id, target_id).military_tension),
 				int(CoalitionManager.MIN_TENSION)]
 		"no_reason":
-			return "Brak powodu. Daje go religia, która prowadzi wypowiedzianą przez siebie wojnę, w ostatnich %d turach zabrała w takiej wojnie ziemię albo jest potępiona interdyktem." % CoalitionManager.ANNEXATION_MEMORY_TURNS
+			return "Brak powodu: nie prowadzi wojny, którą sama wypowiedziała, nie zabrała w takiej ziemi od %d tur i nie jest potępiona." % CoalitionManager.ANNEXATION_MEMORY_TURNS
 		"nobody":
 			return "Nikt się nie zgodzi. Każda inna religia już przegrała, jest zmęczona wojną, ma z celem napięcie poniżej %d, łączy ją z nim sojusz, wasalstwo albo koalicja, walczy z Tobą albo jedno z Was działa przeciw drugiemu (wsparcie wroga, koalicja)." % int(CoalitionManager.MIN_TENSION)
 		"tired":
@@ -329,3 +329,18 @@ static func _trust(rel: RelationState, threshold: float) -> String:
 static func _npc_tension(rel: RelationState) -> String:
 	return "Nie zgodzi się: napięcie %s, a musi być poniżej %d." % [
 		UIConstants.format_number(rel.military_tension), int(DiplomacyManager.CONSENT_TENSION_LIMIT)]
+
+# Najbliższy próg miary relacji: {"at": próg, "text": co się przy nim zmienia}.
+static func trust_mark(value: float) -> Dictionary:
+	for row: Array in [[DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD, "misjonarze"], [DiplomacyManager.COUNCIL_TRUST_THRESHOLD, "sobór"]]:
+		if value <= row[0]:
+			return {"at": row[0], "text": "%s: ponad %d" % [row[1], int(row[0])]}
+	return {"at": DiplomacyManager.ALLIANCE_TRUST_THRESHOLD, "text": "sojusz: od %d" % int(DiplomacyManager.ALLIANCE_TRUST_THRESHOLD)}
+
+static func economy_mark() -> Dictionary:
+	return {"at": DiplomacyManager.ALLIANCE_ECONOMIC_THRESHOLD, "text": "sojusz: od %d" % int(DiplomacyManager.ALLIANCE_ECONOMIC_THRESHOLD)}
+
+static func tension_mark(value: float) -> Dictionary:
+	if value > DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE:
+		return {"at": DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE, "text": "rozmowy: do %d" % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)}
+	return {"at": DiplomacyManager.CONSENT_TENSION_LIMIT, "text": "sojusz: poniżej %d" % int(DiplomacyManager.CONSENT_TENSION_LIMIT)}

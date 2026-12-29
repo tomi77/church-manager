@@ -83,6 +83,18 @@ static func religion_accent_color(religion_id: String) -> Color:
 	return RELIGION_ACCENT_COLOR_DEFAULT
 
 # Cechy religii w grze (spec 23, etap 8a). Liczby pochodzą z TraitManager.
+# Nazwy na przyciski, na których pełna się nie mieści; religia ze schizmy ma tylko pełną.
+const SHORT_NAMES: Dictionary = {
+	"western_christianity": "Zachód",
+	"eastern_christianity": "Bizancjum",
+	"coptic_christianity": "Koptowie",
+	"arabian_paganism": "Arabowie",
+	"slavic_paganism": "Słowianie",
+}
+
+static func short_name(religion: Religion) -> String:
+	return SHORT_NAMES.get(religion.id, religion.display_name)
+
 const TRAIT_INFO: Dictionary = {
 	TraitManager.UMMA: {
 		"name": "Umma",

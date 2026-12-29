@@ -5,6 +5,7 @@ signal state_changed
 
 var state: Node = null
 
+@onready var _scroll: ScrollContainer = %Scroll
 @onready var _conflict: ConflictSection = %ConflictSection
 @onready var _list: RelationList = %RelationList
 @onready var _action_panel: ActionPanel = %ActionPanel
@@ -47,8 +48,14 @@ func preselect_religion(religion_id: String) -> void:
 		return
 	if state.get_religion(religion_id) == null:
 		return
-	_list.set_selected(religion_id)
-	_action_panel.set_target(religion_id)
+	_on_religion_selected(religion_id)
+	_show_selected.call_deferred()
+
+# Wybór spoza okna (mapa, ostrzeżenie): jej nazwa i paski mają być widoczne, choćby okno było przewinięte.
+func _show_selected() -> void:
+	var bars: Control = _action_panel.get_node("%Bars")
+	if not _scroll.get_global_rect().encloses(bars.get_global_rect()):
+		_scroll.scroll_vertical = int(_list.position.y)
 
 func _on_state_changed() -> void:
 	refresh()

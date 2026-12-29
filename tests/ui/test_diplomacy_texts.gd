@@ -32,6 +32,11 @@ func _panel(state: Node, target_id: String) -> ActionPanel:
 func _terms(panel: ActionPanel) -> String:
 	return panel.get_node("%TermsLabel").text
 
+# Skutek albo powód blokady obok przycisku.
+func _info(panel: ActionPanel, action: String) -> String:
+	var button: Button = panel.get_node("%%%sButton" % action)
+	return button.get_parent().get_child(1).text if button.visible else ""
+
 func _add_mission(state: Node, source_id: String, target_id: String) -> void:
 	var mission := MissionaryMission.new()
 	mission.initiator_id = source_id
@@ -47,12 +52,12 @@ func test_alliance_text_lists_all_three_paths_and_the_common_enemy() -> void:
 	for id: String in ["islam", EAST]:
 		dm.get_or_create_relation(state, id, COPTS).military_tension = 60.0
 	assert_eq(DiplomacyTexts.alliance(state, "islam", EAST),
-		"Nie zgodzi się: potrzeba zaufania od 50 (jest 34), ekonomii od 60 (jest 12.5) albo zaufania od 35 przy wspólnym wrogu (%s)."
+		"Nie zgodzi się: potrzeba zaufania od 50 (jest 34), gospodarki od 60 (jest 12.5) albo zaufania od 35 przy wspólnym wrogu (%s)."
 			% state.get_religion(COPTS).display_name)
 	# Obcinamy zamiast zaokrąglać, żeby wartość pod progiem nie wyglądała na spełniającą go.
 	rel.theological_trust = 34.9
 	rel.economic_cooperation = 59.96
-	assert_string_contains(DiplomacyTexts.alliance(state, "islam", EAST), "(jest 34.9), ekonomii od 60 (jest 59.9)")
+	assert_string_contains(DiplomacyTexts.alliance(state, "islam", EAST), "(jest 34.9), gospodarki od 60 (jest 59.9)")
 	rel.theological_trust = 35.0
 	assert_eq(DiplomacyTexts.alliance(state, "islam", EAST), "")
 
@@ -129,17 +134,17 @@ func test_panel_shows_terms_and_real_costs_before_the_click() -> void:
 	state.get_religion(EAST).axes["A"] = 70.0
 	dm.get_or_create_relation(state, "islam", EAST).theological_trust = 60.0
 	var panel := _panel(state, EAST)
-	assert_true(panel.get_node("%TermsLabel").visible)
-	for line: String in ["Sojusz: możliwe.", "Sobór: możliwe.", "Misjonarze: możliwe.", "Ty jako wasal: możliwe.",
-			"Ty jako patron: Nie zgodzi się: masz za mało prowincji"]:
-		assert_string_contains(_terms(panel), line)
-	assert_false(_terms(panel).contains("Brak kontaktu"))
+	for row: Array in [["Alliance", "Zgodzi się. Napięcie spada o 15."], ["EcuCouncil", "Zgodzi się. "],
+			["Missionaries", "Zaufanie wzrośnie za 3 tury."], ["VassalClient", "Ta religia zostaje Twoim patronem"],
+			["VassalPatron", "Nie zgodzi się: masz za mało prowincji"]]:
+		assert_string_starts_with(_info(panel, row[0]), row[1])
+	assert_false(panel.get_node("%TermsLabel").visible, "w kontakcie nie ma uwagi o cenach")
 	assert_eq(panel.get_node("%AllianceButton").text, "🔗 Sojusz (20⚑)")
-	assert_eq(panel.get_node("%TrustLabel").text, "Zaufanie 60")
+	assert_eq(panel.get_node("%TrustBar").get_node("%ValueLabel").text, "60")
 	dm.get_or_create_relation(state, "islam", EAST).theological_trust = 49.96
 	panel.refresh()
-	assert_eq(panel.get_node("%TrustLabel").text, "Zaufanie 49.9")
-	assert_string_contains(_terms(panel), "(jest 49.9)")
+	assert_eq(panel.get_node("%TrustBar").get_node("%ValueLabel").text, "49.9")
+	assert_string_contains(_info(panel, "Alliance"), "(jest 49.9)")
 	dm.get_or_create_relation(state, "islam", EAST).theological_trust = 60.0
 	panel.set_target("western_christianity")
 	assert_string_contains(_terms(panel), "Brak kontaktu: sojusz, sobór i misjonarze kosztują więcej (×1.5).")
@@ -161,7 +166,7 @@ func test_a_stronger_player_can_still_become_a_vassal() -> void:
 	var button: Button = panel.get_node("%VassalClientButton")
 	assert_true(button.visible)
 	assert_false(button.disabled)
-	assert_string_contains(_terms(panel), "Ty jako wasal: możliwe.")
+	assert_string_contains(_info(panel, "VassalClient"), "Ta religia zostaje Twoim patronem")
 	button.emit_signal("pressed")
 	assert_eq(state.get_player_religion().suzerain_id, EAST)
 
@@ -169,17 +174,17 @@ func test_interdict_and_vassal_council_reasons_are_visible_text() -> void:
 	var state := _state()
 	state.get_religion(COPTS).suzerain_id = "islam"
 	var panel := _panel(state, COPTS)
-	assert_string_contains(_terms(panel), "Sobór wasalski: Wymaga Hierarchii >75.")
-	assert_string_contains(_terms(panel), "Interdykt: możliwe.")
+	assert_string_contains(_info(panel, "VassalCouncil"), "Wymaga Hierarchii >75.")
+	assert_string_contains(_info(panel, "Interdict"), "Zaufanie spada o 25, a napięcie rośnie o 20.")
 	state.get_player_religion().axes["B"] = 80.0
 	state.get_player_religion().last_interdicts[COPTS] = state.current_turn
 	panel.refresh()
-	assert_string_contains(_terms(panel), "Sobór wasalski: możliwe.")
-	assert_string_contains(_terms(panel), "Interdykt: Tę religię możesz potępić ponownie od tury %d." % (
+	assert_string_contains(_info(panel, "VassalCouncil"), "Przesuwasz wybraną oś wasala.")
+	assert_string_contains(_info(panel, "Interdict"), "Tę religię możesz potępić ponownie od tury %d." % (
 		state.current_turn + DiplomacyManager.INTERDICT_REPEAT_TURNS))
 	assert_eq(panel.get_node("%VassalCouncilButton").text, "⚖↓ Sobór wasalski (30⚑)")
 	panel.set_target(EAST)
-	assert_false(_terms(panel).contains("Sobór wasalski"), "nie jest naszym wasalem")
+	assert_false(panel.get_node("%VassalCouncilButton").is_visible_in_tree(), "nie jest naszym wasalem")
 	dm.get_or_create_relation(state, "islam", COPTS).vassal_council_cooldown_until = 5
 	state.current_turn = 5
 	assert_eq(DiplomacyTexts.vassal_council(state, "islam", COPTS), "Kolejny sobór wasalski od tury 6.")
@@ -192,7 +197,7 @@ func test_a_running_exchange_is_announced() -> void:
 	var panel := _panel(state, EAST)
 	panel.get_node("%MissionariesButton").emit_signal("pressed")
 	assert_true(panel.get_node("%MissionariesButton").disabled)
-	assert_string_contains(_terms(panel), "Misjonarze: Wymiana misjonarzy z tą religią już trwa.")
+	assert_string_contains(_info(panel, "Missionaries"), "Wymiana misjonarzy z tą religią już trwa.")
 	# Limit obejmuje tylko wymiany wysłane przez gracza.
 	state.missionary_missions.clear()
 	for i in DiplomacyManager.MISSIONARIES_MAX_EXCHANGES:
@@ -220,7 +225,7 @@ func test_the_coalition_button_shows_the_reason_and_who_agrees() -> void:
 	assert_eq(button.text, "🔻 Zwołaj koalicję (20⚑)")
 	assert_false(button.disabled)
 	var call_text := "cel jest potępiony interdyktem. Zgodzą się: %s." % state.get_religion(COPTS).display_name
-	assert_string_contains(_terms(panel), "Koalicja: " + call_text)
+	assert_string_contains(_info(panel, "Convene"), call_text.left(1).to_upper() + call_text.substr(1))
 	button.emit_signal("pressed")
 	assert_string_contains(panel.get_node("%ConfirmDialog").dialog_text, "Powód: " + call_text)
 	assert_eq(state.active_coalitions.size(), 0, "dopiero po potwierdzeniu")
@@ -454,7 +459,7 @@ func test_every_reason_against_a_coalition_has_a_text() -> void:
 		var text := DiplomacyTexts.coalition(state, "islam", EAST)
 		assert_ne(text, "", code)
 		assert_ne(text, DiplomacyTexts.UNAVAILABLE, code)
-		assert_string_contains(_terms(_panel(state, EAST)), "Koalicja: " + text)
+		assert_string_contains(_info(_panel(state, EAST), "Convene"), text)
 
 func test_an_ally_shows_whether_one_can_count_on_it() -> void:
 	var state := _state()

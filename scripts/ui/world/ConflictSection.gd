@@ -32,6 +32,7 @@ func refresh() -> void:
 	if state == null:
 		return
 	for child in _list_vbox.get_children():
+		_list_vbox.remove_child(child)	# od razu, żeby okno wiedziało, że wciśnięty przycisk oddał fokus
 		child.queue_free()
 
 	var player_id: String = state.player_religion_id
@@ -88,8 +89,8 @@ func _build_row(war: War, player_id: String) -> VBoxContainer:
 	row.add_child(info)
 	row.add_child(buttons)
 	var title := Label.new()
-	title.text = "🔥 %s · %s · %s · %s" % [
-		other.display_name,
+	title.text = "%s %s · %s · %s · %s" % [
+		other.icon, other.display_name,
 		"atakujesz" if is_attacker else "bronisz się",
 		UIConstants.casus_belli_label(war.casus_belli),
 		WAR_STATE_TEXTS.get(war.state, war.state),

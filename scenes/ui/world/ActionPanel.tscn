@@ -1,18 +1,17 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/world/ActionPanel.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/world/RelationBar.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogs/ConfirmPopup.tscn" id="3"]
 
 [node name="ActionPanel" type="VBoxContainer"]
 script = ExtResource("1")
+theme_override_constants/separation = 8
 
 [node name="TargetNameLabel" type="Label" parent="."]
+unique_name_in_owner = true
 theme_type_variation = &"Heading"
 autowrap_mode = 3
-unique_name_in_owner = true
-text = "?"
-
-[node name="SubtitleLabel" type="Label" parent="."]
-unique_name_in_owner = true
 text = "?"
 
 [node name="TraitLabel" type="Label" parent="."]
@@ -25,114 +24,286 @@ unique_name_in_owner = true
 visible = false
 autowrap_mode = 3
 
-[node name="IndicatorsHBox" type="VBoxContainer" parent="."]
-
-[node name="LeftCol" type="VBoxContainer" parent="IndicatorsHBox"]
-size_flags_horizontal = 3
-
-[node name="TrustLabel" type="Label" parent="IndicatorsHBox/LeftCol"]
+[node name="Bars" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
-text = "Zaufanie ?"
+theme_override_constants/separation = 2
 
-[node name="EconLabel" type="Label" parent="IndicatorsHBox/LeftCol"]
+[node name="TrustBar" parent="Bars" instance=ExtResource("2")]
 unique_name_in_owner = true
-text = "Ekonomia ?"
+title = "Zaufanie"
+fill_color = Color(0.30980, 0.49020, 0.29020, 1)
 
-[node name="TensionLabel" type="Label" parent="IndicatorsHBox/LeftCol"]
+[node name="EconomyBar" parent="Bars" instance=ExtResource("2")]
 unique_name_in_owner = true
-text = "Napięcie ?"
+title = "Gospodarka"
+fill_color = Color(0.62745, 0.47843, 0.17255, 1)
 
-[node name="GrievanceBox" type="PanelContainer" parent="IndicatorsHBox/LeftCol"]
+[node name="TensionBar" parent="Bars" instance=ExtResource("2")]
+unique_name_in_owner = true
+title = "Napięcie"
+fill_color = Color(0.65882, 0.26275, 0.16471, 1)
+
+[node name="GrievanceBox" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
 
-[node name="GrievanceLabel" type="Label" parent="IndicatorsHBox/LeftCol/GrievanceBox"]
+[node name="GrievanceLabel" type="Label" parent="GrievanceBox"]
 unique_name_in_owner = true
 autowrap_mode = 3
 text = "Interdykt"
 
-[node name="CoalitionBox" type="PanelContainer" parent="IndicatorsHBox/LeftCol"]
+[node name="CoalitionBox" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
 
-[node name="CoalitionLabel" type="Label" parent="IndicatorsHBox/LeftCol/CoalitionBox"]
+[node name="CoalitionLabel" type="Label" parent="CoalitionBox"]
 unique_name_in_owner = true
 autowrap_mode = 3
 text = "Koalicja"
 
-[node name="RightCol" type="VBoxContainer" parent="IndicatorsHBox"]
-size_flags_horizontal = 3
+[node name="Rows" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+theme_override_constants/separation = 6
 
-[node name="ActionsLabel" type="Label" parent="IndicatorsHBox/RightCol"]
-text = "Dostępne akcje"
+[node name="AvailableLabel" type="Label" parent="Rows"]
+unique_name_in_owner = true
 theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 17
+text = "Dostępne"
 
-[node name="ActionsGrid" type="GridContainer" parent="IndicatorsHBox/RightCol"]
-columns = 1
-
-[node name="AllianceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+[node name="BlockedLabel" type="Label" parent="Rows"]
 unique_name_in_owner = true
-text = "🔗 Sojusz"
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 17
+text = "Niedostępne"
 
-[node name="BreakAllianceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
-unique_name_in_owner = true
-visible = false
-text = "💔 Zerwij sojusz"
+[node name="RewanzRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
 
-[node name="InterdictButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+[node name="RewanzButton" type="Button" parent="Rows/RewanzRow"]
 unique_name_in_owner = true
-text = "⛔ Interdykt"
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
 
-[node name="MissionariesButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
-unique_name_in_owner = true
-text = "📜 Misjonarze"
+[node name="RewanzInfo" type="Label" parent="Rows/RewanzRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
 
-[node name="EcuCouncilButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
-unique_name_in_owner = true
-text = "⚖ Sobór ekum."
+[node name="AllianceRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
 
-[node name="LegateButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+[node name="AllianceButton" type="Button" parent="Rows/AllianceRow"]
 unique_name_in_owner = true
-visible = false
-text = "🕊 Legat papieski"
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
 
-[node name="ConveneButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
-unique_name_in_owner = true
-text = "🔻 Zwołaj koalicję"
+[node name="AllianceInfo" type="Label" parent="Rows/AllianceRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
 
-[node name="LeaveCoalitionButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
-unique_name_in_owner = true
-visible = false
-text = "🔻 Wystąp z koalicji"
+[node name="MissionariesRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
 
-[node name="VassalPatronButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+[node name="MissionariesButton" type="Button" parent="Rows/MissionariesRow"]
 unique_name_in_owner = true
-text = "👑 Wasal: patron"
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
 
-[node name="VassalClientButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
-unique_name_in_owner = true
-text = "⛰ Wasal: klient"
+[node name="MissionariesInfo" type="Label" parent="Rows/MissionariesRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
 
-[node name="VassalCouncilButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
-unique_name_in_owner = true
-text = "⚖↓ Sobór wasalski"
+[node name="EcuCouncilRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
 
-[node name="RenounceButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
+[node name="EcuCouncilButton" type="Button" parent="Rows/EcuCouncilRow"]
 unique_name_in_owner = true
-visible = false
-text = "⛓ Wypowiedz zwierzchnictwo"
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
 
-[node name="ReleaseButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
-unique_name_in_owner = true
-visible = false
-text = "🕊 Zwolnij wasala"
+[node name="EcuCouncilInfo" type="Label" parent="Rows/EcuCouncilRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
 
-[node name="RewanzButton" type="Button" parent="IndicatorsHBox/RightCol/ActionsGrid"]
-unique_name_in_owner = true
-text = "⚔ Rewanż"
+[node name="LegateRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
 
-[node name="TermsLabel" type="Label" parent="IndicatorsHBox/RightCol"]
+[node name="LegateButton" type="Button" parent="Rows/LegateRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="LegateInfo" type="Label" parent="Rows/LegateRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="InterdictRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
+
+[node name="InterdictButton" type="Button" parent="Rows/InterdictRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="InterdictInfo" type="Label" parent="Rows/InterdictRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="ConveneRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
+
+[node name="ConveneButton" type="Button" parent="Rows/ConveneRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="ConveneInfo" type="Label" parent="Rows/ConveneRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="VassalPatronRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
+
+[node name="VassalPatronButton" type="Button" parent="Rows/VassalPatronRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="VassalPatronInfo" type="Label" parent="Rows/VassalPatronRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="VassalClientRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
+
+[node name="VassalClientButton" type="Button" parent="Rows/VassalClientRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="VassalClientInfo" type="Label" parent="Rows/VassalClientRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="VassalCouncilRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
+
+[node name="VassalCouncilButton" type="Button" parent="Rows/VassalCouncilRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="VassalCouncilInfo" type="Label" parent="Rows/VassalCouncilRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="BreakAllianceRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
+
+[node name="BreakAllianceButton" type="Button" parent="Rows/BreakAllianceRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="BreakAllianceInfo" type="Label" parent="Rows/BreakAllianceRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="LeaveCoalitionRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
+
+[node name="LeaveCoalitionButton" type="Button" parent="Rows/LeaveCoalitionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="LeaveCoalitionInfo" type="Label" parent="Rows/LeaveCoalitionRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="RenounceRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
+
+[node name="RenounceButton" type="Button" parent="Rows/RenounceRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="RenounceInfo" type="Label" parent="Rows/RenounceRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="ReleaseRow" type="HBoxContainer" parent="Rows"]
+theme_override_constants/separation = 10
+
+[node name="ReleaseButton" type="Button" parent="Rows/ReleaseRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 0
+alignment = 0
+
+[node name="ReleaseInfo" type="Label" parent="Rows/ReleaseRow"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="TermsLabel" type="Label" parent="."]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
 autowrap_mode = 3
 
 [node name="PickerContainer" type="VBoxContainer" parent="."]
@@ -144,10 +315,5 @@ unique_name_in_owner = true
 autowrap_mode = 3
 text = "Sobór — wybór:"
 
-[node name="ConfirmDialog" type="ConfirmationDialog" parent="."]
+[node name="ConfirmDialog" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
-dialog_text = "?"
-dialog_autowrap = true
-min_size = Vector2i(560, 0)
-title = "Potwierdź"
-cancel_button_text = "Anuluj"

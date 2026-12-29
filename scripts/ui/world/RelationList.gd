@@ -1,5 +1,7 @@
 class_name RelationList
-extends ScrollContainer
+extends GridContainer
+
+# Religie jako przyciski u góry okna Świat; szczegóły wybranej pokazuje ActionPanel.
 
 signal religion_selected(id: String)
 
@@ -8,8 +10,6 @@ const RelationListItemScene := preload("res://scenes/ui/world/RelationListItem.t
 var state: Node = null
 var _selected_id: String = ""
 var _items: Dictionary = {}
-
-@onready var _vbox: VBoxContainer = %ItemsVBox
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -23,10 +23,6 @@ func set_selected(id: String) -> void:
 func refresh() -> void:
 	if state == null:
 		return
-	for child in _vbox.get_children():
-		child.queue_free()
-	_items.clear()
-
 	var player_id: String = state.player_religion_id
 	var others: Array[Religion] = []
 	for r: Religion in state.all_religions():
@@ -36,15 +32,22 @@ func refresh() -> void:
 	others.sort_custom(func(a: Religion, b: Religion) -> bool:
 		return _sort_key(a) < _sort_key(b))
 
-	for r: Religion in others:
-		var rel := _get_relation(r.id)
-		var marker := _compute_marker(r)
-		var item: RelationListItem = RelationListItemScene.instantiate()
-		_vbox.add_child(item)
-		item.set_data(rel, r, marker)
-		item.set_selected(r.id == _selected_id)
-		item.pressed.connect(_on_item_pressed)
-		_items[r.id] = item
+	# Przyciski zostają te same, żeby odświeżenie nie zabierało fokusu.
+	var ids := others.map(func(r: Religion) -> String: return r.id)
+	for id: String in _items.keys():
+		if not ids.has(id):
+			_items[id].queue_free()
+			_items.erase(id)
+	for i in others.size():
+		var r := others[i]
+		if not _items.has(r.id):
+			var item: RelationListItem = RelationListItemScene.instantiate()
+			add_child(item)
+			item.chosen.connect(_on_item_pressed)
+			_items[r.id] = item
+		_items[r.id].set_data(r, _compute_marker(r))
+		_items[r.id].set_selected(r.id == _selected_id)
+		move_child(_items[r.id], i)
 
 func _get_relation(other_id: String) -> RelationState:
 	var dm := DiplomacyManager.new()

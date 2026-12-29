@@ -28,6 +28,9 @@ func _show(scene: PackedScene, gs: Node) -> Control:
 func _text(node: Node, label: String) -> String:
 	return node.get_node("%" + label).text
 
+func _info(button: Button) -> String:
+	return button.get_parent().get_child(1).text
+
 # === Legat ===
 
 func test_legate_button_in_the_world_tab() -> void:
@@ -39,7 +42,7 @@ func test_legate_button_in_the_world_tab() -> void:
 	var button: Button = panel.get_node("%LegateButton")
 	assert_true(button.visible)
 	assert_false(button.disabled)
-	assert_string_contains(_text(panel, "TermsLabel"), "zaufanie 30 → 45")
+	assert_string_contains(_info(button), "Zaufanie 30 → 45")
 	watch_signals(panel)
 	panel._guard_until_msec = 1
 	InputGuard.prolong(panel)
@@ -50,7 +53,7 @@ func test_legate_button_in_the_world_tab() -> void:
 	assert_eq(rel.theological_trust, 45.0)
 	assert_signal_emitted(panel, "state_changed")
 	assert_true(button.disabled)
-	assert_string_contains(_text(panel, "TermsLabel"), "Legat papieski: Następne użycie za 10 tur.")
+	assert_string_contains(_info(button), "Następne użycie za 10 tur.")
 	assert_eq(button.tooltip_text, "Następne użycie za 10 tur.")
 	InputGuard.prolong(panel)
 	panel.get_node("%MissionariesButton").pressed.emit()
