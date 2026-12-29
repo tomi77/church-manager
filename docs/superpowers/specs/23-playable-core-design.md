@@ -1132,7 +1132,7 @@ Po 70 partii na wariant (7 religii × 10 ziaren). „Aktywny” gracz to prosty 
 | 9b-1 + nowe własne zwycięstwa | 61 | 56 | 38 / 50 |
 | to samo bez „świętych miejsc” | 72,5 | 84 | 0 / 0 |
 
-- **Wspólne zwycięstwo „święte miejsca” kończy około połowy partii**, najczęściej wygrywają nim Koptowie po zdobyciu Jerozolimy. Bez jego zmiany cel około 100 tur jest poza zasięgiem. Do decyzji użytkownika przed 9b-2.
+- **Wspólne zwycięstwo „święte miejsca” kończy około połowy partii**, najczęściej wygrywają nim Koptowie po zdobyciu Jerozolimy. Bez jego zmiany cel około 100 tur jest poza zasięgiem. **Rozstrzygnięte 2026-12-29:** utrudniamy je w 9b-2 (niżej).
 - Zachód zaczyna wygrywać własnym zwycięstwem (5 biernych partii). Islam nie wygrał własnym ani razu.
 
 ### 9b-2: własne zwycięstwa
@@ -1151,7 +1151,8 @@ Każde trzeba utrzymać przez 10 kolejnych tur.
 
 - Prowincje bezpośrednich wasali liczą się patronowi, także święte miejsca. Dopóki religia jest wasalem, jej własne zwycięstwo się nie nalicza, więc nikt nie wygrywa ziemią, którą liczy patron.
 - „2 inne prowincje” zastępują warunek wygranej wojny albo zdobytej prowincji (`homeland_secured`). Sama wygrana wojna już nie wystarcza.
-- Zwycięstwa wspólne (dominacja, hegemonia, święte miejsca) i przegrane bez zmian; liczą tylko własne prowincje.
+- Wspólne zwycięstwo „święte miejsca” (`holy_land`) wymaga wszystkich własnych świętych miejsc i co najmniej trzech cudzych zamiast jednego, nadal przez 20 tur (decyzja użytkownika z 2026-12-29). Liczbę cudzych miejsc potwierdza pomiar.
+- Dominacja, hegemonia i przegrane bez zmian. Zwycięstwa wspólne liczą tylko własne prowincje.
 
 ### 9b-2: zgrubne strojenie
 
