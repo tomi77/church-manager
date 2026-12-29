@@ -153,6 +153,18 @@ func test_quit_closes_the_program_and_keeps_the_game() -> void:
 	assert_eq([_shell.quits, _shell.starts], [1, 0])
 	assert_eq(_state.player_religion_id, "islam")
 
+func test_the_web_version_has_no_way_to_quit() -> void:
+	GameMenu.quit_available = false
+	await _open()
+	GameMenu.quit_available = true
+	assert_false(_button("QuitButton").is_visible_in_tree())
+	for i in 3:
+		_key(KEY_TAB)
+		assert_true(_focused() in [_button("ResumeButton"), _button("EndGameButton")])
+	await _ask("EndGameButton")
+	_click(_button("ConfirmButton"))
+	assert_eq([_shell.quits, _shell.starts], [0, 1])
+
 func test_ending_the_game_clears_the_whole_state() -> void:
 	_bar_button("EndTurnButton").emit_signal("pressed")
 	await InputGuard.wait_out(_shell)

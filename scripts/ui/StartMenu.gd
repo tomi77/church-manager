@@ -22,6 +22,7 @@ func _ready() -> void:
 	_map.selection_cleared.connect(close_card)
 	_close_button.pressed.connect(close_card)
 	%QuitButton.pressed.connect(_quit_game)	# bez pytania: nie ma tu czego stracić
+	%QuitButton.visible = GameMenu.quit_available
 	_card.start_pressed.connect(_on_start_pressed)
 	_map.bind_state(_preview)
 	_map.grab_focus()	# Tab przechodzi stąd po nazwach religii

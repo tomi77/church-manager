@@ -8,6 +8,9 @@ signal page_changed	# pod kursorem leżą teraz inne przyciski
 signal end_game_chosen
 signal quit_chosen
 
+# W przeglądarce quit() zatrzymuje grę, ale karta zostaje otwarta z martwym obrazem.
+static var quit_available: bool = not OS.has_feature("web")
+
 var needs_confirmation: bool = true	# rozstrzygnięta partia nie ma czego stracić
 
 var _chosen: String = ""	# sygnał, który wyśle przycisk potwierdzenia
@@ -24,6 +27,7 @@ func _ready() -> void:
 	_resume.pressed.connect(func() -> void: emit_signal("resumed"))
 	%EndGameButton.pressed.connect(_choose.bind("end_game_chosen", "Zakończyć partię?", %EndGameButton.text))
 	%QuitButton.pressed.connect(_choose.bind("quit_chosen", "Wyjść z gry?", %QuitButton.text))
+	%QuitButton.visible = quit_available
 	_confirm.pressed.connect(func() -> void: emit_signal(_chosen))
 	_cancel.pressed.connect(_show_page.bind(_menu_page))
 	_menu_page.visible = true

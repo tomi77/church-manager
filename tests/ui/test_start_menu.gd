@@ -242,6 +242,12 @@ func test_the_close_button_lies_inside_the_card() -> void:
 	await get_tree().process_frame
 	assert_true(m.get_node("%Card").get_global_rect().encloses(m.get_node("%CloseButton").get_global_rect()))
 
+func test_the_web_version_has_no_quit_button() -> void:
+	GameMenu.quit_available = false
+	var m := await _instance_menu()
+	GameMenu.quit_available = true
+	assert_false(m.get_node("%QuitButton").visible)
+
 func test_the_quit_button_leaves_the_game_and_stays_clear_of_the_card() -> void:
 	var m := await _instance_menu()
 	var quit: Button = m.get_node("%QuitButton")
