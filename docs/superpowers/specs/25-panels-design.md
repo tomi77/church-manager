@@ -1,6 +1,6 @@
 # Spec 25: Panele jako okna nad mapą
 
-Data: 2026-12-28. Status: projekt zatwierdzony przez użytkownika.
+Data: 2026-12-28. Status: projekt zatwierdzony przez użytkownika. Wdrożenie: 25a scalone do `master`, 25b wdrożone na gałęzi `spec-25-panels-b`.
 
 ## Cel
 
@@ -68,3 +68,21 @@ Mapa w tle, górny pasek, pasek ostrzeżeń, otwieranie i zamykanie okien, styl 
 ## Poza zakresem
 
 Zmiana języka oraz zakończenie partii z powrotem na ekran startowy: zgłoszone przez użytkownika 2026-12-28, do zaplanowania osobno.
+
+## Ustalenia i znane usterki 25b
+
+Ustalenia:
+
+- Otwarcie okna Świat i zmiana wybranej religii przesuwają mapę tylko wtedy, gdy nie widać żadnego miasta tej religii. Zmiana rozmiaru okna gry nie przesuwa mapy na religię.
+- Przy otwartym oknie Świat kliknięcie własnej ziemi otwiera prowincję i zamyka okno.
+- Przyciski religii mają krótkie nazwy, a ich miary są w podpowiedzi.
+- Świat może się przewijać, a Frakcje przy kilku napiętych frakcjach.
+- Nowa idea otwiera stronę „Uczeni i idee”. Z dwóch stron okna Wiara bez przewijania ma być tylko „Doktryna”.
+- Teren i wierni są opisani słowami; ikona (★) została przy świętym mieście.
+- Po zamknięciu okienka potwierdzenia cała gra przez 0,4 s nie przyjmuje kliknięć.
+
+Usterki zostawione:
+
+- Pola `accent_color` w danych i silniku UI nie czyta; usunięcie wymaga zmian w `scripts/engine`.
+- Napięcie 39,5–39,9 widać jako „40”, ale bez przycisków odpowiedzi.
+- Po zamknięciu okienka końca gry przy otwartej prowincji fokus trafia na mapę.
