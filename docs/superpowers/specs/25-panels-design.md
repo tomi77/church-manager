@@ -1,6 +1,6 @@
 # Spec 25: Panele jako okna nad mapą
 
-Data: 2026-12-28. Status: projekt zatwierdzony przez użytkownika. Wdrożenie: 25a scalone do `master`, 25b wdrożone na gałęzi `spec-25-panels-b`.
+Data: 2026-12-28. Status: projekt zatwierdzony przez użytkownika. Wdrożenie: 25a i 25b scalone do `master`.
 
 ## Cel
 
@@ -67,7 +67,7 @@ Mapa w tle, górny pasek, pasek ostrzeżeń, otwieranie i zamykanie okien, styl 
 
 ## Poza zakresem
 
-Zmiana języka oraz zakończenie partii z powrotem na ekran startowy: zgłoszone przez użytkownika 2026-12-28, do zaplanowania osobno.
+Zmiana języka (do zaplanowania osobno) oraz zakończenie partii z powrotem na ekran startowy (spec 26): zgłoszone przez użytkownika 2026-12-28.
 
 ## Ustalenia i znane usterki 25b
 
