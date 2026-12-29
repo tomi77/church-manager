@@ -105,7 +105,7 @@ func _refresh_outline() -> void:
 
 # Przesuwa mapę tylko wtedy, gdy nie widać żadnego miasta tej religii.
 func reveal_religion(religion_id: String) -> void:
-	var room := free_room()
+	var room := free_room().grow_side(SIDE_TOP, -alerts_height)
 	var nearest := ""
 	var best := INF
 	for id: String in _nodes:

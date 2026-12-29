@@ -594,6 +594,23 @@ func test_the_map_moves_only_to_lands_out_of_sight() -> void:
 	world.get_node("%RelationList")._items["coptic_christianity"].pressed.emit()
 	assert_eq(_map._offset, seen)
 
+func test_the_map_stands_when_a_town_is_in_sight_but_not_under_the_alerts() -> void:
+	var shell := await _shell(Vector2i(1280, 720))
+	shell.set_current_tab("world")
+	await _settle()
+	_map.zoom_at(_map.size * 0.5, 3.0)
+	_map.alerts_height = 90.0
+	var place := func(at: Vector2) -> void:
+		_map.pan(at - _map.to_view(MapGeometry.shared().town("mezopotamia")))
+		assert_almost_eq(_map.to_view(MapGeometry.shared().town("mezopotamia")), at, Vector2.ONE, "miasto stoi tam, gdzie zakłada test")
+	place.call(Vector2(40, 400))	# przy samym brzegu, ale widoczne
+	var before := _map._offset
+	shell.get_node("%WorldTab").preselect_religion(_map.owner_of("mezopotamia"))
+	assert_eq(_map._offset, before, "widoczne miasto nie przesuwa mapy")
+	place.call(Vector2(300, _map.covered_top + 30.0))
+	shell.get_node("%WorldTab").preselect_religion(_map.owner_of("mezopotamia"))
+	assert_gt(_map.to_view(MapGeometry.shared().town("mezopotamia")).y, _map.covered_top + _map.alerts_height, "miasto wyjeżdża spod ostrzeżeń")
+
 func test_going_to_diplomacy_keeps_the_province_in_sight() -> void:
 	var shell := await _shell(Vector2i(1280, 720))
 	shell.get_node("%WorldTab").preselect_religion("islam")
