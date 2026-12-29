@@ -191,7 +191,7 @@ func test_weariness_adds_up_over_wars() -> void:
 	sm.add(gs, first, COPTS, EAST, true)
 	_turn(gs)
 	assert_eq(gs.get_religion(WEST).war_weariness, 20.0 + 2.0 * SupportManager.WEARINESS_PER_TURN)
-	assert_eq(gs.get_religion(COPTS).war_weariness, 20.0 + WarManager.WEARINESS_PER_TURN + SupportManager.WEARINESS_PER_TURN)
+	assert_eq(gs.get_religion(COPTS).war_weariness, 20.0 + wm.weariness_per_turn(gs.get_religion(COPTS)) + SupportManager.WEARINESS_PER_TURN)
 
 func test_support_ends_at_the_limit_without_a_penalty() -> void:
 	var gs := _state()

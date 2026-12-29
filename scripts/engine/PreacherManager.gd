@@ -69,8 +69,11 @@ func mission_limit(state: Node, source_id: String) -> int:
 	return base + TraitManager.new().extra_preacher_missions(state.get_religion(source_id))
 
 # Presja, którą kaznodzieje dodają co turę w tej prowincji, gdy nie chroni jej Święty Ogień.
-func pressure_per_turn(state: Node, province: Province) -> float:
-	return PRESSURE_PER_TURN * TraitManager.new().incoming_pressure_factor(state.get_religion(province.owner))
+func pressure_per_turn(state: Node, source_id: String, province: Province) -> float:
+	var owner: Religion = state.get_religion(province.owner)
+	var doctrine := DoctrineEffects.new()
+	return PRESSURE_PER_TURN * TraitManager.new().incoming_pressure_factor(owner) \
+			* doctrine.incoming_pressure_factor(owner) * doctrine.preacher_factor(state.get_religion(source_id))
 
 func dispatch(state: Node, source_id: String, province_id: String) -> bool:
 	if block_reason(state, source_id, province_id) != "":
@@ -115,7 +118,7 @@ func _advance_missions(state: Node) -> Dictionary:
 			state.preacher_missions.erase(mission)
 			continue
 		if not province.is_protected(state.current_turn):
-			province.add_pressure(mission.source_id, pressure_per_turn(state, province))
+			province.add_pressure(mission.source_id, pressure_per_turn(state, mission.source_id, province))
 		active[_key(province.id, mission.source_id)] = true
 		mission.turns_remaining -= 1
 		if mission.turns_remaining <= 0:

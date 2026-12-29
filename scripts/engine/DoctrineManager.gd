@@ -133,7 +133,7 @@ func preview_shift(religion: Religion, axis: String, delta: float, jolt: float =
 		result.append({
 			"faction": faction,
 			"tension_after": after,
-			"per_turn": TurnManager.tension_step(religion, after, opposed) - after,
+			"per_turn": TurnManager.tension_step(religion, after, opposed, shifted) - after,
 			"angered": angered,
 		})
 	return result

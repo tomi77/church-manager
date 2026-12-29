@@ -366,7 +366,9 @@ func test_next_tension_predicts_turn_without_mutating() -> void:
 	var faction := _make_imminent(gs)
 	_oppose(gs, faction)
 	var rel: Religion = gs.get_religion("eastern_christianity")
-	assert_almost_eq(TurnManager.next_tension(rel, faction), 93.0, 0.001, "+4 zmniejszone o cechę Cezaropapizm")
+	var growth := TurnManager.TENSION_MAX_GROWTH * (1.0 - TraitManager.CAESAROPAPISM_TENSION_CUT) \
+			* (1.0 + DoctrineEffects.TENSION)	# Bizancjum zaczyna z Hierarchią
+	assert_almost_eq(TurnManager.next_tension(rel, faction), 90.0 + growth, 0.001)
 	assert_almost_eq(faction.tension, 90.0, 0.001)
 
 func test_forecast_matches_turn() -> void:

@@ -240,17 +240,17 @@ func test_compute_strength_base_no_modifiers() -> void:
 	var strength := wm.compute_army_strength(rel, target, war, gs)
 	assert_almost_eq(strength, _base_strength(400, 300), 0.001)
 
-func test_compute_strength_with_dogmatyzm_modifier() -> void:
+func test_compute_strength_with_ekskluzywizm_modifier() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
 	var rel: Religion = gs.get_religion("islam")
-	_pin_axes(rel, 70.0, 50.0, 50.0, 50.0)	# Dogmatyzm >60 → +0.15
+	_pin_axes(rel, 50.0, 50.0, DoctrineEffects.LOW, 50.0)
 	rel.prestige = 300
 	rel.war_weariness = 0.0
 	var target: Province = gs.province_graph.get_province("lewant")
 	var war := _make_war_for("islam", "eastern_christianity", "", gs)
 	var strength := wm.compute_army_strength(rel, target, war, gs)
-	assert_almost_eq(strength, _base_strength(400, 300) * 1.15, 0.001)
+	assert_almost_eq(strength, _base_strength(400, 300) * (1.0 + DoctrineEffects.ARMY), 0.001)
 
 func test_compute_strength_with_cb_bonus() -> void:
 	var wm := WarManagerScript.new()

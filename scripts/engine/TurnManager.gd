@@ -97,6 +97,7 @@ func _npc_use_own_actions(state: Node) -> void:
 func _apply_passive_pressure(state: Node) -> void:
 	var graph: ProvinceGraph = state.province_graph
 	var traits := TraitManager.new()
+	var doctrine := DoctrineEffects.new()
 	var pushes := {}	# religia → mnożnik presji, którą wywiera
 	for religion: Religion in state.all_religions():
 		pushes[religion.id] = traits.outgoing_pressure_factor(state, religion)
@@ -104,7 +105,8 @@ func _apply_passive_pressure(state: Node) -> void:
 		if province.is_protected(state.current_turn):
 			continue
 		var owner: Religion = state.get_religion(province.owner)
-		var resistance := 1.0 if owner == null else traits.incoming_pressure_factor(owner)
+		var resistance := 1.0 if owner == null \
+				else traits.incoming_pressure_factor(owner) * doctrine.incoming_pressure_factor(owner)
 		for neighbor_id: String in graph.get_neighbors(province.id):
 			var neighbor := graph.get_province(neighbor_id)
 			if neighbor == null or neighbor.owner == province.owner:
@@ -122,7 +124,7 @@ func _pressure_delta(terrain: String) -> float:
 		"desert": return 1.0
 		_: return 2.0
 
-# Święte miejsca i cecha Umma.
+# Święte miejsca, cecha Umma i Transcendencja.
 func _apply_province_prestige(state: Node) -> void:
 	for province: Province in state.province_graph.all_provinces():
 		if not province.is_holy_site or province.owner == "":
@@ -133,6 +135,8 @@ func _apply_province_prestige(state: Node) -> void:
 	var traits := TraitManager.new()
 	for religion: Religion in state.all_religions():
 		religion.add_prestige(traits.prestige_per_turn(state, religion))
+		if religion.defeated_at_turn == -1:
+			religion.add_prestige(DoctrineEffects.new().prestige_per_turn(religion))
 
 func _update_faction_tensions(state: Node) -> void:
 	for religion: Religion in state.all_religions():
@@ -143,10 +147,12 @@ func _update_faction_tensions(state: Node) -> void:
 static func next_tension(religion: Religion, faction: Faction) -> float:
 	return tension_step(religion, faction.tension, religion.opposed_shift(faction))
 
-static func tension_step(religion: Religion, tension: float, shift: float) -> float:
+# `axes` to osie po zapowiadanej zmianie doktryny; puste = obecne.
+static func tension_step(religion: Religion, tension: float, shift: float, axes: Dictionary = {}) -> float:
 	if shift > 0.0:
 		var growth := minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT)
-		return clampf(tension + growth * TraitManager.new().tension_growth_factor(religion), 0.0, 100.0)
+		return clampf(tension + growth * TraitManager.new().tension_growth_factor(religion) \
+				* DoctrineEffects.new().tension_growth_factor(religion, axes), 0.0, 100.0)
 	return move_toward(tension, TENSION_REST, TENSION_DECAY)
 
 # NPC łagodzi koncesją najbardziej napiętą frakcję powyżej progu (przed schizmami).
@@ -374,9 +380,9 @@ func _process_active_wars(state: Node) -> void:
 		var attacker: Religion = state.get_religion(war.attacker_id)
 		var defender: Religion = state.get_religion(war.defender_id)
 		if attacker != null:
-			attacker.war_weariness = clampf(attacker.war_weariness + WarManager.WEARINESS_PER_TURN, 0.0, 100.0)
+			attacker.war_weariness = clampf(attacker.war_weariness + wm.weariness_per_turn(attacker), 0.0, 100.0)
 		if defender != null:
-			defender.war_weariness = clampf(defender.war_weariness + WarManager.WEARINESS_PER_TURN, 0.0, 100.0)
+			defender.war_weariness = clampf(defender.war_weariness + wm.weariness_per_turn(defender), 0.0, 100.0)
 		still_active.append(war)
 	state.active_wars = still_active
 	SupportManager.new().tire(state)

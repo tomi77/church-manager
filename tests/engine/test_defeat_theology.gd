@@ -63,6 +63,7 @@ func test_player_cannot_farm_defeats_one_after_another() -> void:
 	var gs := _state("islam")
 	var wm := WarManager.new()
 	var player: Religion = gs.get_player_religion()
+	player.axes["D"] = 50.0	# zwykłe tempo zmęczenia
 	var turns := TurnManager.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1

@@ -192,8 +192,9 @@ func test_process_turn_increments_war_weariness_for_both_sides() -> void:
 	war.state = "BATTLING"
 	gs.active_wars.append(war)
 	tm.process_turn(gs)
-	assert_almost_eq(att.war_weariness, 10.0 + WarManagerScript.WEARINESS_PER_TURN, 0.001)
-	assert_almost_eq(def.war_weariness, 5.0 + WarManagerScript.WEARINESS_PER_TURN, 0.001)
+	var wm := WarManagerScript.new()
+	assert_almost_eq(att.war_weariness, 10.0 + wm.weariness_per_turn(att), 0.001)
+	assert_almost_eq(def.war_weariness, 5.0 + wm.weariness_per_turn(def), 0.001)
 
 func test_process_turn_force_peace_at_weariness_90_creates_defeat_event() -> void:
 	var tm := TurnManager.new()
@@ -768,6 +769,8 @@ func test_faction_tension_grows_with_shift_against_preference() -> void:
 	var gs := _make_state()
 	var islam: Religion = gs.get_religion("islam")
 	var sufis: Faction = islam.get_faction("sufis")  # A -1, D +1
+	islam.axes["B"] = 50.0	# bez skutków Hierarchii
+	islam.baseline_axes["B"] = 50.0
 	islam.shift_axis("A", 10.0)
 	TurnManager.new()._update_faction_tensions(gs)
 	assert_almost_eq(sufis.tension, 22.0, 0.001)

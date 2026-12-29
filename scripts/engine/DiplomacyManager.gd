@@ -26,14 +26,6 @@ const INTERDICT_TRUST_DECREASE := 25.0		 # Zaufanie teologiczne -25
 const PEACE_COUNCIL_WEARINESS_DROP := 30.0	 # war_weariness -= 30
 const DECLARE_WAR_TENSION_INCREASE := 20.0	 # przy declare_war: military_tension +20
 
-# --- Stałe modyfikatorów osi (Plan 05) ---
-const HIERARCHIA_COST_THRESHOLD := 60.0		 # B>60 → tańsze akcje
-const HIERARCHIA_COST_MULTIPLIER := 0.8		 # -20% kosztu prestiżu
-const SYNKRETYZM_TRUST_LOW_THRESHOLD := 60.0	 # C>60 → +20% trust gain
-const SYNKRETYZM_TRUST_HIGH_THRESHOLD := 75.0	 # C>75 → +35% trust gain
-const SYNKRETYZM_TRUST_LOW_MULTIPLIER := 1.20
-const SYNKRETYZM_TRUST_HIGH_MULTIPLIER := 1.35
-
 # --- Stałe Soboru Ekumenicznego (Plan 05) ---
 const COUNCIL_PRESTIGE_COST := 30
 const COUNCIL_PRESTIGE_GAIN := 15			   # dla obu stron, po opłaceniu kosztu
@@ -175,9 +167,9 @@ func has_contact(state: Node, a_id: String, b_id: String) -> bool:
 					return true
 	return false
 
-# Koszt sojuszu, misjonarzy i soboru: zniżka za Hierarchię, dopłata bez kontaktu.
+# Koszt sojuszu, misjonarzy i soboru: Hierarchia obniża, Równouprawnienie podnosi, brak kontaktu dolicza.
 func action_cost(state: Node, base_cost: int, source_id: String, target_id: String) -> int:
-	var cost := base_cost * _axis_cost_modifier(state.get_religion(source_id))
+	var cost := base_cost * DoctrineEffects.new().diplomacy_cost_factor(state.get_religion(source_id))
 	return roundi(cost if has_contact(state, source_id, target_id) else cost * NO_CONTACT_COST_MULTIPLIER)
 
 # Trzecia religia, z którą obie strony mają wysokie napięcie; "" = żadna.
@@ -441,7 +433,7 @@ func ecumenical_council(state: Node, source_id: String, target_id: String, axis:
 	var source: Religion = state.get_religion(source_id)
 	var target: Religion = state.get_religion(target_id)
 	var rel := get_or_create_relation(state, source_id, target_id)
-	var trust_gain := COUNCIL_TRUST_GAIN * _axis_trust_gain_modifier(source)	# przed przesunięciem osi
+	var trust_gain := COUNCIL_TRUST_GAIN * DoctrineEffects.new().trust_factor(source)	# przed przesunięciem osi
 	var shift := council_shift(state, source_id, target_id, axis)
 	source.add_prestige(-action_cost(state, COUNCIL_PRESTIGE_COST, source_id, target_id))
 	source.shift_axis(axis, shift)
@@ -485,7 +477,7 @@ func send_missionaries(state: Node, source_id: String, target_id: String) -> boo
 		return false
 	var source: Religion = state.get_religion(source_id)
 	var rel := get_or_create_relation(state, source_id, target_id)
-	var gain_modifier := _axis_trust_gain_modifier(source)
+	var gain_modifier := DoctrineEffects.new().trust_factor(source)
 	source.add_prestige(-action_cost(state, MISSIONARIES_PRESTIGE_COST, source_id, target_id))
 	var m1 := MissionaryMission.new()
 	m1.initiator_id = source_id
@@ -503,23 +495,6 @@ func send_missionaries(state: Node, source_id: String, target_id: String) -> boo
 	rel.theological_trust = clampf(rel.theological_trust + gain, 0.0, 100.0)
 	state.record_event("missionaries_sent", source_id, target_id)
 	return true
-
-# --- Helpery modyfikatorów osi (Plan 05) ---
-
-func _axis_cost_modifier(religion: Religion) -> float:
-	# Hierarchia (oś B) >60 → -20% koszt prestiżu wszystkich akcji
-	if religion.get_axis("B") > HIERARCHIA_COST_THRESHOLD:
-		return HIERARCHIA_COST_MULTIPLIER
-	return 1.0
-
-func _axis_trust_gain_modifier(religion: Religion) -> float:
-	# Synkretyzm (oś C) >75 → +35%, >60 → +20% trust gain z akcji teologicznych
-	var c := religion.get_axis("C")
-	if c > SYNKRETYZM_TRUST_HIGH_THRESHOLD:
-		return SYNKRETYZM_TRUST_HIGH_MULTIPLIER
-	if c > SYNKRETYZM_TRUST_LOW_THRESHOLD:
-		return SYNKRETYZM_TRUST_LOW_MULTIPLIER
-	return 1.0
 
 # --- Akcje wasalstwa (Plan 06) ---
 

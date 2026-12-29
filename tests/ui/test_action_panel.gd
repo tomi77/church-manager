@@ -795,3 +795,20 @@ func test_confirmation_names_the_action_covers_the_game_and_closes_with_escape()
 		dialog.push_input(event)
 		assert_false(dialog.visible)
 	assert_eq(state.get_player_religion().prestige, 1000)
+
+# Spec 23 etap 9b: koszt na przycisku to koszt po doktrynie, ten sam, który zostanie pobrany.
+func test_the_shown_cost_matches_the_charge_at_both_ends_of_hierarchy():
+	for value: float in [DoctrineEffects.HIGH, DoctrineEffects.LOW]:
+		var state := _make_state()
+		add_child_autofree(state)
+		var player: Religion = state.get_player_religion()
+		player.axes["B"] = value
+		player.prestige = 100
+		DiplomacyManager.new().get_or_create_relation(state, "islam", "eastern_christianity").theological_trust = 70.0
+		var p := await _instance(state, "eastern_christianity")
+		var cost := DiplomacyManager.new().action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST,
+			"islam", "eastern_christianity")
+		assert_ne(cost, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, str(value))
+		assert_string_contains(p.get_node("%MissionariesButton").text, "(%d⚑)" % cost)
+		p.get_node("%MissionariesButton").pressed.emit()
+		assert_eq(player.prestige, 100 - cost, str(value))

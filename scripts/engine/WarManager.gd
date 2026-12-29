@@ -40,16 +40,6 @@ const ACCEPT_ANNEXATION_WEARINESS := 60.0	# NPC oddaje okupowane prowincje powy�
 const PEACE_OFFER_COOLDOWN_TURNS := 5		# odstęp między propozycjami NPC dla gracza
 const ASYMILACJA_AXIS_C_DELTA := 5.0   # Zasymiluj → anektujący przesuwa C w stronę synkretyzmu
 
-# --- Modyfikatory osi (sumowane) ---
-# Każda reguła: {"axis": X, "min": Y} = X >= Y → bonus; {"axis": X, "max": Y} = X <= Y → bonus
-const AXIS_STRENGTH_MODIFIERS: Array = [
-	{"axis": "A", "min": 60.0, "bonus": 0.15},	  # Dogmatyzm >60
-	{"axis": "B", "min": 60.0, "bonus": 0.20},	  # Hierarchia >60
-	{"axis": "D", "min": 65.0, "bonus": 0.25},	  # Transcendencja >65
-	{"axis": "D", "max": 35.0, "bonus": 0.15},	  # Doczesność >65 → D <35
-	{"axis": "C", "min": 60.0, "bonus": 0.10},	  # Synkretyzm >60
-]
-
 # --- Modyfikatory terenu (strona, która trzyma prowincję) ---
 const TERRAIN_DEFENDER_MODIFIERS: Dictionary = {
 	"mountains": 0.15,
@@ -156,7 +146,7 @@ func treaty_block_reason(attacker: Religion, defender: Religion, state: Node) ->
 
 # Czy religia padłaby z wyczerpania najpóźniej w turze po mobilizacji nowej wojny (co najwyżej jedna tura walk).
 func is_exhausted(religion: Religion) -> bool:
-	return religion.war_weariness + WEARINESS_PER_TURN * (MOBILIZATION_TURNS + 1) >= WEARINESS_FORCED_PEACE
+	return religion.war_weariness + weariness_per_turn(religion) * (MOBILIZATION_TURNS + 1) >= WEARINESS_FORCED_PEACE
 
 # "" = można wypowiedzieć; inaczej "invalid" | "game_over" | "target_defeated" | "at_war" | powód z treaty_block_reason
 # | "attacker_exhausted" | "defender_exhausted" | "no_casus_belli" | "prestige".
@@ -226,6 +216,10 @@ func declare_war(attacker_id: String, defender_id: String, cb: String, state: No
 	SupportManager.new().call_supporters(state, war)
 	return war
 
+# Zmęczenie strony wojny za turę, razem z doktryną. Wspierający liczy SupportManager.
+func weariness_per_turn(religion: Religion) -> float:
+	return WEARINESS_PER_TURN * DoctrineEffects.new().weariness_factor(religion)
+
 func compute_army_strength(religion: Religion, target_province: Province, war: War, state: Node) -> float:
 	var owned: Array[Province] = state.province_graph.provinces_with_owner(religion.id)
 	var pop_total := 0
@@ -234,14 +228,6 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 	var prestige := maxi(0, religion.prestige - war.unpaid_prestige) if religion.id == war.attacker_id else religion.prestige
 	prestige += OwnActionManager.new().army_prestige(state, religion)
 	var base := float(pop_total) * BASE_POPULATION_FACTOR + float(prestige) * BASE_PRESTIGE_FACTOR
-	var axis_modifier := 0.0
-	for rule: Dictionary in AXIS_STRENGTH_MODIFIERS:
-		var axis: String = rule["axis"]
-		var value := religion.get_axis(axis)
-		if rule.has("min") and value >= rule["min"]:
-			axis_modifier += rule["bonus"]
-		elif rule.has("max") and value <= rule["max"]:
-			axis_modifier += rule["bonus"]
 	# Powód wojny wzmacnia tylko napastnika (spec 23, etap 9b)
 	var cb_modifier: float = CB_BONUS.get(war.casus_belli, 0.0) if religion.id == war.attacker_id else 0.0
 	var weariness_penalty := 0.0
@@ -249,7 +235,7 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 		if religion.war_weariness >= rule["min"]:
 			weariness_penalty = rule["penalty"]
 			break  # WEARINESS_PENALTIES posortowane od max do min
-	var strength := base * (1.0 + axis_modifier) * (1.0 + cb_modifier) * (1.0 - weariness_penalty)
+	var strength := base * DoctrineEffects.new().army_factor(religion) * (1.0 + cb_modifier) * (1.0 - weariness_penalty)
 	strength *= TraitManager.new().army_factor(state, religion) * OwnActionManager.new().army_factor(state, religion)
 	# Teren pomaga stronie, która trzyma prowincję: właścicielowi albo okupantowi (spec 23)
 	if target_province != null and religion.id == _holder_id(war, target_province, state):

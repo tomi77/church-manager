@@ -16,6 +16,10 @@ func _state(player_id: String = ISLAM) -> Node:
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
 	gs.initialize(player_id, ReligionLoader.with_provinces(
 		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+	# Środek wszystkich osi, żeby krańce doktryny (etap 9b) nie mieszały się do badanych reguł.
+	for religion: Religion in gs.all_religions():
+		religion.baseline_axes = {"A": 50.0, "B": 50.0, "C": 50.0, "D": 50.0}
+		religion.axes = religion.baseline_axes.duplicate()
 	return gs
 
 func _province(gs: Node, id: String) -> Province:
@@ -121,8 +125,8 @@ func test_coptic_provinces_resist_foreign_pressure() -> void:
 	var kept := 1.0 - TraitManager.DESERT_PRESSURE_CUT
 	assert_eq(abyssinia.get_pressure(ARABS), 2.0 * kept)	# na równinie 2 punkty od sąsiada
 	var pm := PreacherManager.new()
-	assert_eq(pm.pressure_per_turn(gs, abyssinia), PreacherManager.PRESSURE_PER_TURN * kept)
-	assert_eq(pm.pressure_per_turn(gs, _province(gs, "jemen")), PreacherManager.PRESSURE_PER_TURN)
+	assert_eq(pm.pressure_per_turn(gs, ARABS, abyssinia), PreacherManager.PRESSURE_PER_TURN * kept)
+	assert_eq(pm.pressure_per_turn(gs, ARABS, _province(gs, "jemen")), PreacherManager.PRESSURE_PER_TURN)
 	gs.get_religion(ARABS).prestige = 100
 	assert_true(pm.dispatch(gs, ARABS, "abisynia"))
 	abyssinia.pressure[ARABS] = 50.0

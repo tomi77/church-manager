@@ -244,7 +244,7 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 		"":
 			_preach_info.text = "Koszt %d prestiżu. Presja +%s na turę przez %s, napięcie z właścicielem +%d. Prowincja przejdzie do Ciebie po %d turach z presją powyżej %d." % [
 				PreacherManager.PRESTIGE_COST,
-				UIConstants.format_number(pm.pressure_per_turn(state, state.province_graph.get_province(province_id))),
+				UIConstants.format_number(pm.pressure_per_turn(state, player.id, state.province_graph.get_province(province_id))),
 				UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION),
 				PreacherManager.CONVERSION_TURNS, int(PreacherManager.CONVERSION_PRESSURE)]
 			_preach_info.text += OwnActionTexts.protection_delay(state.province_graph.get_province(province_id), state)
@@ -277,7 +277,7 @@ func _refresh_own_action(player: Religion, prov: Province) -> void:
 	else:
 		_own_info.text = "%s\nPresja +%s na turę przez %s, napięcie z właścicielem +%d. %s" % [
 			aggression_warning(state, prov.owner),
-			UIConstants.format_number(PreacherManager.new().pressure_per_turn(state, prov)),
+			UIConstants.format_number(PreacherManager.new().pressure_per_turn(state, player.id, prov)),
 			UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION), pause]
 		_own_info.text = (_own_info.text + OwnActionTexts.protection_delay(prov, state)).strip_edges()
 

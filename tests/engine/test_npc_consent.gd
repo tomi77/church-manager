@@ -62,7 +62,8 @@ func test_eleven_of_the_starting_pairs_have_contact() -> void:
 
 func test_cost_combines_hierarchy_and_missing_contact() -> void:
 	var gs := _state()
-	for row: Array in [[60.0, EAST, 20, 30, 10], [61.0, EAST, 16, 24, 8], [60.0, WEST, 30, 45, 15], [61.0, WEST, 24, 36, 12]]:
+	for row: Array in [[DoctrineEffects.HIGH - 1.0, EAST, 20, 30, 10], [DoctrineEffects.HIGH, EAST, 16, 24, 8],
+			[DoctrineEffects.HIGH - 1.0, WEST, 30, 45, 15], [DoctrineEffects.HIGH, WEST, 24, 36, 12]]:
 		gs.get_religion(ISLAM).axes["B"] = row[0]
 		assert_eq(dm.action_cost(gs, DiplomacyManager.ALLIANCE_PRESTIGE_COST, ISLAM, row[1]), row[2], str(row))
 		assert_eq(dm.action_cost(gs, DiplomacyManager.COUNCIL_PRESTIGE_COST, ISLAM, row[1]), row[3], str(row))

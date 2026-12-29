@@ -179,6 +179,8 @@ func test_the_turn_pays_for_peace_but_not_in_the_turn_a_war_ends() -> void:
 	tm.set_ai_override(QuietAI.new())
 	for province: Province in gs.province_graph.all_provinces():
 		province.is_holy_site = false	# święte miejsca też dają prestiż
+	for religion: Religion in gs.all_religions():
+		religion.axes["D"] = 50.0	# Transcendencja też
 	tm.process_turn(gs)
 	assert_eq(gs.active_wars.size(), 0)
 	assert_eq(gs.get_religion("coptic_christianity").prestige, 100 + WarManager.PEACE_PRESTIGE_PER_TURN)

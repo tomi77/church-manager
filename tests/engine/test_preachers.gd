@@ -16,6 +16,10 @@ func _state(player_id: String) -> Node:
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
 	gs.initialize(player_id, ReligionLoader.with_provinces(
 		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+	# Środek wszystkich osi, żeby krańce doktryny (etap 9b) nie mieszały się do badanych reguł.
+	for religion: Religion in gs.all_religions():
+		religion.baseline_axes = {"A": 50.0, "B": 50.0, "C": 50.0, "D": 50.0}
+		religion.axes = religion.baseline_axes.duplicate()
 	return gs
 
 func _province(gs: Node, id: String) -> Province:
@@ -88,7 +92,7 @@ func test_player_has_two_missions_and_an_npc_one() -> void:
 		_advance(gs)
 	for id: String in ["egipt", "aleksandria"]:
 		assert_eq(_province(gs, id).get_pressure(EAST),
-			PreacherManager.MISSION_TURNS * pm.pressure_per_turn(gs, _province(gs, id)), id)
+			PreacherManager.MISSION_TURNS * pm.pressure_per_turn(gs, EAST, _province(gs, id)), id)
 	assert_eq(gs.preacher_missions.size(), 0)
 
 # === Presja ===

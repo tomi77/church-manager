@@ -71,8 +71,8 @@ func test_card_describes_the_idea_in_polish() -> void:
 	assert_eq(card.get_node("%TitleLabel").text, "Źródło idei: Islam")
 	var body: String = card.get_node("%BodyLabel").text
 	assert_string_contains(body, "Zmiana: Transcendencja o 6.0 (55 → 61).")
-	# D +6 drażni tylko Reformatorów (Doczesność): 6 × 0,2 = 1,2 na turę.
-	assert_string_contains(body, "Zdenerwuje: Reformatorzy (napięcie +1.2/turę).")
+	# D +6 drażni tylko Reformatorów (Doczesność): 6 × 0,2 = 1,2 na turę, a Hierarchia to przyspiesza.
+	assert_string_contains(body, "Zdenerwuje: Reformatorzy (napięcie +%.1f/turę)." % (1.2 * (1.0 + DoctrineEffects.TENSION)))
 	assert_string_contains(body, "Przepadnie za 5 tur.")
 	assert_false(body.contains("western_christianity"))
 	state.current_turn = state.pending_ideas[0].expires_turn

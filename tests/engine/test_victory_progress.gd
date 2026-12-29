@@ -298,6 +298,7 @@ func test_condition_restored_by_the_turn_wins_from_an_unmet_entry() -> void:
 	var east: Religion = gs.get_religion(EAST)
 	east.prestige = 605
 	gs.get_religion("islam").prestige = 300
+	gs.get_religion("islam").axes["D"] = 50.0	# Transcendencja też daje prestiż
 	# Islam bez świętych miejsc: jego prestiż, a więc i próg 600, zostaje w miejscu.
 	for province: Province in gs.province_graph.provinces_with_owner("islam"):
 		if province.is_holy_site:
