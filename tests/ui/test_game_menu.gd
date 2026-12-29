@@ -94,6 +94,29 @@ func test_escape_first_closes_what_is_open_and_then_shows_the_menu() -> void:
 	_key(KEY_ESCAPE)
 	assert_not_null(_shell._menu)
 
+func test_escape_closes_a_confirmation_before_the_window_and_the_menu() -> void:
+	(_shell.get_viewport() as SubViewport).gui_embed_subwindows = true	# klawisze idą do okienka przez grę
+	_state.get_player_religion().prestige = 1000
+	_shell.set_current_tab("world")
+	await _settle()
+	_shell.refresh()
+	var panel: ActionPanel = _shell.get_node("%WorldTab").get_node("%ActionPanel")
+	InputGuard.expire(panel)
+	panel.get_node("%InterdictButton").pressed.emit()
+	await _settle()
+	var popup: ConfirmPopup = panel.get_node("%ConfirmDialog")
+	assert_true(popup.visible)
+	_key(KEY_ESCAPE)
+	assert_false(popup.visible)
+	_key(KEY_ESCAPE)
+	assert_true(_shell.get_node("%GameWindow").visible, "w czasie blokady Esc nie działa")
+	await InputGuard.wait_out(_shell)
+	_key(KEY_ESCAPE)
+	assert_false(_shell.get_node("%GameWindow").visible)
+	assert_null(_shell._menu)
+	_key(KEY_ESCAPE)
+	assert_not_null(_shell._menu)
+
 func test_escape_goes_back_from_the_question_and_then_to_the_game() -> void:
 	_bar_button("EndTurnButton").grab_focus()
 	_key(KEY_ESCAPE)
