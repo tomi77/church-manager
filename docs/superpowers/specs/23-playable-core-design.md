@@ -1123,17 +1123,18 @@ Kraniec to wartość osi co najmniej 65 albo najwyżej 35. Skutki są lustrzane,
 
 ### 9b: pomiar prototypów (2026-12-29)
 
-Po 70 partii na wariant (7 religii × 10 ziaren). „Aktywny” gracz to prosty automat: wysyła kaznodziejów, wypowiada wojnę przy szansie od 50% i uderza tam, gdzie szansa jest największa.
+Po 350 partii na wariant (7 religii × 50). NPC losują bez ustalonego ziarna, więc każdy pomiar wychodzi trochę inaczej. Pierwsza wersja tabeli miała tylko po 70 partii i była za mało dokładna (ten sam kod dał medianę 57, a potem 53,5), dlatego w strojeniu mierzymy co najmniej 350. „Aktywny” gracz to prosty automat: wysyła kaznodziejów, wypowiada wojnę przy szansie od 50% i uderza tam, gdzie szansa jest największa.
 
 | Wariant | Mediana, bierny | Mediana, aktywny | „Święte miejsca” kończą (bierny / aktywny) |
 |---|---|---|---|
-| obecny kod | 56,5 | 50 | 36 / 36 |
-| 9b-1 | 57 | 49,5 | 29 / 36 |
-| 9b-1 + nowe własne zwycięstwa | 61 | 56 | 38 / 50 |
-| to samo bez „świętych miejsc” | 72,5 | 84 | 0 / 0 |
+| kod przed 9b | 52 | 49 | 159 / 163 |
+| 9b-1 (wdrożone) | 54 | 50 | 152 / 135 |
+| 9b-1 + nowe własne zwycięstwa | 59 | 52 | 195 / 216 |
+| to samo bez „świętych miejsc” | 75,5 | 78,5 | 0 / 0 |
 
-- **Wspólne zwycięstwo „święte miejsca” kończy około połowy partii**, najczęściej wygrywają nim Koptowie po zdobyciu Jerozolimy. Bez jego zmiany cel około 100 tur jest poza zasięgiem. **Rozstrzygnięte 2026-12-29:** utrudniamy je w 9b-2 (niżej).
-- Zachód zaczyna wygrywać własnym zwycięstwem (5 biernych partii). Islam nie wygrał własnym ani razu.
+- **Wspólne zwycięstwo „święte miejsca” kończy 40–60% partii**, najczęściej wygrywają nim Koptowie po zdobyciu Jerozolimy. Bez jego zmiany cel około 100 tur jest poza zasięgiem. **Rozstrzygnięte 2026-12-29:** utrudniamy je w 9b-2 (niżej).
+- Zachód zaczyna wygrywać własnym zwycięstwem (22 z 350 biernych partii). Islam nie wygrał własnym ani razu.
+- Bez „świętych miejsc” najczęściej wygrywają Słowianie (157 z 350 biernych partii), czyli ponad cel 30%.
 
 ### 9b-2: własne zwycięstwa
 
