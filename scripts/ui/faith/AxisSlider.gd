@@ -1,17 +1,21 @@
 class_name AxisSlider
-extends HBoxContainer
+extends VBoxContainer
 
-# Jedna oś doktryny: nazwy obu końców, strzałki wyboru kierunku i pasek z położeniem.
+# Jedna oś doktryny: nazwy obu końców, strzałki wyboru kierunku i pasek z położeniem, a pod nimi
+# linia o skutkach krańców. Na pasku nawiasy [ ] to progi, od których i do których działają.
 # Na pasku: koło = teraz, kreska = na początku gry (od niej frakcje liczą niezadowolenie),
 # kółko i romb = położenie po edykcie i po soborze w wybranym kierunku, szara kreska = środek osi.
 signal direction_chosen(direction: int)	# 0 = wybór cofnięty
 
 const DOT_RADIUS := 5.0
+const THRESHOLD_HALF := 8.0
+const THRESHOLD_CAP := 4.0
 
 var _value: float = 50.0
 var _baseline: float = 50.0
 var _after: Array[float] = []
 var _direction: int = 0
+var _limits: String = ""	# skutki obu krańców, do podpowiedzi paska
 
 @onready var _left: Button = %LeftButton
 @onready var _right: Button = %RightButton
@@ -21,6 +25,9 @@ func _ready() -> void:
 	_left.pressed.connect(choose.bind(-1))
 	_right.pressed.connect(choose.bind(1))
 	_track.draw.connect(_draw_track)
+	# Niższe strzałki, żeby linie o skutkach zmieściły się w oknie 1280x720.
+	UIConstants.compact_button(_left)
+	UIConstants.compact_button(_right)
 
 func set_poles(low: String, high: String) -> void:
 	(%LowLabel as Label).text = low
@@ -29,6 +36,12 @@ func set_poles(low: String, high: String) -> void:
 	_right.tooltip_text = "W stronę: " + high
 	_left.accessibility_name = _left.tooltip_text
 	_right.accessibility_name = _right.tooltip_text
+
+func set_limits(text: String) -> void:
+	_limits = text
+
+func show_effects(text: String) -> void:
+	(%EffectsLabel as Label).text = text
 
 # Ponowne wskazanie tego samego kierunku cofa wybór.
 func choose(direction: int) -> void:
@@ -46,6 +59,8 @@ func show_axis(value: float, baseline: float, direction: int, after: Array[float
 	_track.tooltip_text = "Teraz %d, na początku %d." % [roundi(value), roundi(baseline)]
 	if not after.is_empty():
 		_track.tooltip_text += " Po edykcie %d, po soborze %d." % [roundi(after[0]), roundi(after[1])]
+	if _limits != "":
+		_track.tooltip_text += "\n" + _limits
 	_track.queue_redraw()
 
 # Gdy w tej turze niczego już nie da się zmienić, strzałki nie przyjmują wyboru.
@@ -61,6 +76,8 @@ func _draw_track() -> void:
 	var ink := UIConstants.COLOR_INK
 	_track.draw_line(Vector2(_x(0.0), y), Vector2(_x(100.0), y), UIConstants.COLOR_AXIS_LINE, 2.0)
 	_track.draw_line(Vector2(_x(50.0), y - 5.0), Vector2(_x(50.0), y + 5.0), UIConstants.COLOR_AXIS_LINE, 2.0)
+	_draw_threshold(DoctrineEffects.LOW, -1.0)
+	_draw_threshold(DoctrineEffects.HIGH, 1.0)
 	_track.draw_line(Vector2(_x(_baseline), y - 11.0), Vector2(_x(_baseline), y + 11.0), ink, 2.0)
 	for value: float in _after:
 		_track.draw_line(Vector2(_x(_value), y), Vector2(_x(value), y), UIConstants.COLOR_AXIS_CHANGE, 3.0)
@@ -71,3 +88,11 @@ func _draw_track() -> void:
 		_track.draw_circle(Vector2(_x(_after[0]), y), 4.0, UIConstants.COLOR_WINDOW)
 		_track.draw_arc(Vector2(_x(_after[0]), y), 4.0, 0.0, TAU, 20, UIConstants.COLOR_AXIS_CHANGE, 2.0, true)
 	_track.draw_circle(Vector2(_x(_value), y), DOT_RADIUS, ink, true, -1.0, true)
+
+# Nawias otwarty w stronę krańca: „]” przy dolnym progu, „[” przy górnym.
+func _draw_threshold(value: float, toward: float) -> void:
+	var x := _x(value)
+	var y := _track.size.y * 0.5
+	var cap := Vector2(toward * THRESHOLD_CAP, 0.0)
+	_track.draw_polyline(PackedVector2Array([Vector2(x, y - THRESHOLD_HALF) + cap, Vector2(x, y - THRESHOLD_HALF),
+		Vector2(x, y + THRESHOLD_HALF), Vector2(x, y + THRESHOLD_HALF) + cap]), UIConstants.COLOR_INK, 1.0)

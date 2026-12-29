@@ -230,3 +230,11 @@ static func tension_style(phase: int) -> StyleBoxFlat:
 	var style: StyleBoxFlat = THEME.get_stylebox("fill", "ProgressBar").duplicate()
 	style.bg_color = FACTION_PHASE_COLORS.get(phase, COLOR_MUTED)
 	return style
+
+# Niższa wersja przycisku z motywu, dla ciasnych okien. Wołać, gdy przycisk jest już w drzewie.
+static func compact_button(button: Button) -> void:
+	for style_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var style: StyleBox = button.get_theme_stylebox(style_name).duplicate()
+		style.content_margin_top = 1.0
+		style.content_margin_bottom = 1.0
+		button.add_theme_stylebox_override(style_name, style)

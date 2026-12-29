@@ -27,9 +27,13 @@ func _ready() -> void:
 		var slider := _slider(axis)
 		slider.set_poles(UIConstants.AXIS_POLE_NAMES[axis][-1], UIConstants.AXIS_POLE_NAMES[axis][1])
 		slider.direction_chosen.connect(_on_direction_chosen.bind(axis))
+		slider.set_limits(DoctrineTexts.limits(axis))
+	(%LegendLabel as Label).text += "     [ ]  progi %d i %d" % [DoctrineEffects.LOW, DoctrineEffects.HIGH]
 	_edict_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_EDICT))
 	_council_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_COUNCIL))
 	_imperial_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_IMPERIAL_COUNCIL))
+	for button: Button in [_edict_btn, _council_btn, _imperial_btn]:
+		UIConstants.compact_button(button)
 	refresh()
 
 func bind_state(s: Node) -> void:
@@ -64,6 +68,8 @@ func _refresh_slider(dm: DoctrineManager, religion: Religion, axis: String) -> v
 			after.append(_after(dm, value, kind))
 	_slider(axis).set_locked(_closed_reason(dm, religion) != "")
 	_slider(axis).show_axis(value, religion.baseline_axes.get(axis, value), direction, after)
+	_slider(axis).show_effects(DoctrineTexts.line(axis, value) if after.is_empty() \
+			else DoctrineTexts.change_line(axis, value, after[0], after[1]))
 
 func _after(dm: DoctrineManager, value: float, kind: String) -> float:
 	return clampf(value + dm.action_delta(kind) * _direction, 0.0, 100.0)

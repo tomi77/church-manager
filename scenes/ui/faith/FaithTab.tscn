@@ -45,7 +45,7 @@ theme_override_constants/margin_bottom = 0
 
 [node name="DoctrinePage" type="VBoxContainer" parent="VBox/Scroll/Gutter"]
 unique_name_in_owner = true
-theme_override_constants/separation = 3
+theme_override_constants/separation = 0
 
 [node name="TraitCard" parent="VBox/Scroll/Gutter/DoctrinePage" instance=ExtResource("3")]
 unique_name_in_owner = true
@@ -54,6 +54,7 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="Separator" type="HSeparator" parent="VBox/Scroll/Gutter/DoctrinePage"]
+theme_override_constants/separation = 4
 
 [node name="DoctrineActions" parent="VBox/Scroll/Gutter/DoctrinePage" instance=ExtResource("5")]
 unique_name_in_owner = true

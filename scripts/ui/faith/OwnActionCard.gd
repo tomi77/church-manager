@@ -21,6 +21,7 @@ var state: Node = null
 
 func _ready() -> void:
 	_use_btn.pressed.connect(_on_use_pressed)
+	UIConstants.compact_button(_use_btn)
 	refresh()
 
 func bind_state(s: Node) -> void:

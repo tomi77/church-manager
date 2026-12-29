@@ -144,6 +144,41 @@ func test_defeated_player_sees_game_over_without_selection() -> void:
 	t.refresh()
 	assert_eq(_preview(actions), "Twoja rozgrywka jest już zakończona.")
 
+func _effects(actions: DoctrineActions, axis: String) -> String:
+	return (_slider(actions, axis).get_node("%EffectsLabel") as Label).text
+
+func test_every_axis_says_what_the_current_position_gives() -> void:
+	var state := _state()
+	var west: Religion = state.get_player_religion()
+	west.axes = {"A": DoctrineEffects.HIGH, "B": DoctrineEffects.LOW, "C": 50.0, "D": DoctrineEffects.HIGH - 1.0}
+	var t := await _tab(state)
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	for axis: String in DoctrineActions.AXES:
+		assert_eq(_effects(actions, axis), DoctrineTexts.line(axis, west.get_axis(axis)), axis)
+
+func test_chosen_direction_says_what_the_change_will_do_until_taken_back() -> void:
+	var state := _state()
+	var west: Religion = state.get_player_religion()
+	west.axes["B"] = DoctrineEffects.HIGH + DoctrineManager.EDICT_MAX_DELTA
+	var t := await _tab(state)
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	var other := _effects(actions, "A")
+	_choose(actions, "B", -1)
+	assert_string_starts_with(_effects(actions, "B"), "Tylko sobór opuści")
+	assert_eq(_effects(actions, "A"), other, "pozostałe osie bez zmian")
+	_choose(actions, "B", -1)
+	assert_eq(_effects(actions, "B"), DoctrineTexts.line("B", west.get_axis("B")))
+
+func test_after_the_action_the_line_shows_the_new_position() -> void:
+	var state := _state()
+	var west: Religion = state.get_player_religion()
+	west.axes["B"] = DoctrineEffects.HIGH
+	var t := await _tab(state)
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	_choose(actions, "B", -1)
+	_pick(actions, "EdictButton")
+	assert_eq(_effects(actions, "B"), DoctrineTexts.line("B", west.get_axis("B")))
+
 func test_slider_shows_now_the_start_and_both_changes() -> void:
 	var state := _state()
 	var west: Religion = state.get_player_religion()
@@ -152,11 +187,12 @@ func test_slider_shows_now_the_start_and_both_changes() -> void:
 	var t := await _tab(state)
 	var actions: DoctrineActions = t.get_node("%DoctrineActions")
 	var track: Control = _slider(actions, "B").get_node("%Track")
-	assert_eq(track.tooltip_text, "Teraz 97, na początku 80.")
+	var limits := "\n" + DoctrineTexts.limits("B")
+	assert_eq(track.tooltip_text, "Teraz 97, na początku 80." + limits)
 	_choose(actions, "B", 1)
-	assert_eq(track.tooltip_text, "Teraz 97, na początku 80. Po edykcie 100, po soborze 100.", "oś kończy się na 100")
+	assert_eq(track.tooltip_text, "Teraz 97, na początku 80. Po edykcie 100, po soborze 100." + limits, "oś kończy się na 100")
 	_choose(actions, "B", -1)
-	assert_eq(track.tooltip_text, "Teraz 97, na początku 80. Po edykcie 92, po soborze 87.")
+	assert_eq(track.tooltip_text, "Teraz 97, na początku 80. Po edykcie 92, po soborze 87." + limits)
 
 func test_only_one_direction_is_chosen_and_a_second_press_takes_it_back() -> void:
 	var t := await _tab(_state())

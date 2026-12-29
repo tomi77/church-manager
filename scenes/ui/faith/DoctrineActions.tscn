@@ -5,9 +5,10 @@
 
 [node name="DoctrineActions" type="VBoxContainer"]
 script = ExtResource("1")
-theme_override_constants/separation = 2
+theme_override_constants/separation = 0
 
 [node name="LegendLabel" type="Label" parent="."]
+unique_name_in_owner = true
 theme_type_variation = &"Caption"
 text = "●  teraz     |  na początku gry     ○  po edykcie     ◆  po soborze"
 

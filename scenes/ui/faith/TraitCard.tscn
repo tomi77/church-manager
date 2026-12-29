@@ -9,7 +9,7 @@ script = ExtResource("1")
 theme_override_styles/panel = SubResource("plain")
 
 [node name="VBox" type="VBoxContainer" parent="."]
-theme_override_constants/separation = 2
+theme_override_constants/separation = 0
 
 [node name="NameLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true

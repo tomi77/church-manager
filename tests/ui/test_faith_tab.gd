@@ -97,9 +97,23 @@ func _assert_doctrine_fits(state: Node, label: String) -> void:
 	shell.bind_state(state)
 	shell.set_current_tab("faith")
 	var t: FaithTab = shell.get_node("%FaithTab")
-	t.get_node("%DoctrineActions").get_node("%BSlider").choose(-1)
-	for i in 4:
-		await get_tree().process_frame
-	var bar: VScrollBar = t.get_node("%Scroll").get_v_scroll_bar()
-	assert_lte(bar.max_value, bar.page, label)
+	var actions: DoctrineActions = t.get_node("%DoctrineActions")
+	var scroll: ScrollContainer = t.get_node("%Scroll")
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	# Bez wyboru, potem każda oś w obie strony: linia o skutkach ma wtedy różną długość.
+	var choices: Array = [["A", 0]]
+	for axis: String in DoctrineActions.AXES:
+		choices.append_array([[axis, -1], [axis, 1]])
+	for choice: Array in choices:
+		actions._on_direction_chosen(choice[1], choice[0])
+		for i in 3:
+			await get_tree().process_frame
+		var where := "%s, wybór %s %d" % [label, choice[0], choice[1]]
+		assert_lte(bar.max_value, bar.page, where)
+		for axis: String in DoctrineActions.AXES:
+			var line: Label = actions.get_node("%%%sSlider" % axis).get_node("%EffectsLabel")
+			assert_eq(line.get_visible_line_count(), line.get_line_count(), where)
+			# Jeden wiersz o położeniu; po wyborze kierunku najwyżej nagłówek i skutki.
+			assert_lte(line.get_line_count(), 2 if axis == choice[0] and choice[1] != 0 else 1, "%s, oś %s" % [where, axis])
+			assert_lte(line.get_global_rect().end.x, scroll.get_global_rect().end.x, where)
 	shell.free()
