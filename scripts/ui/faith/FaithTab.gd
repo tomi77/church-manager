@@ -60,11 +60,10 @@ func refresh() -> void:
 	_doctrine_actions.refresh()
 	_scholar_panel.refresh()
 	_idea_inbox.refresh()
-	var count := DoctrineManager.new().inbox_count(state, state.get_player_religion())
-	_page_buttons[Page.SCHOLARS].text = "Uczeni i idee" + (" (%d)" % count if count > 0 else "")
+	var items := DoctrineManager.new().inbox_items(state, state.get_player_religion())
+	_page_buttons[Page.SCHOLARS].text = "Uczeni i idee" + (" (%d)" % items.size() if not items.is_empty() else "")
 	# Nowa idea sama odsłania swoją kartę, bo przepada po kilku turach.
 	# Sama liczba nie wystarczy: w jednej turze jedna idea może przepaść, a druga przyjść.
-	var items := DoctrineManager.new().inbox_items(state, state.get_player_religion())
 	for item: Variant in items:
 		if items.count(item) > _seen_items.count(item):
 			show_page(Page.SCHOLARS)
