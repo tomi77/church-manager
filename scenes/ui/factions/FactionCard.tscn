@@ -7,14 +7,38 @@ script = ExtResource("1")
 size_flags_horizontal = 3
 
 [node name="VBox" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 5
 
-[node name="NameLabel" type="Label" parent="VBox"]
+[node name="Title" type="HBoxContainer" parent="VBox"]
+
+[node name="NameLabel" type="Label" parent="VBox/Title"]
 autowrap_mode = 3
 unique_name_in_owner = true
+size_flags_horizontal = 3
 text = "(brak)"
 theme_type_variation = &"Heading"
 
-[node name="PhaseLabel" type="Label" parent="VBox"]
+[node name="InfluenceLabel" type="Label" parent="VBox/Title"]
+unique_name_in_owner = true
+text = "wpływ"
+theme_type_variation = &"Caption"
+
+[node name="InfluenceValue" type="Label" parent="VBox/Title"]
+unique_name_in_owner = true
+text = "0%"
+theme_type_variation = &"Metric"
+theme_override_font_sizes/font_size = 24
+
+[node name="State" type="HBoxContainer" parent="VBox"]
+theme_override_constants/separation = 14
+
+[node name="DominantLabel" type="Label" parent="VBox/State"]
+unique_name_in_owner = true
+visible = false
+text = "★ Frakcja dominująca"
+theme_override_font_sizes/font_size = 15
+
+[node name="PhaseLabel" type="Label" parent="VBox/State"]
 unique_name_in_owner = true
 text = ""
 theme_type_variation = &"Caption"
@@ -26,55 +50,61 @@ visible = false
 text = "Schizma w następnej turze!"
 theme_type_variation = &"Warning"
 
-[node name="Separator1" type="HSeparator" parent="VBox"]
+[node name="Tension" type="HBoxContainer" parent="VBox"]
+theme_override_constants/separation = 10
 
-[node name="InfluenceValue" type="Label" parent="VBox"]
-unique_name_in_owner = true
-text = "0%"
-theme_type_variation = &"Metric"
+[node name="TensionLabel" type="Label" parent="VBox/Tension"]
+custom_minimum_size = Vector2(76, 0)
+text = "Napięcie"
 
-[node name="InfluenceLabel" type="Label" parent="VBox"]
+[node name="TensionBar" type="ProgressBar" parent="VBox/Tension"]
 unique_name_in_owner = true
-text = "wpływ"
-theme_type_variation = &"Caption"
-
-[node name="TensionBar" type="ProgressBar" parent="VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 12)
+size_flags_horizontal = 3
+size_flags_vertical = 4
 max_value = 100.0
 value = 0.0
 show_percentage = false
 
-[node name="TensionValue" type="Label" parent="VBox"]
+[node name="TensionValue" type="Label" parent="VBox/Tension"]
 unique_name_in_owner = true
-text = "napięcie 0"
-theme_type_variation = &"Caption"
+custom_minimum_size = Vector2(34, 0)
+text = "0"
+horizontal_alignment = 2
 
-[node name="Separator2" type="HSeparator" parent="VBox"]
+[node name="Preferences" type="HBoxContainer" parent="VBox"]
+theme_override_constants/separation = 10
 
-[node name="PreferencesLabel" type="Label" parent="VBox"]
+[node name="PreferencesLabel" type="Label" parent="VBox/Preferences"]
 unique_name_in_owner = true
-text = "preferencje"
-theme_type_variation = &"Caption"
+custom_minimum_size = Vector2(76, 0)
+text = "Dąży do"
 
-[node name="PreferencesList" type="Label" parent="VBox"]
+[node name="PreferencesList" type="Label" parent="VBox/Preferences"]
 autowrap_mode = 3
 unique_name_in_owner = true
+size_flags_horizontal = 3
 text = ""
-theme_type_variation = &"Caption"
 
 [node name="Responses" type="VBoxContainer" parent="VBox"]
 unique_name_in_owner = true
 visible = false
+theme_override_constants/separation = 4
 
-[node name="SuppressButton" type="Button" parent="VBox/Responses"]
+[node name="Buttons" type="HBoxContainer" parent="VBox/Responses"]
+theme_override_constants/separation = 8
+
+[node name="SuppressButton" type="Button" parent="VBox/Responses/Buttons"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 text = "Stłum"
 
-[node name="DialogButton" type="Button" parent="VBox/Responses"]
+[node name="DialogButton" type="Button" parent="VBox/Responses/Buttons"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 text = "Dialoguj"
 
-[node name="ConcessionButton" type="Button" parent="VBox/Responses"]
+[node name="ConcessionButton" type="Button" parent="VBox/Responses/Buttons"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 text = "Koncesja"

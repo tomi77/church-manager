@@ -61,7 +61,7 @@ func test_card_tension_value_shows_rounded_int():
 	var f := _make_faction("x", "X", 0.3, 35.7)
 	var c := await _instance_card()
 	c.bind_faction(f, false)
-	assert_eq(c.get_node("%TensionValue").text, "napięcie 36")
+	assert_eq(c.get_node("%TensionValue").text, "36")
 	assert_almost_eq(c.get_node("%TensionBar").value, 35.7, 0.01)
 
 func test_card_phase_label_uses_schism_manager_phase_zero():
@@ -171,6 +171,9 @@ func test_card_dominant_has_gold_border():
 	assert_eq(sb.border_color.to_html(false), "9a6c1f")
 	assert_eq(sb.border_width_left, 2)
 	assert_eq(sb.border_width_top, 2)
+	assert_true(c.get_node("%DominantLabel").visible, "nie tylko kolor ramki")
+	c.bind_faction(f, false)
+	assert_false(c.get_node("%DominantLabel").visible)
 
 func test_card_non_dominant_has_the_plain_panel():
 	var f := _make_faction("x", "X", 0.3, 0.0)
@@ -190,14 +193,14 @@ func test_card_handles_tension_zero():
 	var f := _make_faction("x", "X", 0.3, 0.0)
 	var c := await _instance_card()
 	c.bind_faction(f, false)
-	assert_eq(c.get_node("%TensionValue").text, "napięcie 0")
+	assert_eq(c.get_node("%TensionValue").text, "0")
 	assert_eq(c.get_node("%PhaseLabel").text, UIConstants.FACTION_PHASE_LABELS[0])
 
 func test_card_handles_tension_max():
 	var f := _make_faction("x", "X", 0.3, 100.0)
 	var c := await _instance_card()
 	c.bind_faction(f, false)
-	assert_eq(c.get_node("%TensionValue").text, "napięcie 100")
+	assert_eq(c.get_node("%TensionValue").text, "100")
 	assert_eq(c.get_node("%PhaseLabel").text, UIConstants.FACTION_PHASE_LABELS[3])
 
 func test_card_bind_before_inside_tree_deferred_to_ready():

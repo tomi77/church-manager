@@ -4,6 +4,7 @@ extends PanelContainer
 signal response_chosen(faction_id: String, action: String)
 
 @onready var _name_label: Label = %NameLabel
+@onready var _dominant_label: Label = %DominantLabel
 @onready var _phase_label: Label = %PhaseLabel
 @onready var _schism_warning: Label = %SchismWarningLabel
 @onready var _influence_value: Label = %InfluenceValue
@@ -56,7 +57,7 @@ func refresh() -> void:
 	_name_label.text = _faction.display_name
 	_influence_value.text = "%d%%" % clampi(int(round(_faction.influence * 100.0)), 0, 100)
 	_tension_bar.value = _faction.tension
-	_tension_value.text = "napięcie %d" % int(round(_faction.tension))
+	_tension_value.text = str(roundi(_faction.tension))
 	_apply_phase()
 	_schism_warning.visible = _schism_imminent
 	_apply_preferences()
@@ -71,11 +72,14 @@ func _apply_responses() -> void:
 	_suppress_btn.disabled = not _can_respond or _prestige < SchismManager.SUPPRESS_PRESTIGE_COST
 	_dialog_btn.disabled = not _can_respond
 	_concession_btn.disabled = not _can_respond or _prestige < SchismManager.KONCESJA_PRESTIGE_COST
-	_suppress_btn.tooltip_text = "Napięcie -%d, wpływ frakcji -%d%%, koszt %d prestiżu" % [
+	_suppress_btn.text = "Stłum (%d⚑)" % SchismManager.SUPPRESS_PRESTIGE_COST
+	_concession_btn.text = "Koncesja (%d⚑)" % SchismManager.KONCESJA_PRESTIGE_COST
+	_suppress_btn.tooltip_text = "Napięcie −%d, wpływ frakcji −%d%%, koszt %d prestiżu" % [
 		int(SchismManager.TENSION_REDUCE_STLUM), int(SchismManager.INFLUENCE_REDUCE_STLUM * 100.0),
 		SchismManager.SUPPRESS_PRESTIGE_COST]
-	_dialog_btn.tooltip_text = "Napięcie -%d, oś przesuwa się ku frakcji" % int(SchismManager.TENSION_REDUCE_DIALOGUJ)
-	_concession_btn.tooltip_text = "Napięcie -%d, koszt %d prestiżu" % [
+	_dialog_btn.tooltip_text = "Napięcie −%d, a doktryna przesuwa się ku frakcji o %d" % [
+		int(SchismManager.TENSION_REDUCE_DIALOGUJ), int(SchismManager.AXIS_CONCESSION_DIALOGUJ)]
+	_concession_btn.tooltip_text = "Napięcie −%d, koszt %d prestiżu" % [
 		int(SchismManager.TENSION_REDUCE_KONCESJA), SchismManager.KONCESJA_PRESTIGE_COST]
 
 func _apply_phase() -> void:
@@ -101,4 +105,5 @@ func _apply_preferences() -> void:
 	_preferences_list.text = " · ".join(parts)
 
 func _apply_style() -> void:
+	_dominant_label.visible = _is_dominant
 	theme_type_variation = &"SelectedPanel" if _is_dominant else &"PanelContainer"

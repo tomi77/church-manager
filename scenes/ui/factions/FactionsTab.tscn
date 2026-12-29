@@ -19,6 +19,15 @@ theme_override_constants/margin_top = 0
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 0
 
-[node name="CardsContainer" type="VBoxContainer" parent="Scroll/Gutter"]
+[node name="VBox" type="VBoxContainer" parent="Scroll/Gutter"]
+size_flags_horizontal = 3
+
+[node name="InfoLabel" type="Label" parent="Scroll/Gutter/VBox"]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
+[node name="CardsContainer" type="VBoxContainer" parent="Scroll/Gutter/VBox"]
 unique_name_in_owner = true
 size_flags_horizontal = 3

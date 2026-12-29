@@ -315,3 +315,59 @@ func test_schism_warning_disappears_after_tension_lowered():
 	_card(t, "Sufici").get_node("%SuppressButton").emit_signal("pressed")
 	await get_tree().process_frame
 	assert_false(_warning(t, "Sufici").visible)
+
+func test_window_names_the_effects_and_then_why_there_is_no_answer() -> void:
+	var state := _make_state("islam")
+	add_child_autofree(state)
+	var rel: Religion = state.get_player_religion()
+	rel.prestige = SchismManager.SUPPRESS_PRESTIGE_COST
+	rel.get_faction("ulama").tension = 60.0
+	var t := await _instance_tab(state)
+	var card: FactionCard = _cards(t)[0]
+	var info: Label = t.get_node("%InfoLabel")
+	assert_string_contains(info.text, "Stłum (napięcie −15, wpływ −10%)")
+	assert_string_contains(info.text, "Na wyszarzone brakuje prestiżu.")
+	card.get_node("%DialogButton").grab_focus()
+	card.get_node("%DialogButton").pressed.emit()
+	assert_eq(info.text, "W tej turze była już odpowiedź na żądania frakcji.")
+	assert_true(card.get_node("%DialogButton").has_focus(), "odświeżenie nie zabiera fokusu")
+	rel.defeated_at_turn = 1
+	t.refresh()
+	assert_eq(info.text, "Twoja rozgrywka jest już zakończona.")
+	rel.get_faction("ulama").tension = 0.0
+	t.refresh()
+	assert_eq(info.text, "Twoja rozgrywka jest już zakończona.")
+	rel.defeated_at_turn = -1
+	t.refresh()
+	assert_eq(info.text, "Odpowiedzieć możesz frakcji o napięciu od 40. Teraz panuje spokój.")
+
+func test_cards_follow_their_factions_when_the_order_changes() -> void:
+	var state := _make_state("islam")
+	add_child_autofree(state)
+	var rel: Religion = state.get_player_religion()
+	rel.get_faction("ulama").tension = 60.0
+	var t := await _instance_tab(state)
+	var card: FactionCard = _cards(t)[0]
+	var button: Button = card.get_node("%DialogButton")
+	button.grab_focus()
+	rel.get_faction("ulama").influence = 0.1
+	t.refresh()
+	assert_eq(_cards(t)[2], card)
+	assert_eq(card.get_node("%NameLabel").text, "Ulema")
+	assert_true(button.has_focus())
+
+# Spec 25: trzy karty, w tym jedna z odpowiedziami, mieszczą się w najmniejszym oknie.
+func test_three_cards_fit_the_smallest_window() -> void:
+	var state := _make_state("eastern_christianity")
+	add_child_autofree(state)
+	state.get_player_religion().factions[1].tension = 70.0
+	var shell: MainShell = preload("res://scenes/ui/MainShell.tscn").instantiate()
+	add_child_autofree(shell)
+	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	shell.size = Vector2(1280, 720)
+	shell.bind_state(state)
+	shell.set_current_tab("factions")
+	for i in 4:
+		await get_tree().process_frame
+	var bar: VScrollBar = shell.get_node("%FactionsTab").get_node("Scroll").get_v_scroll_bar()
+	assert_lte(bar.max_value, bar.page)
