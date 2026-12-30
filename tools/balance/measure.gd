@@ -26,6 +26,8 @@ const GOAL_FACTION_BLOCKS_AT := 45.0	# a od tego nie robi soborów
 const ARABIAN := "arabian_paganism"
 const ARABIAN_SAVINGS := 450			# przy 350–400 nie wygrywa ani razu (spec 23)
 const ARABIAN_FACTION_TENSION := 70.0
+# Islam tylko się broni i nawraca: pierwsza wojna zaczepna ściąga na niego koalicję sąsiadów (spec 23).
+const DEFENSIVE := "islam"
 
 var _gs: Node
 var _ai := AIManager.new()
@@ -66,7 +68,8 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 					_use_diplomacy(me)
 			if not goal or me.id != ARABIAN:
 				_preach(me, goal)
-				_start_war(me, goal)
+				if not goal or me.id != DEFENSIVE:
+					_start_war(me, goal)
 			_fight(me, goal)
 		turns.process_turn(_gs)
 	var outcome: GameOutcome = _gs.game_outcome
@@ -83,7 +86,7 @@ func _needed_ids(religion_id: String) -> Array:
 		"western_christianity":
 			return [VictoryManager.WESTERN_ROME_ID]
 		"eastern_christianity":
-			return ["konstantynopol", "lewant", "jerozolima", "aleksandria", "rzym"]
+			return VictoryManager.EAST_CHRISTIANITY_IDS
 		"zoroastrianism":
 			return [VictoryManager.ZOROASTRIANISM_PERSEPOLIS_ID]
 		"coptic_christianity":
