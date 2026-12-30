@@ -1353,22 +1353,23 @@ Cel: świat jest mniej przewidywalny, a gracz ma w pokoju jeszcze jedną decyzj�
 
 ## Etap 9e: kultura pogan (projekt przyjęty 2026-12-30)
 
-Cel: religie pogańskie rozchodzą się inaczej niż monoteizmy. Nie wysyłają kaznodziejów, sąsiadów przyciąga ich kultura (uwagi dwóch graczy z 2026-12-30). Liczby są punktem wyjścia do pomiaru. Cele pomiaru jak w 9b-2: mediana biernych około 100 tur, nikt powyżej 30%.
+Cel: religie pogańskie rozchodzą się inaczej niż monoteizmy. Nie wysyłają kaznodziejów, sąsiadów przyciąga ich kultura (uwagi dwóch graczy z 2026-12-30). Liczby przyjęte 2026-12-30 po pomiarze prototypu (niżej). Cele pomiaru jak w 9b-2: mediana biernych około 100 tur, nikt powyżej 30%.
 
 **1. Kultura** (każda religia z rodziny `pagan`: Słowianie, Religie Arabskie i ich schizmy; tak samo gracz i NPC)
 - Pogańska religia nie może wysłać kaznodziejów.
-- Do 50 punktów presja rośnie jak bierna: 2 na turę od każdej sąsiedniej prowincji, 1 w górach i na pustyni.
-- Powyżej 50 rośnie dalej, o połowę wolniej, i nie opada, dopóki kultura działa. Nawrócenie bez zmian: powyżej 85 przez 3 tury, nigdy ostatnia prowincja.
-- Powyżej 50 kultura nie działa na sojusznika ani na przeciwnika w wojnie.
+- Do 50 punktów presja rośnie jak bierna: 2 na turę od każdej sąsiedniej prowincji, 1 w górach i na pustyni, razy siła kultury tej prowincji (punkt 2) i odporność celu.
+- Powyżej 50 rośnie dalej, w tempie 30%, i nie opada, dopóki kultura działa. Nawrócenie bez zmian: powyżej 85 przez 3 tury, nigdy ostatnia prowincja.
+- Powyżej 50 kultura nie działa na sojusznika ani na przeciwnika w wojnie; presja opada wtedy do 50, tak jak po odejściu kaznodziejów.
 
 **2. Siła kultury prowincji** (mnożniki)
+- Liczba prowincji religii: 7 podzielone przez tę liczbę, najwyżej 3,5 (pomysł użytkownika z 2026-12-30: rozległa kultura jest niejednolita, więc słabsza).
 - Wierni: obecna liczba podzielona przez stan ze startu gry.
 - Stojąca świątynia: +50%.
 - Plemienny pluralizm: +50% (zamiast dodatkowej misji kaznodziejów).
 - Oś A: niski Dogmatyzm +25%, wysoki −25%, tak jak u kaznodziejów.
 
 **3. Święto** (przycisk w oknie własnej prowincji granicznej)
-- Kosztuje 20 prestiżu, trwa 5 tur i podwaja kulturę tej prowincji. Jedno naraz w całej religii.
+- Kosztuje 20 prestiżu, trwa 5 tur i potraja kulturę tej prowincji. Jedno naraz w całej religii.
 - Nie podnosi napięcia i nie kończy początkowego okresu pokoju.
 - NPC świętują, gdy po zapłacie zostaje im zapas prestiżu.
 
@@ -1376,7 +1377,21 @@ Cel: religie pogańskie rozchodzą się inaczej niż monoteizmy. Nie wysyłają 
 
 **5. Interfejs:** w oknie obcej prowincji postęp kultury i z czego wynika; w oknie własnej granicznej przycisk święta; na mapie ludziki przy ognisku; w podsumowaniu tury prowincja, która sama przyjęła wiarę.
 
-**Ryzyka do pomiaru:** Arabowie mogą być za słabi (na każdego obcego sąsiada naciska jedna prowincja, przez pustynię albo góry), a Słowianie za mocni (na Italię Północną naciskają trzy). Wtedy Arabowie dostają mocniejszą premię, a Słowianie wolniejszą kulturę.
+**Pomiar prototypu z 2026-12-30** (zero błędów, w nawiasie liczba partii):
+
+| Wariant | Mediana biernych | Słowianie | Zoroastryzm | Dążący Słowianie | Dążący Arabowie |
+|---|---|---|---|---|---|
+| zasady sprzed 9e (175) | 109 | 27% | 22% | 8 z 50 | 34 z 50 |
+| pierwszy projekt: tempo 50%, bez liczby prowincji, święto ×2 (175) | 101 | 44% | 25% | – | – |
+| tempo 30%, pluralizm ×6, święto ×2 (350) | 104 | 31% | 25% | 1 z 50 | 17 z 50 |
+| tempo 30%, liczba prowincji, święto ×2 (350) | 114 | 27% | 30% | 5 z 50 | 20 z 50 |
+| tempo 30%, liczba prowincji, święto znosi spowolnienie (175) | 97 | 47% | 20% | 6 z 50 | 27 z 50 |
+| **przyjęte: tempo 30%, liczba prowincji, święto ×3** (175) | 104 | 28% | 33% | 8 z 50 | 22 z 50 |
+
+- Bez premii za małą liczbę prowincji Arabowie prawie nie nawracali (0,26 prowincji na partię), a z nią 1,17. Słowianie nawracają 1,56, przed 9e 1,17.
+- Wojujący poganin wygrywa 6 ze 100 partii (zmierzone ze świętem ×2), przed 9e 2 ze 100.
+- Zoroastryzm trzeba sprawdzić na gotowym kodzie na 1400 partiach.
+- **Do etapu 11:** Arabowie dążący do celu wygrywają rzadziej niż przed 9e, przyczyna nieznana.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
