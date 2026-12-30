@@ -1148,28 +1148,42 @@ Każde trzeba utrzymać przez 10 kolejnych tur.
 
 | Religia | Warunki |
 |---|---|
-| Islam | Mekka, Jerozolima, razem 5 prowincji |
+| Islam | Mekka, Jerozolima, razem 4 prowincje |
 | Chrześcijaństwo Zachodnie | Rzym, razem 5 prowincji, prestiż co najmniej 600 |
 | Chrześcijaństwo Wschodnie | Konstantynopol, Lewant, Jerozolima, Aleksandria, Rzym |
-| Zoroastryzm | Persepolis, razem 5 prowincji |
+| Zoroastryzm | Persepolis, razem 6 prowincji |
 | Koptyjski Kościół | Aleksandria, Egipt, Abisynia i 2 inne prowincje, Transcendencja od 85, trzy frakcje z napięciem poniżej 50 |
-| Religie Słowiańskie | siedem świętych gajów i 2 inne prowincje, Dogmatyzm i Hierarchia najwyżej 30 |
-| Religie Arabskie | bez zmian warunków (dziś 15 tur) |
+| Religie Słowiańskie | siedem świętych gajów i 4 inne prowincje (razem 11), Dogmatyzm i Hierarchia najwyżej 30 |
+| Religie Arabskie | Mekka, Dogmatyzm od 60, Hierarchia od 55, Synkretyzm do 40, Transcendencja od 65 (każdy próg o 5 łatwiejszy niż dotąd), trzy frakcje |
 
 - Prowincje bezpośrednich wasali liczą się patronowi, także święte miejsca. Dopóki religia jest wasalem, jej własne zwycięstwo się nie nalicza, więc nikt nie wygrywa ziemią, którą liczy patron.
-- „2 inne prowincje” zastępują warunek wygranej wojny albo zdobytej prowincji (`homeland_secured`). Sama wygrana wojna już nie wystarcza.
-- Wspólne zwycięstwo „święte miejsca” (`holy_land`) wymaga wszystkich własnych świętych miejsc i co najmniej trzech cudzych zamiast jednego, nadal przez 20 tur (decyzja użytkownika z 2026-12-29). Liczbę cudzych miejsc potwierdza pomiar.
+- „Inne prowincje” u Słowian i Koptów zastępują warunek wygranej wojny albo zdobytej prowincji (`homeland_secured`). Sama wygrana wojna już nie wystarcza.
+- Wspólne zwycięstwo „święte miejsca” (`holy_land`) wymaga wszystkich własnych świętych miejsc i co najmniej trzech cudzych zamiast jednego, nadal przez 20 tur (decyzja użytkownika z 2026-12-29). Pomiar to potwierdził: kończy tak 0–2 z 350 biernych partii, przy dwóch cudzych 14.
 - Dominacja, hegemonia i przegrane bez zmian. Zwycięstwa wspólne liczą tylko własne prowincje.
 
 ### 9b-2: zgrubne strojenie
 
-70 partii z biernym graczem i 70 z prostym aktywnym graczem. Cele:
+Po 350 partii na wariant. Cele:
 
 - mediana końca biernych partii około tury 100;
 - żadna religia nie wygrywa więcej niż 30% partii;
 - każda religia wygrywa własnym zwycięstwem choć raz, a jeśli NPC tego nie potrafi, robi to prosty aktywny gracz.
 
 Najpierw obniżamy liczby. Zmiana zachowania NPC wymaga decyzji użytkownika.
+
+**Pomiar z 2026-12-30** (prototyp, liczby z tabeli wyżej). „Dążący” gracz to automat, który robi sobory w stronę wymaganych osi, uspokaja frakcje, prowadzi dyplomację i walczy najpierw o potrzebne prowincje.
+
+| Bierny gracz | Mediana | Najczęstszy zwycięzca |
+|---|---|---|
+| liczby wyjściowe z 2026-12-29 | 77 | Słowianie 46% |
+| Słowianie razem 11 prowincji | 86 | Zoroastryzm 32% |
+| liczby z tabeli | 97 | Słowianie 27% |
+| to samo, islam startuje także z Arabią Północną | 97 | Zoroastryzm 25% |
+
+- Własnym zwycięstwem wygrywają jako NPC Słowianie, Zachód, Zoroastryzm i Bizancjum, a w rękach dążącego gracza także Koptowie i Religie Arabskie.
+- Religie Arabskie: dotychczasowe progi były nieosiągalne dla dążącego gracza (0 z 50), o 10 łatwiejsze dawały wygraną zawsze w turze 42 (50 z 50), o 5 łatwiejsze dają 26–36 z 50.
+- **Islam prawie nie wygrywa własnym: najlepiej 1 z 50**, także przy 3 prowincjach. Zaczyna z jedną prowincją, a pierwsza wojna zaczepna ściąga koalicję trzech sąsiadów. Gdy zaczyna także z Arabią Północną i gra obronnie, wygrywa własnym 6 z 50. Zmiana startu czeka na decyzję użytkownika.
+- Zoroastryzm w rękach dążącego gracza wygrywa około 35 z 50 partii. Zostawione do etapu 11, bo jako NPC mieści się w celu.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
