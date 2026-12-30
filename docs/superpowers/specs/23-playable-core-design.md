@@ -1295,13 +1295,14 @@ Cel: świat jest mniej przewidywalny, a gracz ma w pokoju jeszcze jedną decyzj�
 **1. Kataklizmy**
 - Co turę 25% szans na jeden kataklizm w losowej prowincji świata, przez pierwsze 10 tur żadnego. Każda prowincja jest tak samo narażona.
 - **Trzęsienie ziemi:** od razu 10% wiernych, z szansą 25% burzy świątynię.
-- **Głód:** 4 tury po 2% wiernych, bez przyrostu.
+- **Głód:** 4 tury po 2% wiernych, bez przyrostu. Pierwszy ubytek od razu, w turze wybuchu (tak samo przy zarazie).
 - **Zaraza:** 4 tury po 4% wiernych, bez przyrostu; co turę 15% szans, że przejdzie do jednej sąsiedniej prowincji, także cudzej. Potem prowincja jest odporna przez 20 tur.
 - Kataklizm nie zmniejsza liczby wiernych poniżej połowy stanu ze startu gry. Trwa dalej, gdy prowincja zmieni właściciela.
 
 **2. Modlitwa o ratunek** (przycisk w oknie własnej prowincji)
 - Kosztuje 15 prestiżu. Jedna modlitwa na turę w całej religii, razem z modlitwą o łaskę. Wynik jest znany od razu.
 - Szansa: politeizm 50%, monoteizm 25% (Zoroastryzm liczy się jak monoteizm). Stojąca świątynia w tej prowincji dodaje 20 punktów, a każda niewysłuchana modlitwa 15. Po wysłuchanej licznik wraca do zera.
+- Wysłuchana modlitwa, także o łaskę, przynosi prestiż, bo cud rozsławia religię: 20 u politeistów, 35 u monoteistów (decyzja z 2026-12-30, po pomiarze).
 - Kończy głód albo zarazę. Monoteistom przywraca też połowę strat z tego kataklizmu.
 - Po trzęsieniu ziemi modlić się można przez 5 tur: wraca ćwierć strat, u monoteistów połowa.
 
@@ -1309,14 +1310,30 @@ Cel: świat jest mniej przewidywalny, a gracz ma w pokoju jeszcze jedną decyzj�
 - Ten sam koszt, limit i szansa, ale każda stojąca świątynia dodaje 5 punktów, najwyżej 20.
 - Siła w bitwie: przez 5 tur armia +10%, u monoteistów +20%.
 - Urodzaj: podwójny przyrost wiernych przez 5 tur, u monoteistów przez 10.
-- Politeista wybiera bóstwo: Słowianie Peruna (bitwa), Mokosz (urodzaj), a o ratunek proszą Welesa; Religie Arabskie Hubala, Al-Lat i Manat. Monoteista dostaje to, co wynika z sytuacji: w wojnie siłę, w pokoju urodzaj.
+- Politeista wybiera bóstwo: Słowianie Peruna (bitwa), Mokosz (urodzaj), a o ratunek proszą Welesa; Religie Arabskie Hubala, Al-Lat i Manat. Monoteista dostaje to, co wynika z sytuacji: w wojnie (także gdy tylko w niej pomaga) siłę, w pokoju urodzaj.
 - Nowej łaski nie można wyprosić, dopóki trwa poprzednia.
 
 **4. NPC** modlą się najpierw o ratunek, a o łaskę tylko z zapasem prestiżu, tak jak przy świątyniach.
 
 **5. Interfejs:** znak kataklizmu na mapie; w oknie prowincji czas do końca, ubytek i szansa przed kliknięciem; w podsumowaniu tury kataklizmy, liczba zmarłych i wynik modlitwy.
 
-Do sprawdzenia w pomiarze: czy modlitwa się opłaca, czy wydany prestiż nie przyspiesza hegemonii innym i czy siła w bitwie nie odbiera sensu Wezwaniu Ummy.
+**Pomiar prototypu z 2026-12-30** (zero błędów):
+
+| Gracz | Partie | Mediana | Najczęstszy zwycięzca | Gracz wygrywa |
+|---|---|---|---|---|
+| bierny, cud bez prestiżu | 175 | 102 | Bizancjum 29% | 41% |
+| modlący się, cud bez prestiżu | 175 | 127 | Zoroastryzm 31% | 18% |
+| **bierny** | 350 | 114,5 | Słowianie 27% | 23% |
+| **modlący się** | 350 | 114 | Słowianie 28% | 18% |
+| **modlący się i budujący** | 350 | 111 | Zoroastryzm 27% | 20% |
+| **wojujący** | 350 | 102 | Zoroastryzm 43% | 8% |
+| **dążący do celu** | 350 | 99 | Zoroastryzm 44% | 33% |
+
+- Pogrubione wiersze mają prestiż za cud. Bez niego NPC wydawały prestiż na modlitwy, a gracz, który nie robił nic, wygrywał hegemonią, tak jak wcześniej przy świątyniach.
+- Na partię biernego przypada około 29 kataklizmów i 750 zmarłych (w bitwach około 2800), a modlitwy przywracają około 240.
+- W prototypie głód i zaraza zabierały wiernych 3 razy, nie 4, więc gotowy kod trzeba zmierzyć od nowa.
+- Wezwania Ummy osobno nie zmierzono. Premie się łączą, a Wezwanie w odróżnieniu od modlitwy działa zawsze.
+- **Do etapu 11 (decyzja z 2026-12-30):** Zoroastryzm przy wojującym graczu wygrywa 43% partii, przed 9d-2 było 35%.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
