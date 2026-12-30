@@ -144,7 +144,8 @@ func test_process_turn_no_exodus_in_phase1() -> void:
 	gs.province_graph.get_province("mekka").owner = "islam"
 	var pop_before: int = province.population
 	tm.process_turn(gs)
-	assert_eq(gs.province_graph.get_province("mekka").population, pop_before)
+	var growth := maxi(LandManager.GROWTH_MIN, roundi(pop_before * LandManager.GROWTH_RATE))
+	assert_eq(gs.province_graph.get_province("mekka").population, pop_before + growth, "bez odpływu, sam wzrost")
 
 func test_process_turn_exodus_clamps_population_at_zero() -> void:
 	var tm := TurnManager.new()
@@ -156,7 +157,8 @@ func test_process_turn_exodus_clamps_population_at_zero() -> void:
 	province.population = 3
 	province.owner = "islam"
 	tm.process_turn(gs)
-	assert_eq(province.population, 0)
+	# Odpływ zeruje, potem działa wzrost z etapu 9d-1.
+	assert_eq(province.population, LandManager.GROWTH_MIN)
 
 const WarManagerScript := preload("res://scripts/engine/WarManager.gd")
 

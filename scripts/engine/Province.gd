@@ -8,6 +8,7 @@ const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje 
 @export var owner: String = ""
 @export var pressure: Dictionary = {}
 @export var population: int = 0
+@export var base_population: int = 0	# wierni ze startu gry; 0 = prowincja nie rośnie (spec 23, etap 9d-1)
 @export var resources: Dictionary = {"food": 0, "gold": 0}
 @export var terrain: String = "plains"
 @export var neighbors: Array[String] = []

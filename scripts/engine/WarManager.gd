@@ -555,6 +555,8 @@ func attack_province(war: War, striker_id: String, province_id: String, state: N
 	var p_win := win_chance(war, striker_id, province_id, state)
 	var roll := randf() if rng == null else rng.randf()
 	var victory := roll < p_win
+	LandManager.new().apply_battle_losses(war, state.province_graph.get_province(province_id),
+			striker_id if victory else war.other_side(striker_id), state)
 	war.last_strike_turn[striker_id] = state.current_turn
 	if victory == (striker_id == war.attacker_id):
 		war.battles_won += 1

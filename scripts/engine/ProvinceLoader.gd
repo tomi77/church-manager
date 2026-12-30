@@ -33,6 +33,7 @@ static func _parse_province(pd: Dictionary) -> Province:
 	p.owner = pd.get("owner", "")
 	p.pressure = pd.get("pressure", {})
 	p.population = pd.get("population", 0)
+	p.base_population = p.population
 	p.resources = pd.get("resources", {"food": 0, "gold": 0})
 	p.terrain = pd.get("terrain", "plains")
 	var neighbors_raw: Array = pd.get("neighbors", [])

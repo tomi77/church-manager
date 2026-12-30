@@ -8,11 +8,15 @@ extends RefCounted
 const WORLD_KINDS: Array[String] = ["war_declared", "annexed", "converted", "schism", "alliance_made", "alliance_broken",
 	"council_held", "vassalage_accepted", "vassalage_renounced", "vassal_released", "vassal_revolt",
 	"support_given", "support_refused", "support_ended", "coalition_formed", "coalition_left", "coalition_dissolved"]
+# Zdarzenia z etapu 9d-1 bez tekstów; dopisuje je zadanie 3 planu 9d-1.
+const PENDING_KINDS: Array[String] = ["battle_losses", "support_losses"]
 
 static func build(state: Node) -> Dictionary:
 	var own: Array[String] = []
 	var world: Array[String] = []
 	for event: Dictionary in state.turn_events:
+		if event["kind"] in PENDING_KINDS:
+			continue
 		if event["from_id"] == state.player_religion_id:
 			_append(own, _text_from_player(event, state))
 		elif event["to_id"] == state.player_religion_id:
