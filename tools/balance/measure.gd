@@ -1,11 +1,12 @@
 extends SceneTree
 
-# Partie z testowym graczem do pomiaru balansu (spec 23, etapy 9b-2 i 11). Uruchamia go measure.py.
+# Partie z testowym graczem do pomiaru balansu (spec 23, etapy 9b-2, 9d-1 i 11). Uruchamia go measure.py.
 # Ręcznie: godot --headless --path . -s res://tools/balance/measure.gd -- TRYB RELIGIA ZIARNO_OD ZIARNO_DO
-# Tryby: passive (gracz tylko kończy turę), active (kaznodzieje i wojny), goal (dąży do własnego zwycięstwa).
-# Jedna partia to wiersz: G|religia gracza|ziarno|zwycięzca|powód|tura|1, gdy to własne zwycięstwo zwycięzcy.
+# Tryby: passive (gracz tylko kończy turę), builder (bierny, ale buduje świątynie), active (kaznodzieje i wojny), goal (dąży do własnego zwycięstwa).
+# Jedna partia to wiersz: G|religia gracza|ziarno|zwycięzca|powód|tura|1, gdy to własne zwycięstwo zwycięzcy|
+# wierni stron zabici w bitwach|wierni pomagających|świątynie zbudowane|świątynie utracone.
 
-const MODES: Array[String] = ["passive", "active", "goal"]
+const MODES: Array[String] = ["passive", "builder", "active", "goal"]
 const MAX_TURNS := VictoryManager.TURN_LIMIT + 60	# zapas: partia bez wyniku to błąd silnika
 
 # Gracze aktywny i dążący.
@@ -34,6 +35,9 @@ var _ai := AIManager.new()
 var _wars := WarManager.new()
 var _preachers := PreacherManager.new()
 var _saved_up := false	# Religie Arabskie uzbierały już prestiż w tej partii
+# Suma zdarzeń partii, w kolejności kolumn wiersza.
+const TALLY_KINDS: Array[String] = ["battle_losses", "support_losses", "temple_built", "temple_lost"]
+var _tally := {}
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -41,7 +45,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 4 or not MODES.has(args[0]) or not VictoryManager.UNIQUE_VICTORIES.has(args[1]):
-		printerr("użycie: -- passive|active|goal RELIGIA ZIARNO_OD ZIARNO_DO")
+		printerr("użycie: -- passive|builder|active|goal RELIGIA ZIARNO_OD ZIARNO_DO")
 		quit(1)
 		return
 	_gs = root.get_node("GameState")
@@ -57,10 +61,14 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
 	RelationLoader.apply_from_file(_gs, "res://data/relations_historical.json")
 	_saved_up = false
+	for kind: String in TALLY_KINDS:
+		_tally[kind] = 0
 	var turns := TurnManager.new()
 	while _gs.game_outcome == null and _gs.current_turn < MAX_TURNS:
 		var me: Religion = _gs.get_player_religion()
 		if mode != "passive" and me.defeated_at_turn == -1:
+			_build_temple(me, mode)
+		if mode in ["active", "goal"] and me.defeated_at_turn == -1:
 			var goal := mode == "goal"
 			if goal:
 				_tend_faith(me)
@@ -71,14 +79,38 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 				if not goal or me.id != DEFENSIVE:
 					_start_war(me, goal)
 			_fight(me, goal)
-		if mode != "passive":
+		if mode in ["active", "goal"]:
 			_resolve_defeats(player_id)
 		turns.process_turn(_gs)
+		_count_events()
 	var outcome: GameOutcome = _gs.game_outcome
 	var winner: String = outcome.winner_id if outcome else "-"
 	var reason: String = outcome.reason if outcome else "-"
-	print("G|%s|%d|%s|%s|%d|%d" % [player_id, game_seed, winner, reason,
-		outcome.end_turn if outcome else MAX_TURNS, int(VictoryManager.UNIQUE_VICTORIES.get(winner, "") == reason)])
+	print("G|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d" % ([player_id, game_seed, winner, reason,
+		outcome.end_turn if outcome else MAX_TURNS, int(VictoryManager.UNIQUE_VICTORIES.get(winner, "") == reason)]
+		+ TALLY_KINDS.map(func(kind: String) -> int: return _tally[kind])))
+
+func _count_events() -> void:
+	for event: Dictionary in _gs.turn_events:
+		if _tally.has(event["kind"]):
+			_tally[event["kind"]] += event["amount"] if event["kind"].ends_with("_losses") else 1
+
+# Budujący stawia świątynię, gdy tylko może, w najludniejszej prowincji. Aktywny i dążący robią to jak NPC:
+# w pokoju i z zapasem; dążące Religie Arabskie nie ruszają oszczędności na sobory.
+func _build_temple(me: Religion, mode: String) -> void:
+	var land := LandManager.new()
+	var target := ""
+	if mode == "builder":
+		var own: Array = _gs.province_graph.provinces_with_owner(me.id)
+		own.sort_custom(func(x: Province, y: Province) -> bool: return x.population > y.population)
+		for province: Province in own:
+			if land.temple_block_reason(_gs, me, province.id) == "":
+				target = province.id
+				break
+	elif mode == "active" or me.id != ARABIAN or me.prestige - land.temple_cost(_gs, me.id) >= ARABIAN_SAVINGS:
+		target = _ai.choose_temple_province(_gs, me)
+	if target != "":
+		land.build_temple(_gs, me, target)
 
 # Klęski gracza czekają na jego wybór (silnik rozstrzyga tylko NPC), więc wybiera tak jak NPC.
 func _resolve_defeats(player_id: String) -> void:

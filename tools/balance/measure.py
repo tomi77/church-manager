@@ -2,7 +2,7 @@
 """Pomiar balansu (spec 23): wiele partii z testowym graczem w kilku procesach Godota naraz.
 
 Przykłady:
-    python3 tools/balance/measure.py passive active goal
+    python3 tools/balance/measure.py passive builder active goal
     python3 tools/balance/measure.py goal --religion islam
 Domyślnie 50 ziaren na każdą z 7 religii gracza, czyli 350 partii na tryb.
 NPC nie losują ze stałego ziarna, więc kolejne pomiary różnią się od siebie.
@@ -17,7 +17,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-MODES = ["passive", "active", "goal"]
+MODES = ["passive", "builder", "active", "goal"]
 RELIGIONS = ["islam", "western_christianity", "eastern_christianity", "zoroastrianism",
              "coptic_christianity", "arabian_paganism", "slavic_paganism"]
 SEEDS = 50
@@ -49,7 +49,7 @@ def report(mode, games, errors, expected):
         print("  !", error)
     if len(games) < 2:
         return
-    # religia gracza, ziarno, zwycięzca, powód, tura, czy własne
+    # religia gracza, ziarno, zwycięzca, powód, tura, czy własne, zabici stron, zabici pomagających, świątynie, utracone
     turns = [int(game[4]) for game in games]
     low, median, high = statistics.quantiles(turns, n=4)
     print(f"  tura końca: mediana {median:g}, kwartyle {low:g} i {high:g}")
@@ -65,10 +65,13 @@ def report(mode, games, errors, expected):
     print("  wspólne:")
     for reason, by_winner in sorted(shared.items(), key=lambda item: -sum(item[1].values())):
         print(f"    {reason} {sum(by_winner.values())}: {dict(by_winner.most_common())}")
-    if mode != "passive":
-        mine = [game for game in games if game[0] == game[2]]
-        print("  gracz wygrywa własnym:", dict(collections.Counter(game[0] for game in mine if game[5] == "1")))
-        print("  gracz wygrywa razem:", dict(collections.Counter(game[0] for game in mine)))
+    mine = [game for game in games if game[0] == game[2]]
+    print("  gracz wygrywa własnym:", dict(collections.Counter(game[0] for game in mine if game[5] == "1")))
+    print(f"  gracz wygrywa razem: {len(mine)} ({100 * len(mine) / len(games):.0f}%)",
+          dict(collections.Counter(game[0] for game in mine)))
+    means = [statistics.mean(int(game[column]) for game in games) for column in range(6, 10)]
+    print("  średnio na partię: zabici stron {:.0f}, zabici pomagających {:.0f}, "
+          "świątynie {:.1f}, utracone {:.1f}".format(*means))
 
 
 def main():
