@@ -1,12 +1,14 @@
 extends SceneTree
 
-# Partie z testowym graczem do pomiaru balansu (spec 23, etapy 9b-2, 9d-1 i 11). Uruchamia go measure.py.
+# Partie z testowym graczem do pomiaru balansu (spec 23, etapy 9b-2, 9d-1, 9d-2 i 11). Uruchamia go measure.py.
 # Ręcznie: godot --headless --path . -s res://tools/balance/measure.gd -- TRYB RELIGIA ZIARNO_OD ZIARNO_DO
-# Tryby: passive (gracz tylko kończy turę), builder (bierny, ale buduje świątynie), active (kaznodzieje i wojny), goal (dąży do własnego zwycięstwa).
+# Tryby: passive (gracz tylko kończy turę), builder (bierny, ale buduje świątynie), pious (bierny, ale modli się, gdy tylko może),
+# both (modli się i buduje), active (kaznodzieje i wojny), goal (dąży do własnego zwycięstwa). Active i goal modlą się jak NPC.
 # Jedna partia to wiersz: G|religia gracza|ziarno|zwycięzca|powód|tura|1, gdy to własne zwycięstwo zwycięzcy|
-# wierni stron zabici w bitwach|wierni pomagających|świątynie zbudowane|świątynie utracone.
+# wierni stron zabici w bitwach|wierni pomagających|świątynie zbudowane|świątynie utracone|
+# kataklizmy (z przejściami zarazy)|zmarli w nich|modlitwy|wysłuchane|wierni przywróceni modlitwą (wszystkie religie).
 
-const MODES: Array[String] = ["passive", "builder", "active", "goal"]
+const MODES: Array[String] = ["passive", "builder", "pious", "both", "active", "goal"]
 const MAX_TURNS := VictoryManager.TURN_LIMIT + 60	# zapas: partia bez wyniku to błąd silnika
 
 # Gracze aktywny i dążący.
@@ -34,10 +36,24 @@ var _gs: Node
 var _ai := AIManager.new()
 var _wars := WarManager.new()
 var _preachers := PreacherManager.new()
+var _prayers := PrayerManager.new()
 var _saved_up := false	# Religie Arabskie uzbierały już prestiż w tej partii
 # Suma zdarzeń partii, w kolejności kolumn wiersza.
 const TALLY_KINDS: Array[String] = ["battle_losses", "support_losses", "temple_built", "temple_lost"]
 var _tally := {}
+# Kolumny kataklizmów i modlitwy.
+const PRAYER_COLUMNS: Array[String] = ["disasters", "disaster_dead", "prayers", "heard", "restored"]
+
+# Modlitw NPC silnik nie zapisuje w zdarzeniach, więc podpatrujemy, o co NPC proszą na ratunek.
+class RescueWatcher extends AIManager:
+	var asked: Array = []	# [religia, straty prowincji, rodzaj kataklizmu] przed modlitwą
+
+	func choose_rescue_province(state: Node, religion: Religion) -> String:
+		var id := super(state, religion)
+		if id != "":
+			var province: Province = state.province_graph.get_province(id)
+			asked.append([religion, province.disaster_losses, province.disaster])
+		return id
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -45,7 +61,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 4 or not MODES.has(args[0]) or not VictoryManager.UNIQUE_VICTORIES.has(args[1]):
-		printerr("użycie: -- passive|builder|active|goal RELIGIA ZIARNO_OD ZIARNO_DO")
+		printerr("użycie: -- passive|builder|pious|both|active|goal RELIGIA ZIARNO_OD ZIARNO_DO")
 		quit(1)
 		return
 	_gs = root.get_node("GameState")
@@ -61,13 +77,19 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
 	RelationLoader.apply_from_file(_gs, "res://data/relations_historical.json")
 	_saved_up = false
-	for kind: String in TALLY_KINDS:
+	for kind: String in TALLY_KINDS + PRAYER_COLUMNS:
 		_tally[kind] = 0
 	var turns := TurnManager.new()
+	var watcher := RescueWatcher.new()
+	turns.set_ai_override(watcher)
 	while _gs.game_outcome == null and _gs.current_turn < MAX_TURNS:
 		var me: Religion = _gs.get_player_religion()
-		if mode != "passive" and me.defeated_at_turn == -1:
-			_build_temple(me, mode)
+		if mode not in ["passive", "pious"] and me.defeated_at_turn == -1:
+			_build_temple(me, "builder" if mode == "both" else mode)
+		if mode in ["pious", "both"]:
+			_pray_whenever_possible(me)
+		elif mode in ["active", "goal"]:
+			_pray_like_npc(me)
 		if mode in ["active", "goal"] and me.defeated_at_turn == -1:
 			var goal := mode == "goal"
 			if goal:
@@ -83,17 +105,64 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 			_resolve_defeats(player_id)
 		turns.process_turn(_gs)
 		_count_events()
+		_count_npc_prayers(player_id, watcher)
 	var outcome: GameOutcome = _gs.game_outcome
 	var winner: String = outcome.winner_id if outcome else "-"
 	var reason: String = outcome.reason if outcome else "-"
-	print("G|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d" % ([player_id, game_seed, winner, reason,
+	print("G|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % ([player_id, game_seed, winner, reason,
 		outcome.end_turn if outcome else MAX_TURNS, int(VictoryManager.UNIQUE_VICTORIES.get(winner, "") == reason)]
-		+ TALLY_KINDS.map(func(kind: String) -> int: return _tally[kind])))
+		+ (TALLY_KINDS + PRAYER_COLUMNS).map(func(kind: String) -> int: return _tally[kind])))
 
 func _count_events() -> void:
 	for event: Dictionary in _gs.turn_events:
 		if _tally.has(event["kind"]):
 			_tally[event["kind"]] += event["amount"] if event["kind"].ends_with("_losses") else 1
+		if event["kind"] in ["disaster_started", "plague_spread"]:
+			_tally["disasters"] += 1
+			_tally["disaster_dead"] += event["amount"]
+		elif event["kind"] == "disaster_losses":
+			_tally["disaster_dead"] += event["amount"]
+
+# Po rozliczeniu: kto się w nim modlił i czy został wysłuchany (wtedy licznik niewysłuchanych jest zerem).
+func _count_npc_prayers(player_id: String, watcher: RescueWatcher) -> void:
+	for religion: Religion in _gs.all_religions():
+		if religion.id != player_id and religion.last_prayer_turn == _gs.current_turn - 1:
+			_tally["prayers"] += 1
+			_tally["heard"] += int(religion.unheard_prayers == 0)
+	for asked: Array in watcher.asked:
+		var religion: Religion = asked[0]
+		if religion.unheard_prayers == 0:
+			_tally["restored"] += roundi(asked[1] * _prayers.restore_share(religion, asked[2]))
+	watcher.asked.clear()
+
+# Modlący się gracz prosi, gdy tylko może: najpierw o ratunek dla najludniejszej dotkniętej prowincji,
+# a gdy nie ma kogo ratować, o łaskę (bez zapasu prestiżu i bez losu).
+func _pray_whenever_possible(me: Religion) -> void:
+	var worst: Province = null
+	for province: Province in _gs.province_graph.provinces_with_owner(me.id):
+		if _prayers.rescue_block_reason(_gs, me, province.id) == "" \
+				and (worst == null or province.population > worst.population):
+			worst = province
+	if worst != null:
+		_count_prayer(_prayers.pray_rescue(_gs, me, worst.id, _ai.rng))
+	elif _prayers.grace_block_reason(_gs, me) == "":
+		_count_prayer(_prayers.pray_grace(_gs, me, _prayers.situational_grace(_gs, me), _ai.rng))
+
+# Aktywny i dążący gracz modlą się tak jak NPC (TurnManager._npc_pray).
+func _pray_like_npc(me: Religion) -> void:
+	var province_id := _ai.choose_rescue_province(_gs, me)
+	if province_id != "":
+		_count_prayer(_prayers.pray_rescue(_gs, me, province_id, _ai.rng))
+		return
+	var grace := _ai.choose_grace(_gs, me)
+	if grace != "" and _ai.should_pray_grace():
+		_count_prayer(_prayers.pray_grace(_gs, me, grace, _ai.rng))
+
+func _count_prayer(result: Dictionary) -> void:
+	if result["ok"]:
+		_tally["prayers"] += 1
+		_tally["heard"] += int(result["heard"])
+		_tally["restored"] += result["restored"]
 
 # Budujący stawia świątynię, gdy tylko może, w najludniejszej prowincji. Aktywny i dążący robią to jak NPC:
 # w pokoju i z zapasem; dążące Religie Arabskie nie ruszają oszczędności na sobory.
