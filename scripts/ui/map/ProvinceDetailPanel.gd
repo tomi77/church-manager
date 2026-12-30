@@ -9,6 +9,7 @@ signal preachers_sent(province_id: String)
 signal province_defended(province_id: String)
 signal own_action_used(province_id: String)
 signal temple_ordered(province_id: String)
+signal prayed(province_id: String)
 
 var state: Node = null
 var current_province_id: String = ""
@@ -20,6 +21,7 @@ var current_province_id: String = ""
 @onready var _actions: ProvinceActions = %Actions
 @onready var _defense: DefenseActions = %Defense
 @onready var _temple: TempleSection = %Temple
+@onready var _disaster: DisasterSection = %Disaster
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _actions_separator: HSeparator = %ActionsSeparator
 @onready var _actions_title: Label = %ActionsTitle
@@ -34,6 +36,7 @@ func _ready() -> void:
 	_actions.own_action_used.connect(_on_own_action)
 	_defense.reacted.connect(_on_defended)
 	_temple.ordered.connect(_on_temple)
+	_disaster.prayed.connect(_on_prayed)
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -49,6 +52,7 @@ func set_province(province_id: String) -> void:
 	_actions.bind(state, province_id)
 	_defense.bind(state, province_id)
 	_temple.bind(state, province_id)
+	_disaster.bind(state, province_id)
 	_refresh_actions_heading()
 	_refresh_protection()
 	# Przewinięcie z poprzedniej prowincji mogłoby ukryć ostrzeżenie.
@@ -56,6 +60,7 @@ func set_province(province_id: String) -> void:
 	if not visible:
 		_defense.guard_clicks()
 		_temple.guard_clicks()
+		_disaster.guard_clicks()
 		_actions.guard_clicks()
 	visible = true
 
@@ -70,6 +75,7 @@ func refresh() -> void:
 		_actions.refresh()
 		_defense.refresh()
 		_temple.refresh()
+		_disaster.refresh()
 		_refresh_actions_heading()
 		_refresh_protection()
 
@@ -115,6 +121,13 @@ func _on_temple(province_id: String) -> void:
 	emit_signal("temple_ordered", province_id)
 	refresh()
 	_actions.guard_clicks()
+
+# Wynik modlitwy przesuwa to, co pod nim: świątynię i akcje.
+func _on_prayed(province_id: String) -> void:
+	_temple.guard_clicks()
+	_actions.guard_clicks()
+	emit_signal("prayed", province_id)
+	refresh()
 
 func _on_defended(province_id: String) -> void:
 	emit_signal("province_defended", province_id)

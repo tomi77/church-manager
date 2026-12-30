@@ -52,10 +52,15 @@ func refresh() -> void:
 func _refresh_faithful(player: Religion) -> void:
 	var land := LandManager.new()
 	var change := 0
+	var causes: Array[String] = []
 	for province: Province in state.province_graph.provinces_with_owner(player.id):
 		change += land.forecast_change(state, province)
+		for cause: String in ProvinceDetailHeader.decline_causes(state, province):
+			if not cause in causes:
+				causes.append(cause)
+	causes.sort_custom(func(a: String, _b: String) -> bool: return a.begins_with("odpływ"))
 	_faithful.text = "🙏 %d (%+d)" % [land.total_population(state, player.id), change]
-	_faithful.tooltip_text = FAITHFUL_HINT + (" Ubywa: odpływ wiernych." if change < 0 else "")
+	_faithful.tooltip_text = FAITHFUL_HINT + (" Ubywa: %s." % " i ".join(causes) if change < 0 else "")
 
 func _count_active_wars(player_id: String) -> int:
 	var n := 0

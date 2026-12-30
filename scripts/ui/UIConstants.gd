@@ -138,20 +138,31 @@ const ACTION_INFO: Dictionary = {
 
 # Nazwa budowli ze świątyni według religii (spec 23, etap 9d-1), w formach potrzebnych w zdaniach.
 # Religie spoza listy i religie ze schizmy mają „świątynię”.
-const TEMPLE_DEFAULT: Dictionary = {"name": "świątynia", "accusative": "świątynię", "done": "ukończona", "lost": "utracona"}
-const CHURCH: Dictionary = {"name": "kościół", "accusative": "kościół", "done": "ukończony", "lost": "utracony"}
+const TEMPLE_DEFAULT: Dictionary = {"name": "świątynia", "accusative": "świątynię", "done": "ukończona", "lost": "utracona", "ruined": "zburzona"}
+const CHURCH: Dictionary = {"name": "kościół", "accusative": "kościół", "done": "ukończony", "lost": "utracony",
+	"ruined": "zburzony"}
 const TEMPLE_NAMES: Dictionary = {
 	"western_christianity": CHURCH,
 	"eastern_christianity": CHURCH,
 	"coptic_christianity": CHURCH,
-	"islam": {"name": "meczet", "accusative": "meczet", "done": "ukończony", "lost": "utracony"},
-	"zoroastrianism": {"name": "świątynia ognia", "accusative": "świątynię ognia", "done": "ukończona", "lost": "utracona"},
-	"slavic_paganism": {"name": "święty gaj", "accusative": "święty gaj", "done": "ukończony", "lost": "utracony"},
-	"arabian_paganism": {"name": "sanktuarium", "accusative": "sanktuarium", "done": "ukończone", "lost": "utracone"},
+	"islam": {"name": "meczet", "accusative": "meczet", "done": "ukończony", "lost": "utracony", "ruined": "zburzony"},
+	"zoroastrianism": {"name": "świątynia ognia", "accusative": "świątynię ognia", "done": "ukończona", "lost": "utracona",
+		"ruined": "zburzona"},
+	"slavic_paganism": {"name": "święty gaj", "accusative": "święty gaj", "done": "ukończony", "lost": "utracony",
+		"ruined": "zburzony"},
+	"arabian_paganism": {"name": "sanktuarium", "accusative": "sanktuarium", "done": "ukończone", "lost": "utracone",
+		"ruined": "zburzone"},
 }
 
 static func temple_names(religion_id: String) -> Dictionary:
 	return TEMPLE_NAMES.get(religion_id, TEMPLE_DEFAULT)
+
+# Kataklizmy (spec 23, etap 9d-2); w grze nigdy „klęska”, bo to przegrana wojna.
+const DISASTER_NAMES: Dictionary = {
+	DisasterManager.EARTHQUAKE: "trzęsienie ziemi",
+	DisasterManager.FAMINE: "głód",
+	DisasterManager.PLAGUE: "zaraza",
+}
 
 # Wielka tylko pierwsza litera: capitalize() silnika podniosłoby każdy wyraz.
 static func capitalized(text: String) -> String:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/map/ProvinceDetailPanel.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/ProvinceDetailHeader.tscn" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/map/ProvinceActions.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/DefenseActions.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/TempleSection.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/ui/map/DisasterSection.tscn" id="7"]
 
 [node name="ProvinceDetailPanel" type="PanelContainer"]
 custom_minimum_size = Vector2(330, 0)
@@ -44,6 +45,9 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 
 [node name="Defense" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("5")]
+unique_name_in_owner = true
+
+[node name="Disaster" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("7")]
 unique_name_in_owner = true
 
 [node name="Temple" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("6")]

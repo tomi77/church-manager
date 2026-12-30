@@ -41,6 +41,19 @@ func refresh() -> void:
 	_holy_site.text = "★ Święte Miasto"
 	_population.text = _population_text(prov)
 
+# Co w najbliższym rozliczeniu zabierze wiernych: odpływ, kataklizm albo oba.
+static func decline_causes(game: Node, province: Province) -> Array[String]:
+	var causes: Array[String] = []
+	var population := province.population
+	var religion: Religion = game.get_religion(province.owner)
+	if religion != null:
+		population = LandManager.new().population_after_exodus(population, TurnManager.forecast_tensions(game, religion))
+	if population < province.population:
+		causes.append("odpływ wiernych")
+	if DisasterManager.new().turn_loss(province, population) > 0:
+		causes.append("kataklizm")
+	return causes
+
 func _population_text(prov: Province) -> String:
 	if prov.base_population == 0:	# prowincje z testów: nie rosną i nie mają limitu
 		return "Wierni: %d" % prov.population
@@ -49,7 +62,7 @@ func _population_text(prov: Province) -> String:
 	var change := land.forecast_change(state, prov)
 	var trend := "%+d na turę" % change
 	if change < 0:
-		trend += ": odpływ wiernych"
+		trend += ": " + " i ".join(decline_causes(state, prov))
 	elif change == 0 and reason != "":
 		trend = "nie przybywa: %s" % NO_GROWTH_TEXTS[reason]
 	return "Wierni: %d z %d, %s" % [prov.population, land.population_cap(prov), trend]

@@ -1,0 +1,36 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/map/DisasterSection.gd" id="1"]
+
+[node name="DisasterSection" type="VBoxContainer"]
+script = ExtResource("1")
+
+[node name="InfoLabel" type="Label" parent="."]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="PrayButton" type="Button" parent="."]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="ResultLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+
+[node name="ReasonLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
+[node name="ChanceLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
+[node name="EffectLabel" type="Label" parent="."]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Caption"

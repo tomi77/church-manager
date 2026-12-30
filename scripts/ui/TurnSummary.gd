@@ -10,13 +10,17 @@ const WORLD_KINDS: Array[String] = ["war_declared", "annexed", "converted", "sch
 	"support_given", "support_refused", "support_ended", "coalition_formed", "coalition_left", "coalition_dissolved"]
 
 const LOSS_KINDS: Array[String] = ["battle_losses", "support_losses"]
+const DISASTER_KINDS: Array[String] = ["disaster_started", "plague_spread", "disaster_losses", "disaster_ended"]
 
 static func build(state: Node) -> Dictionary:
 	var own: Array[String] = []
 	var world: Array[String] = []
 	var losses := {}	# wojna → {line: wiersz w own, amount, provinces}
+	var disasters := {}	# zbiorcze wiersze o kataklizmach, klucz → {line, amount, items}
 	for event: Dictionary in state.turn_events:
-		if event["kind"] in LOSS_KINDS and event["from_id"] == state.player_religion_id:
+		if event["kind"] in DISASTER_KINDS:
+			_add_disaster(own, disasters, event, state)
+		elif event["kind"] in LOSS_KINDS and event["from_id"] == state.player_religion_id:
 			_add_losses(own, losses, event, state)
 		elif event["from_id"] == state.player_religion_id:
 			_append(own, _text_from_player(event, state))
@@ -43,6 +47,60 @@ static func _add_losses(lines: Array[String], losses: Dictionary, event: Diction
 			entry["amount"], _religion(event["to_id"], state), places] if event["kind"] == "battle_losses" \
 		else "Straty wiernych za pomoc w wojnie: %d (wspierana strona: %s, przeciwnik: %s; prowincje: %s)." % [
 			entry["amount"], _religion(event["to_id"], state), _third(event, state), places]
+
+# from_id to właściciel dotkniętej prowincji. Ubytki i końce zbierają się w po jednym wierszu. Z cudzych gracz
+# słyszy tylko o zarazie, która pojawiła się obok jego ziem.
+static func _add_disaster(lines: Array[String], groups: Dictionary, event: Dictionary, state: Node) -> void:
+	var kind: String = event["kind"]
+	var province := _province(event, state)
+	if event["from_id"] != state.player_religion_id:
+		var plague: bool = kind == "plague_spread" \
+				or (kind == "disaster_started" and event["third_id"] == DisasterManager.PLAGUE)
+		if plague and _next_to_player(event["province_id"], state):
+			var near := _group(lines, groups, "near")
+			near["items"].append(province)
+			lines[near["line"]] = "Zaraza tuż obok Twoich ziem: %s." % ", ".join(near["items"])
+		return
+	match kind:
+		"disaster_started":
+			lines.append("Kataklizm w prowincji %s: %s. Zginęło wiernych: %d." % [
+				province, UIConstants.DISASTER_NAMES[event["third_id"]], event["amount"]])
+		"plague_spread":
+			lines.append("Zaraza przeszła na Twoją ziemię: %s (z prowincji %s). Zginęło wiernych: %d." % [
+				province, UIConstants.province_names([event["third_id"]], state), event["amount"]])
+		"disaster_losses":
+			var losses := _group(lines, groups, kind)
+			losses["amount"] += event["amount"]
+			losses["items"].append("%s: %s" % [province, UIConstants.DISASTER_NAMES[event["third_id"]]])
+			lines[losses["line"]] = "Kataklizmy zabierają wiernych: %d (%s)." % [losses["amount"], ", ".join(losses["items"])]
+		"disaster_ended":
+			var ended := _group(lines, groups, kind)
+			ended["items"].append("%s (%s)" % [province, UIConstants.DISASTER_NAMES[event["third_id"]]])
+			lines[ended["line"]] = "Kataklizm minął: %s." % ", ".join(ended["items"])
+
+static func _group(lines: Array[String], groups: Dictionary, key: String) -> Dictionary:
+	if not groups.has(key):
+		groups[key] = {"line": lines.size(), "amount": 0, "items": []}
+		lines.append("")
+	return groups[key]
+
+static func _next_to_player(province_id: String, state: Node) -> bool:
+	return state.province_graph.get_neighbors(province_id).any(func(id: String) -> bool:
+		return state.province_graph.get_province(id).owner == state.player_religion_id)
+
+static func _prayer_text(event: Dictionary, state: Node) -> String:
+	var heard: bool = event["kind"] == "prayer_heard"
+	var glory := PrayerManager.new().glory(state.get_religion(event["from_id"]))
+	if event["province_id"] == "":
+		var grace: String = PrayerTexts.GRACE_NAMES[event["third_id"]]
+		return "Modlitwa wysłuchana: %s. Prestiż +%d." % [grace, glory] if heard \
+				else "Modlitwa o łaskę niewysłuchana (%s)." % grace
+	var place := _province(event, state)
+	var disaster: String = UIConstants.DISASTER_NAMES[event["third_id"]]
+	if not heard:
+		return "Modlitwa o ratunek niewysłuchana: %s (%s)." % [place, disaster]
+	return "Modlitwa wysłuchana: koniec kataklizmu w prowincji %s (%s).%s Prestiż +%d." % [
+		place, disaster, PrayerTexts.restored(event["amount"]), glory]
 
 static func _append(lines: Array[String], text: String) -> void:
 	if text != "":
@@ -89,6 +147,7 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"mecca_fair": return "Targ w Mekce, korzysta: %s." % other
 		"war_prestige": return "Prestiż za wynik wojny: %+d (przeciwnik: %s)." % [event["amount"], other]
 		"temple_built", "temple_lost": return _temple_text(event, state)
+		"prayer_heard", "prayer_unheard": return _prayer_text(event, state)
 	return _unknown_kind(event)
 
 static func _text_to_player(event: Dictionary, state: Node) -> String:
@@ -165,6 +224,9 @@ static func _recapture_hint(state: Node) -> String:
 
 static func _temple_text(event: Dictionary, state: Node) -> String:
 	var names := UIConstants.temple_names(event["from_id"])
+	if event["third_id"] == DisasterManager.EARTHQUAKE:
+		return "%s %s przez trzęsienie ziemi: %s." % [
+			UIConstants.capitalized(names["name"]), names["ruined"], _province(event, state)]
 	return "%s %s: %s." % [UIConstants.capitalized(names["name"]),
 		names["done" if event["kind"] == "temple_built" else "lost"], _province(event, state)]
 

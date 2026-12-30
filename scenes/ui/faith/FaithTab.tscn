@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/faith/FaithTab.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/TraitCard.tscn" id="3"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/ScholarPanel.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/IdeaInbox.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/ui/faith/OwnActionCard.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/ui/faith/PrayerCard.tscn" id="9"]
 
 [node name="FaithTab" type="Control"]
 script = ExtResource("1")
@@ -29,6 +30,11 @@ text = "Doktryna"
 unique_name_in_owner = true
 toggle_mode = true
 text = "Uczeni i idee"
+
+[node name="PrayerButton" type="Button" parent="VBox/Pages"]
+unique_name_in_owner = true
+toggle_mode = true
+text = "Modlitwa"
 
 [node name="Scroll" type="ScrollContainer" parent="VBox"]
 unique_name_in_owner = true
@@ -66,4 +72,10 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="ScholarPanel" parent="VBox/Scroll/Gutter/ScholarsPage" instance=ExtResource("6")]
+unique_name_in_owner = true
+
+[node name="PrayerPage" type="VBoxContainer" parent="VBox/Scroll/Gutter"]
+unique_name_in_owner = true
+
+[node name="PrayerCard" parent="VBox/Scroll/Gutter/PrayerPage" instance=ExtResource("9")]
 unique_name_in_owner = true

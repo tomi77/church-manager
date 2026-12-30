@@ -5,7 +5,7 @@ signal state_changed
 signal idea_decided
 signal tab_requested(tab_id: String)	# cel własnej akcji wybiera się w innym oknie albo na mapie
 
-enum Page { DOCTRINE, SCHOLARS }
+enum Page { DOCTRINE, SCHOLARS, PRAYER }
 
 var state: Node = null
 var page: int = Page.DOCTRINE
@@ -16,9 +16,10 @@ var _seen_items: Array = []	# zawartość skrzynki przy poprzednim odświeżeniu
 @onready var _doctrine_actions: DoctrineActions = %DoctrineActions
 @onready var _scholar_panel: ScholarPanel = %ScholarPanel
 @onready var _idea_inbox: IdeaInbox = %IdeaInbox
+@onready var _prayer_card: PrayerCard = %PrayerCard
 @onready var _scroll: ScrollContainer = %Scroll
-@onready var _page_buttons: Array[Button] = [%DoctrineButton, %ScholarsButton]
-@onready var _pages: Array[Control] = [%DoctrinePage, %ScholarsPage]
+@onready var _page_buttons: Array[Button] = [%DoctrineButton, %ScholarsButton, %PrayerButton]
+@onready var _pages: Array[Control] = [%DoctrinePage, %ScholarsPage, %PrayerPage]
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -36,6 +37,7 @@ func _ready() -> void:
 	_own_action.target_requested.connect(func(tab_id: String) -> void: emit_signal("tab_requested", tab_id))
 	_scholar_panel.scholar_sent.connect(_on_doctrine_changed)
 	_idea_inbox.inbox_changed.connect(_on_inbox_changed)
+	_prayer_card.prayed.connect(_on_doctrine_changed)
 
 func _bind_children() -> void:
 	_trait_card.bind_state(state)
@@ -43,6 +45,7 @@ func _bind_children() -> void:
 	_doctrine_actions.bind_state(state)
 	_scholar_panel.bind_state(state)
 	_idea_inbox.bind_state(state)
+	_prayer_card.bind_state(state)
 
 func _on_doctrine_changed() -> void:
 	refresh()
@@ -60,6 +63,7 @@ func refresh() -> void:
 	_doctrine_actions.refresh()
 	_scholar_panel.refresh()
 	_idea_inbox.refresh()
+	_prayer_card.refresh()
 	var items := DoctrineManager.new().inbox_items(state, state.get_player_religion())
 	_page_buttons[Page.SCHOLARS].text = "Uczeni i idee" + (" (%d)" % items.size() if not items.is_empty() else "")
 	# Nowa idea sama odsłania swoją kartę, bo przepada po kilku turach.
