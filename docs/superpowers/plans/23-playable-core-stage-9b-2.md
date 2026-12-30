@@ -18,13 +18,13 @@ Każde zadanie: najpierw testy, które nie przechodzą, potem kod, cały zestaw 
 
 **Pliki:** `scripts/engine/VictoryManager.gd`, `scripts/engine/Religion.gd`, `scripts/engine/WarManager.gd`; testy `test_victory_manager_*.gd`, `test_victory_progress.gd`, `test_coptic_citadel.gd`, `test_war_outcome.gd`, `test_counter_peace.gd`, `test_war_prestige.gd`, `test_preachers.gd`.
 
-- [ ] Jedna stała 10 tur dla siedmiu własnych zwycięstw. Hinduizm (50 tur) i religie spoza gry bez zmian.
-- [ ] Islam, Zachód i Bizancjum dostają liczniki: wpis w `VICTORY_COUNTERS`, wartość domyślna w `update_counters`, `_condition_met`, ewaluator.
-- [ ] Wspólna funkcja „ziemie do własnego zwycięstwa”: własne prowincje i prowincje bezpośrednich, niepokonanych wasali. Religia z patronem nie spełnia warunku.
-- [ ] Liczby razem z wymaganymi prowincjami: islam 4, Zachód 5 (i prestiż 600), Bizancjum pięć wymienionych, Zoroastryzm 8, Koptowie 5, Słowianie 11.
-- [ ] Religie Arabskie: progi osi i frakcje bez zmian, tylko 10 tur zamiast 15. Mekka może należeć do wasala, a własny patron blokuje licznik jak u innych.
-- [ ] „Święte miejsca”: stała 3 cudzych miejsc, nadal 20 tur i tylko własne prowincje.
-- [ ] Usuń `homeland_secured`, `needs_homeland_secured`, `record_war_result` i stałe liczby wasali. `is_defense_won` zostaje, bo liczy z niego prestiż `WarManager`.
+- [x] Jedna stała 10 tur dla siedmiu własnych zwycięstw. Hinduizm (50 tur) i religie spoza gry bez zmian.
+- [x] Islam, Zachód i Bizancjum dostają liczniki: wpis w `VICTORY_COUNTERS`, wartość domyślna w `update_counters`, `_condition_met`, ewaluator.
+- [x] Wspólna funkcja „ziemie do własnego zwycięstwa”: własne prowincje i prowincje bezpośrednich, niepokonanych wasali. Religia z patronem nie spełnia warunku.
+- [x] Liczby razem z wymaganymi prowincjami: islam 4, Zachód 5 (i prestiż 600), Bizancjum pięć wymienionych, Zoroastryzm 8, Koptowie 5, Słowianie 11.
+- [x] Religie Arabskie: progi osi i frakcje bez zmian, tylko 10 tur zamiast 15. Mekka może należeć do wasala, a własny patron blokuje licznik jak u innych.
+- [x] „Święte miejsca”: stała 3 cudzych miejsc, nadal 20 tur i tylko własne prowincje.
+- [x] Usuń `homeland_secured`, `needs_homeland_secured`, `record_war_result` i stałe liczby wasali. `is_defense_won` zostaje, bo liczy z niego prestiż `WarManager`.
 
 **Testy:**
 - dla każdej z siedmiu religii: wygrana po 10. turze, brak po 9., utrata jednej wymaganej prowincji zeruje licznik;
@@ -40,9 +40,9 @@ Każde zadanie: najpierw testy, które nie przechodzą, potem kod, cały zestaw 
 
 **Pliki:** `VictoryManager.victory_rule`, `scripts/ui/ReligionCard.gd`, w razie potrzeby `scripts/ui/AlertBar.gd`; `tests/engine/test_victory_progress.gd`, `tests/ui/test_start_menu.gd`, `tests/ui/test_alert_bar.gd`.
 
-- [ ] `victory_rule` podaje nowe warunki ze stałych: wymienione prowincje, „razem co najmniej N prowincji”, osie, prestiż, a dla „świętych miejsc” liczbę cudzych.
-- [ ] Karta religii przy wyborze: „Utrzymaj to przez 10 kolejnych tur.” oraz zdanie, że ziemie wasali się liczą, a religia z patronem nie wygra własnym zwycięstwem. Znika zdanie o wygranej wojnie.
-- [ ] Pasek ostrzeżeń pokazuje odliczanie także dla islamu, Zachodu i Bizancjum, gracza i rywala.
+- [x] `victory_rule` podaje nowe warunki ze stałych: wymienione prowincje, „razem co najmniej N prowincji”, osie, prestiż, a dla „świętych miejsc” liczbę cudzych.
+- [x] Karta religii przy wyborze: „Utrzymaj to przez 10 kolejnych tur.” oraz zdanie, że ziemie wasali się liczą, a religia z patronem nie wygra własnym zwycięstwem. Znika zdanie o wygranej wojnie.
+- [x] Pasek ostrzeżeń pokazuje odliczanie także dla islamu, Zachodu i Bizancjum, gracza i rywala.
 
 **Testy:** dokładne teksty reguł ze stałych; karta każdej z siedmiu religii mieści się w oknie 1280x720; odliczanie w pasku zgadza się z turą prawdziwej wygranej dla nowych liczników.
 
@@ -50,9 +50,9 @@ Każde zadanie: najpierw testy, które nie przechodzą, potem kod, cały zestaw 
 
 **Pliki:** `data/provinces_historical.json`; testy, które zakładają dawnych właścicieli (`grep -rlE 'mezopotamia|arabia_polnocna' tests`), w razie potrzeby `scripts/ui/map/ReligionMap.gd` (`NAME_AT`).
 
-- [ ] Arabia Północna: właściciel islam, presja tylko islamu, 80. Mezopotamia: właściciel Zoroastryzm, presja tylko Zoroastryzmu, 80. Sąsiedztwo, ludność i relacje startowe bez zmian.
-- [ ] Nazwy islamu, Zoroastryzmu i Religii Arabskich leżą na ich ziemiach na ekranie wyboru i się nie nakładają.
-- [ ] Sprawdź teksty, które wymieniają prowincje startowe albo sąsiadów tych religii.
+- [x] Arabia Północna: właściciel islam, presja tylko islamu, 80. Mezopotamia: właściciel Zoroastryzm, presja tylko Zoroastryzmu, 80. Sąsiedztwo, ludność i relacje startowe bez zmian.
+- [x] Nazwy islamu, Zoroastryzmu i Religii Arabskich leżą na ich ziemiach na ekranie wyboru i się nie nakładają.
+- [x] Sprawdź teksty, które wymieniają prowincje startowe albo sąsiadów tych religii.
 
 **Testy:** startowi właściciele (islam 1, Zoroastryzm 3, Religie Arabskie 2 prowincje); islam graniczy z Mekką i Jerozolimą. Test, który potrzebuje dawnego układu, ustawia go sam; nie zmieniaj tego, co sprawdza.
 
@@ -60,10 +60,10 @@ Każde zadanie: najpierw testy, które nie przechodzą, potem kod, cały zestaw 
 
 **Pliki:** nowe `tools/balance/measure.gd` i `tools/balance/measure.py`; `CLAUDE.md`, `scripts/engine/CLAUDE.md`, spec 23.
 
-- [ ] Uporządkowana wersja `/tmp/s9b-keep/measure3.gd` i `sweep3.py`: tryby bierny, aktywny i dążący do własnego zwycięstwa, 350 partii w kilku procesach naraz, bez zmiennych `P_*`. Potrzebne też w etapie 11.
-- [ ] Pomiar gotowego kodu w trzech trybach. Cele: mediana biernych 85–115, żadna religia ponad 30% biernych partii, zero błędów skryptu, każda religia wygrywa własnym choć raz jako NPC albo w rękach dążącego gracza.
-- [ ] Jeśli cel nie wyjdzie, zmieniaj tylko liczby z zadania 1 i zapisz to w specu. Gdy liczby nie wystarczą, zatrzymaj się i zapytaj użytkownika.
-- [ ] Zaktualizuj reguły w `scripts/engine/CLAUDE.md` (etap 3b, 6b, 7a: koniec `homeland_secured` i zwycięstw liczonych wasalami) i liczbę testów w `CLAUDE.md`.
+- [x] Uporządkowana wersja `/tmp/s9b-keep/measure3.gd` i `sweep3.py`: tryby bierny, aktywny i dążący do własnego zwycięstwa, 350 partii w kilku procesach naraz, bez zmiennych `P_*`. Potrzebne też w etapie 11.
+- [x] Pomiar gotowego kodu w trzech trybach. Cele: mediana biernych 85–115, żadna religia ponad 30% biernych partii, zero błędów skryptu, każda religia wygrywa własnym choć raz jako NPC albo w rękach dążącego gracza.
+- [x] Jeśli cel nie wyjdzie, zmieniaj tylko liczby z zadania 1 i zapisz to w specu. Gdy liczby nie wystarczą, zatrzymaj się i zapytaj użytkownika.
+- [x] Zaktualizuj reguły w `scripts/engine/CLAUDE.md` (etap 3b, 6b, 7a: koniec `homeland_secured` i zwycięstw liczonych wasalami) i liczbę testów w `CLAUDE.md`.
 
 ### Na koniec
 

@@ -512,7 +512,7 @@ Zgoda jest deterministyczna. UI przed kliknięciem pokazuje, czy NPC się zgodzi
 - Kontakt: wspólna granica albo jedna prowincja pomiędzy. Bez kontaktu sojusz, misjonarze i sobór ekumeniczny kosztują 1,5 raza więcej prestiżu. Dyplomacja działa z każdym (decyzja użytkownika; odstępstwo od spec 04, który bez kontaktu ją blokuje).
 - Patronat nie ma kosztu, więc kontakt go nie dotyczy. Koszt interdyktu się nie zmienia.
 - Zniżka 20% za Hierarchię powyżej 60 obejmuje też sojusz (spec 03).
-- Na starcie kontakt ma 11 z 21 par: 9 przez granicę, 2 przez jedną prowincję (islam–Koptowie, arabskie–zoroastryzm). Chrześcijaństwo Zachodnie i Słowianie mają kontakt tylko ze Wschodnim.
+- Na starcie kontakt ma 11 z 21 par: 9 przez granicę, 2 przez jedną prowincję (islam–Koptowie, arabskie–zoroastryzm); od etapu 9b-2 jest ich 12, doszły Religie Arabskie i Chrześcijaństwo Wschodnie przez jedną prowincję. Chrześcijaństwo Zachodnie i Słowianie mają kontakt tylko ze Wschodnim.
 
 ### 6a: sobór ekumeniczny
 
@@ -1188,15 +1188,18 @@ Najpierw obniżamy liczby. Zmiana zachowania NPC wymaga decyzji użytkownika.
 |---|---|---|
 | dawny start, liczby wyjściowe z 2026-12-29 | 77 | Słowianie 46% |
 | dawny start, Słowianie 11 prowincji, Zoroastryzm 6 | 97 | Słowianie 27% |
-| **nowy start islamu, liczby z tabeli** (dwa pomiary) | 104 i 105 | Zachód 29% i 30% |
+| nowy start islamu, liczby z tabeli (dwa pomiary prototypu) | 104 i 105 | Zachód 29% i 30% |
+| **gotowy kod** | 104 | Zachód 29% |
 
-- Zachód jest na granicy celu 30%. Jeśli pomiar gotowego kodu ją przekroczy, stroimy jego liczby.
+- Gotowy kod mierzy `tools/balance/measure.py`: 350 partii na tryb, bez błędów skryptu. Liczb z tabeli nie trzeba było zmieniać, ale Zachód jest na granicy celu 30%.
+- **Do etapu 11:** cel 30% dotyczy biernego gracza. Gdy gracz ciągle prowadzi wojny i nawraca, mediana to 115, a Zachód i Zoroastryzm wygrywają po 37% partii, bo gracz osłabia ich sąsiadów. Bizancjum w rękach dążącego gracza nie wygrało własnym ani razu na 50 partii, choć jako NPC wygrywa (14 z 350 biernych).
 - Własnym zwycięstwem wygrywają jako NPC Zachód, Słowianie, Zoroastryzm i Bizancjum, a w rękach dążącego gracza także islam (4–10 z 50), Koptowie (kilka z 50) i Religie Arabskie.
 - Religie Arabskie zostają przy dotychczasowych progach. Dążący gracz wygrywa nimi 42–43 z 50 partii w turze 86–96, ale tylko gdy najpierw uzbiera co najmniej 450 prestiżu; przy 350–400 nie wygrywa ani razu. Niższe progi dawały wygraną już w turze 42–75.
 - Zoroastryzm w rękach dążącego gracza wygrywa około 36 z 50 partii. Zostawione do etapu 11, bo jako NPC mieści się w celu.
 
 ### 9b-2: start islamu (decyzja użytkownika z 2026-12-30)
 
+- Uboczny skutek: Arabia Północna to jedyna prowincja islamu, więc nie da się jej nawrócić, i Religie Arabskie na starcie nie mają jak użyć drugiej misji ze swojej cechy. Do obejrzenia w etapie 11.
 - Islam zaczyna w Arabii Północnej, a Mezopotamia należy do Zoroastryzmu. Religiom Arabskim zostają Mekka i Jemen. Liczby startowych prowincji: islam 1, Zoroastryzm 3, Religie Arabskie 2.
 - Powód historyczny (uwaga gracza): islam powstał w Mekce i Medynie, a Mezopotamia była perska do około 636–638 roku. Arabia Północna jest na mapie najbliższym odpowiednikiem okolic Medyny.
 - Powód w grze: z Mezopotamii islam wygrywał własnym zwycięstwem najwyżej 1 z 50 partii.

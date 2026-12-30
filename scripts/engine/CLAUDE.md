@@ -16,7 +16,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 
 ## Etap 3b: utrzymanie zwycięstw
 
-- `holy_land` i `zoroastrianism_renaissance` wymagają 20 kolejnych tur; liczniki Cytadeli Pustelniczej i Ziemi Świętych Gajów rosną dopiero z flagą `Religion.homeland_secured` (wygrana wojna albo zdobyta prowincja).
+- `holy_land` wymaga wszystkich własnych i trzech cudzych świętych miejsc przez 20 kolejnych tur, tylko na własnych prowincjach. Siedem własnych zwycięstw: „Etap 9b-2” niżej.
 
 ## Etap 3c: liczniki zwycięstw
 
@@ -57,7 +57,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Koszt sojuszu, soboru i misjonarzy liczy `action_cost` (krańce Hierarchii z `DoctrineEffects`, brak kontaktu ×1,5; `has_contact`).
 - Sobór przesuwa obie strony o `council_shift`, para raz na `COUNCIL_REPEAT_TURNS` tur (`RelationState.council_turn`).
 - Religii, która przegrała, nikt nie wypowie wojny (`target_defeated`) ani nie zaproponuje dyplomacji; wyjść z istniejącej więzi można.
-- Prestiż za wojnę i `record_war_result` liczy wyłącznie `WarManager._end_war`; nowa droga zakończenia wojny musi przez nie przejść.
+- Prestiż za wojnę liczy wyłącznie `WarManager._end_war`; nowa droga zakończenia wojny musi przez nie przejść.
 - Premia za pokój wynika z `RelationState.war_ended_turn` i `Religion.birth_turn` (`peace_turns`).
 - `record_event` ma pola `amount` i `turn`; zdarzenia `war_prestige` z tury gracza przechodzą przez czyszczenie na początku `process_turn`, a od etapu 6b wszystkie rodzaje z `TurnManager.PLAYER_TURN_KINDS`.
 
@@ -78,7 +78,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Każdy koniec patronatu musi przejść przez `DiplomacyManager.end_vassalage` (przerwa `VASSALAGE_REPEAT_TURNS` tur dla pary).
 - Religia z patronem nie przyjmuje wasali.
 - Limit misjonarzy liczy wymiany według `MissionaryMission.initiator_id`.
-- Wasali do zwycięstwa liczy `VictoryManager._vassal_count` (bez pokonanych).
+- Do własnego zwycięstwa liczą się ziemie bezpośrednich, niepokonanych wasali (`VictoryManager._holds_lands`), nie liczba wasali.
 - Nowe zdarzenie w podsumowaniu wymaga tekstu w `TurnSummary._text_from_player` i `_text_to_player`; jeśli powstaje w turze gracza, także wpisu w `PLAYER_TURN_KINDS` (inaczej zniknie przy czyszczeniu); jeśli ma być widoczne między NPC, wpisu w `WORLD_KINDS` i tekstu w `_world_text`.
 - Test z całymi turami, który bada więzi albo zaufanie, wyłącza inicjatywę NPC przez `set_ai_override` (wzór: `NoDiplomacyAI` w `test_diplomacy_manager.gd`).
 
@@ -87,7 +87,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - w wojnie uderzają obie strony przez jedną bramkę `WarManager.attack_block_reason(war, striker_id, province_id, state)`; `War.last_strike_turn` i `resting_until` są osobne dla każdej strony, a stanu `OCCUPYING` nie ma.
 - Zdobycze napastnika są w `contested_provinces`, obrońcy w `counter_provinces`; czytaj je przez `provinces_occupied_by` i `occupier_id`, bo surowe listy mogą być nieaktualne.
 - Okupuje najwyżej jedna strona: wynika to z powodu `own_land_first` i z `drop_lost_occupations` przed każdym uderzeniem, więc nowa droga zajęcia prowincji musi przejść przez `attack_province`.
-- O pokoju, nagrodzie i `homeland_secured` decyduje to, kto okupuje albo anektował (`taker_id`), nie `attacker_id` (bez aneksji nadal liczą się role); w `_npc_offer_peace` okupant proponuje pierwszy.
+- O pokoju i nagrodzie decyduje to, kto okupuje albo anektował (`taker_id`), nie `attacker_id` (bez aneksji nadal liczą się role); w `_npc_offer_peace` okupant proponuje pierwszy.
 - `battles_won` i `battles_lost` to bitwy wygrane przez napastnika i przez obrońcę, bez względu na to, kto uderzał.
 - W zdarzeniach `occupied`, `recaptured` i `annexed` `from_id` traci, a `to_id` zyskuje.
 - Test z całymi turami, który nie bada bitew, wyłącza je przez `should_attack_in_war` w podstawionym `AIManager`.
@@ -144,6 +144,13 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Akcja z celem wymaga wpisu w `OwnActionCard.TARGET_TABS` i przycisku w docelowym oknie.
 - Akcja zaczepna wobec innej religii musi w `_npc_use_own_actions` respektować `_is_held_back` i `_only_target` (dziś robi to tylko Ojciec Pustyni).
 
+## Etap 9b-2: własne zwycięstwa
+
+- Siedem własnych zwycięstw idzie przez `VICTORY_COUNTERS` i jedną stałą `UNIQUE_VICTORY_TURNS_REQUIRED` (10 tur). Warunki to ziemia (wymienione prowincje i łączna liczba), u części religii także osie, prestiż albo frakcje; wygrana wojna ani liczba wasali nic nie dają.
+- Religia z patronem nie nalicza własnego zwycięstwa; po odejściu od patrona zaczyna od zera.
+- Islam zaczyna w Arabii Północnej, Mezopotamia należy do Zoroastryzmu. Test, który potrzebuje dawnego układu, woła `tests/old_start.gd`.
+- Po zmianie liczb albo zachowania NPC zmierz balans: `python3 tools/balance/measure.py passive active goal` (350 partii na tryb, około minuty każdy). Cele i ostatni pomiar są w specu 23, „9b-2: zgrubne strojenie”.
+
 ## Historia planów 13–22
 
 Opisy z chwili wdrożenia, miejscami uzupełnione o późniejsze zmiany. Gdy coś kłóci się z etapami wyżej, obowiązują etapy. Plan 12 to podstawowe warunki zwycięstwa i porażki (`docs/superpowers/specs/12-victory-conditions-design.md`).
@@ -152,7 +159,7 @@ Opisy z chwili wdrożenia, miejscami uzupełnione o późniejsze zmiany. Gdy co�
 - Plan 14 (`docs/superpowers/specs/14-coptic-citadel-design.md`) dodaje unikalny warunek "Cytadela Pustelnicza" dla Koptyjskiego Kościoła + 4 nowe prowincje (aleksandria, abisynia, libia, karthago).
 - Plan 15 (`docs/superpowers/specs/15-ghost-edges-cleanup-design.md`) zamyka 3 pozostałe ghost edges przez dodanie prowincji jemen, italia_polnocna, tracja.
 - Plan 16 (`docs/superpowers/specs/16-arabian-submission-design.md`) dodaje unikalny warunek "Przyjęcie Islamu" dla Religii Arabskich (doktrynalna mimikra profilu islamskiego: A≥65, B≥60, C≤35, D≥70 + mekka + 3 frakcje, przez 15 tur).
-- Plan 17 (`docs/superpowers/specs/17-slavic-sacred-groves-design.md`) dodaje 7 prowincji Slavic heartland (arkona, gnieszno, morawy, panonia, gardariki, nowogrod, kijow) i unikalny warunek "Ziemia Świętych Gajów" dla Religii Słowiańskich (kontrola wszystkich 7 + A≤30, B≤30 przez 20 tur) — mapa ma teraz 26 prowincji.
+- Plan 17 (`docs/superpowers/specs/17-slavic-sacred-groves-design.md`) dodaje 7 prowincji Slavic heartland (arkona, gnieszno, morawy, panonia, gardariki, nowogrod, kijow) i unikalny warunek "Ziemia Świętych Gajów" dla Religii Słowiańskich (warunki od etapu 9b-2 inne, zob. niżej) — mapa ma teraz 26 prowincji.
 - Plan 18 (`docs/superpowers/specs/18-npc-doctrine-ai-design.md`) — pierwsza implementacja AI: NPC religie dispatchują scholarów i auto-resolve ideas via faction-weighted heuristic.
 - Nowa klasa `AIManager` (stateless, RefCounted, RNG injection dla testów).
 - `TurnManager` ma `set_ai_override` setter dla test isolation.
