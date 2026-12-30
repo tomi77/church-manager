@@ -1078,6 +1078,8 @@ Zastępuje pierwotny etap 9 (ogłoszenia i samo strojenie). Testy z ludźmi są 
 |---|---|
 | 9a. Porządki | „Wyjdź z gry” ukryte w przeglądarce, README, podział `CLAUDE.md` |
 | 9b. Podstawy | wpływ prestiżu na siłę armii, casus belli bez wpływu na szansę, korzyść i koszt krańców doktryny, warunki zwycięstwa, na końcu zgrubne strojenie |
+| 9d. Własne ziemie | przed 9c: co robić u siebie bez ataku na sąsiadów, zmiany liczby wiernych, zaufanie za wspólną wojnę |
+| 9e. Pogaństwo | przed 9c: kultura, która sama przyciąga sąsiadów, zamiast kaznodziejów |
 | 9c. Pierwsze tury | brakujące ogłoszenia (pozycja 7 listy mechanik), krótkie wprowadzenie, podstawowe dźwięki, siła armii i suma wiernych na widoku, wyjaśnienia frakcji i spadków zaufania |
 | 10. Testy z ludźmi | wersja 0.3.0 w przeglądarce, 3–5 osób, lista pytań |
 | 11. Po testach | dokładne strojenie, uproszczenie albo usunięcie reguł, których gracze nie zauważają (w tym koalicji) |
@@ -1103,6 +1105,15 @@ Uwagi drugiego gracza z 2026-12-30 (wersja 0.3.0). Wszystkie do **9c**, tylko in
 - **Kaznodzieje i sojusze:** gracz uznał, że sojusz dwóch sąsiadów blokuje jego kaznodziejów. Napisać, co ich naprawdę blokuje (własny sojusz albo wojna z właścicielem prowincji) i że sojusznicy pomagają tylko w wojnie.
 
 Siódma uwaga, o liczniku Słowian ruszającym dopiero po zdobyczy, znika razem z tym warunkiem w 9b-2.
+
+**Nowa kolejność (decyzja użytkownika z 2026-12-30): 9d → 9e → 9c → 10 → 11.** Samouczek i ogłoszenia powstają po zmianie zasad. Powodem są uwagi trzeciego gracza, który chce też testować kolejne wersje:
+
+- **Własne ziemie:** kto nie chce atakować sąsiadów w pierwszych turach, nie ma co robić (gra wciąga do około 9. tury). Liczba wiernych w prowincji dziś nigdy nie rośnie, a od 9b-1 zależy od niej głównie siła armii. Do 9d.
+- **Wspólna wojna** przeciw jednemu wrogowi nie podnosi zaufania. Do 9d.
+- **Słowianie:** politeiści nie wysyłali kaznodziejów, ich kultura sama przyciągała sąsiadów. Do 9e, zastępuje punkt „odmienne zasady pogaństwa” z etapu 11.
+- **Nowe religie** (gracz proponuje Celtów albo ludy stepowe): po etapie 11. Do VII wieku lepiej pasują ludy stepowe.
+
+Pomysł użytkownika do 9d: w czasie pokoju liczba wiernych rośnie, a w czasie wojny maleje.
 
 ## Etap 9b: podstawy balansu (decyzje z 2026-12-29)
 
