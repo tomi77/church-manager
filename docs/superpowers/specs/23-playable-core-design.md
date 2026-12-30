@@ -1220,6 +1220,45 @@ Najpierw obniżamy liczby. Zmiana zachowania NPC wymaga decyzji użytkownika.
 - Powód historyczny (uwaga gracza): islam powstał w Mekce i Medynie, a Mezopotamia była perska do około 636–638 roku. Arabia Północna jest na mapie najbliższym odpowiednikiem okolic Medyny.
 - Powód w grze: z Mezopotamii islam wygrywał własnym zwycięstwem najwyżej 1 z 50 partii.
 
+## Etap 9d-1: własne ziemie (projekt przyjęty 2026-12-30)
+
+Cel: spokojny gracz ma co robić u siebie, pokój jest inwestycją, a wojna kosztuje coś trwałego. Liczby są punktem wyjścia do pomiaru, zasady są ustalone. Cele pomiaru jak w 9b-2: mediana biernych około 100 tur, nikt powyżej 30%.
+
+**1. Wzrost w pokoju**
+- Prowincja zyskuje co turę 1% wiernych, co najmniej 2.
+- Limit to 150% wiernych ze startu gry.
+- Religia, która prowadzi wojnę albo wspiera kogoś w wojnie, nie rośnie nigdzie.
+
+**2. Straty w bitwach**
+
+| Kto | Po przegranej bitwie | Po wygranej |
+|---|---|---|
+| strona wojny | 10% | 5% |
+| pomagający ze wspólną granicą | 3% | 1,5% |
+| pomagający z daleka | 1,5% | 0,75% |
+
+- Straty pomagającego to strata strony razy jego udział w sile (`SupportManager.SHARE`, `SHARE_WITHOUT_CONTACT`). Tracą tylko ci, którzy pomagali w tej bitwie.
+- Obrońca traci wiernych w atakowanej prowincji, napastnik w sąsiadującej z nią własnej prowincji, w której ma ich najwięcej, a pomagający w swojej prowincji z największą liczbą wiernych. Procent liczy się od tej prowincji.
+- Pomoc sojusznika nie zmniejsza strat strony wojny.
+- Podsumowanie tury podaje straty, a wezwanie na pomoc uprzedza o nich.
+
+**3. Świątynia**
+- Pierwsza kosztuje 60 prestiżu, każda kolejna o 20 więcej. Budowa trwa 5 tur, jedna naraz na religię, jedna na prowincję.
+- Gotowa daje prowincji wzrost 2% zamiast 1% i limit 200% zamiast 150%.
+- Przepada, gdy prowincja zmieni właściciela.
+- Widać ją na mapie. Nazwa zależy od religii (świątynia, kościół, meczet, święty gaj, świątynia ognia), działanie jest to samo.
+- NPC też budują.
+
+**4. Zaufanie za wspólną wojnę**
+- Dwie religie walczące z tym samym wrogiem, jako strona albo pomagający, zyskują do siebie 2 punkty zaufania na turę, najwyżej do 50 (próg sojuszu).
+- Nie działa, gdy te dwie religie walczą też ze sobą.
+
+**5. Interfejs**
+- Okno prowincji: „Wierni: 230 z 330, +2 na turę”, a gdy wzrostu nie ma, powód.
+- Suma wiernych religii na górnym pasku (przeniesione z 9c).
+
+NPC, decydując o pomocy w wojnie, nie biorą strat pod uwagę; pomiar ma sprawdzić, czy się przez to nie wykrwawiają.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.
