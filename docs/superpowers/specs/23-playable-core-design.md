@@ -1113,7 +1113,10 @@ Siódma uwaga, o liczniku Słowian ruszającym dopiero po zdobyczy, znika razem 
 - **Słowianie:** politeiści nie wysyłali kaznodziejów, ich kultura sama przyciągała sąsiadów. Do 9e, zastępuje punkt „odmienne zasady pogaństwa” z etapu 11.
 - **Nowe religie** (gracz proponuje Celtów albo ludy stepowe): po etapie 11. Do VII wieku lepiej pasują ludy stepowe.
 
-Pomysł użytkownika do 9d: w czasie pokoju liczba wiernych rośnie, a w czasie wojny maleje.
+Decyzje użytkownika do 9d (2026-12-30), dwie części scalane osobno:
+
+- **9d-1:** wierni przybywają w pokoju, a giną w bitwach (przegrany traci więcej; obrońca w atakowanej prowincji, napastnik w tej, z której uderzył); u walczących wzrost się zatrzymuje. Do tego akcja na własnej prowincji i zaufanie za wspólną wojnę.
+- **9d-2:** losowe klęski (zaraza, głód, trzęsienie ziemi) i łaski. Łaska nie przychodzi sama: trzeba się modlić, za prestiż, i dopiero wtedy może nadejść cud. Politeiści wybierają bóstwo zależnie od potrzeby (np. Perun w czasie wojny, inne w czasie pokoju). Kierunek do dopracowania: politeizm często i słabo, monoteizm rzadko i mocno, przy podobnej średniej korzyści.
 
 ## Etap 9b: podstawy balansu (decyzje z 2026-12-29)
 
