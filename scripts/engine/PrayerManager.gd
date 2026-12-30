@@ -107,6 +107,11 @@ func restore_share(religion: Religion, kind: String) -> float:
 		return RESTORE_QUAKE_MONOTHEIST if mono else RESTORE_QUAKE_POLYTHEIST
 	return RESTORE_LASTING_MONOTHEIST if mono else RESTORE_LASTING_POLYTHEIST
 
+# Ilu wiernych wróci po wysłuchanej modlitwie: część strat, ale nie ponad limit prowincji.
+func restorable(religion: Religion, province: Province) -> int:
+	var share := roundi(province.disaster_losses * restore_share(religion, province.disaster))
+	return mini(share, maxi(0, LandManager.new().population_cap(province) - province.population))
+
 func strength_bonus(religion: Religion) -> float:
 	return STRENGTH_BONUS_MONOTHEIST if is_monotheist(religion) else STRENGTH_BONUS_POLYTHEIST
 
@@ -149,7 +154,7 @@ func pray_rescue(state: Node, religion: Religion, province_id: String, rng: Rand
 	var kind := province.disaster
 	var result := _roll(state, religion, province_id, rng)
 	if result["heard"]:
-		var restored := roundi(province.disaster_losses * restore_share(religion, province.disaster))
+		var restored := restorable(religion, province)
 		province.population += restored
 		province.growth_blocked_turn = 0
 		DisasterManager.new().end(province, state.current_turn)

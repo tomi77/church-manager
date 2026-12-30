@@ -11,7 +11,9 @@ const PRESSURE_ALERT_MIN: float = 85.0
 const ICON_CENTER := Vector2(56, 15)
 const STAR_AT := Vector2(18, -7)		# względem ICON_CENTER
 const TEMPLE_AT := Vector2(-19, -8)	# po przeciwnej stronie niż gwiazdka
-const DISASTER_AT := Vector2(21, 6.5)	# pod gwiazdką, nad nazwą
+const DISASTER_AT := Vector2(36, 1)	# na prawo od miejscowości i gwiazdki, nad nazwą
+const DISASTER_RADIUS := 11.5		# jasne tło pod znakiem
+const DISASTER_SCALE := 1.7
 const DISASTER_COLORS: Dictionary = {
 	DisasterManager.EARTHQUAKE: Color("d98a4b"),
 	DisasterManager.FAMINE: Color("e8cf6a"),
@@ -110,26 +112,30 @@ func _draw() -> void:
 func disaster_mark_rect() -> Rect2:
 	if province == null or province.disaster == "":
 		return Rect2()
-	return Rect2(ICON_CENTER + DISASTER_AT - Vector2(6, 6), Vector2(12, 12))
+	return Rect2(ICON_CENTER + DISASTER_AT - Vector2.ONE * DISASTER_RADIUS, Vector2.ONE * DISASTER_RADIUS * 2.0)
 
 # Każdy rodzaj ma inny kształt i kolor: pęknięty kamień, przekreślona pusta misa, czaszka.
 func _draw_disaster(at: Vector2) -> void:
+	draw_circle(at, DISASTER_RADIUS, Color(MapTerrainLayer.PAPER, 0.92), true, -1.0, true)
+	draw_arc(at, DISASTER_RADIUS, 0, TAU, 32, MapSymbols.INK, 1.0, true)
+	draw_set_transform(at, 0.0, Vector2.ONE * DISASTER_SCALE)
 	var color: Color = DISASTER_COLORS[province.disaster]
 	match province.disaster:
 		DisasterManager.EARTHQUAKE:
-			_shape([at.x - 6, at.y - 6, at.x + 6, at.y - 6, at.x + 6, at.y + 6, at.x - 6, at.y + 6], color)
-			draw_polyline(PackedVector2Array([at + Vector2(1, -6), at + Vector2(-2, -2), at + Vector2(2, 1),
-				at + Vector2(-1, 6)]), MapSymbols.INK, 1.8, true)
+			_shape([-6, -2.5, -2.5, -6, 2.5, -6, 6, -2.5, 6, 2.5, 2.5, 6, -2.5, 6, -6, 2.5], color)
+			draw_polyline(PackedVector2Array([Vector2(1, -6), Vector2(-2, -2), Vector2(2, 1), Vector2(-1, 6)]),
+				MapSymbols.INK, 1.5, true)
 		DisasterManager.FAMINE:
-			_shape([at.x - 6, at.y - 1, at.x + 6, at.y - 1, at.x + 3, at.y + 5, at.x - 3, at.y + 5], color)
-			draw_line(at + Vector2(-3, -6), at + Vector2(3, -2), MapSymbols.INK, 1.4, true)
-			draw_line(at + Vector2(3, -6), at + Vector2(-3, -2), MapSymbols.INK, 1.4, true)
+			_shape([-6, -1, 6, -1, 3, 5, -3, 5], color)
+			draw_line(Vector2(-3, -6), Vector2(3, -2), MapSymbols.INK, 1.2, true)
+			draw_line(Vector2(3, -6), Vector2(-3, -2), MapSymbols.INK, 1.2, true)
 		DisasterManager.PLAGUE:
-			draw_circle(at + Vector2(0, -1), 5.0, color, true, -1.0, true)
-			draw_arc(at + Vector2(0, -1), 5.0, 0, TAU, 20, MapSymbols.INK, 1.0, true)
-			_shape([at.x - 3, at.y + 3, at.x + 3, at.y + 3, at.x + 3, at.y + 6, at.x - 3, at.y + 6], color)
+			draw_circle(Vector2(0, -1), 5.0, color, true, -1.0, true)
+			draw_arc(Vector2(0, -1), 5.0, 0, TAU, 20, MapSymbols.INK, 0.8, true)
+			_shape([-3, 3, 3, 3, 3, 6, -3, 6], color)
 			for x: float in [-2.0, 2.0]:
-				draw_circle(at + Vector2(x, -1.5), 1.4, MapSymbols.INK, true, -1.0, true)
+				draw_circle(Vector2(x, -1.5), 1.4, MapSymbols.INK, true, -1.0, true)
+	draw_set_transform(Vector2.ZERO)
 
 # Miejsce znaku świątyni w węźle; puste, gdy świątyni nie ma.
 func temple_mark_rect() -> Rect2:

@@ -178,15 +178,26 @@ func test_unheard_prayer_tells_the_next_chance_and_costs_once() -> void:
 	var section: DisasterSection = panel.get_node("%Disaster")
 	section.rng = _rng(false)
 	var button: Button = section.get_node("%PrayButton")
+	var temple: TempleSection = panel.get_node("%Temple")
+	var actions: ProvinceActions = panel.get_node("%Actions")
+	InputGuard.expire(temple)
+	InputGuard.expire(actions)
+	var at_signal: Array[bool] = []
+	# Blokada stoi przed sygnałem, a po odświeżeniu jest ustawiana jeszcze raz.
+	panel.prayed.connect(func(_id: String) -> void:
+		at_signal.append(actions._is_guarded() and temple._guard_until_msec > 0)
+		InputGuard.expire(temple)
+		InputGuard.expire(actions))
 	button.emit_signal("pressed")
 	button.emit_signal("pressed")
+	assert_eq(at_signal, [true] as Array[bool])
 	assert_eq(state.get_player_religion().prestige, 500 - COST)
 	assert_true(button.visible and button.disabled)
 	assert_eq(_text(section, "%ResultLabel"), "Modlitwa niewysłuchana. Szansa następnej wzrosła do %s." % _pct(
 		PrayerManager.CHANCE_MONOTHEIST + PrayerManager.UNHEARD_BONUS))
 	assert_eq(_text(section, "%ReasonLabel"), PrayerManager.BLOCK_TEXTS["prayed"])
-	assert_gt(panel.get_node("%Temple")._guard_until_msec, 0, "pod kursor zjeżdża świątynia")
-	assert_true(panel.get_node("%Actions")._is_guarded())
+	assert_gt(temple._guard_until_msec, 0, "pod kursor zjeżdża świątynia")
+	assert_true(actions._is_guarded())
 	state.advance_turn()
 	panel.refresh()
 	assert_false(section.get_node("%ResultLabel").visible, "w następnej turze wynik znika")
@@ -264,7 +275,9 @@ func test_map_marks_each_disaster_clear_of_name_temple_and_star() -> void:
 		p.disaster = kind
 		node.set_province(p)
 		var mark := node.disaster_mark_rect()
-		assert_true(mark.has_area(), kind)
+		assert_gte(mark.size.x, 12.0 * 1.7, kind)
+		assert_true(Rect2(Vector2.ZERO, UIConstants.MAP_NODE_SIZE).encloses(mark), kind)
+		assert_gte(mark.position.x, ProvinceNode.ICON_CENTER.x + 17.0, "obok krążka miejscowości: " + kind)
 		assert_lte(mark.end.y, node.get_node("%NameLabel").position.y, kind)
 		assert_false(mark.intersects(node.temple_mark_rect()), kind)
 		assert_false(mark.intersects(Rect2(ProvinceNode.ICON_CENTER + ProvinceNode.STAR_AT - Vector2.ONE * 6.5, Vector2.ONE * 13.0)), kind)
@@ -276,13 +289,12 @@ func test_polytheist_card_has_a_button_for_each_god() -> void:
 	var state := _state(SLAVS)
 	var card := _card(state)
 	assert_eq(_text(card, "%FirstButton"), "Módl się do Peruna (%d⚑)" % COST)
-	assert_eq(_text(card, "%FirstLabel"), "Siła w bitwie: przez %s armia silniejsza o %s." % [
+	assert_eq(_text(card, "%FirstLabel"), "Siła w bitwie: przez %s armia silniejsza o %s. Przyda się tylko w wojnie." % [
 		UIConstants.turns_text(PrayerManager.STRENGTH_TURNS), _pct(PrayerManager.STRENGTH_BONUS_POLYTHEIST)])
 	assert_eq(_text(card, "%SecondButton"), "Módl się do Mokoszy (%d⚑)" % COST)
 	assert_eq(_text(card, "%SecondLabel"), "Urodzaj: przez %s podwójny przyrost wiernych." % UIConstants.turns_text(
 		PrayerManager.HARVEST_TURNS_POLYTHEIST))
-	assert_eq(_text(card, "%ChanceLabel"), "Szansa %s: podstawa %s." % [
-		_pct(PrayerManager.CHANCE_POLYTHEIST), _pct(PrayerManager.CHANCE_POLYTHEIST)])
+	assert_eq(_text(card, "%ChanceLabel"), "Szansa: %s." % _pct(PrayerManager.CHANCE_POLYTHEIST))
 	assert_string_contains(_text(card, "%IntroLabel"), "Welesa")
 
 func test_monotheist_card_says_what_the_miracle_gives_now() -> void:
@@ -492,3 +504,59 @@ func test_every_prayer_outcome_has_a_line() -> void:
 		state.turn_events.clear()
 		state.record_event(row[0], SLAVS, "", row[1], 0, row[2])
 		assert_eq(_lines(state), [row[3]])
+
+# ---------- poprawki po recenzji ----------
+
+# Urodzaj w wojnie nic nie da, także gdy religia tylko pomaga; politeista może go mimo to wymodlić.
+func test_polytheist_card_warns_about_a_useless_grace() -> void:
+	for helping: bool in [false, true]:
+		var state := _state(SLAVS)
+		var war := War.new()
+		war.attacker_id = ISLAM if helping else SLAVS
+		war.defender_id = WEST
+		war.state = "BATTLING"
+		if helping:
+			war.ally_supporters.append(SLAVS)
+		state.active_wars.append(war)
+		var card := _card(state)
+		assert_eq(_text(card, "%SecondLabel"), "Urodzaj: przez %s podwójny przyrost wiernych. Teraz nic nie da: w czasie wojny wierni nie przybywają." % UIConstants.turns_text(
+			PrayerManager.HARVEST_TURNS_POLYTHEIST), str(helping))
+		assert_false(_text(card, "%FirstLabel").contains("Przyda się"), str(helping))
+		assert_false(card.get_node("%SecondButton").disabled, "silnik tego nie blokuje")
+
+func test_the_effect_counts_only_who_fits_under_the_cap() -> void:
+	var state := _state()
+	var p := _own(state)
+	_strike(state, p, FAMINE)
+	var section: DisasterSection = _panel(state, p).get_node("%Disaster")
+	p.population = _land.population_cap(p) - 3
+	section.refresh()
+	assert_string_contains(_text(section, "%EffectLabel"), "(wiernych: 3)")
+	p.population = _land.population_cap(p)
+	section.refresh()
+	assert_eq(_text(section, "%EffectLabel"), "Wysłuchana modlitwa kończy kataklizm i daje +%d prestiżu." % PrayerManager.GLORY_MONOTHEIST)
+
+func test_zero_dead_is_not_mentioned() -> void:
+	var state := _state()
+	var p := _own(state)
+	p.base_population = 2000	# poniżej połowy stanu ze startu nikt już nie zginie
+	_strike(state, p, FAMINE)
+	var section: DisasterSection = _panel(state, p).get_node("%Disaster")
+	assert_eq(_text(section, "%InfoLabel"), "Kataklizm: głód. Potrwa jeszcze %s. Wierni nie przybywają." % UIConstants.turns_text(
+		_dm.turns_left(state, p)))
+	p.disaster = QUAKE
+	section.refresh()
+	assert_eq(_text(section, "%InfoLabel"), "Kataklizm: trzęsienie ziemi. Modlić się można jeszcze przez %s." % UIConstants.turns_text(
+		_dm.turns_left(state, p)))
+	state.turn_events.clear()
+	state.record_event("disaster_started", WEST, "", p.id, 0, QUAKE)
+	state.record_event("plague_spread", WEST, ISLAM, p.id, 0, "egipt")
+	assert_eq(_lines(state), [
+		"Kataklizm w prowincji %s: trzęsienie ziemi." % p.display_name,
+		"Zaraza przeszła na Twoją ziemię: %s (z prowincji %s)." % [
+			p.display_name, state.province_graph.get_province("egipt").display_name]])
+
+func test_the_end_of_an_earthquake_has_no_line() -> void:
+	var state := _state()
+	state.record_event("disaster_ended", WEST, "", _own(state).id, 0, QUAKE)
+	assert_eq(TurnSummary.build(state), {})

@@ -63,20 +63,26 @@ static func _add_disaster(lines: Array[String], groups: Dictionary, event: Dicti
 		return
 	match kind:
 		"disaster_started":
-			lines.append("Kataklizm w prowincji %s: %s. Zginęło wiernych: %d." % [
-				province, UIConstants.DISASTER_NAMES[event["third_id"]], event["amount"]])
+			lines.append("Kataklizm w prowincji %s: %s.%s" % [
+				province, UIConstants.DISASTER_NAMES[event["third_id"]], _dead(event["amount"])])
 		"plague_spread":
-			lines.append("Zaraza przeszła na Twoją ziemię: %s (z prowincji %s). Zginęło wiernych: %d." % [
-				province, UIConstants.province_names([event["third_id"]], state), event["amount"]])
+			lines.append("Zaraza przeszła na Twoją ziemię: %s (z prowincji %s).%s" % [
+				province, UIConstants.province_names([event["third_id"]], state), _dead(event["amount"])])
 		"disaster_losses":
 			var losses := _group(lines, groups, kind)
 			losses["amount"] += event["amount"]
 			losses["items"].append("%s: %s" % [province, UIConstants.DISASTER_NAMES[event["third_id"]]])
 			lines[losses["line"]] = "Kataklizmy zabierają wiernych: %d (%s)." % [losses["amount"], ", ".join(losses["items"])]
 		"disaster_ended":
+			# Straty po trzęsieniu były jednorazowe, więc nie ma czego odwoływać.
+			if event["third_id"] == DisasterManager.EARTHQUAKE:
+				return
 			var ended := _group(lines, groups, kind)
 			ended["items"].append("%s (%s)" % [province, UIConstants.DISASTER_NAMES[event["third_id"]]])
 			lines[ended["line"]] = "Kataklizm minął: %s." % ", ".join(ended["items"])
+
+static func _dead(amount: int) -> String:
+	return " Zginęło wiernych: %d." % amount if amount > 0 else ""
 
 static func _group(lines: Array[String], groups: Dictionary, key: String) -> Dictionary:
 	if not groups.has(key):

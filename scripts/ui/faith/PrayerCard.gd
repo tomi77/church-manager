@@ -5,6 +5,12 @@ extends VBoxContainer
 # co da cud, wynika z sytuacji.
 signal prayed
 
+# Dopisek przy łasce, która teraz się nie przyda; silnik pozwala ją mimo to wymodlić.
+const USELESS_NOW: Dictionary = {
+	PrayerManager.STRENGTH: " Przyda się tylko w wojnie.",
+	PrayerManager.HARVEST: " Teraz nic nie da: w czasie wojny wierni nie przybywają.",
+}
+
 var state: Node = null
 var rng := RandomNumberGenerator.new()	# testy podstawiają własne ziarno
 var _result: String = ""
@@ -45,8 +51,11 @@ func refresh() -> void:
 		_status.text = "Trwa łaska: %s, jeszcze przez %s." % [
 			PrayerTexts.GRACE_NAMES[active], UIConstants.turns_text(prayers.grace_turns_left(state, religion))]
 	var parts := prayers.chance_parts(state, religion)
-	_chance.text = "Szansa %s: %s." % [PrayerTexts.percent(parts["total"]), PrayerTexts.parts_text(parts, "świątynie")]
+	var total := PrayerTexts.percent(parts["total"])
+	_chance.text = "Szansa %s: %s." % [total, PrayerTexts.parts_text(parts, "świątynie")] \
+			if parts["temple"] + parts["unheard"] > 0.0 else "Szansa: %s." % total
 	var reason := prayers.grace_block_reason(state, religion)
+	var due := prayers.situational_grace(state, religion)	# co by się teraz przydało
 	for i in _buttons.size():
 		var grace: String = PrayerManager.GRACES[i]
 		_buttons[i].visible = i == 0 or not mono
@@ -54,10 +63,9 @@ func refresh() -> void:
 		_buttons[i].text = "Módl się do %s (%d⚑)" % [PrayerTexts.grace_god(religion, grace), PrayerManager.COST]
 		_buttons[i].disabled = reason != ""
 		if not mono:
-			_labels[i].text = "%s: %s" % [UIConstants.capitalized(PrayerTexts.GRACE_NAMES[grace]),
-				PrayerTexts.grace_effect(religion, grace)]
+			_labels[i].text = "%s: %s%s" % [UIConstants.capitalized(PrayerTexts.GRACE_NAMES[grace]),
+				PrayerTexts.grace_effect(religion, grace), "" if grace == due else USELESS_NOW[grace]]
 	if mono:
-		var due := prayers.situational_grace(state, religion)
 		_labels[0].text = "Teraz, %s, cud da %s: %s" % [
 			"w wojnie" if due == PrayerManager.STRENGTH else "w pokoju",
 			"siłę w bitwie" if due == PrayerManager.STRENGTH else "urodzaj", PrayerTexts.grace_effect(religion, due)]

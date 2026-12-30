@@ -368,3 +368,40 @@ func test_a_turn_strikes_after_the_quiet_turns() -> void:
 	assert_eq(province.disaster, FAMINE)
 	assert_eq(_events(gs, "disaster_started").size(), 1)
 	assert_eq(province.population, 1000 - roundi(1000 * DisasterManager.LOSS_RATES[FAMINE]), "bez wzrostu")
+
+# Stałe ziarno i szeroki przedział wokół stałej.
+func test_the_rolls_have_their_frequencies() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var real := AIManager.new(rng)
+	for row: Array in [[real.should_strike_disaster, DisasterManager.CHANCE],
+			[real.should_destroy_temple, DisasterManager.EARTHQUAKE_TEMPLE_CHANCE],
+			[real.should_spread_plague, DisasterManager.PLAGUE_SPREAD_CHANCE]]:
+		var hits := 0
+		for i in 10000:
+			if (row[0] as Callable).call():
+				hits += 1
+		assert_almost_eq(hits / 10000.0, row[1], 0.02, str(row[0]))
+
+func test_different_provinces_are_drawn() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var real := AIManager.new(rng)
+	var provinces: Array = _state().province_graph.all_provinces()
+	var drawn := {}
+	for i in 2000:
+		drawn[real.choose_disaster_province(provinces).id] = true
+	assert_eq(drawn.size(), provinces.size())
+
+func test_the_forecast_matches_with_exodus_and_plague_at_once() -> void:
+	var gs := _state()
+	var province := _own(gs)
+	gs.get_religion(ISLAM).factions[0].tension = SchismManager.PHASE2_THRESHOLD + 5.0
+	_strike(gs, province, PLAGUE)
+	var tm := TurnManager.new()
+	tm.set_ai_override(ai)
+	for i in 3:
+		var expected := province.population + lm.forecast_change(gs, province)
+		assert_lt(expected, province.population - TurnManager.BELIEVER_EXODUS_PER_TURN, "odpływ i zaraza naraz")
+		tm.process_turn(gs)
+		assert_eq(province.population, expected, "rozliczenie %d" % i)

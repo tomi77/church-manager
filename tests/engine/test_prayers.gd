@@ -471,3 +471,47 @@ func test_only_the_players_prayers_are_recorded() -> void:
 		["prayer_unheard", ISLAM, "", 0, HARVEST]])
 	for kind: String in ["prayer_heard", "prayer_unheard"]:
 		assert_has(TurnManager.PLAYER_TURN_KINDS, kind)
+
+func test_the_rescued_do_not_pass_the_cap() -> void:
+	var gs := _state()
+	var religion := _religion(gs, ISLAM)
+	var province := _own(gs, ISLAM)
+	_strike(gs, province, FAMINE)
+	var full := roundi(province.disaster_losses * PrayerManager.RESTORE_LASTING_MONOTHEIST)
+	assert_eq(pm.restorable(religion, province), full)
+	province.population = lm.population_cap(province) + 10
+	assert_eq(pm.restorable(religion, province), 0)
+	province.population = lm.population_cap(province) - 3
+	assert_eq(pm.restorable(religion, province), 3)
+	var result := pm.pray_rescue(gs, religion, province.id, _rng(true))
+	assert_eq([result["restored"], province.population], [3, lm.population_cap(province)])
+
+# Stałe ziarno: częstość wysłuchanych modlitw zgadza się z pokazaną szansą.
+func test_prayers_are_heard_as_often_as_the_shown_chance() -> void:
+	var gs := _state()
+	var religion := _religion(gs, SLAVS)
+	_own(gs, SLAVS).temple = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var heard := 0
+	var shown := 0.0
+	for i in 2000:
+		religion.prestige = 300
+		religion.last_prayer_turn = 0
+		religion.harvest_grace_until = 0
+		religion.unheard_prayers = 1
+		shown = pm.chance(gs, religion)
+		if pm.pray_grace(gs, religion, HARVEST, rng)["heard"]:
+			heard += 1
+	assert_between(shown, 0.6, 0.8)
+	assert_almost_eq(heard / 2000.0, shown, 0.04)
+
+func test_an_npc_rescue_happens_in_the_turn() -> void:
+	var gs := _state()
+	var religion := _religion(gs, SLAVS)
+	var province := _own(gs, SLAVS)
+	_strike(gs, province, PLAGUE)
+	religion.unheard_prayers = 100	# szansa 100%
+	_turn(gs, PrayingAI.new())
+	assert_eq(province.disaster, "")
+	assert_eq(religion.last_prayer_turn, gs.current_turn - 1)

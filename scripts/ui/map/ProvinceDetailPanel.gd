@@ -128,6 +128,8 @@ func _on_prayed(province_id: String) -> void:
 	_actions.guard_clicks()
 	emit_signal("prayed", province_id)
 	refresh()
+	_temple.guard_clicks()
+	_actions.guard_clicks()
 
 func _on_defended(province_id: String) -> void:
 	emit_signal("province_defended", province_id)

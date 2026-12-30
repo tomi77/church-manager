@@ -69,26 +69,30 @@ func refresh() -> void:
 	_reason.text = PrayerTexts.block_text(state, player, reason)
 	_reason.visible = reason != ""
 
+# Zer nie wymieniamy.
 func _info_text(province: Province, own: bool) -> String:
 	var disasters := DisasterManager.new()
 	var head := "Kataklizm: %s." % UIConstants.DISASTER_NAMES[province.disaster]
 	var turns := UIConstants.turns_text(disasters.turns_left(state, province))
 	if province.disaster == DisasterManager.EARTHQUAKE:
-		return "%s Straty wiernych: %d. Modlić się można jeszcze przez %s." % [head, province.disaster_losses, turns] \
-				if own else head
+		if not own:
+			return head
+		var lost := " Straty wiernych: %d." % province.disaster_losses if province.disaster_losses > 0 else ""
+		return "%s%s Modlić się można jeszcze przez %s." % [head, lost, turns]
 	if not own:
 		return "%s Potrwa jeszcze %s." % [head, turns]
 	var land := LandManager.new()
 	var population := land.population_after_exodus(province.population,
 		TurnManager.forecast_tensions(state, state.get_religion(province.owner)))
-	return "%s Potrwa jeszcze %s, w najbliższej ubędzie wiernych: %d. Wierni nie przybywają." % [
-		head, turns, disasters.turn_loss(province, population)]
+	var dead := disasters.turn_loss(province, population)
+	var next := ", w najbliższej ubędzie wiernych: %d" % dead if dead > 0 else ""
+	return "%s Potrwa jeszcze %s%s. Wierni nie przybywają." % [head, turns, next]
 
 func _effect_text(province: Province, player: Religion) -> String:
 	var prayers := PrayerManager.new()
-	var share := prayers.restore_share(player, province.disaster)
-	var restores := "" if share == 0.0 else ", przywraca %s strat (wiernych: %d)" % [
-		PrayerTexts.percent(share), roundi(province.disaster_losses * share)]
+	var restored := prayers.restorable(player, province)
+	var restores := "" if restored == 0 else ", przywraca %s strat (wiernych: %d)" % [
+		PrayerTexts.percent(prayers.restore_share(player, province.disaster)), restored]
 	return "Wysłuchana modlitwa kończy kataklizm%s i daje +%d prestiżu." % [restores, prayers.glory(player)]
 
 func _on_pressed() -> void:
