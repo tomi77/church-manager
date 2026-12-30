@@ -81,6 +81,20 @@ func test_header_shows_no_resources_or_food() -> void:
 	for label: Label in h.find_children("*", "Label", true, false):
 		assert_false(label.text.contains("📦") or label.text.contains("🌾"), str(label.name))
 
+# Nazwa leży w jednej linii z liczbami obok, a nie przy górnej krawędzi paska.
+func test_name_is_level_with_the_numbers() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	var shell: MainShell = load("res://scenes/ui/MainShell.tscn").instantiate()
+	add_child_autofree(shell)
+	shell.bind_state(state)
+	await wait_process_frames(3)
+	var header: Header = shell.find_children("*", "Header", true, false)[0]
+	var name_label: Label = header.get_node("%NameLabel")
+	assert_eq(name_label.vertical_alignment, VERTICAL_ALIGNMENT_CENTER)
+	assert_almost_eq(name_label.get_global_rect().get_center().y,
+			(header.get_node("%TurnLabel") as Label).get_global_rect().get_center().y, 1.0)
+
 # Najdłuższa nazwa religii, czterocyfrowe liczby i liczniki na przyciskach mieszczą się w 1280 px.
 func test_top_bar_fits_the_smallest_window() -> void:
 	for name_: String in ["Plemienna Starszyzna (Schizma)", "Cesarze-Teologowie ".repeat(10)]:
