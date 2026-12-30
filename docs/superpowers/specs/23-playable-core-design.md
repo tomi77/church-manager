@@ -1276,6 +1276,18 @@ NPC, decydując o pomocy w wojnie, nie biorą strat pod uwagę. Pomiar pokazał,
 - Mediana 116 jest tuż nad celem 85–115. Najpierw stroimy koszt świątyni i tempo wzrostu.
 - **Do etapu 11:** gdy gracz dużo walczy albo dąży do celu i buduje, Zoroastryzm wygrywa 38–39% partii (bez prestiżu ze świątyń około 31%).
 
+**Pomiar gotowego kodu z 2026-12-30** (liczby bez zmian względem projektu, zero błędów):
+
+| Gracz | Partie | Mediana | Najczęstszy zwycięzca | Gracz wygrywa |
+|---|---|---|---|---|
+| bierny | 1400 | 111–112 | Słowianie 28,5% | 21% |
+| bierny, tylko buduje | 350 | 121 | Słowianie 24%, Zoroastryzm 24% | 24% |
+| wojujący | 350 | 102 | Zoroastryzm 35% | 6% |
+| dążący do celu | 350 | 93 | Zoroastryzm 44% | 38% |
+
+- Pierwszy pomiar biernych dał Słowianom 32%, następne 30% i 26% (700 partii). Niższy limit wiernych (130% i 160%), droższa świątynia i wolniejszy wzrost dały 26–29%, czyli różnicę w granicach szumu, więc liczby zostały.
+- **Do etapu 11:** Zoroastryzm w partiach z wojującym albo dążącym graczem. Dążący gracz wygrywa nim 44 z 50 partii, a bez niego często kończy hegemonią. Ranking po 200 turach liczy sam prestiż, więc budowanie pod koniec gry szkodzi; do rozważenia, czy ma liczyć koszt świątyń.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.

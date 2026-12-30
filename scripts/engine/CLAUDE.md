@@ -2,7 +2,7 @@
 
 Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zasady są w głównym `CLAUDE.md`.
 
-- **`TurnManager.process_turn(state)`** — orchestrates the end-of-turn pipeline in fixed order: clear `pending_peace_offers`, `pending_condemnations`, `pending_proposals`, `pending_coalition_invites`, refuse unanswered `pending_support_calls`, clear `turn_events` (świeże zdarzenia z `PLAYER_TURN_KINDS` zostają) → idea expiry → NPC own actions → passive pressure → province prestige (holy sites, cecha Umma) → faction tensions → NPC faction responses → schisms → preachers (missions, pressure decay, NPC defence, conversion) → NPC scholar dispatch → NPC preacher dispatch → scholar missions → believer exodus → war weariness decay → peace prestige → active wars → NPC defeat resolution → NPC strikes (attacker, then defender) → NPC peace offers → NPC war declarations → NPC interdicts → NPC coalitions → NPC diplomacy → missionaries → diplomacy → resources → vassal revolts → `state.advance_turn()` → VictoryManager.check. Loaders (`ReligionLoader`, `ProvinceLoader`) parse JSON fixtures from `data/` (e.g. `provinces_historical.json` — 26 provinces with neighbors; shapes live in `map_geometry.json`).
+- **`TurnManager.process_turn(state)`** — orchestrates the end-of-turn pipeline in fixed order: clear `pending_peace_offers`, `pending_condemnations`, `pending_proposals`, `pending_coalition_invites`, refuse unanswered `pending_support_calls`, clear `turn_events` (świeże zdarzenia z `PLAYER_TURN_KINDS` zostają) → idea expiry → NPC own actions → passive pressure → province prestige (holy sites, cecha Umma) → faction tensions → NPC faction responses → schisms → preachers (missions, pressure decay, NPC defence, conversion) → NPC scholar dispatch → NPC preacher dispatch → scholar missions → believer exodus → believer growth → temples (prestige, completion) → NPC temples → war weariness decay → peace prestige → active wars → NPC defeat resolution → NPC strikes (attacker, then defender) → NPC peace offers → NPC war declarations → NPC interdicts → NPC coalitions → NPC diplomacy → missionaries → diplomacy → resources → vassal revolts → `state.advance_turn()` → VictoryManager.check. Loaders (`ReligionLoader`, `ProvinceLoader`) parse JSON fixtures from `data/` (e.g. `provinces_historical.json` — 26 provinces with neighbors; shapes live in `map_geometry.json`).
 
 ## Zasady wspólne (spec 23)
 
@@ -149,7 +149,17 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Siedem własnych zwycięstw idzie przez `VICTORY_COUNTERS` i jedną stałą `UNIQUE_VICTORY_TURNS_REQUIRED` (10 tur). Warunki to ziemia (wymienione prowincje i łączna liczba), u części religii także osie, prestiż albo frakcje; wygrana wojna ani liczba wasali nic nie dają.
 - Religia z patronem nie nalicza własnego zwycięstwa; po odejściu od patrona zaczyna od zera.
 - Islam zaczyna w Arabii Północnej, Mezopotamia należy do Zoroastryzmu. Test, który potrzebuje dawnego układu, woła `tests/old_start.gd`.
-- Po zmianie liczb albo zachowania NPC zmierz balans: `python3 tools/balance/measure.py passive active goal` (350 partii na tryb, około minuty każdy). Cele i ostatni pomiar są w specu 23, „9b-2: zgrubne strojenie”.
+- Po zmianie liczb albo zachowania NPC zmierz balans: `python3 tools/balance/measure.py passive builder active goal` (350 partii na tryb, około minuty każdy). Cele są w specu 23, „9b-2: zgrubne strojenie”, ostatni pomiar w „Etap 9d-1”. Jeden pomiar waha się o ok. 2,5 punktu procentowego, więc wariantów różniących się o mniej nie porównuj bez `--seeds 100`.
+
+## Etap 9d-1: własne ziemie
+
+- `LandManager` ma wszystkie liczby i zasady: wzrost wiernych, limit, straty w bitwach, świątynie i zaufanie za wspólną wojnę. UI niczego nie liczy samo.
+- Zmianę liczby wiernych pokazuj przez `LandManager.forecast_change`, nie `growth_per_turn`: odpływ (frakcja w fazie 2) działa przed wzrostem.
+- `Province.base_population` ustawia `ProvinceLoader`; prowincja bez tej wartości nie rośnie (także w testach, które tworzą `Province` ręcznie).
+- Straty rozlicza `WarManager.attack_province` przed zmianą stanu bitwy, bo pomagający i ich udział zależą od właściciela i okupacji.
+- `Province.change_owner` zabiera świątynię i budowę i zwraca `true`, gdy było co stracić; wołający zapisuje to przez `record_temple_lost`.
+- Hegemonia porównuje `LandManager.renown` (prestiż i koszt świątyń). Siła armii, własne zwycięstwo Zachodu i ranking po limicie tur liczą sam prestiż.
+- NPC budują tylko w pokoju i z zapasem (`AIManager.choose_temple_province`); gracz może budować zawsze. Test, który liczy prestiż NPC po `process_turn`, musi wyłączyć `should_build_temple`.
 
 ## Historia planów 13–22
 
