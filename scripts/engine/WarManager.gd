@@ -389,8 +389,10 @@ func _apply_annexation(war: War, taker_id: String, province_ids: Array, policy: 
 		if not claimable.has(province_id):
 			continue  # tylko okupowane i nadal należące do przeciwnika
 		var province: Province = state.province_graph.get_province(province_id)
-		province.change_owner(taker_id)
+		var lost_temple := province.change_owner(taker_id)
 		state.record_event("annexed", war.other_side(taker_id), taker_id, province_id)
+		if lost_temple:
+			LandManager.new().record_temple_lost(state, war.other_side(taker_id), province_id)
 		taken += 1
 		match policy:
 			"wypedz":

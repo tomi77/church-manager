@@ -1,7 +1,7 @@
 class_name LandManager
 extends RefCounted
 
-# Własne ziemie (spec 23, etap 9d-1): wzrost wiernych w pokoju, straty w bitwach, zaufanie za wspólną wojnę.
+# Własne ziemie (spec 23, etap 9d-1): wzrost wiernych w pokoju, straty w bitwach, świątynie, zaufanie za wspólną wojnę.
 
 const GROWTH_RATE := 0.01			# przyrost wiernych prowincji na turę…
 const GROWTH_MIN := 2				# …nie mniej niż tylu
@@ -10,11 +10,21 @@ const SIDE_LOSS_RATE := 0.10		# tyle wiernych traci strona po przegranej bitwie�
 const WINNER_LOSS_FACTOR := 0.5		# …a po wygranej ta część tego; pomagający jeszcze razy swój udział w sile
 const COMRADE_TRUST_PER_TURN := 2.0	# za wspólnego wroga, najwyżej do progu sojuszu
 
-func population_cap(province: Province) -> int:
-	return int(province.base_population * CAP_FACTOR)
+# --- Świątynie ---
+const TEMPLE_COST := 60				# prestiż za pierwszą…
+const TEMPLE_COST_STEP := 20		# …i tyle więcej za każdą stojącą
+const TEMPLE_BUILD_TURNS := 5		# budowa z tury N stoi od tury N + tyle
+const TEMPLE_GROWTH_RATE := 0.02	# zamiast GROWTH_RATE
+const TEMPLE_CAP_FACTOR := 2.0		# zamiast CAP_FACTOR
+const TEMPLE_PRESTIGE_PER_TURN := 1
+const NPC_TEMPLE_CHANCE := 0.2		# na turę, gdy NPC może budować
+const NPC_TEMPLE_RESERVE := 60		# tyle prestiżu NPC zostawia po zapłacie (Zachód: próg swojego zwycięstwa)
 
-func _growth_rate(_province: Province) -> float:
-	return GROWTH_RATE
+func population_cap(province: Province) -> int:
+	return int(province.base_population * (TEMPLE_CAP_FACTOR if province.temple else CAP_FACTOR))
+
+func _growth_rate(province: Province) -> float:
+	return TEMPLE_GROWTH_RATE if province.temple else GROWTH_RATE
 
 # "" = rośnie; inaczej "war" (właściciel jest stroną wojny) | "support" (pomaga w wojnie) | "full" (limit).
 func growth_block_reason(state: Node, province: Province) -> String:
@@ -41,6 +51,68 @@ func total_population(state: Node, religion_id: String) -> int:
 func grow(state: Node) -> void:
 	for province: Province in state.province_graph.all_provinces():
 		province.population += growth_per_turn(state, province)
+
+# Stojące świątynie religii.
+func temple_count(state: Node, religion_id: String) -> int:
+	return state.province_graph.provinces_with_owner(religion_id).filter(
+		func(p: Province) -> bool: return p.temple).size()
+
+func temple_cost(state: Node, religion_id: String) -> int:
+	return TEMPLE_COST + TEMPLE_COST_STEP * temple_count(state, religion_id)
+
+# "" = można budować; inaczej "game_over" | "invalid" | "not_owned" | "built" | "busy" | "prestige".
+# Wspólna bramka gracza, NPC i UI. Wojny nie sprawdza: w czasie wojny nie budują tylko NPC.
+func temple_block_reason(state: Node, religion: Religion, province_id: String) -> String:
+	if state.is_game_over() or (religion != null and religion.defeated_at_turn != -1):
+		return "game_over"
+	var province: Province = state.province_graph.get_province(province_id)
+	if religion == null or province == null:
+		return "invalid"
+	if province.owner != religion.id:
+		return "not_owned"
+	if province.temple:
+		return "built"
+	if state.province_graph.provinces_with_owner(religion.id).any(
+			func(p: Province) -> bool: return p.temple_done_turn > 0):
+		return "busy"
+	return "prestige" if religion.prestige < temple_cost(state, religion.id) else ""
+
+func build_temple(state: Node, religion: Religion, province_id: String) -> bool:
+	if temple_block_reason(state, religion, province_id) != "":
+		return false
+	var cost := temple_cost(state, religion.id)
+	var province: Province = state.province_graph.get_province(province_id)
+	religion.add_prestige(-cost)
+	province.temple_cost = cost
+	province.temple_done_turn = state.current_turn + TEMPLE_BUILD_TURNS
+	return true
+
+# Ile razy trzeba zakończyć turę, zanim świątynia stanie; 0, gdy nic się tu nie buduje.
+func temple_turns_left(state: Node, province: Province) -> int:
+	return maxi(0, province.temple_done_turn - state.current_turn) if province.temple_done_turn > 0 else 0
+
+# Raz na turę, przed advance_turn i po wzroście: prestiż ze stojących świątyń, potem ukończone budowy.
+# Nowa świątynia działa więc od następnego rozliczenia.
+func advance_temples(state: Node) -> void:
+	for religion: Religion in state.all_religions():
+		if religion.defeated_at_turn == -1:
+			religion.add_prestige(TEMPLE_PRESTIGE_PER_TURN * temple_count(state, religion.id))
+	for province: Province in state.province_graph.all_provinces():
+		if province.temple_done_turn > 0 and state.current_turn + 1 >= province.temple_done_turn:
+			province.temple = true
+			province.temple_done_turn = 0
+			state.record_event("temple_built", province.owner, "", province.id)
+
+# Po Province.change_owner, które zabrało świątynię albo budowę.
+func record_temple_lost(state: Node, old_owner: String, province_id: String) -> void:
+	state.record_event("temple_lost", old_owner, "", province_id)
+
+# Prestiż do hegemonii: koszt stojących i budowanych świątyń liczy się tak, jakby nie został wydany.
+func renown(state: Node, religion: Religion) -> int:
+	var total := religion.prestige
+	for province: Province in state.province_graph.provinces_with_owner(religion.id):
+		total += province.temple_cost
+	return total
 
 # Wierni ginący w jednej bitwie (spec 23). Wołać przed zmianą stanu bitwy: kto pomagał i z jakim udziałem,
 # zależy od właściciela prowincji i okupacji.

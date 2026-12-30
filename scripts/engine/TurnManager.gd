@@ -12,7 +12,7 @@ const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, k
 # Zdarzenia z tury gracza, które pokazuje najbliższe podsumowanie; pozostałe gracz widział od razu (spec 23).
 const PLAYER_TURN_KINDS: Array[String] = ["war_prestige", "alliance_made", "alliance_broken", "council_held",
 	"vassalage_accepted", "vassalage_renounced", "vassal_released", "support_given", "support_refused",
-	"coalition_formed", "coalition_joined", "coalition_left", "coalition_dissolved", "battle_losses", "support_losses"]
+	"coalition_formed", "coalition_joined", "coalition_left", "coalition_dissolved", "battle_losses", "support_losses", "temple_lost"]
 
 # Plan 18: AI override dla test isolation.
 # Produkcja: _get_ai zwraca świeży AIManager (jak inne managery — per-step).
@@ -50,7 +50,10 @@ func process_turn(state: Node) -> void:
 	_npc_dispatch_preachers(state)
 	_process_scholar_missions(state)
 	_apply_believer_exodus(state)
-	LandManager.new().grow(state)
+	var land := LandManager.new()
+	land.grow(state)
+	land.advance_temples(state)
+	_npc_build_temples(state)
 	_decay_war_weariness(state)
 	_apply_peace_prestige(state)
 	_process_active_wars(state)
@@ -79,6 +82,17 @@ func process_turn(state: Node) -> void:
 func _clear_turn_events(state: Node) -> void:
 	state.turn_events.assign(state.turn_events.filter(func(event: Dictionary) -> bool:
 		return event["kind"] in PLAYER_TURN_KINDS and event["turn"] == state.current_turn))
+
+# Jedna budowa na religię i turę; wybór i los w AIManager, zakazy w LandManager.temple_block_reason.
+func _npc_build_temples(state: Node) -> void:
+	var ai := _get_ai()
+	var wm := WarManager.new()
+	for religion: Religion in state.all_religions():
+		if wm.player_decides(religion.id, state):
+			continue
+		var province_id := ai.choose_temple_province(state, religion)
+		if province_id != "" and ai.should_build_temple():
+			LandManager.new().build_temple(state, religion, province_id)
 
 # Na początku rozliczenia, czyli w tej samej chwili co akcja gracza: premie na kilka tur trwają u obu tak samo długo.
 func _npc_use_own_actions(state: Node) -> void:

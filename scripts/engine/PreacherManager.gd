@@ -156,7 +156,9 @@ func _advance_conversion(state: Node, province: Province) -> void:
 		return
 	state.preacher_missions.erase(mission_of(state, threat, province.id))
 	state.record_event("converted", province.owner, threat, province.id)
-	province.change_owner(threat)
+	var old_owner := province.owner
+	if province.change_owner(threat):
+		LandManager.new().record_temple_lost(state, old_owner, province.id)
 
 # Ile razy trzeba zakończyć turę, zanim prowincja zmieni właściciela, jeśli presja się utrzyma.
 func turns_to_conversion(province: Province, religion_id: String) -> int:

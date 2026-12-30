@@ -165,5 +165,6 @@ func _transfer_provinces(parent: Religion, child: Religion, influence: float, st
 		return a.id < b.id)
 	var count: int = maxi(1, int(floor(owned.size() * influence)))
 	for i in mini(count, owned.size() - 1):
-		owned[i].change_owner(child.id)
+		if owned[i].change_owner(child.id):
+			LandManager.new().record_temple_lost(state, parent.id, owned[i].id)
 	child.ever_owned_province = true

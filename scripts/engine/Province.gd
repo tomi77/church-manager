@@ -13,6 +13,9 @@ const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje 
 @export var terrain: String = "plains"
 @export var neighbors: Array[String] = []
 @export var is_holy_site: bool = false
+@export var temple: bool = false			# stojąca świątynia (spec 23, etap 9d-1)
+@export var temple_done_turn: int = 0	# trwająca budowa: od tej tury świątynia stoi; 0 = nic się nie buduje
+@export var temple_cost: int = 0		# zapłacony prestiż, liczony do hegemonii
 @export var position: Vector2 = Vector2.ZERO
 @export var conversion_turns: Dictionary = {}	# religia → kolejne tury z presją powyżej progu nawrócenia
 @export var ignored_threats: Dictionary = {}	# religia → true: gracz zamknął ostrzeżenie
@@ -41,11 +44,17 @@ func dominant_pressure_religion() -> String:
 	return best_id
 
 # Jedyna droga zmiany właściciela w trakcie gry. Presja byłego właściciela spada do limitu biernej,
-# żeby prowincja nie wróciła do niego sama.
-func change_owner(new_owner: String) -> void:
+# żeby prowincja nie wróciła do niego sama. Świątynia i budowa przepadają bez zwrotu; true = było co stracić,
+# a wołający zapisuje to przez LandManager.record_temple_lost.
+func change_owner(new_owner: String) -> bool:
+	var lost_temple := temple or temple_done_turn > 0
+	temple = false
+	temple_done_turn = 0
+	temple_cost = 0
 	pressure[owner] = minf(get_pressure(owner), PASSIVE_PRESSURE_CAP)
 	owner = new_owner
 	conversion_turns.clear()
 	ignored_threats.clear()
 	last_reaction_turn = 0
 	protected_until = 0
+	return lost_temple

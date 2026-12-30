@@ -237,7 +237,7 @@ func victory_rule(reason: String, state: Node) -> String:
 		"domination":
 			return "co najmniej %d%% wszystkich prowincji" % roundi(DOMINATION_PROVINCE_SHARE * 100.0)
 		"prestige_hegemony":
-			return "co najmniej %s-krotność prestiżu drugiej religii w rankingu" \
+			return "co najmniej %s-krotność prestiżu drugiej religii w rankingu (z kosztem świątyń)" \
 					% String.num(PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0")
 		"holy_land":
 			return "wszystkie własne święte miejsca i co najmniej %s" \
@@ -375,8 +375,9 @@ func _condition_met(reason: String, religion: Religion, state: Node) -> bool:
 		"prestige_hegemony":
 			# Prestiż > 0, inaczej warunek byłby trywialny przy samych zerach. Jedyna niepokonana
 			# religia spełnia go automatycznie (zamierzone).
-			return religion.prestige > 0 \
-					and religion.prestige >= PRESTIGE_HEGEMONY_RATIO * float(_second_highest_prestige(state))
+			# Koszt świątyń liczy się po obu stronach porównania (spec 23, etap 9d-1).
+			var renown := LandManager.new().renown(state, religion)
+			return renown > 0 and renown >= PRESTIGE_HEGEMONY_RATIO * float(_second_highest_renown(state))
 		"holy_land":
 			return _holds_holy_land(religion, state)
 		"zoroastrianism_renaissance":
@@ -416,11 +417,12 @@ func _owned_count(religion: Religion, state: Node) -> int:
 	return state.province_graph.provinces_with_owner(religion.id).size()
 
 # Bez pokonanych; 0, gdy została jedna religia.
-func _second_highest_prestige(state: Node) -> int:
+func _second_highest_renown(state: Node) -> int:
+	var land := LandManager.new()
 	var prestiges: Array[int] = []
 	for religion: Religion in state.all_religions():
 		if religion.defeated_at_turn == -1:
-			prestiges.append(religion.prestige)
+			prestiges.append(land.renown(state, religion))
 	prestiges.sort()
 	return prestiges[-2] if prestiges.size() >= 2 else 0
 

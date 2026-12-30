@@ -503,3 +503,26 @@ func _father_target(state: Node, religion: Religion, only_owner_id: String) -> S
 				and (best == null or province.get_pressure(religion.id) > best.get_pressure(religion.id)):
 			best = province
 	return "" if best == null else best.id
+
+# === Spec 23 etap 9d-1: świątynie ===
+
+# "" = religia nie ma gdzie albo nie powinna budować: tylko w pokoju i z zapasem prestiżu ponad koszt.
+func choose_temple_province(state: Node, religion: Religion) -> String:
+	var land := LandManager.new()
+	if SupportManager.new().is_supporting(state, religion.id) or state.active_wars.any(
+			func(war: War) -> bool: return war.state != "ENDED" and war.has_side(religion.id)):
+		return ""
+	# Zachód nie wydaje prestiżu, którego wymaga jego własne zwycięstwo.
+	var reserve := VictoryManager.WESTERN_PRESTIGE_REQUIRED if religion.id == "western_christianity" \
+			else LandManager.NPC_TEMPLE_RESERVE
+	if religion.prestige - land.temple_cost(state, religion.id) < reserve:
+		return ""
+	var best: Province = null
+	for province: Province in state.province_graph.provinces_with_owner(religion.id):
+		if land.temple_block_reason(state, religion, province.id) == "" \
+				and (best == null or province.population > best.population):
+			best = province
+	return "" if best == null else best.id
+
+func should_build_temple() -> bool:
+	return rng.randf() < LandManager.NPC_TEMPLE_CHANCE
