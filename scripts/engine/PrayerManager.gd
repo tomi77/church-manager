@@ -146,6 +146,7 @@ func pray_rescue(state: Node, religion: Religion, province_id: String, rng: Rand
 	if error != "":
 		return _result(error)
 	var province: Province = state.province_graph.get_province(province_id)
+	var kind := province.disaster
 	var result := _roll(state, religion, province_id, rng)
 	if result["heard"]:
 		var restored := roundi(province.disaster_losses * restore_share(religion, province.disaster))
@@ -153,6 +154,7 @@ func pray_rescue(state: Node, religion: Religion, province_id: String, rng: Rand
 		province.growth_blocked_turn = 0
 		DisasterManager.new().end(province, state.current_turn)
 		result["restored"] = restored
+	_record(state, religion, result, province_id, kind)
 	result["chance"] = chance(state, religion, province_id)
 	return result
 
@@ -173,8 +175,15 @@ func pray_grace(state: Node, religion: Religion, grace: String, rng: RandomNumbe
 			religion.strength_grace_until = until
 		else:
 			religion.harvest_grace_until = until
+	_record(state, religion, result, "", grace)
 	result["chance"] = chance(state, religion)
 	return result
+
+# Podsumowanie tury mówi tylko o modlitwach gracza. third_id: rodzaj kataklizmu albo łaska.
+func _record(state: Node, religion: Religion, result: Dictionary, province_id: String, third_id: String) -> void:
+	if religion.id == state.player_religion_id:
+		state.record_event("prayer_heard" if result["heard"] else "prayer_unheard", religion.id, "", province_id,
+			result["restored"], third_id)
 
 func _closed(state: Node, religion: Religion) -> String:
 	if state.is_game_over() or (religion != null and religion.defeated_at_turn != -1):

@@ -451,3 +451,23 @@ func test_the_player_hears_only_about_the_strength_of_the_enemy() -> void:
 	var events: Array = gs.turn_events.filter(func(e: Dictionary) -> bool: return e["kind"] == "grace_granted")
 	assert_eq(events.size(), 1)
 	assert_eq([events[0]["from_id"], events[0]["to_id"], events[0]["third_id"]], [SLAVS, ISLAM, STRENGTH])
+
+# Wynik modlitwy gracza trafia do podsumowania tury; modlitwy NPC nie.
+func test_only_the_players_prayers_are_recorded() -> void:
+	var gs := _state()
+	var province := _own(gs, ISLAM)
+	_strike(gs, province, FAMINE)
+	var lost := province.disaster_losses
+	var recorded := func() -> Array:
+		return gs.turn_events.filter(func(e: Dictionary) -> bool: return e["kind"].begins_with("prayer_"))
+	pm.pray_grace(gs, _religion(gs, SLAVS), HARVEST, _rng(true))
+	assert_eq(recorded.call(), [])
+	assert_true(pm.pray_rescue(gs, _religion(gs, ISLAM), province.id, _rng(true))["heard"])
+	gs.advance_turn()
+	pm.pray_grace(gs, _religion(gs, ISLAM), "", _rng(false))
+	assert_eq(recorded.call().map(func(e: Dictionary) -> Array:
+		return [e["kind"], e["from_id"], e["province_id"], e["amount"], e["third_id"]]), [
+		["prayer_heard", ISLAM, province.id, roundi(lost * PrayerManager.RESTORE_LASTING_MONOTHEIST), FAMINE],
+		["prayer_unheard", ISLAM, "", 0, HARVEST]])
+	for kind: String in ["prayer_heard", "prayer_unheard"]:
+		assert_has(TurnManager.PLAYER_TURN_KINDS, kind)
