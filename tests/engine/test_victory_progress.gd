@@ -44,6 +44,17 @@ func _own_half_of_the_map(gs: Node, religion_id: String) -> void:
 			return
 		province.owner = religion_id
 
+# Daje religii wymienione prowincje, a potem inne (bez świętych miejsc), aż ma ich `total`.
+func _grant(gs: Node, religion_id: String, ids: Array, total: int) -> void:
+	for id: String in ids:
+		_own(gs, religion_id, id)
+	for province: Province in gs.province_graph.all_provinces():
+		if gs.province_graph.provinces_with_owner(religion_id).size() >= total:
+			return
+		if not province.is_holy_site and not province.id in VictoryManager.SLAVIC_SACRED_GROVES_IDS \
+				and province.owner != religion_id:
+			province.owner = religion_id
+
 # baseline_axes idzie za osiami, żeby nowe osie nie podnosiły napięcia frakcji.
 func _set_axes(religion: Religion, axes: Dictionary) -> void:
 	religion.axes.merge(axes, true)
@@ -97,11 +108,14 @@ func test_victory_rules_read_exactly() -> void:
 		"domination": "co najmniej 50% wszystkich prowincji",
 		"prestige_hegemony": "co najmniej 2-krotność prestiżu drugiej religii w rankingu",
 		"holy_land": "wszystkie własne święte miejsca i co najmniej jedno cudze",
-		"zoroastrianism_renaissance": "Persepolis i liczba prowincji co najmniej 3",
+		"zoroastrianism_renaissance": "Persepolis i liczba prowincji co najmniej 8",
 		"hindu_dharma": "liczba prowincji co najmniej 2",
 		"coptic_citadel": "Aleksandria, Egipt, Abisynia; Transcendencja ≥85; komplet frakcji, każda z napięciem <50",
 		"arabian_submission": "Mekka; Dogmatyzm ≥65, Hierarchia ≥60, Synkretyzm ≤35, Transcendencja ≥70; liczba frakcji co najmniej 3",
 		"slavic_sacred_groves": "Arkona, Gniezno, Morawy, Panonia, Gardariki, Nowogród, Kijów; Dogmatyzm ≤30, Hierarchia ≤30",
+		"islam_caliphate": "Mekka, Jerozolima i liczba prowincji co najmniej 4",
+		"western_reformation": "Rzym; prestiż ≥600",
+		"east_christianity_pentarchy": "Konstantynopol, Lewant, Jerozolima, Aleksandria, Rzym",
 	}
 	assert_eq(expected.size(), VictoryManager.VICTORY_COUNTERS.size())
 	for counter: Dictionary in VictoryManager.VICTORY_COUNTERS:
@@ -112,41 +126,19 @@ func test_victory_rules_read_exactly() -> void:
 func test_every_playable_religion_has_its_own_victory_with_a_rule() -> void:
 	var gs := _game()
 	var vm := VictoryManager.new()
-	var rules := {
-		"islam_caliphate": "Mekka, Jerozolima i liczba prowincji co najmniej 5",
-		"east_christianity_pentarchy": "liczba wasali co najmniej 3",
-		"western_reformation": "Rzym; prestiż ≥600; liczba wasali co najmniej 4",
-	}
-	for id: String in ["mekka", "jerozolima", "persja", "persepolis"]:
-		gs.province_graph.get_province(id).owner = "islam"
-	gs.get_religion(WEST).prestige = VictoryManager.WESTERN_PRESTIGE_REQUIRED
 	var playable := 0
 	for religion: Religion in gs.all_religions():
 		if religion.starting_provinces_snapshot.is_empty():
 			continue
 		playable += 1
 		var reason: String = VictoryManager.UNIQUE_VICTORIES[religion.id]
-		var turns := vm.victory_turns_required(reason)
-		if turns > 0:
-			for counter: Dictionary in VictoryManager.VICTORY_COUNTERS:
-				if counter["reason"] == reason:
-					gs.victory_progress[religion.id] = {counter["counter"]: turns}
-		else:
-			assert_eq(vm.victory_rule(reason, gs), rules[reason])
-			if reason != "islam_caliphate":	# wasale
-				for other: Religion in gs.all_religions():
-					other.suzerain_id = religion.id if other != religion else ""
+		assert_eq(vm.victory_turns_required(reason), VictoryManager.UNIQUE_VICTORY_TURNS_REQUIRED, reason)
+		for counter: Dictionary in VictoryManager.VICTORY_COUNTERS:
+			if counter["reason"] == reason:
+				gs.victory_progress[religion.id] = {counter["counter"]: counter["required"]}
 		assert_eq(vm.evaluate_unique_victory(religion, gs), reason, religion.id)
 		assert_ne(vm.victory_rule(reason, gs), "", religion.id)
 	assert_eq(playable, VictoryManager.UNIQUE_VICTORIES.size())
-
-func test_only_starting_lands_need_a_won_war_or_a_new_province() -> void:
-	var gs := _game()
-	var vm := VictoryManager.new()
-	var needing: Array = gs.all_religions().filter(func(religion: Religion) -> bool: return vm.needs_homeland_secured(religion)).map(
-		func(religion: Religion) -> String: return religion.id)
-	needing.sort()
-	assert_eq(needing, ["coptic_christianity", "slavic_paganism"])
 
 func _prepare(gs: Node, reason: String) -> String:
 	match reason:
@@ -157,15 +149,27 @@ func _prepare(gs: Node, reason: String) -> String:
 			gs.get_religion(EAST).prestige = 100000
 			return EAST
 		"holy_land":
-			_own(gs, WEST, "jerozolima")
-			_own(gs, WEST, "konstantynopol")
-			return WEST
-		"zoroastrianism_renaissance":
-			_own(gs, "zoroastrianism", "mezopotamia")
+			# Zoroastryzm: za mało prowincji na własne zwycięstwo, więc nie wyprzedzi świętych miejsc.
+			for id: String in ["mekka", "jerozolima", "konstantynopol"].slice(0, VictoryManager.HOLY_LAND_FOREIGN_SITES_REQUIRED):
+				_own(gs, "zoroastrianism", id)
 			return "zoroastrianism"
+		"zoroastrianism_renaissance":
+			_grant(gs, "zoroastrianism", [VictoryManager.ZOROASTRIANISM_PERSEPOLIS_ID],
+				VictoryManager.ZOROASTRIANISM_PROVINCES_REQUIRED)
+			return "zoroastrianism"
+		"islam_caliphate":
+			_grant(gs, "islam", [VictoryManager.ISLAM_MEKKA_ID, VictoryManager.ISLAM_JERUSALEM_ID],
+				VictoryManager.ISLAM_PROVINCES_REQUIRED)
+			return "islam"
+		"western_reformation":
+			_grant(gs, WEST, [VictoryManager.WESTERN_ROME_ID], VictoryManager.WESTERN_PROVINCES_REQUIRED)
+			return WEST
+		"east_christianity_pentarchy":
+			_grant(gs, EAST, VictoryManager.EAST_CHRISTIANITY_IDS, VictoryManager.EAST_CHRISTIANITY_IDS.size())
+			return EAST
 		"coptic_citadel":
 			var copts: Religion = gs.get_religion("coptic_christianity")
-			copts.homeland_secured = true
+			_grant(gs, copts.id, VictoryManager.COPTIC_CITADEL_IDS, VictoryManager.COPTIC_PROVINCES_REQUIRED)
 			_set_axes(copts, {"D": VictoryManager.COPTIC_AXIS_D_REQUIRED})
 			return copts.id
 		"arabian_submission":
@@ -175,7 +179,7 @@ func _prepare(gs: Node, reason: String) -> String:
 				"C": VictoryManager.ARABIAN_AXIS_C_MAX, "D": VictoryManager.ARABIAN_AXIS_D_REQUIRED})
 			return arabs.id
 		"slavic_sacred_groves":
-			gs.get_religion("slavic_paganism").homeland_secured = true
+			_grant(gs, "slavic_paganism", VictoryManager.SLAVIC_SACRED_GROVES_IDS, VictoryManager.SLAVIC_PROVINCES_REQUIRED)
 			return "slavic_paganism"
 	return ""
 
@@ -207,21 +211,22 @@ func test_countdown_matches_the_real_winning_turn() -> void:
 func test_many_counters_are_sorted_like_the_real_winner() -> void:
 	var gs := _game()
 	# Warunki muszą być spełnione naprawdę, bo niespełnione lista stawia na końcu.
+	var slav_lands: Array = VictoryManager.SLAVIC_SACRED_GROVES_IDS + ["armenia", "anatolia", "tracja", "lewant"]
 	for province: Province in gs.province_graph.all_provinces():
-		if not province.id in ["persja", "persepolis", "armenia", "konstantynopol"] \
-				and not VictoryManager.SLAVIC_SACRED_GROVES_IDS.has(province.id):
-			province.owner = "islam"
-	_own(gs, "zoroastrianism", "armenia")
+		province.owner = "slavic_paganism" if province.id in slav_lands else "islam"
+	_own(gs, "arabian_paganism", VictoryManager.ARABIAN_MEKKA_ID)
+	_set_axes(gs.get_religion("arabian_paganism"), {
+		"A": VictoryManager.ARABIAN_AXIS_A_REQUIRED, "B": VictoryManager.ARABIAN_AXIS_B_REQUIRED,
+		"C": VictoryManager.ARABIAN_AXIS_C_MAX, "D": VictoryManager.ARABIAN_AXIS_D_REQUIRED})
 	gs.get_religion(EAST).prestige = 100000
-	gs.get_religion("slavic_paganism").homeland_secured = true
 	gs.victory_progress = {
-		"zoroastrianism": {"zoroastrianism_renaissance_turns": VictoryManager.ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED - 15},
+		"arabian_paganism": {"arabian_submission_turns": VictoryManager.UNIQUE_VICTORY_TURNS_REQUIRED - 5},
 		EAST: {"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 3, "holy_land_turns": 0},
-		"slavic_paganism": {"slavic_sacred_groves_turns": VictoryManager.SLAVIC_SACRED_GROVES_TURNS_REQUIRED - 2},
+		"slavic_paganism": {"slavic_sacred_groves_turns": VictoryManager.UNIQUE_VICTORY_TURNS_REQUIRED - 2},
 		"islam": {"domination_turns": VictoryManager.DOMINATION_TURNS_REQUIRED - 2},
 	}
 	assert_eq(_keys(_entries(gs)), ["islam/domination/2", "slavic_paganism/slavic_sacred_groves/2",
-		EAST + "/prestige_hegemony/3", "zoroastrianism/zoroastrianism_renaissance/15"])
+		EAST + "/prestige_hegemony/3", "arabian_paganism/arabian_submission/5"])
 	for province: Province in gs.province_graph.all_provinces():
 		province.owner = "zoroastrianism"
 	gs.get_religion(EAST).prestige = 1000
@@ -230,7 +235,7 @@ func test_many_counters_are_sorted_like_the_real_winner() -> void:
 		"holy_land_turns": VictoryManager.HOLY_LAND_TURNS_REQUIRED - 1,
 		"prestige_hegemony_turns": VictoryManager.PRESTIGE_HEGEMONY_TURNS_REQUIRED - 1,
 		"domination_turns": VictoryManager.DOMINATION_TURNS_REQUIRED - 1,
-		"zoroastrianism_renaissance_turns": VictoryManager.ZOROASTRIANISM_RENAISSANCE_TURNS_REQUIRED - 1}}
+		"zoroastrianism_renaissance_turns": VictoryManager.UNIQUE_VICTORY_TURNS_REQUIRED - 1}}
 	assert_eq(_keys(_entries(gs)), ["zoroastrianism/zoroastrianism_renaissance/1", "zoroastrianism/domination/1",
 		"zoroastrianism/prestige_hegemony/1", "zoroastrianism/holy_land/1"])
 	# Prawdziwa tura potwierdza, że wygrywa pierwszy z listy.
@@ -242,13 +247,13 @@ func test_many_counters_are_sorted_like_the_real_winner() -> void:
 
 func test_losing_the_condition_removes_the_entry() -> void:
 	var gs := _game()
-	_prepare(gs, "holy_land")
+	var id := _prepare(gs, "holy_land")
 	_process_turn(gs)
 	_process_turn(gs)
-	assert_eq(_entry(gs, WEST, "holy_land").get("turns", -1), 2)
-	_own(gs, EAST, "konstantynopol")
+	assert_eq(_entry(gs, id, "holy_land").get("turns", -1), 2)
+	_break(gs, id, "holy_land")
 	_process_turn(gs)
-	assert_eq(_entry(gs, WEST, "holy_land"), {})
+	assert_eq(_entry(gs, id, "holy_land"), {})
 
 # Łamie warunek ustawiony w _prepare; osie z zapasem na dryf w process_turn.
 func _break(gs: Node, id: String, reason: String) -> void:
@@ -259,9 +264,15 @@ func _break(gs: Node, id: String, reason: String) -> void:
 		"prestige_hegemony":
 			religion.prestige = 1000
 		"holy_land":
-			_own(gs, EAST, "konstantynopol")
+			_own(gs, EAST, "mekka")
 		"zoroastrianism_renaissance":
-			_own(gs, "islam", "mezopotamia")
+			_own(gs, "islam", VictoryManager.ZOROASTRIANISM_PERSEPOLIS_ID)
+		"islam_caliphate":
+			_own(gs, EAST, VictoryManager.ISLAM_MEKKA_ID)
+		"western_reformation":
+			_own(gs, EAST, VictoryManager.WESTERN_ROME_ID)
+		"east_christianity_pentarchy":
+			_own(gs, "islam", "lewant")
 		"coptic_citadel":
 			_set_axes(religion, {"D": VictoryManager.COPTIC_AXIS_D_REQUIRED - 5.0})
 		"arabian_submission":
@@ -321,20 +332,15 @@ func test_met_entries_come_before_unmet_ones() -> void:
 	assert_eq(_keys(_entries(gs)), [EAST + "/prestige_hegemony/5", WEST + "/holy_land/1"])
 	assert_false(_entries(gs)[-1].get("condition_met", true))
 
-# Zdobyta prowincja spełnia warunek od razu, ale trwałą flagę zapisuje dopiero update_counters.
 func test_list_is_read_only() -> void:
 	var gs := _game()
-	var slavs: Religion = gs.get_religion("slavic_paganism")
-	_own(gs, slavs.id, "tracja")
-	gs.victory_progress = {slavs.id: {"slavic_sacred_groves_turns": 5}}
+	var id := _prepare(gs, "slavic_sacred_groves")
+	gs.victory_progress = {id: {"slavic_sacred_groves_turns": 5}}
 	var victory_before: Dictionary = gs.victory_progress.duplicate(true)
 	var defeat_before: Dictionary = gs.defeat_progress.duplicate(true)
-	assert_eq(_entry(gs, slavs.id, "slavic_sacred_groves").get("turns", -1), 5)
-	assert_false(slavs.homeland_secured)
+	assert_eq(_entry(gs, id, "slavic_sacred_groves").get("turns", -1), 5)
 	assert_eq(gs.victory_progress, victory_before)
 	assert_eq(gs.defeat_progress, defeat_before)
-	VictoryManager.new().update_counters(gs)
-	assert_true(slavs.homeland_secured)
 
 func _hegemon(left: int, player_id: String = "islam") -> Node:
 	var gs := _game(player_id)
@@ -462,11 +468,11 @@ func test_vassal_tie_keeps_the_entry() -> void:
 func test_vassalage_hides_a_later_win_only_for_the_player() -> void:
 	for player_id: String in ["islam", "slavic_paganism"]:
 		var gs := _game(player_id)
-		var id := _prepare(gs, "slavic_sacred_groves")
+		var id := "slavic_paganism"
 		gs.get_religion(id).suzerain_id = EAST
-		gs.victory_progress = {id: {"slavic_sacred_groves_turns": 1}}
+		gs.victory_progress = {id: {"holy_land_turns": 1}}
 		gs.defeat_progress = {id: {"vassalage_turns": 4}}
-		assert_eq(_entry(gs, id, "slavic_sacred_groves").is_empty(), player_id == id, "gracz %s" % player_id)
+		assert_eq(_entry(gs, id, "holy_land").is_empty(), player_id == id, "gracz %s" % player_id)
 
 func test_nothing_is_listed_after_the_game_ends() -> void:
 	var gs := _game()

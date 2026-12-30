@@ -88,7 +88,7 @@ func test_a_click_opens_the_card() -> void:
 	assert_eq(_text(m, "ProvinceNamesLabel"), "Egipt, Aleksandria, Abisynia")
 	assert_eq(_text(m, "VictoryNameLabel"), "Cytadela Pustelnicza")
 	assert_eq(_text(m, "VictoryRuleLabel"), "Aleksandria, Egipt, Abisynia; Transcendencja ≥85; komplet frakcji, każda z napięciem <50.\n"
-		+ "Utrzymaj to przez 20 kolejnych tur.\nTury liczą się dopiero po wygranej wojnie albo zdobyciu prowincji.")
+		+ "Utrzymaj to przez 10 kolejnych tur.")
 	assert_eq(_map(m).covered_right, 330.0)
 
 func test_the_chosen_land_moves_out_from_under_the_card() -> void:
@@ -142,7 +142,7 @@ func test_another_religion_replaces_the_card() -> void:
 	_click_name(m, "islam")
 	assert_eq(_card(m).religion_id, "islam")
 	assert_eq(_text(m, "VictoryNameLabel"), "Pełen Kalifat")
-	assert_eq(_text(m, "VictoryRuleLabel"), "Mekka, Jerozolima i liczba prowincji co najmniej 5.")
+	assert_eq(_text(m, "VictoryRuleLabel"), "Mekka, Jerozolima i liczba prowincji co najmniej 4.\nUtrzymaj to przez 10 kolejnych tur.")
 
 func test_the_card_describes_the_trait() -> void:
 	var m := await _instance_menu()

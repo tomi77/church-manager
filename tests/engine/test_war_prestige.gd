@@ -90,7 +90,6 @@ func test_defender_who_lost_nothing_after_a_battle_gains_prestige() -> void:
 		war.battles_lost = row[1]
 		assert_true(wm.conclude_peace(war, {}, gs))
 		_assert_prestige(gs, 100, row[2], "bitwy: %d/%d" % [row[0], row[1]])
-		assert_eq(gs.get_religion(EAST).homeland_secured, row[2] > 100, "ta sama definicja co homeland_secured")
 
 func test_a_collapse_from_exhaustion_pays_like_a_peace() -> void:
 	# [kto padł, okupowane, prestiż Słowian, prestiż Bizancjum]

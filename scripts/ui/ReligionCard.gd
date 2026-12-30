@@ -27,7 +27,7 @@ func show_religion(religion: Religion, state: Node) -> void:
 	%ActionLabel.text = OwnActionTexts.line(religion)
 	var reason: String = VictoryManager.UNIQUE_VICTORIES[religion.id]
 	%VictoryNameLabel.text = GameOverDialog.reason_name(reason)
-	%VictoryRuleLabel.text = _rule_text(religion, reason, state)
+	%VictoryRuleLabel.text = _rule_text(reason, state)
 	if not visible:	# drugie z szybkich kliknięć w mapę nie może rozpocząć gry
 		_guard_start()
 	visible = true
@@ -43,15 +43,13 @@ func focus_start() -> void:
 func _guard_start() -> void:
 	_guard_until_msec = Time.get_ticks_msec() + ProvinceActions.LAYOUT_SHIFT_GUARD_MSEC
 
-func _rule_text(religion: Religion, reason: String, state: Node) -> String:
+func _rule_text(reason: String, state: Node) -> String:
 	var vm := VictoryManager.new()
 	var rule := vm.victory_rule(reason, state)
 	var lines: Array[String] = [rule.left(1).to_upper() + rule.substr(1) + "."]
 	var turns := vm.victory_turns_required(reason)
 	if turns > 0:
 		lines.append("Utrzymaj to przez %d kolejnych tur." % turns)
-	if vm.needs_homeland_secured(religion):
-		lines.append("Tury liczą się dopiero po wygranej wojnie albo zdobyciu prowincji.")
 	return "\n".join(lines)
 
 func _on_start_pressed() -> void:

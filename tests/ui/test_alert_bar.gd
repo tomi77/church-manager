@@ -152,7 +152,8 @@ func _many_counters_state() -> Node:
 	var state := _make_state()
 	_islam_owns_the_rest(state)
 	state.get_religion(EAST).prestige = 100000
-	state.get_religion("slavic_paganism").homeland_secured = true
+	for id: String in ["armenia", "anatolia", "tracja", "lewant"]:
+		state.province_graph.get_province(id).owner = "slavic_paganism"
 	_set_left(state, EAST, "prestige_hegemony_turns", 4)
 	_set_left(state, "slavic_paganism", "slavic_sacred_groves_turns", 1)
 	_set_left(state, "islam", "holy_land_turns", 15)

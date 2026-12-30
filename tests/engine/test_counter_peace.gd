@@ -68,7 +68,6 @@ func test_white_peace_with_an_occupying_defender_is_a_won_defence() -> void:
 	wm.conclude_peace(_war(gs, ["panonia"]), {}, gs)
 	assert_eq(_owner(gs, "panonia"), SLAVS)
 	assert_eq(_prestige(gs), [100, 100 + WarManager.DEFENSE_PRESTIGE] as Array[int])
-	assert_true(gs.get_religion(EAST).homeland_secured)
 
 func test_an_exhausted_attacker_loses_what_the_defender_occupies() -> void:
 	var gs := _state()
@@ -95,17 +94,6 @@ func test_when_both_are_exhausted_the_attacker_falls_and_loses_land() -> void:
 	assert_eq(_owner(gs, "panonia"), EAST)
 	assert_eq(gs.pending_defeat_events.size(), 1)
 	assert_eq(gs.pending_defeat_events[0].religion_id, SLAVS)
-
-# Słowianie jako obrońca: aneksja to wygrana wojna; jako napastnik, który stracił ziemię, niczego nie wygrali.
-func test_a_counter_annexation_secures_the_homeland_of_the_winner_only() -> void:
-	var gs := _state()
-	wm.conclude_peace(_war(gs, ["tracja"], EAST, SLAVS), {"annexation": {"provinces": ["tracja"], "policy": "nawracaj"}}, gs)
-	assert_true(gs.get_religion(SLAVS).homeland_secured)
-	assert_false(gs.get_religion(EAST).homeland_secured)
-	gs = _state()
-	wm.conclude_peace(_war(gs, ["panonia"]), {"annexation": {"provinces": ["panonia"], "policy": "nawracaj"}}, gs)
-	assert_false(gs.get_religion(SLAVS).homeland_secured)
-	assert_true(gs.get_religion(EAST).homeland_secured)
 
 class QuietAI extends AIManager:
 	func should_dispatch_scholar(_religion: Religion) -> bool:

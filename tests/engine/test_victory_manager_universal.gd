@@ -37,11 +37,12 @@ func test_prestige_hegemony_returns_reason_when_counter_meets_threshold():
 
 # Western Christianity ma own holy_sites: ["rzym", "jerozolima"] (fixture).
 # Startowo zachód kontroluje rzym; jerozolima jest eastern's; konstantynopol jest is_holy_site eastern's.
-# Warunek: kontrola obu własnych (rzym + jerozolima) + 1 cudzy is_holy_site (konstantynopol).
+# Warunek: kontrola obu własnych (rzym + jerozolima) i wymaganej liczby cudzych is_holy_site.
 func _state_with_western_holy_land() -> Node:
 	var gs := _make_state()
 	gs.province_graph.get_province("jerozolima").owner = "western_christianity"
-	gs.province_graph.get_province("konstantynopol").owner = "western_christianity"
+	for id: String in ["konstantynopol", "aleksandria", "arkona"].slice(0, VictoryManager.HOLY_LAND_FOREIGN_SITES_REQUIRED):
+		gs.province_graph.get_province(id).owner = "western_christianity"
 	return gs
 
 # check() sam wywołuje update_counters, więc jedno wywołanie = jedna tura.
@@ -94,8 +95,8 @@ func test_holy_land_blocked_when_own_holy_site_lost():
 	gs.province_graph.get_province("rzym").owner = "islam"
 	assert_eq(_holy_land_turns(gs, "western_christianity"), 0)
 
-func test_holy_land_blocked_without_foreign_holy_site():
-	# Zachód kontroluje wszystkie własne (rzym + jerozolima), ale żadnego cudzego is_holy_site
+func test_holy_land_blocked_with_too_few_foreign_holy_sites():
+	# Zachód kontroluje wszystkie własne (rzym + jerozolima), ale o jedno cudze miejsce za mało
 	var gs := _state_with_western_holy_land()
 	gs.province_graph.get_province("konstantynopol").owner = "eastern_christianity"
 	assert_eq(_holy_land_turns(gs, "western_christianity"), 0)

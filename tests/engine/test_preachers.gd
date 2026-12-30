@@ -211,13 +211,23 @@ func test_defeated_and_absent_religions_do_not_convert() -> void:
 	assert_eq(contested.conversion_turns[WEST], PreacherManager.CONVERSION_TURNS)
 	assert_eq(contested.conversion_turns["coptic_christianity"], 1)
 
-func test_converted_province_counts_as_a_conquest() -> void:
-	for row: Array in [["slavic_paganism", "tracja"], ["coptic_christianity", "libia"]]:
+# Nawrócona prowincja liczy się do własnego zwycięstwa jak zdobyta (spec 23, etap 9b-2).
+func test_converted_province_counts_toward_the_own_victory() -> void:
+	# [religia, prowincja nawracana, brakujące poza nią, licznik]
+	for row: Array in [["slavic_paganism", "tracja", ["anatolia", "lewant", "armenia"], "slavic_sacred_groves_turns"],
+			["coptic_christianity", "libia", ["karthago"], "coptic_citadel_turns"]]:
 		var gs := _state(row[0])
+		gs.get_player_religion().axes.merge({"A": VictoryManager.SLAVIC_AXIS_A_MAX,
+			"B": VictoryManager.SLAVIC_AXIS_B_MAX} if row[0] == "slavic_paganism"
+			else {"D": VictoryManager.COPTIC_AXIS_D_REQUIRED}, true)
+		for id: String in row[2]:
+			_province(gs, id).owner = row[0]
+		VictoryManager.new().update_counters(gs)
+		assert_eq(gs.victory_progress[row[0]][row[3]], 0, row[0] + ": przed nawróceniem")
 		_ripen(gs, row[1], row[0])
 		_advance(gs)
 		VictoryManager.new().update_counters(gs)
-		assert_true(gs.get_player_religion().homeland_secured, row[0])
+		assert_eq(gs.victory_progress[row[0]][row[3]], 1, row[0])
 
 func test_converted_province_leaves_the_occupation() -> void:
 	var gs := _state("islam")

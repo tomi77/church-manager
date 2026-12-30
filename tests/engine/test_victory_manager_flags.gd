@@ -12,6 +12,16 @@ func _make_state(player_id: String = "islam") -> Node:
 func _grant_province_to(state: Node, religion_id: String, province_id: String) -> void:
 	state.province_graph.get_province(province_id).owner = religion_id
 
+# Cztery prowincje ponad siedem gajów (spec 23, etap 9b-2).
+func _grant_slavic_lands(state: Node) -> void:
+	for id: String in ["tracja", "anatolia", "lewant", "armenia"]:
+		_grant_province_to(state, "slavic_paganism", id)
+
+# Dwie prowincje ponad święte trzy.
+func _grant_coptic_lands(state: Node) -> void:
+	for id: String in ["libia", "karthago"]:
+		_grant_province_to(state, "coptic_christianity", id)
+
 func test_update_flags_sets_ever_owned_for_religion_acquiring_first_province():
 	var gs := _make_state()
 	var rel: Religion = gs.get_religion("manichaeism")
@@ -323,7 +333,7 @@ func test_update_counters_initializes_coptic_citadel_turns_zero() -> void:
 func test_update_counters_increments_coptic_citadel_when_all_conditions_met() -> void:
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
-	coptic.homeland_secured = true
+	_grant_coptic_lands(gs)
 	# Wszystkie 3 prowincje Coptic (już z fixture: egipt + aleksandria + abisynia są coptic)
 	# Axis D ≥ 85
 	coptic.axes["D"] = 90.0
@@ -341,7 +351,7 @@ func test_update_counters_increments_coptic_citadel_when_all_conditions_met() ->
 func test_update_counters_resets_coptic_citadel_when_aleksandria_lost() -> void:
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
-	coptic.homeland_secured = true
+	_grant_coptic_lands(gs)
 	coptic.axes["D"] = 90.0
 	for f: Faction in coptic.factions:
 		f.tension = 20.0
@@ -358,7 +368,7 @@ func test_update_counters_resets_coptic_citadel_when_aleksandria_lost() -> void:
 func test_update_counters_resets_coptic_citadel_when_axis_d_below_threshold() -> void:
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
-	coptic.homeland_secured = true
+	_grant_coptic_lands(gs)
 	coptic.axes["D"] = 84.99  # tuż poniżej progu
 	for f: Faction in coptic.factions:
 		f.tension = 20.0
@@ -374,7 +384,7 @@ func test_update_counters_resets_coptic_citadel_when_faction_tension_at_threshol
 	# Próg ostry: < 50 (nie <=). Tension = 50.0 powinien blokować.
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
-	coptic.homeland_secured = true
+	_grant_coptic_lands(gs)
 	coptic.axes["D"] = 90.0
 	coptic.factions[0].tension = 50.0
 	coptic.factions[1].tension = 20.0
@@ -391,7 +401,7 @@ func test_update_counters_resets_coptic_citadel_when_faction_lost_via_schism() -
 	# Edge case: factions.size() < 3 (np. po schizmie) — vacuous truth blocked przez guard.
 	var gs := _make_state("coptic_christianity")
 	var coptic: Religion = gs.get_religion("coptic_christianity")
-	coptic.homeland_secured = true
+	_grant_coptic_lands(gs)
 	coptic.axes["D"] = 90.0
 	coptic.factions.pop_back()  # zostały 2 frakcje
 	for f: Faction in coptic.factions:
@@ -409,7 +419,6 @@ func test_update_counters_only_increments_coptic_citadel_for_coptic_christianity
 	# Inne religie nie inkrementują coptic_citadel_turns nawet jeśli "spełniają" warunki Coptic.
 	var gs := _make_state("islam")
 	var islam: Religion = gs.get_religion("islam")
-	islam.homeland_secured = true
 	islam.axes["D"] = 100.0  # axis D bardzo wysoki
 	for f: Faction in islam.factions:
 		f.tension = 10.0
@@ -540,7 +549,7 @@ func test_update_counters_increments_slavic_sacred_groves_when_all_conditions_me
 	# 7 prowincji już Slavic z fixture (Plan 17 Tasks 1-7). Osie startowe: A=20, B=25.
 	assert_eq(rel.get_axis("A"), 20.0, "Slavic start A=20")
 	assert_eq(rel.get_axis("B"), 25.0, "Slavic start B=25")
-	rel.homeland_secured = true
+	_grant_slavic_lands(gs)
 	var vm := VictoryManager.new()
 	vm.update_counters(gs)
 	var prog: Dictionary = gs.victory_progress.get("slavic_paganism", {})
@@ -554,7 +563,7 @@ func test_update_counters_resets_slavic_sacred_groves_when_arkona_lost() -> void
 		"dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0,
 		"slavic_sacred_groves_turns": 5}
 	gs.province_graph.get_province("arkona").owner = "western_christianity"
-	gs.get_religion("slavic_paganism").homeland_secured = true
+	_grant_slavic_lands(gs)
 	var vm := VictoryManager.new()
 	vm.update_counters(gs)
 	var prog: Dictionary = gs.victory_progress.get("slavic_paganism", {})
@@ -567,7 +576,7 @@ func test_update_counters_resets_slavic_sacred_groves_when_kijow_lost() -> void:
 		"dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0,
 		"slavic_sacred_groves_turns": 5}
 	gs.province_graph.get_province("kijow").owner = "islam"
-	gs.get_religion("slavic_paganism").homeland_secured = true
+	_grant_slavic_lands(gs)
 	var vm := VictoryManager.new()
 	vm.update_counters(gs)
 	var prog: Dictionary = gs.victory_progress.get("slavic_paganism", {})
@@ -578,7 +587,7 @@ func test_update_counters_resets_slavic_sacred_groves_when_axis_A_rises_to_31() 
 	var gs := _make_state("slavic_paganism")
 	var rel: Religion = gs.get_religion("slavic_paganism")
 	rel.axes["A"] = 31.0
-	rel.homeland_secured = true
+	_grant_slavic_lands(gs)
 	gs.victory_progress["slavic_paganism"] = {"domination_turns": 0, "prestige_hegemony_turns": 0,
 		"dharma_turns": 0, "coptic_citadel_turns": 0, "arabian_submission_turns": 0,
 		"slavic_sacred_groves_turns": 5}
@@ -594,69 +603,8 @@ func test_update_counters_only_increments_slavic_sacred_groves_for_slavic_pagani
 	var rel: Religion = gs.get_religion("islam")
 	rel.axes["A"] = 20.0
 	rel.axes["B"] = 20.0
-	rel.homeland_secured = true
 	var vm := VictoryManager.new()
 	vm.update_counters(gs)
 	var prog: Dictionary = gs.victory_progress.get("islam", {})
 	assert_eq(prog.get("slavic_sacred_groves_turns", -1), 0,
 		"Islam nie inkrementuje slavic_sacred_groves_turns (religion-scoped)")
-
-# === Spec 23: Słowianie muszą zdobyć zwycięstwo (flaga homeland_secured) ===
-
-func test_slavic_groves_counter_needs_secured_flag() -> void:
-	var gs := _make_state("slavic_paganism")
-	var vm := VictoryManager.new()
-	vm.update_counters(gs)
-	assert_eq(gs.victory_progress["slavic_paganism"]["slavic_sacred_groves_turns"], 0)
-
-func test_slavic_province_outside_heartland_secures_groves() -> void:
-	var gs := _make_state("slavic_paganism")
-	gs.province_graph.get_province("tracja").owner = "slavic_paganism"
-	VictoryManager.new().update_counters(gs)
-	assert_true(gs.get_religion("slavic_paganism").homeland_secured)
-
-func test_slavic_successful_defense_secures_groves() -> void:
-	var gs := _make_state("slavic_paganism")
-	var war := War.new()
-	war.attacker_id = "eastern_christianity"
-	war.defender_id = "slavic_paganism"
-	war.battles_lost = 1
-	gs.active_wars.append(war)
-	WarManager.new().conclude_peace(war, {}, gs)
-	assert_true(gs.get_religion("slavic_paganism").homeland_secured)
-
-func test_slavic_peace_without_battle_does_not_secure() -> void:
-	var gs := _make_state("slavic_paganism")
-	var war := War.new()
-	war.attacker_id = "eastern_christianity"
-	war.defender_id = "slavic_paganism"
-	gs.active_wars.append(war)
-	WarManager.new().conclude_peace(war, {}, gs)
-	assert_false(gs.get_religion("slavic_paganism").homeland_secured)
-
-func test_slavic_white_peace_as_attacker_does_not_secure() -> void:
-	var gs := _make_state("slavic_paganism")
-	var war := War.new()
-	war.attacker_id = "slavic_paganism"
-	war.defender_id = "eastern_christianity"
-	gs.active_wars.append(war)
-	WarManager.new().conclude_peace(war, {}, gs)
-	assert_false(gs.get_religion("slavic_paganism").homeland_secured)
-
-func test_slavic_attacker_force_loss_of_opponent_without_battle_does_not_secure() -> void:
-	var gs := _make_state("slavic_paganism")
-	var war := War.new()
-	war.attacker_id = "slavic_paganism"
-	war.defender_id = "eastern_christianity"
-	gs.active_wars.append(war)
-	WarManager.new().force_loss(war, "eastern_christianity", gs)
-	assert_false(gs.get_religion("slavic_paganism").homeland_secured)
-
-func test_slavic_defender_force_loss_of_opponent_without_battle_does_not_secure() -> void:
-	var gs := _make_state("slavic_paganism")
-	var war := War.new()
-	war.attacker_id = "eastern_christianity"
-	war.defender_id = "slavic_paganism"
-	gs.active_wars.append(war)
-	WarManager.new().force_loss(war, "eastern_christianity", gs)
-	assert_false(gs.get_religion("slavic_paganism").homeland_secured)
