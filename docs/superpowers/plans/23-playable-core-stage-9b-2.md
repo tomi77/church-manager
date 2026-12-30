@@ -6,7 +6,7 @@
 
 **Zasady:** spec 23, sekcja „Etap 9b”, części „9b-2: własne zwycięstwa” i „9b-2: zgrubne strojenie” (tabela warunków). Liczby tylko jako stałe w `VictoryManager`, testy i UI liczą ze stałych.
 
-**Prototyp:** `/tmp/s9b-proto5` (liczby wyjściowe w kodzie, docelowe przez zmienne `P_*`), `/tmp/s9b-proto6` (to samo z islamem w Arabii Północnej). To wzór, nie źródło do skopiowania; może zniknąć po restarcie.
+**Prototyp:** `/tmp/s9b-proto7` (nowy start islamu; liczby wyjściowe w kodzie, docelowe przez zmienne `P_SLAV=11 P_ZORO=8 P_ISLAM=4 P_ARAB=0 P_ARABA=0`). To wzór, nie źródło do skopiowania; może zniknąć po restarcie.
 
 **Przed pracą przeczytaj:** `scripts/engine/CLAUDE.md` (etapy 3b, 3c, 6b), a do zadania 2 także `scripts/ui/CLAUDE.md`.
 
@@ -21,8 +21,8 @@ Każde zadanie: najpierw testy, które nie przechodzą, potem kod, cały zestaw 
 - [ ] Jedna stała 10 tur dla siedmiu własnych zwycięstw. Hinduizm (50 tur) i religie spoza gry bez zmian.
 - [ ] Islam, Zachód i Bizancjum dostają liczniki: wpis w `VICTORY_COUNTERS`, wartość domyślna w `update_counters`, `_condition_met`, ewaluator.
 - [ ] Wspólna funkcja „ziemie do własnego zwycięstwa”: własne prowincje i prowincje bezpośrednich, niepokonanych wasali. Religia z patronem nie spełnia warunku.
-- [ ] Liczby razem z wymaganymi prowincjami: islam 4, Zachód 5 (i prestiż 600), Bizancjum pięć wymienionych, Zoroastryzm 6, Koptowie 5, Słowianie 11.
-- [ ] Religie Arabskie: A od 60, B od 55, C do 40, D od 65, Mekka i trzy frakcje. Mekka może należeć do wasala, a własny patron blokuje licznik jak u innych.
+- [ ] Liczby razem z wymaganymi prowincjami: islam 4, Zachód 5 (i prestiż 600), Bizancjum pięć wymienionych, Zoroastryzm 8, Koptowie 5, Słowianie 11.
+- [ ] Religie Arabskie: progi osi i frakcje bez zmian, tylko 10 tur zamiast 15. Mekka może należeć do wasala, a własny patron blokuje licznik jak u innych.
 - [ ] „Święte miejsca”: stała 3 cudzych miejsc, nadal 20 tur i tylko własne prowincje.
 - [ ] Usuń `homeland_secured`, `needs_homeland_secured`, `record_war_result` i stałe liczby wasali. `is_defense_won` zostaje, bo liczy z niego prestiż `WarManager`.
 
@@ -46,14 +46,15 @@ Każde zadanie: najpierw testy, które nie przechodzą, potem kod, cały zestaw 
 
 **Testy:** dokładne teksty reguł ze stałych; karta każdej z siedmiu religii mieści się w oknie 1280x720; odliczanie w pasku zgadza się z turą prawdziwej wygranej dla nowych liczników.
 
-### Zadanie 3: start islamu (tylko jeśli użytkownik się zgodził)
+### Zadanie 3: start islamu w Arabii Północnej
 
-**Pliki:** `data/provinces_historical.json`, testy zależne od układu startowego.
+**Pliki:** `data/provinces_historical.json`; testy, które zakładają dawnych właścicieli (`grep -rlE 'mezopotamia|arabia_polnocna' tests`), w razie potrzeby `scripts/ui/map/ReligionMap.gd` (`NAME_AT`).
 
-- [ ] Arabia Północna należy na starcie do islamu, z presją islamu 80 zamiast obecnej (Religie Arabskie 70, islam 10). Religie Arabskie zostają z Mekką i Jemenem.
-- [ ] Sprawdź relacje startowe i współpracę gospodarczą liczoną z granic oraz teksty, które wymieniają prowincje startowe.
+- [ ] Arabia Północna: właściciel islam, presja tylko islamu, 80. Mezopotamia: właściciel Zoroastryzm, presja tylko Zoroastryzmu, 80. Sąsiedztwo, ludność i relacje startowe bez zmian.
+- [ ] Nazwy islamu, Zoroastryzmu i Religii Arabskich leżą na ich ziemiach na ekranie wyboru i się nie nakładają.
+- [ ] Sprawdź teksty, które wymieniają prowincje startowe albo sąsiadów tych religii.
 
-**Testy:** układ startowy obu religii; test, który potrzebował Arabii Północnej u Religii Arabskich, ustawia ją sam.
+**Testy:** startowi właściciele (islam 1, Zoroastryzm 3, Religie Arabskie 2 prowincje); islam graniczy z Mekką i Jerozolimą. Test, który potrzebuje dawnego układu, ustawia go sam; nie zmieniaj tego, co sprawdza.
 
 ### Zadanie 4: narzędzie pomiaru i pomiar końcowy
 
@@ -66,4 +67,4 @@ Każde zadanie: najpierw testy, które nie przechodzą, potem kod, cały zestaw 
 
 ### Na koniec
 
-Jedna recenzja całości (opus), poprawki, cały zestaw testów. Zrzuty z prawdziwej gry: karta religii przy wyborze i pasek z odliczaniem nowego zwycięstwa. Scalenie i wypchnięcie dopiero na słowo użytkownika.
+Jedna recenzja całości (opus), poprawki, cały zestaw testów. Zrzuty z prawdziwej gry: ekran wyboru z nowym startem islamu, karta religii i pasek z odliczaniem nowego zwycięstwa. Scalenie i wypchnięcie dopiero na słowo użytkownika.

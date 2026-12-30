@@ -1151,10 +1151,10 @@ Każde trzeba utrzymać przez 10 kolejnych tur.
 | Islam | Mekka, Jerozolima, razem 4 prowincje |
 | Chrześcijaństwo Zachodnie | Rzym, razem 5 prowincji, prestiż co najmniej 600 |
 | Chrześcijaństwo Wschodnie | Konstantynopol, Lewant, Jerozolima, Aleksandria, Rzym |
-| Zoroastryzm | Persepolis, razem 6 prowincji |
+| Zoroastryzm | Persepolis, razem 8 prowincji |
 | Koptyjski Kościół | Aleksandria, Egipt, Abisynia i 2 inne prowincje, Transcendencja od 85, trzy frakcje z napięciem poniżej 50 |
 | Religie Słowiańskie | siedem świętych gajów i 4 inne prowincje (razem 11), Dogmatyzm i Hierarchia najwyżej 30 |
-| Religie Arabskie | Mekka, Dogmatyzm od 60, Hierarchia od 55, Synkretyzm do 40, Transcendencja od 65 (każdy próg o 5 łatwiejszy niż dotąd), trzy frakcje |
+| Religie Arabskie | bez zmian warunków (dziś 15 tur) |
 
 - Prowincje bezpośrednich wasali liczą się patronowi, także święte miejsca. Dopóki religia jest wasalem, jej własne zwycięstwo się nie nalicza, więc nikt nie wygrywa ziemią, którą liczy patron.
 - „Inne prowincje” u Słowian i Koptów zastępują warunek wygranej wojny albo zdobytej prowincji (`homeland_secured`). Sama wygrana wojna już nie wystarcza.
@@ -1175,15 +1175,20 @@ Najpierw obniżamy liczby. Zmiana zachowania NPC wymaga decyzji użytkownika.
 
 | Bierny gracz | Mediana | Najczęstszy zwycięzca |
 |---|---|---|
-| liczby wyjściowe z 2026-12-29 | 77 | Słowianie 46% |
-| Słowianie razem 11 prowincji | 86 | Zoroastryzm 32% |
-| liczby z tabeli | 97 | Słowianie 27% |
-| to samo, islam startuje także z Arabią Północną | 97 | Zoroastryzm 25% |
+| dawny start, liczby wyjściowe z 2026-12-29 | 77 | Słowianie 46% |
+| dawny start, Słowianie 11 prowincji, Zoroastryzm 6 | 97 | Słowianie 27% |
+| **nowy start islamu, liczby z tabeli** (dwa pomiary) | 104 i 105 | Zachód 29% i 30% |
 
-- Własnym zwycięstwem wygrywają jako NPC Słowianie, Zachód, Zoroastryzm i Bizancjum, a w rękach dążącego gracza także Koptowie i Religie Arabskie.
-- Religie Arabskie: dotychczasowe progi były nieosiągalne dla dążącego gracza (0 z 50), o 10 łatwiejsze dawały wygraną zawsze w turze 42 (50 z 50), o 5 łatwiejsze dają 26–36 z 50.
-- **Islam prawie nie wygrywa własnym: najlepiej 1 z 50**, także przy 3 prowincjach. Zaczyna z jedną prowincją, a pierwsza wojna zaczepna ściąga koalicję trzech sąsiadów. Gdy zaczyna także z Arabią Północną i gra obronnie, wygrywa własnym 6 z 50. Zmiana startu czeka na decyzję użytkownika.
-- Zoroastryzm w rękach dążącego gracza wygrywa około 35 z 50 partii. Zostawione do etapu 11, bo jako NPC mieści się w celu.
+- Zachód jest na granicy celu 30%. Jeśli pomiar gotowego kodu ją przekroczy, stroimy jego liczby.
+- Własnym zwycięstwem wygrywają jako NPC Zachód, Słowianie, Zoroastryzm i Bizancjum, a w rękach dążącego gracza także islam (4–10 z 50), Koptowie (kilka z 50) i Religie Arabskie.
+- Religie Arabskie zostają przy dotychczasowych progach. Dążący gracz wygrywa nimi 42–43 z 50 partii w turze 86–96, ale tylko gdy najpierw uzbiera co najmniej 450 prestiżu; przy 350–400 nie wygrywa ani razu. Niższe progi dawały wygraną już w turze 42–75.
+- Zoroastryzm w rękach dążącego gracza wygrywa około 36 z 50 partii. Zostawione do etapu 11, bo jako NPC mieści się w celu.
+
+### 9b-2: start islamu (decyzja użytkownika z 2026-12-30)
+
+- Islam zaczyna w Arabii Północnej, a Mezopotamia należy do Zoroastryzmu. Religiom Arabskim zostają Mekka i Jemen. Liczby startowych prowincji: islam 1, Zoroastryzm 3, Religie Arabskie 2.
+- Powód historyczny (uwaga gracza): islam powstał w Mekce i Medynie, a Mezopotamia była perska do około 636–638 roku. Arabia Północna jest na mapie najbliższym odpowiednikiem okolic Medyny.
+- Powód w grze: z Mezopotamii islam wygrywał własnym zwycięstwem najwyżej 1 z 50 partii.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
