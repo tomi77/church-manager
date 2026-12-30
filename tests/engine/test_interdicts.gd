@@ -97,6 +97,8 @@ func test_every_end_of_a_war_is_remembered() -> void:
 # === Interdykty NPC ===
 
 class EagerInterdictAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 	func should_interdict() -> bool:
@@ -226,6 +228,8 @@ func test_npc_does_not_condemn_a_religion_it_is_at_war_with() -> void:
 	assert_eq(_target(gs, EAST), WEST, "po wojnie znowu wolno")
 
 class ReluctantInterdictAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_interdict() -> bool:
 		return false
 

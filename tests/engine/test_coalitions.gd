@@ -281,6 +281,8 @@ func test_defeat_removes_a_member_without_a_penalty_and_ends_a_coalition_against
 			assert_eq(coalition.members, [EAST, ZORO] as Array[String])
 
 class IdleAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:

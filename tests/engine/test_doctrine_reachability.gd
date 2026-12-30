@@ -5,6 +5,8 @@ const PLAYABLE: Array[String] = ["islam", "western_christianity", "eastern_chris
 	"zoroastrianism", "coptic_christianity", "arabian_paganism", "slavic_paganism"]
 
 class NoScholarAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:

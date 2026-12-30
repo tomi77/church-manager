@@ -12,6 +12,8 @@ var sm := SupportManager.new()
 var dm := DiplomacyManager.new()
 
 class QuietAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_use_own_action() -> bool:
 		return false
 
@@ -186,6 +188,8 @@ func test_the_diplomacy_step_adds_comrade_trust() -> void:
 # --- Prognoza zmiany na najbliższą turę ---
 
 class StillAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_use_own_action() -> bool:
 		return false
 	func should_react() -> bool:

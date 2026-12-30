@@ -15,6 +15,8 @@ var effects := DoctrineEffects.new()
 
 # NPC niczego nie robią, więc w turze działają same reguły.
 class QuietAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func choose_own_action(_state: Node, _religion: Religion, _only_owner_id: String = "") -> Dictionary:
 		return {}
 	func should_dispatch_scholar(_religion: Religion) -> bool:

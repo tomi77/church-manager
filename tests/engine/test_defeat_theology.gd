@@ -2,6 +2,18 @@ extends GutTest
 
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
+	func should_pray_grace() -> bool:
+		return false
+
+func _calm_turns() -> TurnManager:
+	var turns := TurnManager.new()
+	turns.set_ai_override(CalmAI.new())
+	return turns
+
 func _state(player_id: String) -> Node:
 	var gs: Node = GameStateScript.new()
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
@@ -55,6 +67,8 @@ func test_nobody_declares_war_on_an_exhausted_defender() -> void:
 
 # Bada same klęski z wyczerpania, bez utraty ziemi w kontrataku.
 class NoStrikesAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 	func should_attack_in_war(_striker: Religion, _war: War) -> bool:
@@ -106,7 +120,7 @@ func test_weariness_decays_only_without_any_war() -> void:
 	for religion: Religion in gs.all_religions():
 		religion.war_weariness = 10.0
 	gs.get_religion("coptic_christianity").war_weariness = WarManager.PEACE_WEARINESS_DECAY_PER_TURN / 2.0
-	TurnManager.new().process_turn(gs)
+	_calm_turns().process_turn(gs)
 	assert_eq(gs.get_player_religion().war_weariness, 10.0 - WarManager.PEACE_WEARINESS_DECAY_PER_TURN)
 	assert_eq(gs.get_religion("coptic_christianity").war_weariness, 0.0, "nie spada poniżej zera")
 	for id: String in ["slavic_paganism", "eastern_christianity"]:
@@ -135,7 +149,7 @@ func test_npc_resolves_its_defeat_in_the_same_turn() -> void:
 	var turns := TurnManager.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	turns.set_ai_override(AIManager.new(rng))
+	turns.set_ai_override(CalmAI.new(rng))
 	turns.process_turn(gs)
 	assert_eq(gs.active_wars.filter(func(war: War) -> bool: return war.attacker_id == "slavic_paganism").size(), 0)
 	assert_eq(gs.pending_defeat_events.size(), 0)
@@ -148,8 +162,8 @@ func test_player_defeat_waits_for_the_choice_across_turns() -> void:
 	var gs := _state("islam")
 	_collapsing_attacker(gs, "islam", "eastern_christianity")
 	var axes: Dictionary = gs.get_player_religion().axes.duplicate()
-	TurnManager.new().process_turn(gs)
-	TurnManager.new().process_turn(gs)
+	_calm_turns().process_turn(gs)
+	_calm_turns().process_turn(gs)
 	assert_eq(gs.pending_defeat_events.size(), 1)
 	assert_eq(gs.get_player_religion().axes, axes)
 	WarManager.new().resolve_defeat(gs.pending_defeat_events[0], 2, gs)

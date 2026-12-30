@@ -7,6 +7,8 @@ const WEST := "western_christianity"
 
 # Bez uczonych NPC i nowych wojen: osie zmieniają tylko badane idee.
 class QuietAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_declare_war(_attacker: Religion, _defender: Religion, _state: Node) -> bool:
@@ -113,6 +115,8 @@ func test_defeated_recipient_gets_no_idea() -> void:
 
 # NPC z WEST zawsze chce wysłać uczonych do islamu, pozostali nigdy.
 class EagerAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_dispatch_scholar(religion: Religion) -> bool:
 		return religion.id == "western_christianity"
 	func choose_scholar_target(_state: Node, _religion: Religion) -> String:

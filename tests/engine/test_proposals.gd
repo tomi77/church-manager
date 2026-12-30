@@ -11,8 +11,10 @@ var pm := ProposalManager.new()
 var dm := DiplomacyManager.new()
 
 # Gracz to Bizancjum. Bizancjum ma A 70, reszta po 50, więc sobór jest możliwy na osi A.
-# Bez losowych kataklizmów; reszta NPC bez zmian.
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
 class CalmAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 

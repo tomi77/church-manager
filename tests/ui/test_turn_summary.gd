@@ -106,6 +106,13 @@ func test_events_are_split_between_the_player_and_the_world() -> void:
 		"Aneksja, Persja: %s → %s." % [name_of.call("zoroastrianism"), name_of.call("islam")]] as Array[String],
 		"cudze misje nie trafiają do podsumowania")
 
+func test_the_strength_miracle_of_an_enemy_names_the_bonus() -> void:
+	var state := _state(EAST)
+	state.record_event("grace_granted", WEST, EAST, "", 0, PrayerManager.STRENGTH)
+	assert_eq(TurnSummary.build(state)["own"], ["Cud: armia przeciwnika jest silniejsza o %d%% jeszcze przez %s (%s)." % [
+		roundi(PrayerManager.STRENGTH_BONUS_MONOTHEIST * 100), UIConstants.turns_text(PrayerManager.STRENGTH_TURNS - 1),
+		state.get_religion(WEST).display_name]])
+
 func test_every_event_kind_has_a_text() -> void:
 	var state := _state(EAST)
 	for kind: String in ["war_declared", "war_ended", "annexed", "converted", "schism", "peace_offer",
@@ -170,6 +177,8 @@ func test_own_land_events_are_read_only_by_the_one_they_touched() -> void:
 	assert_eq(TurnSummary.build(state).get("own", []).size(), 0)
 
 class StillAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_attack_in_war(_striker: Religion, _war: War) -> bool:
 		return false
 
@@ -567,6 +576,8 @@ func test_occupation_lines_concern_only_the_player() -> void:
 	assert_eq(TurnSummary.build(state)["own"][0], occupied, "po końcu gry")
 
 class EagerAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_use_own_action() -> bool:
 		return true
 

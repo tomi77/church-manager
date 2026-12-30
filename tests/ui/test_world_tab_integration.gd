@@ -78,6 +78,8 @@ func test_full_loop_rewanz():
 
 # Poza interdyktem NPC nic nie losują, więc tura ma jeden możliwy przebieg.
 class InterdictOnlyAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 	func should_interdict() -> bool:

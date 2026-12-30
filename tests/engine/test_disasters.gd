@@ -13,6 +13,8 @@ var lm := LandManager.new()
 
 # Wszystkie losy kataklizmów ustawiane z testu; reszta NPC stoi.
 class ScriptedAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	var strike := false
 	var province_id := ""
 	var kind := ""
@@ -329,6 +331,7 @@ func test_famine_and_plague_stop_growth_through_the_last_loss() -> void:
 	_strike(gs, province, FAMINE)
 	assert_eq(lm.growth_block_reason(gs, province), "disaster")
 	assert_eq(lm.growth_per_turn(gs, province), 0)
+	assert_has(ProvinceDetailHeader.NO_GROWTH_TEXTS, "disaster")	# panel prowincji pokazuje ten powód
 	for i in DisasterManager.LASTING_TURNS - 2:
 		_settle(gs)
 	dm.process(gs, ai)	# ostatni ubytek i koniec; wzrost w tym samym rozliczeniu dalej stoi

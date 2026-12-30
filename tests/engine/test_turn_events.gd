@@ -7,6 +7,8 @@ const WEST := "western_christianity"
 const SLAVS := "slavic_paganism"
 
 class QuietAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_use_own_action() -> bool:
 		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:

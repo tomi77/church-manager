@@ -13,6 +13,8 @@ var lm := LandManager.new()
 
 # Bez losu: własne akcje i obrona przed kaznodziejami (stłumienie zatrzymałoby nawrócenie).
 class QuietAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_use_own_action() -> bool:
 		return false
 	func should_react() -> bool:
@@ -241,6 +243,8 @@ func _ai(below: bool) -> AIManager:
 	return null
 
 class EagerBuilder extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_build_temple() -> bool:
 		return true
 

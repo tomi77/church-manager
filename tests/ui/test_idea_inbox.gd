@@ -150,6 +150,8 @@ func test_new_idea_opens_its_page_from_the_top() -> void:
 	assert_eq(tab.page, FaithTab.Page.DOCTRINE, "ta sama idea nie wraca na wierzch")
 
 class QuietAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_declare_war(_attacker: Religion, _defender: Religion, _state: Node) -> bool:

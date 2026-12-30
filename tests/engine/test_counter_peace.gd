@@ -96,6 +96,8 @@ func test_when_both_are_exhausted_the_attacker_falls_and_loses_land() -> void:
 	assert_eq(gs.pending_defeat_events[0].religion_id, SLAVS)
 
 class QuietAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_attack_in_war(_striker: Religion, _war: War) -> bool:

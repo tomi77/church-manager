@@ -6,6 +6,18 @@ const AlertBarScene := preload("res://scenes/ui/AlertBar.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const OldStart := preload("res://tests/old_start.gd")
 
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
+	func should_pray_grace() -> bool:
+		return false
+
+func _calm_turns() -> TurnManager:
+	var turns := TurnManager.new()
+	turns.set_ai_override(CalmAI.new())
+	return turns
+
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
 	var religions := ReligionLoader.load_from_file("res://data/religions_historical.json")
@@ -62,7 +74,7 @@ func test_alert_prefers_splitting_faction_over_more_tense():
 	state.get_player_religion().get_faction("ulama").tension = 99.0
 	var bar := await _instance_bar(state)
 	assert_eq(bar.get_node("%FactionAlert").text, "⚠ Sufici: schizma w następnej turze!")
-	TurnManager.new().process_turn(state)
+	_calm_turns().process_turn(state)
 	assert_null(state.get_player_religion().get_faction("sufis"))
 
 func test_alert_no_schism_text_when_tension_will_decay():
@@ -450,6 +462,8 @@ func test_all_alerts_fit_next_to_an_open_window() -> void:
 # --- Własne zwycięstwa na ziemi (spec 23 etap 9b-2) ---
 
 class QuietAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_declare_war(_attacker: Religion, _defender: Religion, _state: Node) -> bool:

@@ -130,6 +130,10 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		# NPC działa na początku rozliczenia, więc w podsumowaniu pierwsza tura premii i ochrony już minęła.
 		"umma_call": return "Wezwanie Ummy: armia przeciwnika jest silniejsza o %d%% jeszcze przez %s (%s)." % [
 			roundi(OwnActionManager.UMMA_ARMY_BONUS * 100), UIConstants.turns_text(OwnActionManager.UMMA_TURNS - 1), other]
+		# NPC modli się na początku rozliczenia, więc pierwsza tura łaski już minęła (jak przy Wezwaniu Ummy).
+		"grace_granted": return "Cud: armia przeciwnika jest silniejsza o %d%% jeszcze przez %s (%s)." % [
+			roundi(PrayerManager.new().strength_bonus(state.get_religion(event["from_id"])) * 100),
+			UIConstants.turns_text(PrayerManager.STRENGTH_TURNS - 1), other]
 		"legate_sent": return "Przybywa do Ciebie legat papieski: %s (zaufanie %+d)." % [other, event["amount"]]
 		"sacred_fire": return "Święty Ogień usuwa Twoją presję i jeszcze przez %s nie dopuszcza nowej: %s (%s)." % [
 			UIConstants.turns_text(OwnActionManager.FIRE_TURNS - 1), province, other]

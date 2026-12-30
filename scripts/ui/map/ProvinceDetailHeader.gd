@@ -9,7 +9,7 @@ const TERRAIN_LABELS: Dictionary = {
 	"fertile": "żyzne ziemie",
 }
 
-const NO_GROWTH_TEXTS: Dictionary = {"war": "wojna", "support": "pomoc w wojnie", "full": "pełno"}
+const NO_GROWTH_TEXTS: Dictionary = {"war": "wojna", "support": "pomoc w wojnie", "full": "pełno", "disaster": "kataklizm"}
 
 var state: Node = null
 var province_id: String = ""

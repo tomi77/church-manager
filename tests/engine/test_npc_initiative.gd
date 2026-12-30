@@ -220,6 +220,8 @@ func test_both_chances_are_20_percent() -> void:
 
 # Zawsze próbuje i zawsze zrywa; uczeni nie zabierają prestiżu, a wojen i interdyktów w pierwszych turach nie ma.
 class EagerDiplomatAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_start_diplomacy() -> bool:
 		return true
 	func should_break_alliance() -> bool:

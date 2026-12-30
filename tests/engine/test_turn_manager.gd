@@ -3,10 +3,17 @@ extends GutTest
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const OldStart := preload("res://tests/old_start.gd")
 
-# Bez losowych kataklizmów; reszta NPC bez zmian.
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
 class CalmAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
+
+func _calm_turns() -> TurnManager:
+	var turns := TurnManager.new()
+	turns.set_ai_override(CalmAI.new())
+	return turns
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -17,12 +24,14 @@ func _make_state() -> Node:
 
 func test_process_turn_advances_turn_counter() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	tm.process_turn(gs)
 	assert_eq(gs.current_turn, 2)
 
 func test_passive_pressure_increases_on_adjacent_foreign_province() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	OldStart.apply(gs)
 	var graph: ProvinceGraph = gs.province_graph
@@ -35,6 +44,7 @@ func test_no_pressure_from_same_owner_neighbor() -> void:
 	# persepolis (owner=zoroastrianism) sąsiaduje z persja (owner=zoroastrianism)
 	# persepolis NIE powinna dostawać presji "zoroastrianism" — sąsiad to ta sama religia
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var graph: ProvinceGraph = gs.province_graph
 	var persepolis := graph.get_province("persepolis")
@@ -44,6 +54,7 @@ func test_no_pressure_from_same_owner_neighbor() -> void:
 
 func test_passive_pressure_foreign_religion_increases_on_border_province() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	OldStart.apply(gs)
 	var graph: ProvinceGraph = gs.province_graph
@@ -54,6 +65,8 @@ func test_passive_pressure_foreign_religion_increases_on_border_province() -> vo
 
 # Uczeni i własne akcje NPC kosztują prestiż i zależą od losu.
 class NoScholarAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_use_own_action() -> bool:
 		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
@@ -77,6 +90,7 @@ func test_holy_site_owner_gains_prestige() -> void:
 
 func test_faction_tension_increases_when_axis_diverges() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var islam: Religion = gs.get_religion("islam")
 	var sufis := islam.get_faction("sufis")
@@ -87,6 +101,7 @@ func test_faction_tension_increases_when_axis_diverges() -> void:
 
 func test_process_turn_decrements_scholar_mission_turns() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	# Plan 18: pin NPC prestige=0 by block NPC scholar dispatch (gate blocks all).
 	for r: Religion in gs.all_religions():
@@ -103,6 +118,7 @@ func test_process_turn_decrements_scholar_mission_turns() -> void:
 
 func test_process_turn_generates_idea_when_mission_completes() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	# Plan 18: pin NPC prestige=0 by block NPC scholar dispatch (gate blocks all).
 	for r: Religion in gs.all_religions():
@@ -131,6 +147,7 @@ func test_process_turn_generates_idea_when_mission_completes() -> void:
 
 func test_process_turn_applies_believer_exodus_in_phase2() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var rel: Religion = gs.get_religion("islam")
 	rel.factions[0].tension = 70.0
@@ -143,6 +160,7 @@ func test_process_turn_applies_believer_exodus_in_phase2() -> void:
 
 func test_process_turn_no_exodus_in_phase1() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var rel: Religion = gs.get_religion("islam")
 	# Pinuj osie żeby _update_faction_tensions nie pchnęło frakcji do fazy 2
@@ -161,6 +179,7 @@ func test_process_turn_no_exodus_in_phase1() -> void:
 
 func test_process_turn_exodus_clamps_population_at_zero() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var rel: Religion = gs.get_religion("islam")
 	rel.factions[0].tension = 70.0
@@ -182,6 +201,7 @@ func _pin_axes_tm(rel: Religion, a: float, b: float, c: float, d: float) -> void
 
 func test_process_turn_mobilizing_war_transitions_to_battling_after_2_turns() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
 	var att: Religion = gs.get_religion("islam")
@@ -198,6 +218,7 @@ func test_process_turn_mobilizing_war_transitions_to_battling_after_2_turns() ->
 
 func test_process_turn_increments_war_weariness_for_both_sides() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var att: Religion = gs.get_religion("islam")
 	var def: Religion = gs.get_religion("eastern_christianity")
@@ -215,6 +236,7 @@ func test_process_turn_increments_war_weariness_for_both_sides() -> void:
 
 func test_process_turn_force_peace_at_weariness_90_creates_defeat_event() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var att: Religion = gs.get_religion("islam")
 	att.war_weariness = 88.0  # po +3 → 91, próg 90 przekroczony
@@ -238,6 +260,7 @@ const DiplomacyManagerScript := preload("res://scripts/engine/DiplomacyManager.g
 func test_turn_decays_tension_in_peace() -> void:
 	var state := _make_state()
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(state, "islam", "western_christianity")
 	rel.military_tension = 20.0
@@ -247,6 +270,7 @@ func test_turn_decays_tension_in_peace() -> void:
 func test_turn_does_not_decay_tension_during_war() -> void:
 	var state := _make_state()
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(state, "islam", "western_christianity")
 	rel.military_tension = 20.0
@@ -271,7 +295,7 @@ func test_no_coalition_forms_by_itself() -> void:
 	for id: String in ["judaism", "zoroastrianism"]:
 		dm.get_or_create_relation(state, id, "islam").military_tension = 50.0
 		state.get_religion(id).prestige = 0	# nie stać ich na zwołanie
-	TurnManager.new().process_turn(state)
+	_calm_turns().process_turn(state)
 	assert_eq(state.active_coalitions.size(), 0)
 
 # === Plan 18: AI override infrastructure ===
@@ -293,7 +317,7 @@ func test_npc_dispatches_scholar_with_seeded_rng() -> void:
 	var tm := TurnManager.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	tm.set_ai_override(AIManager.new(rng))
+	tm.set_ai_override(CalmAI.new(rng))
 	var gs := _make_state()
 	# Ustaw prestige Slavic > 50 (próg gate).
 	var slavic: Religion = gs.get_religion("slavic_paganism")
@@ -310,7 +334,7 @@ func test_player_scholar_mission_lands_in_pending_ideas() -> void:
 	var tm := TurnManager.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0
-	tm.set_ai_override(AIManager.new(rng))
+	tm.set_ai_override(CalmAI.new(rng))
 	var gs := _make_state()
 	# Pin NPC prestige=0 by isolation.
 	for r: Religion in gs.all_religions():
@@ -337,7 +361,7 @@ func test_npc_scholar_mission_auto_resolves_via_ai() -> void:
 	var tm := TurnManager.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0
-	tm.set_ai_override(AIManager.new(rng))
+	tm.set_ai_override(CalmAI.new(rng))
 	var gs := _make_state()  # player="islam"
 	# Pin NPC prestige=0 by isolation (Slavic dostanie scholar manualnie poniżej).
 	for r: Religion in gs.all_religions():
@@ -381,6 +405,7 @@ func _make_npc_attacker_war(state: Node, attacker_id: String, defender_id: Strin
 
 func test_npc_attacker_attacks_during_battling_state() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()  # player = islam
 	# Slavic atakuje Eastern Christianity. panonia↔tracja border (Plan 17).
 	var war := _make_npc_attacker_war(gs, "slavic_paganism", "eastern_christianity")
@@ -399,7 +424,7 @@ func test_npc_defender_strikes_back_but_nobody_strikes_for_the_player() -> void:
 	# Gracz (islam) jest w obu wojnach: raz napada, raz się broni. Mezopotamia graniczy z Lewantem.
 	for player_attacks: bool in [true, false]:
 		var tm := TurnManager.new()
-		tm.set_ai_override(AIManager.new(RandomNumberGenerator.new()))
+		tm.set_ai_override(CalmAI.new(RandomNumberGenerator.new()))
 		var gs := _make_state()
 		var war := _make_npc_attacker_war(gs, "islam" if player_attacks else "eastern_christianity",
 			"eastern_christianity" if player_attacks else "islam")
@@ -413,12 +438,14 @@ func test_both_npc_sides_strike_in_one_turn() -> void:
 	for id: String in ["slavic_paganism", "eastern_christianity"]:
 		gs.get_religion(id).prestige = 1000000
 	var tm := TurnManager.new()
-	tm.set_ai_override(AIManager.new(RandomNumberGenerator.new()))
+	tm.set_ai_override(CalmAI.new(RandomNumberGenerator.new()))
 	tm._npc_attack_wars(gs)
 	assert_eq(war.battles_won + war.battles_lost, 2)
 	assert_eq(war.last_strike_turn.size(), 2)
 
 class OrderAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	var asked: Array[String] = []
 	func should_attack_in_war(striker: Religion, _war: War) -> bool:
 		asked.append(striker.id)
@@ -442,7 +469,7 @@ func test_npc_defender_recaptures_before_it_counterattacks() -> void:
 	war.contested_provinces = ["lewant"]
 	gs.get_religion("eastern_christianity").prestige = 100000000
 	var tm := TurnManager.new()
-	tm.set_ai_override(AIManager.new(RandomNumberGenerator.new()))
+	tm.set_ai_override(CalmAI.new(RandomNumberGenerator.new()))
 	tm._npc_attack_wars(gs)
 	assert_eq(war.contested_provinces, [] as Array[String])
 	assert_eq(war.counter_provinces, [] as Array[String], "najpierw odbicie")
@@ -453,6 +480,7 @@ func test_npc_defender_recaptures_before_it_counterattacks() -> void:
 
 func test_npc_does_not_attack_during_mobilizing_state() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var war := _make_npc_attacker_war(gs, "slavic_paganism", "eastern_christianity")
 	war.state = "MOBILIZING"
@@ -473,7 +501,7 @@ func test_npc_offers_peace_when_attacker_has_contested() -> void:
 	# Disable AI declarations (Plan 20) via high_rng — randf() >= 0.2 skip declare gate.
 	var high_rng := RandomNumberGenerator.new()
 	high_rng.seed = 0  # randf() = 0.2023, skip declare
-	tm.set_ai_override(AIManager.new(high_rng))
+	tm.set_ai_override(CalmAI.new(high_rng))
 	var gs := _make_state()  # player = islam
 	# NPC slavic attacks Eastern. Setup contested + low weariness — claim immediately.
 	var war := WarScript.new()
@@ -499,7 +527,7 @@ func test_npc_offers_peace_when_defender_weariness_high() -> void:
 	# Disable AI declarations via high_rng (skip declare gate).
 	var high_rng := RandomNumberGenerator.new()
 	high_rng.seed = 0
-	tm.set_ai_override(AIManager.new(high_rng))
+	tm.set_ai_override(CalmAI.new(high_rng))
 	var gs := _make_state()  # player = islam (attacker)
 	# Player attacker → Plan 20 attacker peace skipped. Defender NPC slavic, weariness > 60 → peace.
 	var war := WarScript.new()
@@ -559,6 +587,7 @@ func test_npc_declares_war_when_tension_high() -> void:
 
 func test_trust_drifts_up_to_baseline_same_family() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()  # player = islam
 	var dm := DiplomacyManager.new()
 	# Same family (islam ↔ western_christianity, oba abrahamic) → baseline 35
@@ -574,6 +603,7 @@ func test_trust_drifts_up_to_baseline_same_family() -> void:
 
 func test_trust_drift_caps_at_baseline_from_above_step() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
@@ -586,6 +616,7 @@ func test_trust_drift_caps_at_baseline_from_above_step() -> void:
 
 func test_trust_drift_lands_exactly_on_baseline() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
@@ -598,6 +629,7 @@ func test_trust_drift_lands_exactly_on_baseline() -> void:
 
 func test_no_drift_when_trust_above_baseline() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
@@ -610,6 +642,7 @@ func test_no_drift_when_trust_above_baseline() -> void:
 
 func test_no_drift_when_trust_equals_baseline() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
@@ -622,6 +655,7 @@ func test_no_drift_when_trust_equals_baseline() -> void:
 
 func test_drift_continues_during_war() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	# Setup wojny pomiędzy islam (player) i western_christianity (same family)
@@ -644,6 +678,7 @@ func test_drift_continues_during_war() -> void:
 
 func test_econ_drifts_up_to_baseline_strong_border() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()  # player = islam
 	var dm := DiplomacyManager.new()
 	# Setup graph: 3+ par sąsiadujących prowincji islam ↔ western_christianity → strong border (30)
@@ -665,6 +700,7 @@ func test_econ_drifts_up_to_baseline_strong_border() -> void:
 
 func test_econ_drift_caps_at_baseline_no_overshoot() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	# Setup strong border graph (affinity=30)
@@ -684,6 +720,7 @@ func test_econ_drift_caps_at_baseline_no_overshoot() -> void:
 
 func test_econ_drift_lands_exactly_on_baseline() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var graph := ProvinceGraph.new()
@@ -702,6 +739,7 @@ func test_econ_drift_lands_exactly_on_baseline() -> void:
 
 func test_no_econ_drift_when_above_baseline() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var graph := ProvinceGraph.new()
@@ -720,6 +758,7 @@ func test_no_econ_drift_when_above_baseline() -> void:
 
 func test_econ_drift_blocked_during_war() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	# Setup strong border graph (would drift to 30 w pokoju)
@@ -746,6 +785,7 @@ func test_econ_drift_blocked_during_war() -> void:
 
 func test_econ_drift_resumes_after_peace() -> void:
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var graph := ProvinceGraph.new()
@@ -806,6 +846,8 @@ func test_faction_tension_returns_to_20() -> void:
 # === Spec 23 etap 5a ===
 
 class WarlikeAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func choose_war_target(_state: Node, attacker: Religion, _only_id: String = "") -> Dictionary:
 		return {"defender_id": "eastern_christianity", "cb": "border_dispute"} \
 				if attacker.id == "slavic_paganism" else {}
@@ -841,7 +883,7 @@ func test_player_aggression_lets_only_the_attacked_religion_strike_back_early() 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var tm := TurnManager.new()
-	tm.set_ai_override(AIManager.new(rng))
+	tm.set_ai_override(CalmAI.new(rng))
 	for i in 100:	# szansa 20% na próbę
 		tm._npc_declare_wars(gs)
 	assert_eq(gs.current_turn, 1)

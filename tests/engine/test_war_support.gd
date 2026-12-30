@@ -150,6 +150,8 @@ func test_coming_back_in_another_role_does_not_raise_tension_again() -> void:
 # === Zmęczenie ===
 
 class IdleAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_preach(_religion: Religion) -> bool:

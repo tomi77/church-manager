@@ -3,6 +3,18 @@ extends GutTest
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const SchismManagerScript := preload("res://scripts/engine/SchismManager.gd")
 
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
+	func should_pray_grace() -> bool:
+		return false
+
+func _calm_turns() -> TurnManager:
+	var turns := TurnManager.new()
+	turns.set_ai_override(CalmAI.new())
+	return turns
+
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
 	var religions := ReligionLoader.load_from_file("res://data/religions_historical.json")
@@ -289,6 +301,7 @@ func test_turn_pipeline_runs_after_schism_and_child_shares_parent_color() -> voi
 	faction.tension = 100.0
 	gs.player_religion_id = rel.id	# gracz nie reaguje automatycznie, więc koncesja NPC nie blokuje schizmy
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	tm.process_turn(gs)
 	tm.process_turn(gs)
 	var new_id: String = rel.id + "_" + faction.id + "_schizma"
@@ -358,7 +371,7 @@ func _oppose(gs: Node, faction: Faction) -> void:
 func _forecast_then_turn(gs: Node, faction: Faction) -> Array:
 	var rel: Religion = gs.get_religion("eastern_christianity")
 	var forecast: bool = SchismManagerScript.new().will_split_next_turn(gs, rel, faction)
-	TurnManager.new().process_turn(gs)
+	_calm_turns().process_turn(gs)
 	return [forecast, rel.get_faction(faction.id) == null]
 
 func test_next_tension_predicts_turn_without_mutating() -> void:

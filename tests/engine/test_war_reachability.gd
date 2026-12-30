@@ -14,8 +14,10 @@ const PLAYABLE: Array[String] = ["islam", "western_christianity", "eastern_chris
 const MAX_TURNS := 40
 const MAX_SEEDS := 30
 
-# Bez losowych kataklizmów; reszta NPC bez zmian.
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
 class CalmAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 

@@ -40,6 +40,7 @@ func process_turn(state: Node) -> void:
 	_clear_turn_events(state)
 	_expire_ideas(state)
 	_npc_use_own_actions(state)
+	_npc_pray(state)
 	_apply_passive_pressure(state)
 	_apply_province_prestige(state)
 	_update_faction_tensions(state)
@@ -109,6 +110,37 @@ func _npc_use_own_actions(state: Node) -> void:
 			DoctrineManager.new().perform(state, religion, DoctrineManager.ACTION_IMPERIAL_COUNCIL, choice["axis"], choice["direction"])
 		else:
 			OwnActionManager.new().use(state, religion, choice["target_id"])
+
+# Na początku rozliczenia, obok własnych akcji: ratunek przed łaską, bo modlitwa jest jedna na turę.
+func _npc_pray(state: Node) -> void:
+	var ai := _get_ai()
+	var prayers := PrayerManager.new()
+	for religion: Religion in state.all_religions():
+		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1:
+			continue
+		var province_id := ai.choose_rescue_province(state, religion)
+		if province_id != "":
+			prayers.pray_rescue(state, religion, province_id, ai.rng)
+			continue
+		var grace := ai.choose_grace(state, religion)
+		if grace == "" or not ai.should_pray_grace():
+			continue
+		var result := prayers.pray_grace(state, religion, grace, ai.rng)
+		if result["heard"] and result["grace"] == PrayerManager.STRENGTH:
+			_tell_the_player_about_strength(state, religion)
+
+# Gracz słyszy o modlitwie NPC tylko wtedy, gdy ta wzmacnia jego przeciwnika: stronę wojny albo pomagającego.
+func _tell_the_player_about_strength(state: Node, religion: Religion) -> void:
+	var player: String = state.player_religion_id
+	var sm := SupportManager.new()
+	if state.get_religion(player).defeated_at_turn != -1 or not state.active_wars.any(
+			func(war: War) -> bool:
+				if war.state == "ENDED" or not war.has_side(player):
+					return false
+				var enemy_id := war.other_side(player)
+				return enemy_id == religion.id or sm.supporters(war, enemy_id).has(religion.id)):
+		return
+	state.record_event("grace_granted", religion.id, player, "", 0, PrayerManager.STRENGTH)
 
 func _apply_passive_pressure(state: Node) -> void:
 	var graph: ProvinceGraph = state.province_graph

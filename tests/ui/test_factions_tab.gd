@@ -3,6 +3,18 @@ extends GutTest
 const FactionsTabScene := preload("res://scenes/ui/factions/FactionsTab.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
+	func should_pray_grace() -> bool:
+		return false
+
+func _calm_turns() -> TurnManager:
+	var turns := TurnManager.new()
+	turns.set_ai_override(CalmAI.new())
+	return turns
+
 func _make_state(player_id: String = "islam") -> Node:
 	var gs: Node = GameStateScript.new()
 	var religions := ReligionLoader.load_from_file("res://data/religions_historical.json")
@@ -282,7 +294,7 @@ func test_schism_warning_stays_when_growth_brings_tension_back():
 	await get_tree().process_frame
 	assert_almost_eq(sufis.tension, 84.0, 0.001)
 	assert_true(_warning(t, "Sufici").visible)
-	TurnManager.new().process_turn(state)
+	_calm_turns().process_turn(state)
 	assert_null(state.get_player_religion().get_faction("sufis"))
 
 func test_schism_warning_hidden_when_tension_will_decay():
@@ -292,7 +304,7 @@ func test_schism_warning_hidden_when_tension_will_decay():
 	sufis.tension = 85.5
 	var t := await _instance_tab(state)
 	assert_false(_warning(t, "Sufici").visible)
-	TurnManager.new().process_turn(state)
+	_calm_turns().process_turn(state)
 	assert_not_null(state.get_player_religion().get_faction("sufis"))
 
 func test_schism_warning_only_on_faction_that_splits():
@@ -304,7 +316,7 @@ func test_schism_warning_only_on_faction_that_splits():
 	var t := await _instance_tab(state)
 	assert_true(_warning(t, "Ulema").visible)
 	assert_false(_warning(t, "Sufici").visible)
-	TurnManager.new().process_turn(state)
+	_calm_turns().process_turn(state)
 	assert_null(state.get_player_religion().get_faction("ulama"))
 	assert_not_null(state.get_player_religion().get_faction("sufis"))
 

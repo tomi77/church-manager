@@ -547,3 +547,31 @@ func should_spread_plague() -> bool:
 
 func choose_spread_target(targets: Array) -> Province:
 	return targets[rng.randi() % targets.size()]
+
+# === Spec 23 etap 9d-2: modlitwa ===
+
+# "" = nie ma gdzie albo po zapłacie nie zostałby zapas; inaczej dotknięta prowincja z największą liczbą wiernych.
+func choose_rescue_province(state: Node, religion: Religion) -> String:
+	if religion.prestige - PrayerManager.COST < PrayerManager.NPC_RESCUE_RESERVE:
+		return ""
+	var prayers := PrayerManager.new()
+	var best: Province = null
+	for province: Province in state.province_graph.provinces_with_owner(religion.id):
+		if prayers.rescue_block_reason(state, religion, province.id) == "" \
+				and (best == null or province.population > best.population):
+			best = province
+	return "" if best == null else best.id
+
+# O co NPC by poprosił: "" = o nic. Zapas jak przy świątyniach; kto tylko pomaga w cudzej wojnie, nie prosi.
+func choose_grace(state: Node, religion: Religion) -> String:
+	var reserve := VictoryManager.WESTERN_PRESTIGE_REQUIRED if religion.id == "western_christianity" \
+			else LandManager.NPC_TEMPLE_RESERVE
+	var prayers := PrayerManager.new()
+	if religion.prestige - PrayerManager.COST < reserve or prayers.grace_block_reason(state, religion) != "":
+		return ""
+	if state.active_wars.any(func(war: War) -> bool: return war.state != "ENDED" and war.has_side(religion.id)):
+		return PrayerManager.STRENGTH
+	return "" if SupportManager.new().is_supporting(state, religion.id) else PrayerManager.HARVEST
+
+func should_pray_grace() -> bool:
+	return rng.randf() < PrayerManager.NPC_GRACE_CHANCE

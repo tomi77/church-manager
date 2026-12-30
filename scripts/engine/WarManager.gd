@@ -237,6 +237,7 @@ func compute_army_strength(religion: Religion, target_province: Province, war: W
 			break  # WEARINESS_PENALTIES posortowane od max do min
 	var strength := base * DoctrineEffects.new().army_factor(religion) * (1.0 + cb_modifier) * (1.0 - weariness_penalty)
 	strength *= TraitManager.new().army_factor(state, religion) * OwnActionManager.new().army_factor(state, religion)
+	strength *= PrayerManager.new().army_factor(state, religion)
 	# Teren pomaga stronie, która trzyma prowincję: właścicielowi albo okupantowi (spec 23)
 	if target_province != null and religion.id == _holder_id(war, target_province, state):
 		var terrain_bonus: float = TERRAIN_DEFENDER_MODIFIERS.get(target_province.terrain, 0.0)

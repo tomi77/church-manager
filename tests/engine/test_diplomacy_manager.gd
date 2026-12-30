@@ -9,6 +9,8 @@ const TurnManagerScript := preload("res://scripts/engine/TurnManager.gd")
 
 # Inicjatywa NPC (spec 23 etap 6b) zmienia zaufanie i więzi, więc testy dryfu i cyklu wasalstwa ją wyłączają.
 class NoDiplomacyAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 	func should_start_diplomacy() -> bool:
@@ -20,8 +22,10 @@ class NoDiplomacyAI extends AIManager:
 	func should_use_own_action() -> bool:	# legat i targ też zmieniają zaufanie i współpracę
 		return false
 
-# Bez losowych kataklizmów; reszta NPC bez zmian.
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
 class CalmAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 
@@ -435,6 +439,7 @@ func test_send_missionaries_synkretyzm_trust_bonus() -> void:
 func test_missionary_decrement_per_turn() -> void:
 	var gs := _make_state()
 	var tm := TurnManagerScript.new()
+	tm.set_ai_override(CalmAI.new())
 	var src: Religion = gs.get_religion("islam")
 	src.prestige = 30
 	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
@@ -513,6 +518,7 @@ func test_missionary_dogmatyzm_reduces_idea_delta() -> void:
 func test_missionary_exclusivity_bumps_faction_tension() -> void:
 	var gs := _make_state()
 	var tm := TurnManagerScript.new()
+	tm.set_ai_override(CalmAI.new())
 	var src: Religion = gs.get_religion("islam")
 	src.prestige = 30
 	# Pin osie islam tak żeby JEGO dominująca frakcja nie dryfowała w _update_faction_tensions:
@@ -1113,6 +1119,7 @@ func test_integration_people_council_protects_against_interdict() -> void:
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	var tm := TurnManagerScript.new()
+	tm.set_ai_override(CalmAI.new())
 
 	var defender: Religion = gs.get_religion("judaism")
 	_pin_axes(defender, 50.0, 20.0, 50.0, 50.0)	 # B=20 → Równouprawnienie >70

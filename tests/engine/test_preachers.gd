@@ -31,6 +31,8 @@ func _tension(gs: Node, a: String, b: String) -> float:
 
 # NPC się nie bronią, więc testy widzą samą presję.
 class PassiveOwnersAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func choose_province_reaction(_religion: Religion, _pressure: float) -> String:
 		return ""
 
@@ -246,6 +248,8 @@ func test_converted_province_leaves_the_occupation() -> void:
 	assert_true(WarManager.new().occupied_provinces(war, gs).is_empty())
 
 class NoScholarAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 
@@ -381,6 +385,8 @@ func test_threat_is_the_strongest_religion_in_play() -> void:
 
 # Reaguje zawsze, więc test widzi samą regułę wyboru, bez losowania.
 class AlertAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_react() -> bool:
 		return true
 
@@ -410,6 +416,8 @@ func test_npc_reacts_with_a_25_percent_chance() -> void:
 	assert_between(reactions, 1, 99, "próba obejmuje oba wyniki")
 
 class EagerPreacherAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 	func should_preach(_religion: Religion) -> bool:
@@ -470,6 +478,8 @@ func test_npc_preaches_with_a_15_percent_chance() -> void:
 	assert_between(sent, 1, 99, "próba obejmuje oba wyniki")
 
 class ZealousAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 	func should_preach(_religion: Religion) -> bool:

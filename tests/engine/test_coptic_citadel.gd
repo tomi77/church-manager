@@ -10,6 +10,8 @@ var tm: TurnManager
 
 # Bierni Koptowie straciliby prowincje cytadeli, a test dotyczy brakującej ziemi.
 class NoPreacherAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_strike_disaster() -> bool:
 		return false
 	func should_preach(_religion: Religion) -> bool:

@@ -12,6 +12,10 @@ extends Resource
 @export var action_id: String = ""	# własna akcja; stałe w OwnActionManager
 @export var action_ready_turn: int = 0	# od tej tury własna akcja jest znowu dostępna
 @export var army_bonus_until: int = 0	# tura, do której (wyłącznie) działa Wezwanie Ummy
+@export var last_prayer_turn: int = 0		# jedna modlitwa na turę (spec 23, etap 9d-2)
+@export var unheard_prayers: int = 0		# niewysłuchane od ostatniego cudu
+@export var strength_grace_until: int = 0	# tura, do której (wyłącznie) działa łaska siły
+@export var harvest_grace_until: int = 0	# i łaska urodzaju
 @export var religious_family: String = ""
 @export var color: String = "#ffffff"
 @export var accent_color: String = "#ffffff"

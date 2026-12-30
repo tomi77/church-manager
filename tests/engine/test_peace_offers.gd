@@ -4,6 +4,8 @@ const GameStateScript := preload("res://scripts/engine/GameState.gd")
 
 # Nie wypowiada nowych wojen i nie atakuje, więc zmienia się tylko zmęczenie.
 class IdleAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_attack_in_war(_attacker: Religion, _war: War) -> bool:

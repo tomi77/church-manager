@@ -351,6 +351,8 @@ func test_kupala_feast_needs_any_tension() -> void:
 # === NPC ===
 
 class EagerAI extends AIManager:
+	func should_pray_grace() -> bool:
+		return false
 	var eager := true
 	func should_use_own_action() -> bool:
 		return eager

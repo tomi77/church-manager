@@ -7,6 +7,18 @@ const EAST := "eastern_christianity"
 
 var wm := WarManager.new()
 
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
+	func should_pray_grace() -> bool:
+		return false
+
+func _calm_turns() -> TurnManager:
+	var turns := TurnManager.new()
+	turns.set_ai_override(CalmAI.new())
+	return turns
+
 func _state(player_id: String = SLAVS) -> Node:
 	var gs: Node = GameStateScript.new()
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
@@ -229,7 +241,7 @@ func test_won_strikes_are_recorded_for_the_turn_summary() -> void:
 		return [e["kind"], e["from_id"], e["to_id"], e["province_id"]])
 	assert_eq(seen, [["occupied", EAST, SLAVS, "tracja"], ["recaptured", SLAVS, EAST, "tracja"]])
 	# Wynik uderzenia w swojej turze gracz widzi od razu; podsumowanie dotyczy rozliczenia, a Bizancjum się w nim umacnia.
-	TurnManager.new().process_turn(gs)
+	_calm_turns().process_turn(gs)
 	var kinds: Array = gs.turn_events.map(func(e: Dictionary) -> String: return e["kind"])
 	assert_does_not_have(kinds, "occupied", "uderzenie z tury gracza")
 	assert_does_not_have(kinds, "recaptured", "odbicie z tury gracza")

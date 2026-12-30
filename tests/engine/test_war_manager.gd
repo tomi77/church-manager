@@ -3,6 +3,13 @@ extends GutTest
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const OldStart := preload("res://tests/old_start.gd")
 
+# Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
+	func should_pray_grace() -> bool:
+		return false
+
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
 	var religions := ReligionLoader.load_from_file("res://data/religions_historical.json")
@@ -912,6 +919,7 @@ func test_integration_interdict_to_rewanz_cycle() -> void:
 	var dm := DiplomacyManager.new()
 	var wm := WarManager.new()
 	var tm := TurnManagerScript.new()
+	tm.set_ai_override(CalmAI.new())
 
 	var attacker: Religion = gs.get_religion("islam")
 	var victim: Religion = gs.get_religion("judaism")

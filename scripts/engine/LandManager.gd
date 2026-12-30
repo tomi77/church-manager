@@ -44,7 +44,8 @@ func growth_per_turn(state: Node, province: Province) -> int:
 func _growth_from(state: Node, province: Province, population: int) -> int:
 	if growth_block_reason(state, province) in ["war", "support", "disaster"]:
 		return 0
-	var step := maxi(GROWTH_MIN, roundi(population * _growth_rate(province)))
+	var step := maxi(GROWTH_MIN, roundi(population * _growth_rate(province))) \
+			* PrayerManager.new().growth_factor(state, state.get_religion(province.owner))
 	return clampi(population_cap(province) - population, 0, step)
 
 # Odpływ wiernych po kroku napięć (frakcja co najmniej w fazie 2). Wspólny dla rozliczenia i prognozy.
