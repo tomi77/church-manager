@@ -1078,7 +1078,7 @@ Zastępuje pierwotny etap 9 (ogłoszenia i samo strojenie). Testy z ludźmi są 
 |---|---|
 | 9a. Porządki | „Wyjdź z gry” ukryte w przeglądarce, README, podział `CLAUDE.md` |
 | 9b. Podstawy | wpływ prestiżu na siłę armii, casus belli bez wpływu na szansę, korzyść i koszt krańców doktryny, warunki zwycięstwa, na końcu zgrubne strojenie |
-| 9c. Pierwsze tury | brakujące ogłoszenia (pozycja 7 listy mechanik), krótkie wprowadzenie, podstawowe dźwięki |
+| 9c. Pierwsze tury | brakujące ogłoszenia (pozycja 7 listy mechanik), krótkie wprowadzenie, podstawowe dźwięki, siła armii i suma wiernych na widoku, wyjaśnienia frakcji i spadków zaufania |
 | 10. Testy z ludźmi | wersja 0.3.0 w przeglądarce, 3–5 osób, lista pytań |
 | 11. Po testach | dokładne strojenie, uproszczenie albo usunięcie reguł, których gracze nie zauważają (w tym koalicji) |
 
@@ -1092,6 +1092,17 @@ Uwaga gracza z 2026-12-30: wszystkie religie działają na szkielecie wziętym z
 
 - **9c, same teksty:** własne nazwy czynności zamiast kościelnych, np. „wiec” zamiast soboru i „zmiana obyczaju” zamiast edyktu. Zasady bez zmian; nazwy do ustalenia w projekcie 9c.
 - **11, do rozważenia po testach:** odmienne zasady pogaństwa, np. brak schizm, za to luźno związane prowincje, które łatwiej odpadają i łatwiej wchłaniają obce kulty. To nowa mechanika, więc wymaga decyzji i ponownego strojenia.
+
+Uwagi drugiego gracza z 2026-12-30 (wersja 0.3.0). Wszystkie do **9c**, tylko interfejs i teksty, bez zmiany zasad:
+
+- **Orientacja w grze:** „ciężko się połapać”; razem z wcześniejszą uwagą o braku samouczka potwierdza potrzebę krótkiego wprowadzenia.
+- **Siła armii:** gra ją liczy, ale nie pokazuje. Porównanie „Ty i przeciwnik” ma być widoczne przed wypowiedzeniem wojny.
+- **Suma wiernych religii:** dziś widać tylko wiernych pojedynczej prowincji, a od sumy zależy siła armii.
+- **Frakcje:** strzałki na karcie nie mają wyjaśnienia. Napisać wprost, jaka zmiana doktryny zadowoli frakcję.
+- **Przyczyna spadku zaufania:** gracz powiązał spadek z przyjęciem idei, choć zaufanie obniża tylko interdykt. Przy każdym spadku podać powód i sprawcę.
+- **Kaznodzieje i sojusze:** gracz uznał, że sojusz dwóch sąsiadów blokuje jego kaznodziejów. Napisać, co ich naprawdę blokuje (własny sojusz albo wojna z właścicielem prowincji) i że sojusznicy pomagają tylko w wojnie.
+
+Siódma uwaga, o liczniku Słowian ruszającym dopiero po zdobyczy, znika razem z tym warunkiem w 9b-2.
 
 ## Etap 9b: podstawy balansu (decyzje z 2026-12-29)
 
