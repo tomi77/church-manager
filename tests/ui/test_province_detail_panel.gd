@@ -2,6 +2,7 @@ extends GutTest
 
 const PanelScene := preload("res://scenes/ui/map/ProvinceDetailPanel.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -73,6 +74,7 @@ func test_panel_relays_missionaries_sent_signal():
 # Własna prowincja nie ma akcji, więc sam nagłówek „Akcje:” wisiałby nad pustką.
 func test_actions_heading_hidden_for_own_province():
 	var state := _make_state()
+	OldStart.apply(state)
 	add_child_autofree(state)
 	var p := await _instance(state)
 	var title: Label = p.get_node("%ActionsTitle")

@@ -5,6 +5,7 @@ const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const WarScript := preload("res://scripts/engine/War.gd")
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const InputGuard := preload("res://tests/ui/input_guard.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -188,6 +189,7 @@ func test_defender_annexes_what_it_occupies():
 func test_own_occupied_land_is_named_with_the_way_out():
 	for player_attacks: bool in [true, false]:
 		var state := _make_state()
+		OldStart.apply(state)
 		add_child_autofree(state)
 		var war := _war(state) if player_attacks else _war(state, "zoroastrianism", "islam")
 		war.taken_by("zoroastrianism").append("mezopotamia")
@@ -200,6 +202,7 @@ func test_own_occupied_land_is_named_with_the_way_out():
 func test_nobody_is_told_to_recapture_when_it_is_too_late():
 	for defeated: bool in [true, false]:
 		var state := _make_state()
+		OldStart.apply(state)
 		add_child_autofree(state)
 		var war := _war(state, "zoroastrianism", "islam")
 		war.contested_provinces = ["mezopotamia"]

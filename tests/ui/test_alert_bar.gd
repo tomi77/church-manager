@@ -4,6 +4,7 @@ extends GutTest
 
 const AlertBarScene := preload("res://scenes/ui/AlertBar.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -354,6 +355,7 @@ func test_turns_text_uses_polish_plural() -> void:
 
 func test_threatened_provinces_are_counted_and_named() -> void:
 	var state := _make_state()
+	OldStart.apply(state)
 	var bar := await _bar_for(state)
 	var alert: Button = bar.get_node("%ThreatAlert")
 	assert_false(alert.visible)

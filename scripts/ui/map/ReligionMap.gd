@@ -9,10 +9,10 @@ signal religion_selected(religion_id: String)
 const NAME_FONT_SIZE := 24
 # Środek nazwy na mapie, dobrany tak, żeby z daleka nazwy nie nachodziły na siebie.
 const NAME_AT: Dictionary = {
-	"islam": Vector2(1645, 615),
+	"islam": Vector2(1635, 770),
 	"western_christianity": Vector2(985, 400),
 	"eastern_christianity": Vector2(1390, 505),
-	"zoroastrianism": Vector2(1845, 655),
+	"zoroastrianism": Vector2(1775, 640),
 	"coptic_christianity": Vector2(1400, 860),
 	"arabian_paganism": Vector2(1660, 880),
 	"slavic_paganism": Vector2(1290, 215),

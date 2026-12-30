@@ -1,6 +1,7 @@
 extends GutTest
 
 const AIManagerScript := preload("res://scripts/engine/AIManager.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 # === Plan 18: AIManager skeleton ===
 
@@ -440,6 +441,7 @@ func test_compose_peace_terms_empty_when_no_contested() -> void:
 
 func test_an_occupying_defender_demands_annexation_at_once() -> void:
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var ai := AIManagerScript.new()
 	var war := _make_war("islam", "eastern_christianity", "BATTLING")
 	war.counter_provinces = ["mezopotamia"]

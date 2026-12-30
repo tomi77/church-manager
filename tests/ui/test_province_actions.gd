@@ -2,6 +2,7 @@ extends GutTest
 
 const ActionsScene := preload("res://scenes/ui/map/ProvinceActions.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -19,6 +20,7 @@ func _instance(state: Node, province_id: String) -> ProvinceActions:
 
 func test_actions_hidden_when_player_owns_province():
 	var state := _make_state()
+	OldStart.apply(state)
 	add_child_autofree(state)
 	# islam = player; mezopotamia owner=islam
 	var pa := await _instance(state, "mezopotamia")
@@ -51,6 +53,7 @@ func test_war_button_disabled_without_neighbor_province():
 
 func test_war_button_enabled_with_guaranteed_cb():
 	var state := _make_state()
+	OldStart.apply(state)
 	add_child_autofree(state)
 	var zoroastrianism: Religion = state.get_religion("zoroastrianism")
 	zoroastrianism.parent_religion_id = "islam"
@@ -62,6 +65,7 @@ func test_war_button_enabled_with_guaranteed_cb():
 
 func test_cb_picker_cancel_refreshes_actions():
 	var state := _make_state()
+	OldStart.apply(state)
 	add_child_autofree(state)
 	var zoroastrianism: Religion = state.get_religion("zoroastrianism")
 	zoroastrianism.parent_religion_id = "islam"
@@ -163,6 +167,7 @@ func test_preach_info_keeps_the_mission_when_another_block_appears():
 
 func test_preach_button_hidden_on_own_province():
 	var state := _make_state()
+	OldStart.apply(state)
 	add_child_autofree(state)
 	var pa := await _instance(state, "mezopotamia")
 	assert_false(pa.get_node("%PreachButton").visible)
@@ -186,6 +191,7 @@ func test_preach_warns_about_lost_protection_only_while_it_matters():
 # Cecha religii zmienia limit misji i presję, więc teksty nie mogą cytować samych stałych (spec 23, etap 8a).
 func test_preaching_texts_follow_the_traits() -> void:
 	var state := _make_state()
+	OldStart.apply(state)
 	add_child_autofree(state)
 	state.player_religion_id = "arabian_paganism"
 	state.get_player_religion().prestige = 500

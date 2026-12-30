@@ -41,7 +41,7 @@ func _add_war(gs: Node, attacker_id: String, defender_id: String) -> War:
 
 # === Kontakt i koszt ===
 
-func test_eleven_of_the_starting_pairs_have_contact() -> void:
+func test_twelve_of_the_starting_pairs_have_contact() -> void:
 	var gs := _state()
 	var religions: Array = gs.all_religions()
 	var by_border := 0
@@ -56,9 +56,8 @@ func test_eleven_of_the_starting_pairs_have_contact() -> void:
 				by_border += 1
 			elif dm.has_contact(gs, a, b):
 				by_one_province.append(dm._pair_key(a, b))
-	assert_eq(by_border, 10)
-	assert_eq(by_one_province.size(), 1)
-	assert_true(by_one_province.has([ARABS, ZORO]))
+	assert_eq(by_border, 9)
+	assert_eq(by_one_province, [[COPTS, ISLAM], [ARABS, EAST], [ARABS, ZORO]] as Array[Array])
 
 func test_cost_combines_hierarchy_and_missing_contact() -> void:
 	var gs := _state()

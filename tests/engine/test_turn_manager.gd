@@ -1,6 +1,7 @@
 extends GutTest
 
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -18,6 +19,7 @@ func test_process_turn_advances_turn_counter() -> void:
 func test_passive_pressure_increases_on_adjacent_foreign_province() -> void:
 	var tm := TurnManager.new()
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var graph: ProvinceGraph = gs.province_graph
 	var mezopotamia := graph.get_province("mezopotamia")
 	var initial_zoroastr := mezopotamia.get_pressure("zoroastrianism")
@@ -38,6 +40,7 @@ func test_no_pressure_from_same_owner_neighbor() -> void:
 func test_passive_pressure_foreign_religion_increases_on_border_province() -> void:
 	var tm := TurnManager.new()
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var graph: ProvinceGraph = gs.province_graph
 	var persja := graph.get_province("persja")
 	var initial_islam := persja.get_pressure("islam")
@@ -420,6 +423,7 @@ func test_the_attacker_strikes_before_the_defender() -> void:
 
 func test_npc_defender_recaptures_before_it_counterattacks() -> void:
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var war := _make_npc_attacker_war(gs, "islam", "eastern_christianity")
 	war.contested_provinces = ["lewant"]
 	gs.get_religion("eastern_christianity").prestige = 100000000
@@ -852,6 +856,7 @@ func test_passive_pressure_stops_at_50() -> void:
 
 func test_annexation_and_schism_cap_the_old_owner_pressure() -> void:
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var war := WarScript.new()
 	war.attacker_id = "slavic_paganism"
 	war.defender_id = "eastern_christianity"

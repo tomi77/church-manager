@@ -5,6 +5,7 @@ extends GutTest
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const InputGuard := preload("res://tests/ui/input_guard.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 var _tab: MapTab
 var _map: MapView
@@ -14,7 +15,7 @@ func _settle() -> void:
 	for i in 4:
 		await get_tree().process_frame
 
-func _shell(extent: Vector2i, player_id := "coptic_christianity") -> MainShell:
+func _shell(extent: Vector2i, player_id := "coptic_christianity", old_start := false) -> MainShell:
 	var viewport := SubViewport.new()
 	viewport.size = extent
 	add_child_autofree(viewport)
@@ -22,6 +23,8 @@ func _shell(extent: Vector2i, player_id := "coptic_christianity") -> MainShell:
 	add_child_autofree(state)
 	state.initialize(player_id, ReligionLoader.load_from_file("res://data/religions_historical.json"),
 		ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json"))
+	if old_start:
+		OldStart.apply(state)
 	var shell: MainShell = MainShellScene.instantiate()
 	viewport.add_child(shell)
 	shell.bind_state(state)
@@ -112,7 +115,7 @@ func test_narrowing_the_window_keeps_the_selected_town_clear_of_the_panel() -> v
 	assert_lt(_town("mezopotamia").x, _panel.get_global_rect().position.x)
 
 func test_a_double_click_keeps_the_panel_open_when_the_map_moves() -> void:
-	await _shell(Vector2i(1280, 720), "islam")
+	await _shell(Vector2i(1280, 720), "islam", true)
 	_map.get_node("%HomeButton").emit_signal("pressed")
 	var at := _town("konstantynopol")
 	for double: bool in [false, true]:
@@ -425,7 +428,7 @@ func test_escape_leaves_the_focus_on_end_turn() -> void:
 	assert_true(button.has_focus())
 
 func test_a_selected_town_stays_clear_of_the_alerts() -> void:
-	var shell := await _shell(Vector2i(1280, 720), "islam")
+	var shell := await _shell(Vector2i(1280, 720), "islam", true)
 	var state: Node = _tab.state
 	var player: Religion = state.get_player_religion()
 	player.factions[0].tension = 90.0
@@ -481,7 +484,7 @@ func test_the_shortcuts_in_faith_guard_the_click_and_move_the_focus() -> void:
 # Ostrzeżenia rosną przy otwartej prowincji, np. po End Turn: zasłonięte miasto zjeżdża pod nie.
 func test_alerts_that_grow_do_not_cover_the_selected_town() -> void:
 	for id: String in ["nowogrod", "persepolis"]:
-		var shell := await _shell(Vector2i(1280, 720), "islam")
+		var shell := await _shell(Vector2i(1280, 720), "islam", true)
 		var state: Node = _tab.state
 		_map.show_whole_map()
 		_tab.open_province(id)

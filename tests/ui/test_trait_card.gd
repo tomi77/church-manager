@@ -2,6 +2,7 @@ extends GutTest
 
 const TraitCardScene := preload("res://scenes/ui/faith/TraitCard.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 func _make_state(player_id: String = "islam") -> Node:
 	var gs: Node = GameStateScript.new()
@@ -59,6 +60,7 @@ func test_umma_status_depends_on_mecca():
 
 func test_sassanian_status_has_two_parts():
 	var state := _make_state("zoroastrianism")
+	OldStart.apply(state)
 	autofree(state)
 	assert_eq(_status(state), "Presja: działa (Twoje prowincje: 2).\nArmia: działa, Persepolis jest Twoje.")
 	for id: String in ["kijow", "gardariki", "nowogrod", "panonia"]:
@@ -73,6 +75,7 @@ func test_apostolic_status_names_the_whole_bonus():
 
 func test_pluralism_status_counts_missions():
 	var state := _make_state("arabian_paganism")
+	OldStart.apply(state)
 	autofree(state)
 	assert_true(PreacherManager.new().dispatch(state, "arabian_paganism", "lewant"))
 	assert_eq(_status(state), "Misje w drodze: 1 z 3.")

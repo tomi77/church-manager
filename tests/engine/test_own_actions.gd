@@ -8,6 +8,7 @@ const ZORO := "zoroastrianism"
 const COPTS := "coptic_christianity"
 const ARABS := "arabian_paganism"
 const SLAVS := "slavic_paganism"
+const OldStart := preload("res://tests/old_start.gd")
 
 var actions := OwnActionManager.new()
 var dm := DiplomacyManager.new()
@@ -192,6 +193,7 @@ func test_legate_blocks() -> void:
 
 func test_sacred_fire_clears_foreign_pressure_and_keeps_it_out() -> void:
 	var gs := _state(COPTS)
+	OldStart.apply(gs)
 	var province := _province(gs, "persepolis")
 	province.pressure = {ZORO: 60.0, ISLAM: 90.0, "judaism": 10.0}
 	province.conversion_turns = {ISLAM: 2}
@@ -471,6 +473,7 @@ func test_npc_west_sends_a_legate_where_it_opens_a_treaty() -> void:
 
 func test_npc_zoroastrians_guard_the_most_endangered_province() -> void:
 	var gs := _state(WEST)
+	OldStart.apply(gs)
 	assert_eq(gs.province_graph.provinces_with_owner(ZORO).size(), 2)
 	for province: Province in gs.province_graph.provinces_with_owner(ZORO):
 		province.pressure = {ISLAM: AIManager.AI_FIRE_PRESSURE}

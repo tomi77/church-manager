@@ -5,6 +5,7 @@ extends GutTest
 const MapViewScene := preload("res://scenes/ui/map/MapView.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const EAST := "eastern_christianity"
+const OldStart := preload("res://tests/old_start.gd")
 
 func after_each() -> void:
 	MapPeopleLayer.animated = true
@@ -255,7 +256,9 @@ func _travel(map: MapView, scene: MapScene, wanted: Callable) -> bool:
 	return false
 
 func test_a_travelling_missionary_opens_the_province_on_the_way() -> void:
-	var map := await _view(_with_missionary("islam", "arabian_paganism"))
+	var gs := _with_missionary("islam", "arabian_paganism")
+	OldStart.apply(gs)
+	var map := await _view(gs)
 	var scene := _first(map, "missionary")
 	assert_true(_travel(map, scene, func(id: String) -> bool: return id == "mezopotamia"))
 	assert_ne(scene.province_id, "mezopotamia")

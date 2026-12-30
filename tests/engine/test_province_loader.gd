@@ -251,3 +251,27 @@ func test_loader_loads_kijow_slavic_owner() -> void:
 	assert_eq(kijow.resources.get("gold", 0), 2)
 	assert_true("gardariki" in kijow.neighbors)
 	assert_true("nowogrod" in kijow.neighbors)
+
+# === Spec 23, etap 9b-2: start islamu w Arabii Północnej ===
+
+func test_start_owners_of_islam_and_its_neighbors() -> void:
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	var expected := {
+		"islam": ["arabia_polnocna"],
+		"zoroastrianism": ["mezopotamia", "persepolis", "persja"],
+		"arabian_paganism": ["jemen", "mekka"],
+	}
+	for religion_id: String in expected:
+		var owned: Array = graph.provinces_with_owner(religion_id).map(func(p: Province) -> String: return p.id)
+		owned.sort()
+		assert_eq(owned, expected[religion_id], religion_id)
+
+func test_start_pressure_of_the_swapped_provinces_has_only_the_owner() -> void:
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	assert_eq(graph.get_province("arabia_polnocna").pressure, {"islam": 80.0})
+	assert_eq(graph.get_province("mezopotamia").pressure, {"zoroastrianism": 80.0})
+
+func test_islam_borders_both_of_its_victory_places_at_start() -> void:
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	for id: String in ["mekka", "jerozolima"]:
+		assert_true(graph.are_neighbors("arabia_polnocna", id), id)

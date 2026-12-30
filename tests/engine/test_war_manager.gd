@@ -1,6 +1,7 @@
 extends GutTest
 
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
@@ -229,6 +230,7 @@ func _base_strength(population: int, prestige: int) -> float:
 func test_compute_strength_base_no_modifiers() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var rel: Religion = gs.get_religion("islam")
 	_pin_axes(rel, 50.0, 50.0, 50.0, 50.0)
 	rel.prestige = 300
@@ -243,6 +245,7 @@ func test_compute_strength_base_no_modifiers() -> void:
 func test_compute_strength_with_ekskluzywizm_modifier() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var rel: Religion = gs.get_religion("islam")
 	_pin_axes(rel, 50.0, 50.0, DoctrineEffects.LOW, 50.0)
 	rel.prestige = 300
@@ -255,6 +258,7 @@ func test_compute_strength_with_ekskluzywizm_modifier() -> void:
 func test_compute_strength_with_cb_bonus() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var rel: Religion = gs.get_religion("islam")
 	_pin_axes(rel, 50.0, 50.0, 50.0, 50.0)
 	rel.prestige = 300
@@ -267,6 +271,7 @@ func test_compute_strength_with_cb_bonus() -> void:
 func test_compute_strength_with_weariness_penalty() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var rel: Religion = gs.get_religion("islam")
 	_pin_axes(rel, 50.0, 50.0, 50.0, 50.0)
 	rel.prestige = 300
@@ -295,6 +300,7 @@ func test_compute_strength_terrain_modifier_for_the_owner() -> void:
 func test_compute_strength_terrain_modifier_skipped_for_the_striker() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _make_state()
+	OldStart.apply(gs)
 	var rel: Religion = gs.get_religion("islam")
 	_pin_axes(rel, 50.0, 50.0, 50.0, 50.0)
 	rel.prestige = 300
@@ -319,6 +325,7 @@ func _neutral_state() -> Node:
 func test_strength_grows_with_believers_and_prestige_by_the_constants() -> void:
 	var wm := WarManagerScript.new()
 	var gs := _neutral_state()
+	OldStart.apply(gs)
 	var rel: Religion = gs.get_religion("islam")
 	var war := _make_war_for("islam", "eastern_christianity", "", gs)
 	var before := wm.compute_army_strength(rel, null, war, gs)

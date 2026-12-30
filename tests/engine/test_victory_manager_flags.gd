@@ -311,7 +311,7 @@ func test_update_counters_resets_dharma_when_hindu_owns_only_1_province():
 func test_update_counters_only_increments_dharma_for_hinduism():
 	# Inne religie (np. islam) nie mają licznika dharma_turns inkrementowanego nawet z ≥ 2 prowincji
 	var gs := _make_state()
-	# Islam startowo ma 1 prowincję (mezopotamia), dodajmy drugą
+	# Islam startowo ma 1 prowincję (arabia_polnocna), dodajmy drugą
 	gs.province_graph.get_province("lewant").owner = "islam"
 	assert_gt(gs.province_graph.provinces_with_owner("islam").size(), 1)
 	var vm := VictoryManager.new()

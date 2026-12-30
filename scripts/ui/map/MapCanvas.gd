@@ -18,8 +18,8 @@ const DRAG_THRESHOLD := 6.0		# mniejszy ruch to nadal kliknięcie
 # Zakres jest wąski i leży między krokami kółka i przycisków, żeby widok nie stawał na dwóch zestawach naraz.
 # Zakres jest dobrany do układu 1280×720 (taki układ logiczny ma każde okno 16:9) i zależy od wysokości paska.
 # Przy innych proporcjach i przy geście na gładziku może się to zdarzyć.
-const NEAR_SYMBOLS_FROM := 2.35
-const NEAR_SYMBOLS_FULL := 2.385
+const NEAR_SYMBOLS_FROM := 2.344
+const NEAR_SYMBOLS_FULL := 2.378
 const FOCUS_MARGIN := 72.0		# mieści też przycisk × obok panelu
 const ALERT_CLEARANCE := 20.0	# miasto wystaje 16 px nad swój punkt
 

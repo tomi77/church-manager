@@ -8,6 +8,7 @@ const EAST := "eastern_christianity"
 const WEST := "western_christianity"
 const ZORO := "zoroastrianism"
 const COPTS := "coptic_christianity"
+const OldStart := preload("res://tests/old_start.gd")
 
 func _state(player_id: String) -> Node:
 	var gs: Node = GameStateScript.new()
@@ -68,6 +69,7 @@ func test_legate_button_belongs_to_the_west() -> void:
 
 func test_sacred_fire_button_in_own_province() -> void:
 	var gs := _state(ZORO)
+	OldStart.apply(gs)
 	var province: Province = gs.province_graph.get_province("persepolis")
 	province.pressure["islam"] = 40.0
 	var panel: ProvinceDetailPanel = await _show(DetailPanelScene, gs)
@@ -92,6 +94,7 @@ func test_sacred_fire_button_in_own_province() -> void:
 
 func test_desert_father_button_in_a_foreign_province() -> void:
 	var gs := _state(COPTS)
+	OldStart.apply(gs)
 	var panel: ProvinceDetailPanel = await _show(DetailPanelScene, gs)
 	panel.set_province("mezopotamia")
 	var actions: ProvinceActions = panel.get_node("%Actions")

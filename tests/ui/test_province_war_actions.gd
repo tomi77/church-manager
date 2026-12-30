@@ -3,6 +3,7 @@ extends GutTest
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const InputGuard := preload("res://tests/ui/input_guard.gd")
+const OldStart := preload("res://tests/old_start.gd")
 
 func _state(player_id: String = "slavic_paganism") -> Node:
 	var gs: Node = GameStateScript.new()
@@ -132,6 +133,7 @@ func test_double_click_on_cancel_does_not_hit_the_button_underneath() -> void:
 
 func _two_casus_belli_state() -> Node:
 	var state := _state("zoroastrianism")
+	OldStart.apply(state)
 	state.get_player_religion().axes["A"] = 70.0
 	state.get_player_religion().prestige = 15
 	return state
@@ -217,6 +219,7 @@ func test_picker_shows_name_and_cost_and_declares() -> void:
 
 func test_picker_blocks_a_casus_belli_the_player_cannot_afford() -> void:
 	var state := _state("zoroastrianism")
+	OldStart.apply(state)
 	state.get_player_religion().axes["A"] = 70.0	# nawrócenie mieczem (10) obok sporu (20)
 	state.get_player_religion().prestige = 15
 	var actions := await _select(await _shell(state), "mezopotamia")

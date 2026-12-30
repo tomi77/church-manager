@@ -8,6 +8,7 @@ const ZORO := "zoroastrianism"
 const COPTS := "coptic_christianity"
 const ARABS := "arabian_paganism"
 const SLAVS := "slavic_paganism"
+const OldStart := preload("res://tests/old_start.gd")
 
 var traits := TraitManager.new()
 
@@ -67,6 +68,7 @@ func test_arabs_can_run_one_more_preacher_mission() -> void:
 
 func test_arabian_npc_sends_a_second_mission() -> void:
 	var gs := _state(WEST)
+	OldStart.apply(gs)
 	var pm := PreacherManager.new()
 	gs.get_religion(ARABS).prestige = 200
 	assert_true(pm.dispatch(gs, ARABS, "lewant"))
@@ -107,6 +109,7 @@ func test_small_zoroastrianism_presses_its_neighbours_twice_as_hard() -> void:
 	# Mezopotamia graniczy z Persją i Persepolis: 2 punkty z każdej strony.
 	for row: Array in [[[], 8.0], [["kijow", "gardariki"], 8.0], [["kijow", "gardariki", "nowogrod"], 4.0]]:
 		var gs := _state()
+		OldStart.apply(gs)
 		for id: String in row[0]:
 			_province(gs, id).owner = ZORO
 		# Persja i Persepolis plus dodane.

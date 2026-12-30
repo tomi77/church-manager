@@ -3,6 +3,7 @@ extends GutTest
 const MapViewScene := preload("res://scenes/ui/map/MapView.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const EAST := "eastern_christianity"
+const OldStart := preload("res://tests/old_start.gd")
 
 func _make_state(player_id: String = "islam") -> Node:
 	var gs: Node = GameStateScript.new()
@@ -312,6 +313,7 @@ func test_the_players_name_wins_over_an_alphabetically_earlier_one() -> void:
 
 func test_occupation_names_the_occupier_and_ends_with_the_war() -> void:
 	var state := _make_state()
+	OldStart.apply(state)
 	var war := War.new()
 	war.attacker_id = "islam"
 	war.defender_id = EAST

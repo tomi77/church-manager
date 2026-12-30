@@ -2,6 +2,7 @@ extends GutTest
 
 # Scenki mówią to, co stan gry: kto z kim walczy, kto okupuje i kto nawraca (spec 24b).
 
+const OldStart := preload("res://tests/old_start.gd")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const EAST := "eastern_christianity"
 const WEST := "western_christianity"
@@ -16,6 +17,7 @@ func before_each() -> void:
 	add_child_autofree(_state)
 	_state.initialize("islam", ReligionLoader.load_from_file("res://data/religions_historical.json"),
 		ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json"))
+	OldStart.apply(_state)
 
 func _war(attacker: String, defender: String) -> War:
 	var war := War.new()

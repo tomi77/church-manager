@@ -4,6 +4,7 @@ extends GutTest
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const EAST := "eastern_christianity"
 const WEST := "western_christianity"
+const OldStart := preload("res://tests/old_start.gd")
 
 var pm: PreacherManager
 
@@ -53,6 +54,7 @@ func test_dispatch_costs_prestige_and_raises_tension() -> void:
 
 func test_gate_names_every_reason() -> void:
 	var gs := _state(WEST)
+	OldStart.apply(gs)
 	var player: Religion = gs.get_player_religion()
 	assert_eq(pm.block_reason(gs, WEST, "karthago"), "", "zaufanie 0 nie przeszkadza")
 	assert_eq(pm.block_reason(gs, WEST, "atlantis"), "invalid")
@@ -76,6 +78,7 @@ func test_gate_names_every_reason() -> void:
 
 func test_player_has_two_missions_and_an_npc_one() -> void:
 	var gs := _state(EAST)
+	OldStart.apply(gs)
 	gs.get_player_religion().prestige = 200
 	assert_true(pm.dispatch(gs, EAST, "egipt"))
 	assert_true(pm.dispatch(gs, EAST, "aleksandria"))
@@ -169,6 +172,7 @@ func test_three_consecutive_turns_above_85_convert_the_province() -> void:
 
 func test_last_province_is_never_converted() -> void:
 	var gs := _state(EAST)
+	OldStart.apply(gs)
 	_ripen(gs, "mezopotamia", EAST)
 	# Licznik mógł dojrzeć, zanim prowincja stała się ostatnią.
 	_province(gs, "mezopotamia").conversion_turns[EAST] = PreacherManager.CONVERSION_TURNS
@@ -177,6 +181,7 @@ func test_last_province_is_never_converted() -> void:
 
 func test_counter_does_not_grow_while_the_province_is_the_last_one() -> void:
 	var gs := _state(EAST)
+	OldStart.apply(gs)
 	var mezopotamia := _province(gs, "mezopotamia")
 	mezopotamia.pressure[EAST] = 100.0
 	mezopotamia.ignored_threats[EAST] = true
@@ -410,6 +415,7 @@ class EagerPreacherAI extends AIManager:
 
 func test_npcs_send_preachers_only_after_the_grace_turns() -> void:
 	var gs := _state("islam")
+	OldStart.apply(gs)	# Religie Arabskie potrzebują dwóch celów, żeby było widać cechę
 	var tm := TurnManager.new()
 	tm.set_ai_override(EagerPreacherAI.new())
 	gs.current_turn = TurnManager.NPC_GRACE_TURNS
