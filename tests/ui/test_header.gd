@@ -90,6 +90,8 @@ func test_top_bar_fits_the_smallest_window() -> void:
 		var player: Religion = state.get_player_religion()
 		player.display_name = name_
 		player.prestige = 12345
+		for province: Province in state.province_graph.provinces_with_owner(player.id):
+			province.population = 9999
 		for i in 12:
 			state.fruitless_returns.append("zoroastrianism")
 		for enemy: String in ["zoroastrianism", "eastern_christianity"]:

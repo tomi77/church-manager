@@ -24,3 +24,5 @@ visible = false
 
 [node name="PopulationLabel" type="Label" parent="BottomRow"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
+autowrap_mode = 3

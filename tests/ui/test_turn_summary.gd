@@ -123,6 +123,40 @@ func test_every_event_kind_has_a_text() -> void:
 			assert_false(lines[0].contains(kind), kind)
 			assert_false(lines[0].contains("_christianity"), kind)
 
+func test_battle_losses_of_one_war_share_a_line() -> void:
+	var state := _state(EAST)
+	var name_of := func(id: String) -> String: return state.get_religion(id).display_name
+	var city := func(id: String) -> String: return state.province_graph.get_province(id).display_name
+	state.record_event("battle_losses", EAST, WEST, "karthago", 20)
+	state.record_event("support_losses", EAST, "coptic_christianity", "egipt", 3, "islam")
+	state.record_event("battle_losses", WEST, EAST, "lewant", 50)	# cudze straty
+	state.record_event("support_losses", WEST, EAST, "lewant", 7, "islam")	# pomagający gracza
+	state.record_event("support_losses", WEST, "islam", "lewant", 7, EAST)
+	state.record_event("battle_losses", EAST, WEST, "egipt", 11)
+	state.record_event("battle_losses", EAST, WEST, "karthago", 9)
+	state.record_event("support_losses", EAST, "coptic_christianity", "egipt", 2, "islam")
+	var summary := TurnSummary.build(state)
+	assert_eq(summary["own"], [
+		"Straty wiernych w bitwach: 40 (przeciwnik: %s; prowincje: %s, %s)." % [
+			name_of.call(WEST), city.call("karthago"), city.call("egipt")],
+		"Straty wiernych za pomoc w wojnie: 5 (wspierana strona: %s, przeciwnik: %s; prowincje: %s)." % [
+			name_of.call("coptic_christianity"), name_of.call("islam"), city.call("egipt")]] as Array[String])
+	assert_eq(summary["world"], [] as Array[String])
+
+func test_temple_lines_use_the_name_of_the_owners_religion() -> void:
+	for row: Array in [[EAST, "Kościół ukończony", "Kościół utracony"],
+			["slavic_paganism", "Święty gaj ukończony", "Święty gaj utracony"],
+			["zoroastrianism", "Świątynia ognia ukończona", "Świątynia ognia utracona"],
+			["arabian_paganism", "Sanktuarium ukończone", "Sanktuarium utracone"]]:
+		var state := _state(row[0])
+		state.record_event("temple_built", row[0], "", "egipt")
+		state.record_event("temple_lost", row[0], "", "egipt")
+		state.record_event("temple_built", WEST, "", "lewant")
+		var city: String = state.province_graph.get_province("egipt").display_name
+		var summary := TurnSummary.build(state)
+		assert_eq(summary["own"], ["%s: %s." % [row[1], city], "%s: %s." % [row[2], city]] as Array[String])
+		assert_eq(summary["world"], [] as Array[String])
+
 # Koalicja gracza należy do jego spraw, także gdy zwołał ją kto inny; cudza to wiadomość ze świata.
 func test_a_coalition_lists_its_members() -> void:
 	for player_id: String in [EAST, WEST, "islam", "slavic_paganism"]:

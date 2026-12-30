@@ -49,7 +49,10 @@ func test_header_renders_population():
 	var state := _make_state()
 	add_child_autofree(state)
 	var h := await _instance(state, "mekka")  # population=200
-	assert_eq(h.get_node("%PopulationLabel").text, "Wierni: 200")
+	var prov: Province = state.province_graph.get_province("mekka")
+	var land := LandManager.new()
+	assert_eq(h.get_node("%PopulationLabel").text, "Wierni: 200 z %d, +%d na turę" % [
+		land.population_cap(prov), land.growth_per_turn(state, prov)])
 
 func test_header_shows_no_gold_or_food():
 	var state := _make_state()

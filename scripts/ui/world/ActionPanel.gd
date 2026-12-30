@@ -61,6 +61,8 @@ var _order: Dictionary = {}		# wiersz → miejsce ze sceny; wiersze wędrują mi
 var _ok_guard: Timer = null	# do końca OK okienka potwierdzenia jest nieaktywne
 
 func _ready() -> void:
+	(%ComradeLabel as Label).text = "Wspólny wróg w wojnie: zaufanie +%s na turę, do %d." % [
+		UIConstants.format_number(LandManager.COMRADE_TRUST_PER_TURN), int(DiplomacyManager.ALLIANCE_TRUST_THRESHOLD)]
 	for row: Node in _rows.get_children():
 		_order[row] = _order.size()
 	_picker = AxisDeltaPickerScene.instantiate()

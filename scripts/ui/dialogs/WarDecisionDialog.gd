@@ -72,6 +72,9 @@ func show_support_call(offer: Dictionary) -> void:
 			int(player.war_weariness), int(SupportManager.WEARINESS_LIMIT)])
 	lines.append("Trwa wojna, przeciwnik: %s. Dołożysz %d%% swojej siły, ale sam nie wchodzisz w wojnę." % [
 		enemy.display_name, roundi(sm.share(offer["war"], player.id, _state) * 100.0)])
+	var loss := LandManager.SIDE_LOSS_RATE * sm.share(offer["war"], player.id, _state) * 100.0
+	lines.append("W bitwach, w których pomagasz, będą ginąć Twoi wierni: %s%% najludniejszej prowincji po przegranej, %s%% po wygranej. Dopóki pomagasz, Twoje prowincje nie rosną." % [
+		UIConstants.format_number(loss), UIConstants.format_number(loss * LandManager.WINNER_LOSS_FACTOR)])
 	if not offer["as_member"]:
 		lines.append("Jako sojusznik pomagasz tylko bronić i odbijać ziemie zaatakowanego.")
 	lines.append("Koszt: +%d zmęczenia na turę za tę wojnę, a napięcie z przeciwnikiem wzrośnie najwyżej o %d (teraz %s). Pomoc kończy się sama z końcem wojny albo przy zmęczeniu %d." % [

@@ -9,6 +9,8 @@ signal pressed(province_id: String)
 const PRESSURE_SUBTLE_MIN: float = 61.0
 const PRESSURE_ALERT_MIN: float = 85.0
 const ICON_CENTER := Vector2(56, 15)
+const STAR_AT := Vector2(18, -7)		# względem ICON_CENTER
+const TEMPLE_AT := Vector2(-19, -8)	# po przeciwnej stronie niż gwiazdka
 
 var province: Province = null
 var is_selected: bool = false
@@ -92,7 +94,23 @@ func _draw() -> void:
 		_draw_town(religion, color)
 	draw_set_transform(Vector2.ZERO)
 	if province.is_holy_site:
-		_draw_star(ICON_CENTER + Vector2(18, -7))
+		_draw_star(ICON_CENTER + STAR_AT)
+	if province.temple:
+		_draw_temple(temple_mark_rect().get_center())
+
+# Miejsce znaku świątyni w węźle; puste, gdy świątyni nie ma.
+func temple_mark_rect() -> Rect2:
+	if province == null or not province.temple:
+		return Rect2()
+	return Rect2(ICON_CENTER + TEMPLE_AT - Vector2(7, 7), Vector2(14, 14))
+
+# Biały portyk ze złotym szczytem: inny kształt i kolor niż gwiazdka świętego miejsca.
+func _draw_temple(at: Vector2) -> void:
+	var stone := Color("fdf6e3")
+	_shape([at.x - 7, at.y - 2, at.x, at.y - 7, at.x + 7, at.y - 2], Color("f2c230"))
+	for x: float in [-5.0, -1.25, 2.5]:
+		_shape([at.x + x, at.y + 4, at.x + x, at.y - 2, at.x + x + 2.5, at.y - 2, at.x + x + 2.5, at.y + 4], stone)
+	_shape([at.x - 7, at.y + 7, at.x - 7, at.y + 4, at.x + 7, at.y + 4, at.x + 7, at.y + 7], stone)
 
 func _draw_grove(color: Color) -> void:
 	for x: float in [-8.0, 0.0, 8.0]:

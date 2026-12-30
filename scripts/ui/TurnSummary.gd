@@ -8,16 +8,17 @@ extends RefCounted
 const WORLD_KINDS: Array[String] = ["war_declared", "annexed", "converted", "schism", "alliance_made", "alliance_broken",
 	"council_held", "vassalage_accepted", "vassalage_renounced", "vassal_released", "vassal_revolt",
 	"support_given", "support_refused", "support_ended", "coalition_formed", "coalition_left", "coalition_dissolved"]
-# Zdarzenia z etapu 9d-1 bez tekstów; dopisuje je zadanie 3 planu 9d-1.
-const PENDING_KINDS: Array[String] = ["battle_losses", "support_losses", "temple_built", "temple_lost"]
+
+const LOSS_KINDS: Array[String] = ["battle_losses", "support_losses"]
 
 static func build(state: Node) -> Dictionary:
 	var own: Array[String] = []
 	var world: Array[String] = []
+	var losses := {}	# wojna → {line: wiersz w own, amount, provinces}
 	for event: Dictionary in state.turn_events:
-		if event["kind"] in PENDING_KINDS:
-			continue
-		if event["from_id"] == state.player_religion_id:
+		if event["kind"] in LOSS_KINDS and event["from_id"] == state.player_religion_id:
+			_add_losses(own, losses, event, state)
+		elif event["from_id"] == state.player_religion_id:
 			_append(own, _text_from_player(event, state))
 		elif event["to_id"] == state.player_religion_id:
 			_append(own, _text_to_player(event, state))
@@ -26,6 +27,22 @@ static func build(state: Node) -> Dictionary:
 		elif event["kind"] in WORLD_KINDS:
 			_append(world, _world_text(event, state))
 	return {} if own.is_empty() and world.is_empty() else {"own": own, "world": world}
+
+# Kilka bitew tej samej wojny (tych samych stron) to jeden wiersz z sumą.
+static func _add_losses(lines: Array[String], losses: Dictionary, event: Dictionary, state: Node) -> void:
+	var key := [event["kind"], event["to_id"], event["third_id"]]
+	if not losses.has(key):
+		losses[key] = {"line": lines.size(), "amount": 0, "provinces": []}
+		lines.append("")
+	var entry: Dictionary = losses[key]
+	entry["amount"] += event["amount"]
+	if not event["province_id"] in entry["provinces"]:
+		entry["provinces"].append(event["province_id"])
+	var places := UIConstants.province_names(entry["provinces"], state)
+	lines[entry["line"]] = "Straty wiernych w bitwach: %d (przeciwnik: %s; prowincje: %s)." % [
+			entry["amount"], _religion(event["to_id"], state), places] if event["kind"] == "battle_losses" \
+		else "Straty wiernych za pomoc w wojnie: %d (wspierana strona: %s, przeciwnik: %s; prowincje: %s)." % [
+			entry["amount"], _religion(event["to_id"], state), _third(event, state), places]
 
 static func _append(lines: Array[String], text: String) -> void:
 	if text != "":
@@ -71,6 +88,7 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"sacred_fire": return "Święty Ogień usuwa z Twojej prowincji obcą presję: %s (%s)." % [province, other]
 		"mecca_fair": return "Targ w Mekce, korzysta: %s." % other
 		"war_prestige": return "Prestiż za wynik wojny: %+d (przeciwnik: %s)." % [event["amount"], other]
+		"temple_built", "temple_lost": return _temple_text(event, state)
 	return _unknown_kind(event)
 
 static func _text_to_player(event: Dictionary, state: Node) -> String:
@@ -117,6 +135,7 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 			UIConstants.turns_text(OwnActionManager.FIRE_TURNS - 1), province, other]
 		"mecca_fair": return "Targ w Mekce: współpraca gospodarcza rośnie o %d (%s)." % [event["amount"], other]
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
+		"battle_losses", "support_losses": return ""	# gracz czyta tylko o swoich stratach
 	return _unknown_kind(event)
 
 # Gracz jest trzecią stroną (third_id): przeciwnikiem wspieranego albo członkiem koalicji.
@@ -124,6 +143,7 @@ static func _text_with_player(event: Dictionary, state: Node) -> String:
 	var helper := _religion(event["from_id"], state)
 	var side := _religion(event["to_id"], state)
 	match event["kind"]:
+		"support_losses": return ""	# straty cudzego pomagającego
 		"support_given": return "W wojnie przeciw Tobie pomaga: %s (wspiera: %s)." % [helper, side]
 		"coalition_formed": return _coalition_text("Należysz do nowej koalicji przeciw: %s" % side, event, state)
 		"coalition_left": return "Z Twojej koalicji przeciw: %s występuje: %s." % [side, helper]
@@ -137,6 +157,11 @@ static func _text_with_player(event: Dictionary, state: Node) -> String:
 static func _recapture_hint(state: Node) -> String:
 	var closed: bool = state.is_game_over() or state.get_player_religion().defeated_at_turn != -1
 	return "" if closed else " Dopóki trwa okupacja, możesz ją odbijać z mapy."
+
+static func _temple_text(event: Dictionary, state: Node) -> String:
+	var names := UIConstants.temple_names(event["from_id"])
+	return "%s %s: %s." % [UIConstants.capitalized(names["name"]),
+		names["done" if event["kind"] == "temple_built" else "lost"], _province(event, state)]
 
 static func _scholar_text(event: Dictionary, target: String) -> String:
 	if event["kind"] == "scholar_returned":
@@ -184,8 +209,9 @@ static func _seceded(child_id: String, state: Node) -> String:
 		func(p: Province) -> String: return p.id)
 	return "" if ids.is_empty() else " Jej prowincje: %s." % UIConstants.province_names(ids, state)
 
+# "" = zdarzenie bez drugiej strony (świątynie).
 static func _religion(id: String, state: Node) -> String:
-	return state.get_religion(id).display_name
+	return "" if id == "" else state.get_religion(id).display_name
 
 static func _third(event: Dictionary, state: Node) -> String:
 	return "" if event["third_id"] == "" else _religion(event["third_id"], state)

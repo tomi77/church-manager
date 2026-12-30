@@ -4,13 +4,14 @@ extends HBoxContainer
 signal turn_ended
 signal menu_requested
 
-const NAME_MAX_WIDTH := 300.0	# dłuższa nazwa jest przycinana, żeby zmieściły się przyciski okien
+const NAME_MAX_WIDTH := 248.0	# dłuższa nazwa jest przycinana, żeby zmieściły się przyciski okien
 
 @onready var _icon: Label = %IconLabel
 @onready var _name: Label = %NameLabel
 @onready var _turn: Label = %TurnLabel
 @onready var _prestige: Label = %PrestigeLabel
 @onready var _wars: Label = %WarsLabel
+@onready var _faithful: Label = %FaithfulLabel
 @onready var _end_turn_btn: Button = %EndTurnButton
 @onready var _menu_btn: Button = %GameMenuButton
 
@@ -36,10 +37,18 @@ func refresh() -> void:
 	_name.custom_minimum_size.x = minf(UIConstants.text_width(_name), NAME_MAX_WIDTH)
 	_turn.text = "Tura %d" % state.current_turn
 	_prestige.text = "⚑ %d" % player.prestige
+	_refresh_faithful(player)
 
 	var active_wars := _count_active_wars(player.id)
 	_wars.text = "⚔ " + _wars_label(active_wars)
 	_wars.modulate = UIConstants.COLOR_WARS_ACTIVE if active_wars > 0 else UIConstants.COLOR_WARS_IDLE
+
+func _refresh_faithful(player: Religion) -> void:
+	var land := LandManager.new()
+	var growth := 0
+	for province: Province in state.province_graph.provinces_with_owner(player.id):
+		growth += land.growth_per_turn(state, province)
+	_faithful.text = "👥 %d (+%d)" % [land.total_population(state, player.id), growth]
 
 func _count_active_wars(player_id: String) -> int:
 	var n := 0

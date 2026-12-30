@@ -8,6 +8,7 @@ signal missionaries_sent(target_id: String)
 signal preachers_sent(province_id: String)
 signal province_defended(province_id: String)
 signal own_action_used(province_id: String)
+signal temple_ordered(province_id: String)
 
 var state: Node = null
 var current_province_id: String = ""
@@ -18,6 +19,7 @@ var current_province_id: String = ""
 @onready var _protection: Label = %ProtectionLabel
 @onready var _actions: ProvinceActions = %Actions
 @onready var _defense: DefenseActions = %Defense
+@onready var _temple: TempleSection = %Temple
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _actions_separator: HSeparator = %ActionsSeparator
 @onready var _actions_title: Label = %ActionsTitle
@@ -31,6 +33,7 @@ func _ready() -> void:
 	_actions.preachers_sent.connect(_on_preachers)
 	_actions.own_action_used.connect(_on_own_action)
 	_defense.reacted.connect(_on_defended)
+	_temple.ordered.connect(_on_temple)
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -45,12 +48,14 @@ func set_province(province_id: String) -> void:
 	_pressure.bind(state, province_id)
 	_actions.bind(state, province_id)
 	_defense.bind(state, province_id)
+	_temple.bind(state, province_id)
 	_refresh_actions_heading()
 	_refresh_protection()
 	# Przewinięcie z poprzedniej prowincji mogłoby ukryć ostrzeżenie.
 	_scroll.scroll_vertical = 0
 	if not visible:
 		_defense.guard_clicks()
+		_temple.guard_clicks()
 		_actions.guard_clicks()
 	visible = true
 
@@ -64,6 +69,7 @@ func refresh() -> void:
 		_pressure.refresh()
 		_actions.refresh()
 		_defense.refresh()
+		_temple.refresh()
 		_refresh_actions_heading()
 		_refresh_protection()
 
@@ -102,6 +108,13 @@ func _on_preachers(province_id: String) -> void:
 func _on_own_action(province_id: String) -> void:
 	emit_signal("own_action_used", province_id)
 	refresh()
+
+# Powód pod przyciskiem budowy zsuwa to, co pod nim, więc drugi klik dwukliku nie może tam w nic trafić.
+func _on_temple(province_id: String) -> void:
+	_actions.guard_clicks()
+	emit_signal("temple_ordered", province_id)
+	refresh()
+	_actions.guard_clicks()
 
 func _on_defended(province_id: String) -> void:
 	emit_signal("province_defended", province_id)

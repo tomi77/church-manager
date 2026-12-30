@@ -30,6 +30,12 @@ text = "Tura ?"
 unique_name_in_owner = true
 text = "⚑ ?"
 
+[node name="FaithfulLabel" type="Label" parent="Stats"]
+unique_name_in_owner = true
+text = "👥 ?"
+mouse_filter = 1
+tooltip_text = "Wierni Twojej religii we wszystkich prowincjach i przyrost w najbliższej turze."
+
 [node name="WarsLabel" type="Label" parent="Stats"]
 unique_name_in_owner = true
 text = "⚔ ?"

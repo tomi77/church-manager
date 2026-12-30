@@ -33,6 +33,11 @@ unique_name_in_owner = true
 title = "Zaufanie"
 fill_color = Color(0.30980, 0.49020, 0.29020, 1)
 
+[node name="ComradeLabel" type="Label" parent="Bars"]
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
 [node name="EconomyBar" parent="Bars" instance=ExtResource("2")]
 unique_name_in_owner = true
 title = "Gospodarka"

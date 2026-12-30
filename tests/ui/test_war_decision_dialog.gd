@@ -682,6 +682,10 @@ func test_a_call_says_what_help_and_refusal_mean() -> void:
 			assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, part)
 		for absent: String in ["Odmowa zakończy też", "Odmowa odbierze Ci", "Odmowa odwoła też"]:
 			assert_false(shell._war_dialog.get_node("%BodyLabel").text.contains(absent), absent)
+		var loss := LandManager.SIDE_LOSS_RATE * SupportManager.SHARE * 100.0
+		assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
+			"W bitwach, w których pomagasz, będą ginąć Twoi wierni: %s%% najludniejszej prowincji po przegranej, %s%% po wygranej. Dopóki pomagasz, Twoje prowincje nie rosną." % [
+				UIConstants.format_number(loss), UIConstants.format_number(loss * LandManager.WINNER_LOSS_FACTOR)])
 		assert_eq(_option(shell, 0).text, "Pomóż")
 		assert_eq(_option(shell, 1).text, "Odmów")
 		assert_true(shell.is_end_turn_disabled())

@@ -9,6 +9,8 @@ const TERRAIN_LABELS: Dictionary = {
 	"fertile": "żyzne ziemie",
 }
 
+const NO_GROWTH_TEXTS: Dictionary = {"war": "wojna", "support": "pomoc w wojnie", "full": "pełno"}
+
 var state: Node = null
 var province_id: String = ""
 
@@ -37,4 +39,13 @@ func refresh() -> void:
 	_terrain.text = "Teren: %s" % TERRAIN_LABELS.get(prov.terrain, prov.terrain)
 	_holy_site.visible = prov.is_holy_site
 	_holy_site.text = "★ Święte Miasto"
-	_population.text = "Wierni: %d" % prov.population
+	_population.text = _population_text(prov)
+
+func _population_text(prov: Province) -> String:
+	if prov.base_population == 0:	# prowincje z testów: nie rosną i nie mają limitu
+		return "Wierni: %d" % prov.population
+	var land := LandManager.new()
+	var reason := land.growth_block_reason(state, prov)
+	return "Wierni: %d z %d, %s" % [prov.population, land.population_cap(prov),
+		"+%d na turę" % land.growth_per_turn(state, prov) if reason == ""
+		else "nie przybywa: %s" % NO_GROWTH_TEXTS[reason]]

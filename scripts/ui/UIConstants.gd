@@ -136,6 +136,27 @@ const ACTION_INFO: Dictionary = {
 	},
 }
 
+# Nazwa budowli ze świątyni według religii (spec 23, etap 9d-1), w formach potrzebnych w zdaniach.
+# Religie spoza listy i religie ze schizmy mają „świątynię”.
+const TEMPLE_DEFAULT: Dictionary = {"name": "świątynia", "accusative": "świątynię", "done": "ukończona", "lost": "utracona"}
+const CHURCH: Dictionary = {"name": "kościół", "accusative": "kościół", "done": "ukończony", "lost": "utracony"}
+const TEMPLE_NAMES: Dictionary = {
+	"western_christianity": CHURCH,
+	"eastern_christianity": CHURCH,
+	"coptic_christianity": CHURCH,
+	"islam": {"name": "meczet", "accusative": "meczet", "done": "ukończony", "lost": "utracony"},
+	"zoroastrianism": {"name": "świątynia ognia", "accusative": "świątynię ognia", "done": "ukończona", "lost": "utracona"},
+	"slavic_paganism": {"name": "święty gaj", "accusative": "święty gaj", "done": "ukończony", "lost": "utracony"},
+	"arabian_paganism": {"name": "sanktuarium", "accusative": "sanktuarium", "done": "ukończone", "lost": "utracone"},
+}
+
+static func temple_names(religion_id: String) -> Dictionary:
+	return TEMPLE_NAMES.get(religion_id, TEMPLE_DEFAULT)
+
+# Wielka tylko pierwsza litera: capitalize() silnika podniosłoby każdy wyraz.
+static func capitalized(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
+
 # Faction phase colors — keys 0..3 muszą pokrywać wartości SchismManager.get_phase()
 # Test parytetu: tests/ui/test_faction_phase_parity.gd
 const FACTION_PHASE_COLORS: Dictionary = {
