@@ -1335,6 +1335,22 @@ Cel: świat jest mniej przewidywalny, a gracz ma w pokoju jeszcze jedną decyzj�
 - Wezwania Ummy osobno nie zmierzono. Premie się łączą, a Wezwanie w odróżnieniu od modlitwy działa zawsze.
 - **Do etapu 11 (decyzja z 2026-12-30):** Zoroastryzm przy wojującym graczu wygrywa 43% partii, przed 9d-2 było 35%.
 
+**Pomiar gotowego kodu z 2026-12-30** (liczby bez zmian względem projektu, zero błędów):
+
+| Gracz | Partie | Mediana | Najczęstszy zwycięzca | Gracz wygrywa |
+|---|---|---|---|---|
+| bierny | 1400 | 111,5 | Słowianie 27% | 19% |
+| modlący się | 700 | 116 | Zoroastryzm 26% | 18% |
+| modlący się i budujący | 700 | 111 | Słowianie 27% | 21% |
+| wojujący | 350 | 108,5 | Zoroastryzm 43% | 9% |
+| dążący do celu | 350 | 98 | Zoroastryzm 45% | 34% |
+
+- Tylko pomiar biernego powstał po poprawkach z recenzji. Modlącego się powtórzono po nich na 350 partiach: mediana 114, gracz wygrywa 24%.
+- Na partię biernego przypada 29 kataklizmów i około 1030 zmarłych (w bitwach około 3300), modlitwy przywracają około 290.
+- Modlitwa nie zwiększa szans na zwycięstwo. Większy prestiż za cud (25/40) prawie nic nie zmienił i podniósł Słowian do 28–30%, a niższy koszt (10) do 34%, więc liczby zostały.
+- **Do etapu 11:** Bizancjum w rękach dążącego gracza wygrywa własnym zwycięstwem tylko 2 z 200 partii (w 9b-2: 0 z 50), choć jako NPC robi to regularnie.
+- Przywróceni wierni nie przekraczają limitu prowincji (poprawka po recenzji).
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.
