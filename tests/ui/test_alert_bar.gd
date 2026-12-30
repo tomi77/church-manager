@@ -187,6 +187,11 @@ func test_tooltip_lists_every_progress_with_its_rule() -> void:
 	for entry: Dictionary in entries:
 		assert_string_contains(tooltip, entry["rule"])
 	assert_false(tooltip.contains("wygra pierwszy z listy"), "bez remisu")
+	# Ziemie wasali liczą się tylko do własnych zwycięstw.
+	for entry: Dictionary in entries:
+		var vassals: bool = entry["reason"] in VictoryManager.UNIQUE_VICTORIES.values()
+		assert_string_contains(tooltip, "Warunek: %s.%s\n" % [entry["rule"], " Liczą się też ziemie wasali." if vassals else ""])
+	assert_eq(tooltip.count("ziemie wasali"), 1, "jedno własne zwycięstwo na liście")
 	assert_string_contains(tooltip, "Gra kończy się przy pierwszej wygranej.")
 	assert_string_ends_with(tooltip, "Utrata warunku zeruje licznik.")
 

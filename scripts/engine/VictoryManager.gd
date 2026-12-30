@@ -283,6 +283,15 @@ func _counted(n: int, few: String, many: String) -> String:
 	var teen := n % 100 >= 12 and n % 100 <= 14
 	return "%d %s" % [n, few if n % 10 >= 2 and n % 10 <= 4 and not teen else many]
 
+# Licznik własnego zwycięstwa religii z progiem; {} = religia nie ma takiego albo odliczanie nie ruszyło.
+func own_victory_countdown(religion: Religion, state: Node) -> Dictionary:
+	var progress: Dictionary = state.victory_progress.get(religion.id, {})
+	for counter: Dictionary in VICTORY_COUNTERS:
+		var turns: int = progress.get(counter["counter"], 0)
+		if counter["reason"] == UNIQUE_VICTORIES.get(religion.id, "") and turns > 0:
+			return {"reason": counter["reason"], "turns": turns, "required": counter["required"]}
+	return {}
+
 func _province_names(province_ids: Array, state: Node) -> String:
 	var names: Array[String] = []
 	for id: String in province_ids:

@@ -45,7 +45,7 @@ func test_diplomacy_button_emits_navigate_signal():
 func test_war_button_disabled_without_neighbor_province():
 	var state := _make_state()
 	add_child_autofree(state)
-	# Islam ma tylko Mezopotamię, a ta nie sąsiaduje z Egiptem.
+	# Islam ma tylko Arabię Północną, a ta nie sąsiaduje z Egiptem.
 	var pa := await _instance(state, "egipt")
 	var btn: Button = pa.get_node("%WarButton")
 	assert_true(btn.visible, "War button must be visible for foreign province")

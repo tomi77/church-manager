@@ -106,3 +106,19 @@ func test_universal_victory_returns_empty_when_nothing_met():
 	var rel: Religion = gs.get_religion("islam")
 	var vm := VictoryManager.new()
 	assert_eq(vm.evaluate_universal_victory(rel, gs), "")
+
+# Zwycięstwa wspólne liczą tylko własne prowincje (spec 23 etap 9b-2).
+func test_domination_ignores_vassal_lands() -> void:
+	var gs := _make_state()
+	var provinces: Array = gs.province_graph.all_provinces()
+	var needed := ceili(provinces.size() * VictoryManager.DOMINATION_PROVINCE_SHARE)
+	for i in provinces.size():
+		provinces[i].owner = "islam" if i < needed - 1 else ""
+	provinces[needed - 1].owner = "judaism"
+	gs.get_religion("judaism").suzerain_id = "islam"
+	VictoryManager.new().update_counters(gs)
+	assert_eq(gs.victory_progress["islam"]["domination_turns"], 0)
+	provinces[needed - 1].owner = "islam"
+	VictoryManager.new().update_counters(gs)
+	assert_eq(gs.victory_progress["islam"]["domination_turns"], 1, "z własną prowincją próg jest osiągnięty")
+

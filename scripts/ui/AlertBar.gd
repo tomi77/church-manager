@@ -139,7 +139,8 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 		var grace: String = " (do tego czasu nie może wygrać: okres ochronny po schizmie)" if entry["in_grace"] else ""
 		lines.append("• %s: %s %d/%d, za %s%s" % [who, GameOverDialog.reason_name(entry["reason"]),
 			entry["turns"], entry["required"], UIConstants.turns_text(entry["turns_left"]), grace])
-		lines.append("   Warunek: %s." % entry["rule"])
+		var vassals: String = " Liczą się też ziemie wasali." if entry["reason"] in VictoryManager.UNIQUE_VICTORIES.values() else ""
+		lines.append("   Warunek: %s.%s" % [entry["rule"], vassals])
 		if not entry["condition_met"]:
 			lines.append("   Uwaga: warunek teraz niespełniony; licznik wyzeruje się na koniec tury, jeśli go nie %s."
 					% ("odzyskasz" if entry["religion_id"] == player.id else "odzyska"))

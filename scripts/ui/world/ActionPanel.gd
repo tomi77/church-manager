@@ -16,7 +16,9 @@ const CONFIRM_NAMES: Dictionary = {
 	"leave_coalition": "Wystąp z koalicji",
 	"renounce": "Wypowiedz zwierzchnictwo",
 	"release": "Zwolnij wasala",
+	"vassal_client": "Zostań wasalem",
 }
+const PATRON_VICTORY_NOTE := "Dopóki masz patrona, nie naliczasz własnego zwycięstwa."
 
 var state: Node = null
 var target_id: String = ""
@@ -300,7 +302,9 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 		"Zgodzi się. Zostaje Twoim wasalem, a Ty zyskujesz %d prestiżu." % TraitManager.new().vassal_prestige(player))
 	_vassal_client_btn.visible = can_bond
 	_refresh_action(_vassal_client_btn, "⛰ Zostań wasalem", DiplomacyTexts.suzerainty(state, player.id, target.id),
-		"Ta religia zostaje Twoim patronem i dostaje od Ciebie trybut.")
+		"Ta religia zostaje Twoim patronem i dostaje od Ciebie trybut. " + PATRON_VICTORY_NOTE)
+	if not _vassal_client_btn.disabled:
+		_vassal_client_btn.tooltip_text = PATRON_VICTORY_NOTE
 	_vassal_council_btn.visible = target.suzerain_id == player.id
 	_refresh_action(_vassal_council_btn, "⚖↓ Sobór wasalski", DiplomacyTexts.vassal_council(state, player.id, target.id),
 		"Przesuwasz wybraną oś wasala.", DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST)
@@ -362,9 +366,14 @@ func _invoke_vassal_patron() -> void:
 	if not _is_blocked():
 		_finish(DiplomacyManager.new().recognize_suzerainty(state, target_id, state.player_religion_id))
 
+# Bez rozpoczętego odliczania nie ma czego tracić, więc nie pytamy.
 func _invoke_vassal_client() -> void:
-	if not _is_blocked():
+	if _is_blocked():
+		return
+	if VictoryManager.new().own_victory_countdown(state.get_player_religion(), state).is_empty():
 		_finish(DiplomacyManager.new().recognize_suzerainty(state, state.player_religion_id, target_id))
+	else:
+		_request_confirm("vassal_client")
 
 # Wiersze przechodzą między grupami, więc drugi klik dwukliku trafiłby w inną akcję.
 # Blokada działa już podczas sygnału, a czas liczy się od końca odświeżenia.
@@ -474,6 +483,12 @@ func _request_confirm(kind: String) -> void:
 	elif kind == "release":
 		_confirm_dialog.dialog_text = "Zwolnić wasala: %s?\nBez kosztu, napięcie spada o %d.\n%s" % [
 			name, int(DiplomacyManager.RELEASE_TENSION_DROP), _patronage_break_text()]
+		if VictoryManager.UNIQUE_VICTORIES.has(state.player_religion_id):
+			_confirm_dialog.dialog_text += "\nZiemie tego wasala przestaną się liczyć do Twojego własnego zwycięstwa."
+	elif kind == "vassal_client":
+		var countdown := VictoryManager.new().own_victory_countdown(state.get_player_religion(), state)
+		_confirm_dialog.dialog_text = "Zostać wasalem? Patron: %s.\nOdliczanie do własnego zwycięstwa (%s, %d/%d) przepadnie.\n%s" % [
+			name, GameOverDialog.reason_name(countdown["reason"]), countdown["turns"], countdown["required"], PATRON_VICTORY_NOTE]
 	_open_confirm(CONFIRM_NAMES[kind])
 
 func _patronage_break_text() -> String:
@@ -504,6 +519,8 @@ func _execute_pending() -> void:
 		DiplomacyManager.new().renounce_suzerainty(state, state.player_religion_id)
 	elif action == "release":
 		DiplomacyManager.new().release_vassal(state, state.player_religion_id, target_id)
+	elif action == "vassal_client":
+		DiplomacyManager.new().recognize_suzerainty(state, state.player_religion_id, target_id)
 	_finish(true)
 
 func _on_confirm_canceled() -> void:

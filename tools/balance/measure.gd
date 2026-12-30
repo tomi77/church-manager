@@ -71,12 +71,20 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 				if not goal or me.id != DEFENSIVE:
 					_start_war(me, goal)
 			_fight(me, goal)
+		if mode != "passive":
+			_resolve_defeats(player_id)
 		turns.process_turn(_gs)
 	var outcome: GameOutcome = _gs.game_outcome
 	var winner: String = outcome.winner_id if outcome else "-"
 	var reason: String = outcome.reason if outcome else "-"
 	print("G|%s|%d|%s|%s|%d|%d" % [player_id, game_seed, winner, reason,
 		outcome.end_turn if outcome else MAX_TURNS, int(VictoryManager.UNIQUE_VICTORIES.get(winner, "") == reason)])
+
+# Klęski gracza czekają na jego wybór (silnik rozstrzyga tylko NPC), więc wybiera tak jak NPC.
+func _resolve_defeats(player_id: String) -> void:
+	for event: DefeatEvent in _gs.pending_defeat_events.duplicate():
+		if event.religion_id == player_id:
+			_wars.resolve_defeat(event, _ai.choose_defeat_option(_gs.get_religion(player_id), event), _gs)
 
 # Prowincje, o które dążący gracz walczy najpierw.
 func _needed_ids(religion_id: String) -> Array:

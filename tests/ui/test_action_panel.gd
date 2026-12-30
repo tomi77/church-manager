@@ -812,3 +812,60 @@ func test_the_shown_cost_matches_the_charge_at_both_ends_of_hierarchy():
 		assert_string_contains(p.get_node("%MissionariesButton").text, "(%d⚑)" % cost)
 		p.get_node("%MissionariesButton").pressed.emit()
 		assert_eq(player.prestige, 100 - cost, str(value))
+
+# --- Zwierzchnictwo a własne zwycięstwo (spec 23 etap 9b-2) ---
+
+const PATRON_NOTE := "Dopóki masz patrona, nie naliczasz własnego zwycięstwa."
+
+func _client_offer_state(own_turns: int) -> Node:
+	var state := _ready_to_act_state()
+	state.victory_progress["islam"] = {"islam_caliphate_turns": own_turns}
+	for province: Province in state.province_graph.provinces_with_owner("eastern_christianity"):
+		province.owner = "western_christianity"
+	DiplomacyManager.new().get_or_create_relation(state, "western_christianity", "slavic_paganism").military_tension = 80.0
+	return state
+
+func test_becoming_a_vassal_warns_that_the_own_victory_will_not_count() -> void:
+	var state := _client_offer_state(0)
+	var p := await _instance(state, "western_christianity")
+	var button: Button = p.get_node("%VassalClientButton")
+	assert_false(button.disabled, button.tooltip_text)
+	assert_eq(button.tooltip_text, PATRON_NOTE)
+	assert_string_ends_with(button.get_parent().get_child(1).text, PATRON_NOTE)
+
+func test_becoming_a_vassal_without_a_countdown_needs_no_confirmation() -> void:
+	var state := _client_offer_state(0)
+	var p := await _instance(state, "western_christianity")
+	p.get_node("%VassalClientButton").pressed.emit()
+	assert_false(p.get_node("%ConfirmDialog").visible)
+	assert_eq(state.get_player_religion().suzerain_id, "western_christianity")
+
+func test_becoming_a_vassal_during_a_countdown_needs_confirmation() -> void:
+	for confirmed: bool in [false, true]:
+		var state := _client_offer_state(3)
+		var p := await _instance(state, "western_christianity")
+		var dialog: ConfirmPopup = p.get_node("%ConfirmDialog")
+		p.get_node("%VassalClientButton").pressed.emit()
+		assert_true(dialog.visible)
+		assert_eq(dialog.get_ok_button().text, "Zostań wasalem")
+		assert_eq(dialog.dialog_text, "Zostać wasalem? Patron: %s.\n" % state.get_religion("western_christianity").display_name
+			+ "Odliczanie do własnego zwycięstwa (Pełen Kalifat, 3/%d) przepadnie.\n" % VictoryManager.UNIQUE_VICTORY_TURNS_REQUIRED
+			+ PATRON_NOTE)
+		assert_eq(state.get_player_religion().suzerain_id, "", "dopiero po potwierdzeniu")
+		await get_tree().process_frame
+		var box: Vector2 = dialog.get_node("Center/Panel").size
+		assert_true(box.x <= 1280 and box.y <= 720, "okienko %s" % box)
+		dialog.emit_signal("confirmed" if confirmed else "canceled")
+		dialog.hide()
+		assert_eq(state.get_player_religion().suzerain_id, "western_christianity" if confirmed else "")
+
+func test_releasing_a_vassal_says_its_lands_stop_counting() -> void:
+	var state := _make_state()
+	add_child_autofree(state)
+	state.get_religion("western_christianity").suzerain_id = "islam"
+	var p := await _instance(state, "western_christianity")
+	p.get_node("%ReleaseButton").pressed.emit()
+	var dialog: ConfirmPopup = p.get_node("%ConfirmDialog")
+	assert_string_contains(dialog.dialog_text, "\nZiemie tego wasala przestaną się liczyć do Twojego własnego zwycięstwa.")
+	dialog.hide()
+
