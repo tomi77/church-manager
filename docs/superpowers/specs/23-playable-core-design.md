@@ -1088,6 +1088,11 @@ Potem zapis partii i język angielski. Pozycje „wypada” wracają do rozważe
 - **9c:** znane usterki UI, żeby nie trafiły do testerów: brak blokady kliknięcia po sojuszu, misjonarzach i wasalstwie, wyjście ze zwierzchnictwa bez potwierdzenia, kilka okienek klęski po kolei;
 - **11:** pozostałe.
 
+Uwaga gracza z 2026-12-30: wszystkie religie działają na szkielecie wziętym ze skodyfikowanych monoteizmów, a zdecentralizowane pogaństwo było innym systemem. Dotyczy Słowian i Religii Arabskich:
+
+- **9c, same teksty:** własne nazwy czynności zamiast kościelnych, np. „wiec” zamiast soboru i „zmiana obyczaju” zamiast edyktu. Zasady bez zmian; nazwy do ustalenia w projekcie 9c.
+- **11, do rozważenia po testach:** odmienne zasady pogaństwa, np. brak schizm, za to luźno związane prowincje, które łatwiej odpadają i łatwiej wchłaniają obce kulty. To nowa mechanika, więc wymaga decyzji i ponownego strojenia.
+
 ## Etap 9b: podstawy balansu (decyzje z 2026-12-29)
 
 Dwie części, każda scalana osobno: **9b-1** (armia, powód wojny, doktryna) i **9b-2** (własne zwycięstwa, zgrubne strojenie). Liczby są punktem wyjścia do strojenia, zasady są ustalone.
