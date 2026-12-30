@@ -1351,6 +1351,33 @@ Cel: świat jest mniej przewidywalny, a gracz ma w pokoju jeszcze jedną decyzj�
 - **Do etapu 11:** Bizancjum w rękach dążącego gracza wygrywa własnym zwycięstwem tylko 2 z 200 partii (w 9b-2: 0 z 50), choć jako NPC robi to regularnie.
 - Przywróceni wierni nie przekraczają limitu prowincji (poprawka po recenzji).
 
+## Etap 9e: kultura pogan (projekt przyjęty 2026-12-30)
+
+Cel: religie pogańskie rozchodzą się inaczej niż monoteizmy. Nie wysyłają kaznodziejów, sąsiadów przyciąga ich kultura (uwagi dwóch graczy z 2026-12-30). Liczby są punktem wyjścia do pomiaru. Cele pomiaru jak w 9b-2: mediana biernych około 100 tur, nikt powyżej 30%.
+
+**1. Kultura** (każda religia z rodziny `pagan`: Słowianie, Religie Arabskie i ich schizmy; tak samo gracz i NPC)
+- Pogańska religia nie może wysłać kaznodziejów.
+- Do 50 punktów presja rośnie jak bierna: 2 na turę od każdej sąsiedniej prowincji, 1 w górach i na pustyni.
+- Powyżej 50 rośnie dalej, o połowę wolniej, i nie opada, dopóki kultura działa. Nawrócenie bez zmian: powyżej 85 przez 3 tury, nigdy ostatnia prowincja.
+- Powyżej 50 kultura nie działa na sojusznika ani na przeciwnika w wojnie.
+
+**2. Siła kultury prowincji** (mnożniki)
+- Wierni: obecna liczba podzielona przez stan ze startu gry.
+- Stojąca świątynia: +50%.
+- Plemienny pluralizm: +50% (zamiast dodatkowej misji kaznodziejów).
+- Oś A: niski Dogmatyzm +25%, wysoki −25%, tak jak u kaznodziejów.
+
+**3. Święto** (przycisk w oknie własnej prowincji granicznej)
+- Kosztuje 20 prestiżu, trwa 5 tur i podwaja kulturę tej prowincji. Jedno naraz w całej religii.
+- Nie podnosi napięcia i nie kończy początkowego okresu pokoju.
+- NPC świętują, gdy po zapłacie zostaje im zapas prestiżu.
+
+**4. Obrona** bez zmian: stłumienie wpływów (−25) albo dialog (−10).
+
+**5. Interfejs:** w oknie obcej prowincji postęp kultury i z czego wynika; w oknie własnej granicznej przycisk święta; na mapie ludziki przy ognisku; w podsumowaniu tury prowincja, która sama przyjęła wiarę.
+
+**Ryzyka do pomiaru:** Arabowie mogą być za słabi (na każdego obcego sąsiada naciska jedna prowincja, przez pustynię albo góry), a Słowianie za mocni (na Italię Północną naciskają trzy). Wtedy Arabowie dostają mocniejszą premię, a Słowianie wolniejszą kulturę.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.
