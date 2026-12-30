@@ -4,10 +4,12 @@ extends HBoxContainer
 signal turn_ended
 signal menu_requested
 
-const NAME_MAX_WIDTH := 248.0	# dłuższa nazwa jest przycinana, żeby zmieściły się przyciski okien
+const NAME_MIN_WIDTH := 120.0	# tyle nazwy zostaje zawsze; reszta według miejsca (spec 23, etap 9d-1)
+const FAITHFUL_HINT := "Wierni Twojej religii we wszystkich prowincjach i przewidywana zmiana w najbliższej turze (odpływ i wzrost, bez bitew i nawróceń)."
 
 @onready var _icon: Label = %IconLabel
 @onready var _name: Label = %NameLabel
+@onready var _name_box: Control = %NameBox
 @onready var _turn: Label = %TurnLabel
 @onready var _prestige: Label = %PrestigeLabel
 @onready var _wars: Label = %WarsLabel
@@ -34,7 +36,11 @@ func refresh() -> void:
 	_icon.text = player.icon
 	_name.text = player.display_name
 	_name.tooltip_text = player.display_name
-	_name.custom_minimum_size.x = minf(UIConstants.text_width(_name), NAME_MAX_WIDTH)
+	# Nazwa bierze to, co zostaje po liczbach, najwyżej tyle, ile potrzebuje; reszta jest przycinana.
+	var width := UIConstants.text_width(_name)
+	# Pudełko, a nie sam napis: kontrolka bez kontenera nie przenosi szerokości tekstu na pasek.
+	_name_box.custom_minimum_size = Vector2(minf(width, NAME_MIN_WIDTH), _name.get_minimum_size().y)
+	_name_box.custom_maximum_size.x = width
 	_turn.text = "Tura %d" % state.current_turn
 	_prestige.text = "⚑ %d" % player.prestige
 	_refresh_faithful(player)
@@ -45,10 +51,11 @@ func refresh() -> void:
 
 func _refresh_faithful(player: Religion) -> void:
 	var land := LandManager.new()
-	var growth := 0
+	var change := 0
 	for province: Province in state.province_graph.provinces_with_owner(player.id):
-		growth += land.growth_per_turn(state, province)
-	_faithful.text = "👥 %d (+%d)" % [land.total_population(state, player.id), growth]
+		change += land.forecast_change(state, province)
+	_faithful.text = "🙏 %d (%+d)" % [land.total_population(state, player.id), change]
+	_faithful.tooltip_text = FAITHFUL_HINT + (" Ubywa: odpływ wiernych." if change < 0 else "")
 
 func _count_active_wars(player_id: String) -> int:
 	var n := 0

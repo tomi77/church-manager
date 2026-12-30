@@ -176,13 +176,34 @@ func _npc_respond_factions(state: Node) -> void:
 	for religion: Religion in state.all_religions():
 		if religion.id == state.player_religion_id or religion.defeated_at_turn != -1:
 			continue
-		var worst: Faction = null
-		for faction: Faction in religion.factions:
-			if faction.tension > SchismManager.NPC_RESPONSE_TENSION \
-					and (worst == null or faction.tension > worst.tension):
-				worst = faction
-		if worst != null:
-			sm.respond(state, religion, worst, "concession")
+		var worst := _npc_response_index(religion.factions.map(func(f: Faction) -> float: return f.tension))
+		if worst != -1:
+			sm.respond(state, religion, religion.factions[worst], "concession")
+
+# Frakcja, której NPC ustąpi: najbardziej napięta powyżej progu; -1 = żadna.
+static func _npc_response_index(tensions: Array) -> int:
+	var worst := -1
+	for i in tensions.size():
+		if tensions[i] > SchismManager.NPC_RESPONSE_TENSION and (worst == -1 or tensions[i] > tensions[worst]):
+			worst = i
+	return worst
+
+# Napięcia frakcji religii w chwili odpływu wiernych w najbliższym rozliczeniu: po kroku tury, koncesji NPC
+# i ewentualnej schizmie.
+static func forecast_tensions(state: Node, religion: Religion) -> Array:
+	var tensions: Array = religion.factions.map(func(f: Faction) -> float: return next_tension(religion, f))
+	if religion.id != state.player_religion_id and religion.defeated_at_turn == -1 \
+			and religion.prestige >= SchismManager.KONCESJA_PRESTIGE_COST \
+			and religion.last_faction_response_turn != state.current_turn:
+		var worst := _npc_response_index(tensions)
+		if worst != -1:
+			tensions[worst] = maxf(0.0, tensions[worst] - SchismManager.TENSION_REDUCE_KONCESJA)
+	var splitting := SchismManager.new().faction_about_to_split(state, religion)
+	if splitting != null:
+		var index := religion.factions.find(splitting)
+		if tensions[index] >= SchismManager.PHASE3_THRESHOLD:
+			tensions.remove_at(index)
+	return tensions
 
 func _process_schisms(state: Node) -> void:
 	SchismManager.new().process_schisms(state)
@@ -353,17 +374,11 @@ func _deliver_idea(idea: Idea, recipient_id: String, source_id: String, state: N
 		dm.accept_idea(idea, recipient, state)
 
 func _apply_believer_exodus(state: Node) -> void:
-	var sm := SchismManager.new()
+	var land := LandManager.new()
 	for religion: Religion in state.all_religions():
-		var has_phase2 := false
-		for faction: Faction in religion.factions:
-			if sm.get_phase(faction) >= 2:
-				has_phase2 = true
-				break
-		if not has_phase2:
-			continue
+		var tensions: Array = religion.factions.map(func(f: Faction) -> float: return f.tension)
 		for province: Province in state.province_graph.provinces_with_owner(religion.id):
-			province.population = maxi(0, province.population - BELIEVER_EXODUS_PER_TURN)
+			province.population = land.population_after_exodus(province.population, tensions)
 
 # Przed naliczeniem zmęczenia: wojna kończąca się w tej turze jeszcze nie daje odpoczynku.
 func _decay_war_weariness(state: Node) -> void:

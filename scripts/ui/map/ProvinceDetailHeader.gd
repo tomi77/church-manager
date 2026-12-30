@@ -46,6 +46,10 @@ func _population_text(prov: Province) -> String:
 		return "Wierni: %d" % prov.population
 	var land := LandManager.new()
 	var reason := land.growth_block_reason(state, prov)
-	return "Wierni: %d z %d, %s" % [prov.population, land.population_cap(prov),
-		"+%d na turę" % land.growth_per_turn(state, prov) if reason == ""
-		else "nie przybywa: %s" % NO_GROWTH_TEXTS[reason]]
+	var change := land.forecast_change(state, prov)
+	var trend := "%+d na turę" % change
+	if change < 0:
+		trend += ": odpływ wiernych"
+	elif change == 0 and reason != "":
+		trend = "nie przybywa: %s" % NO_GROWTH_TEXTS[reason]
+	return "Wierni: %d z %d, %s" % [prov.population, land.population_cap(prov), trend]

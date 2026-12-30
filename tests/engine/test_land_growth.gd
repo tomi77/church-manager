@@ -182,3 +182,81 @@ func test_the_diplomacy_step_adds_comrade_trust() -> void:
 	rel.theological_trust = 30.0
 	TurnManager.new()._process_diplomacy(gs)
 	assert_eq(rel.theological_trust, 30.0 + LandManager.COMRADE_TRUST_PER_TURN)
+
+# --- Prognoza zmiany na najbliższą turę ---
+
+class StillAI extends AIManager:
+	func should_use_own_action() -> bool:
+		return false
+	func should_react() -> bool:
+		return false
+	func should_build_temple() -> bool:
+		return false
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+	func should_start_diplomacy() -> bool:
+		return false
+	func should_attack_in_war(_striker: Religion, _war: War) -> bool:
+		return false
+
+func _forecast_state() -> Node:
+	var gs: Node = preload("res://scripts/engine/GameState.gd").new()
+	autofree(gs)
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	gs.initialize("islam", ReligionLoader.with_provinces(
+		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+	return gs
+
+func _assert_forecast_comes_true(gs: Node) -> Dictionary:
+	var land := LandManager.new()
+	var expected := {}
+	var before := {}
+	for province: Province in gs.province_graph.all_provinces():
+		expected[province.id] = land.forecast_change(gs, province)
+		before[province.id] = province.population
+	var tm := TurnManager.new()
+	tm.set_ai_override(StillAI.new())
+	tm.process_turn(gs)
+	for province: Province in gs.province_graph.all_provinces():
+		assert_eq(province.population - before[province.id], expected[province.id], province.id)
+	return expected
+
+func test_the_forecast_matches_the_turn() -> void:
+	_assert_forecast_comes_true(_forecast_state())
+
+func test_the_forecast_counts_the_exodus_also_in_war_and_at_the_cap() -> void:
+	for at_war: bool in [false, true]:
+		var gs := _forecast_state()
+		gs.get_religion("islam").factions[0].tension = SchismManager.PHASE2_THRESHOLD + 5.0
+		if at_war:
+			var war := War.new()
+			war.attacker_id = "islam"
+			war.defender_id = "zoroastrianism"
+			war.state = "MOBILIZING"
+			gs.active_wars.append(war)
+		var full: Province = gs.province_graph.provinces_with_owner("islam")[0]
+		full.population = LandManager.new().population_cap(full) + 100
+		var expected := _assert_forecast_comes_true(gs)
+		assert_eq(expected[full.id], -TurnManager.BELIEVER_EXODUS_PER_TURN)
+
+# Napięcie tuż pod progiem przekracza go dopiero w kroku tury.
+func test_the_forecast_sees_the_tension_step() -> void:
+	var gs := _forecast_state()
+	var islam: Religion = gs.get_religion("islam")
+	var faction: Faction = islam.factions[0]
+	for pref: Dictionary in faction.axis_preferences:
+		islam.axes[pref["axis"]] = 0.0 if pref["direction"] > 0 else 100.0
+	faction.tension = SchismManager.PHASE2_THRESHOLD - 0.1
+	assert_gt(TurnManager.next_tension(islam, faction), SchismManager.PHASE2_THRESHOLD)
+	var province: Province = gs.province_graph.provinces_with_owner("islam")[0]
+	province.population = LandManager.new().population_cap(province) + 100
+	assert_eq(_assert_forecast_comes_true(gs)[province.id], -TurnManager.BELIEVER_EXODUS_PER_TURN)
+
+# NPC łagodzi napiętą frakcję przed odpływem, więc u niego nikt nie ubywa.
+func test_the_forecast_knows_the_npc_concession() -> void:
+	var gs := _forecast_state()
+	var east: Religion = gs.get_religion("eastern_christianity")
+	east.factions[0].tension = SchismManager.PHASE2_THRESHOLD + 5.0
+	east.prestige = 100
+	var province: Province = gs.province_graph.provinces_with_owner(east.id)[0]
+	assert_gt(_assert_forecast_comes_true(gs)[province.id], 0)

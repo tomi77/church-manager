@@ -73,8 +73,8 @@ func show_support_call(offer: Dictionary) -> void:
 	lines.append("Trwa wojna, przeciwnik: %s. Dołożysz %d%% swojej siły, ale sam nie wchodzisz w wojnę." % [
 		enemy.display_name, roundi(sm.share(offer["war"], player.id, _state) * 100.0)])
 	var loss := LandManager.SIDE_LOSS_RATE * sm.share(offer["war"], player.id, _state) * 100.0
-	lines.append("W bitwach, w których pomagasz, będą ginąć Twoi wierni: %s%% najludniejszej prowincji po przegranej, %s%% po wygranej. Dopóki pomagasz, Twoje prowincje nie rosną." % [
-		UIConstants.format_number(loss), UIConstants.format_number(loss * LandManager.WINNER_LOSS_FACTOR)])
+	lines.append("W bitwach, w których pomagasz, będą ginąć Twoi wierni: %s najludniejszej prowincji po przegranej, %s po wygranej. Dopóki pomagasz, Twoje prowincje nie rosną." % [
+		UIConstants.exact_percent(loss), UIConstants.exact_percent(loss * LandManager.WINNER_LOSS_FACTOR)])
 	if not offer["as_member"]:
 		lines.append("Jako sojusznik pomagasz tylko bronić i odbijać ziemie zaatakowanego.")
 	lines.append("Koszt: +%d zmęczenia na turę za tę wojnę, a napięcie z przeciwnikiem wzrośnie najwyżej o %d (teraz %s). Pomoc kończy się sama z końcem wojny albo przy zmęczeniu %d." % [
@@ -131,6 +131,9 @@ func show_coalition_invite(offer: Dictionary) -> void:
 			roundi(SupportManager.SHARE * 100.0), roundi(SupportManager.SHARE_WITHOUT_CONTACT * 100.0),
 			int(SupportManager.WEARINESS_PER_TURN), int(SupportManager.TENSION_INCREASE),
 			DiplomacyTexts.coalition_starts_now(_state, target.id, members)]]
+	var losses := DiplomacyTexts.coalition_losses(_state, target.id, members)
+	if losses != "":
+		lines.append(losses)
 	lines.append("Odmowa teraz nic nie kosztuje. Późniejsze wyjście albo odmowa wsparcia: −%d prestiżu." % CoalitionManager.LEAVE_PRESTIGE_LOSS)
 	_body.text = "\n".join(lines)
 	_add_option("Dołącz", func() -> void: cm.answer_invite(_state, offer, true))

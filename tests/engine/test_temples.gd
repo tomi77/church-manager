@@ -11,8 +11,11 @@ const ZORO := "zoroastrianism"
 
 var lm := LandManager.new()
 
+# Bez losu: własne akcje i obrona przed kaznodziejami (stłumienie zatrzymałoby nawrócenie).
 class QuietAI extends AIManager:
 	func should_use_own_action() -> bool:
+		return false
+	func should_react() -> bool:
 		return false
 
 # Gracz to islam. Prestiż po 300.
@@ -190,18 +193,21 @@ func test_temple_costs_count_towards_hegemony_on_both_sides() -> void:
 		religion.prestige = 10
 	var east: Religion = gs.get_religion(EAST)
 	var zoro: Religion = gs.get_religion(ZORO)
-	east.prestige = 150
-	zoro.prestige = 100
+	# Drugi ma na świątynię; lider najpierw za mało na hegemonię, potem akurat tyle.
+	var second := LandManager.TEMPLE_COST * 2
+	var enough := ceili(VictoryManager.PRESTIGE_HEGEMONY_RATIO * second)
+	east.prestige = enough - 1
+	zoro.prestige = second
 	var vm := VictoryManager.new()
 	assert_false(vm._condition_met("prestige_hegemony", east, gs))
 	# Drugi w rankingu wydaje na świątynię: nikt od tego nie zyskuje przewagi.
 	assert_true(_build(gs, ZORO, "persja"))
-	assert_eq(lm.renown(gs, zoro), 100)
+	assert_eq(lm.renown(gs, zoro), second)
 	assert_false(vm._condition_met("prestige_hegemony", east, gs))
 	# Lider też niczego nie traci, także w trakcie budowy.
-	east.prestige = 200
+	east.prestige = enough
 	assert_true(_build(gs, EAST, "tracja"))
-	assert_eq(lm.renown(gs, east), 200)
+	assert_eq(lm.renown(gs, east), enough)
 	assert_true(vm._condition_met("prestige_hegemony", east, gs))
 	vm.update_counters(gs)
 	assert_eq(gs.victory_progress[EAST]["prestige_hegemony_turns"], 1)
@@ -281,3 +287,45 @@ func test_the_west_keeps_the_prestige_its_victory_needs() -> void:
 	_npc_turn(gs, EagerBuilder.new())
 	assert_eq(_constructions(gs, WEST).size(), 1)
 	assert_eq(west.prestige, VictoryManager.WESTERN_PRESTIGE_REQUIRED)
+
+# Cała tura bez losu; NPC buduje zawsze, gdy może.
+class TurnBuilder extends QuietAI:
+	func should_build_temple() -> bool:
+		return true
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+	func should_start_diplomacy() -> bool:
+		return false
+
+func _rich_state() -> Node:
+	var gs := _state()
+	for religion: Religion in gs.all_religions():
+		religion.prestige = 1000
+	return gs
+
+func _turn(gs: Node) -> void:
+	var tm := TurnManager.new()
+	tm.set_ai_override(TurnBuilder.new())
+	tm.process_turn(gs)
+
+func test_npcs_build_in_a_real_turn_and_finish_together_with_the_player() -> void:
+	var gs := _rich_state()
+	assert_true(_build(gs, ISLAM, "arabia_polnocna"))
+	_turn(gs)
+	assert_eq(_constructions(gs, EAST), ["konstantynopol"])
+	assert_eq(_province(gs, "konstantynopol").temple_done_turn, _province(gs, "arabia_polnocna").temple_done_turn)
+	for i in LandManager.TEMPLE_BUILD_TURNS - 2:
+		_turn(gs)
+	assert_false(_province(gs, "konstantynopol").temple)
+	assert_false(_province(gs, "arabia_polnocna").temple)
+	_turn(gs)
+	assert_true(_province(gs, "konstantynopol").temple)
+	assert_true(_province(gs, "arabia_polnocna").temple)
+
+# Najpierw kończą się budowy, potem NPC zleca następne: w turze ukończenia może już zacząć nową.
+func test_an_npc_starts_the_next_temple_in_the_turn_the_last_one_is_done() -> void:
+	var gs := _rich_state()
+	_province(gs, "konstantynopol").temple_done_turn = gs.current_turn + 1
+	_turn(gs)
+	assert_true(_province(gs, "konstantynopol").temple)
+	assert_eq(_constructions(gs, EAST).size(), 1)

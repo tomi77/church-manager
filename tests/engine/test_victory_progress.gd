@@ -106,7 +106,7 @@ func test_victory_rules_read_exactly() -> void:
 	var gs := _game()
 	var expected := {
 		"domination": "co najmniej 50% wszystkich prowincji",
-		"prestige_hegemony": "co najmniej 2-krotność prestiżu drugiej religii w rankingu (z kosztem świątyń)",
+		"prestige_hegemony": "co najmniej 2-krotność prestiżu drugiej religii w rankingu (obu religiom dolicza się koszt ich świątyń)",
 		"holy_land": "wszystkie własne święte miejsca i co najmniej %d cudze" % VictoryManager.HOLY_LAND_FOREIGN_SITES_REQUIRED,
 		"zoroastrianism_renaissance": "Persepolis; razem co najmniej %d prowincji" % VictoryManager.ZOROASTRIANISM_PROVINCES_REQUIRED,
 		"hindu_dharma": "liczba prowincji co najmniej %d" % VictoryManager.HINDU_PROVINCES_REQUIRED,

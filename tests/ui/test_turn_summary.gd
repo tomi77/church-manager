@@ -157,6 +157,44 @@ func test_temple_lines_use_the_name_of_the_owners_religion() -> void:
 		assert_eq(summary["own"], ["%s: %s." % [row[1], city], "%s: %s." % [row[2], city]] as Array[String])
 		assert_eq(summary["world"], [] as Array[String])
 
+# Straty i świątynie czyta tylko ten, kogo dotknęły; druga strona nie dostaje wiersza ani błędu.
+func test_own_land_events_are_read_only_by_the_one_they_touched() -> void:
+	var state := _state(EAST)
+	for kind: String in ["battle_losses", "support_losses", "temple_built", "temple_lost"]:
+		for row: Array in [[EAST, WEST, 1], [WEST, EAST, 0]]:
+			state.turn_events.clear()
+			state.record_event(kind, row[0], row[1], "karthago", 5, "islam")
+			assert_eq(TurnSummary.build(state).get("own", []).size(), row[2], kind)
+	state.turn_events.clear()	# pomagający gracza tracą po jego stronie, nie on
+	state.record_event("support_losses", WEST, SLAVS, "karthago", 5, EAST)
+	assert_eq(TurnSummary.build(state).get("own", []).size(), 0)
+
+class StillAI extends AIManager:
+	func should_attack_in_war(_striker: Religion, _war: War) -> bool:
+		return false
+
+func test_the_players_strike_reaches_the_summary() -> void:
+	var state := _state(EAST)
+	var war := War.new()
+	war.attacker_id = EAST
+	war.defender_id = "islam"
+	war.casus_belli = WarManager.BORDER_DISPUTE_CB
+	war.state = "BATTLING"
+	state.active_wars.append(war)
+	var wm := WarManager.new()
+	var target := ""
+	for province: Province in state.province_graph.provinces_with_owner("islam"):
+		if target == "" and wm.attack_block_reason(war, EAST, province.id, state) == "":
+			target = province.id
+	assert_eq(wm.attack_province(war, EAST, target, state)["error"], "")
+	var tm := TurnManager.new()
+	tm.set_ai_override(StillAI.new())
+	tm.process_turn(state)
+	var lines: Array = TurnSummary.build(state)["own"].filter(
+		func(line: String) -> bool: return line.begins_with("Straty wiernych w bitwach: "))
+	assert_eq(lines.size(), 1)
+	assert_string_contains(lines[0], "przeciwnik: " + state.get_religion("islam").display_name)
+
 # Koalicja gracza należy do jego spraw, także gdy zwołał ją kto inny; cudza to wiadomość ze świata.
 func test_a_coalition_lists_its_members() -> void:
 	for player_id: String in [EAST, WEST, "islam", "slavic_paganism"]:

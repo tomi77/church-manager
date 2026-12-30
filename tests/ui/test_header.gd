@@ -115,3 +115,47 @@ func test_top_bar_fits_the_smallest_window() -> void:
 		assert_lte(h.get_node("%WarsLabel").get_global_rect().end.x, shell.get_node("%TabBar").global_position.x, name_)
 		assert_lte(h.get_node("%GameMenuButton").get_global_rect().end.x, shell.global_position.x + 1280.0, name_)
 		assert_eq(h.get_node("%NameLabel").tooltip_text, name_)
+
+# Najgorszy przypadek: długa nazwa, prestiż czterocyfrowy, wierni pięciocyfrowi z dwucyfrową zmianą, wojny.
+# Nazwa dostaje to, co zostaje, i przy krótkiej nie jest przycinana.
+func test_the_name_takes_only_what_is_left() -> void:
+	for row: Array in [["eastern_christianity", "", 1100, 7410], ["eastern_christianity", "", 9999, 99000],
+			["western_christianity", "Plemienna Starszyzna (Schizma)", 9999, 99000],
+			["western_christianity", "Cesarze-Teologowie ".repeat(10), 9999, 99000]]:
+		var state: Node = GameStateScript.new()
+		add_child_autofree(state)
+		var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+		state.initialize(row[0], ReligionLoader.with_provinces(
+			ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+		state.current_turn = 199
+		var player: Religion = state.get_player_religion()
+		if row[1] != "":
+			player.display_name = row[1]
+		player.prestige = row[2]
+		var own: Array = state.province_graph.provinces_with_owner(player.id)
+		for province: Province in own:
+			province.population = 0
+		own[0].population = row[3]
+		for enemy: String in ["zoroastrianism", "islam", "slavic_paganism"]:
+			var war := War.new()
+			war.attacker_id = player.id
+			war.defender_id = enemy
+			war.state = "BATTLING"
+			state.active_wars.append(war)
+		var shell: MainShell = load("res://scenes/ui/MainShell.tscn").instantiate()
+		add_child_autofree(shell)
+		shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		shell.size = Vector2(1280, 720)
+		shell.bind_state(state)
+		for i in 3:
+			await get_tree().process_frame
+		var h: Header = shell.get_node("%Header")
+		var name_label: Label = h.get_node("%NameLabel")
+		var case := "%s %d %d" % [player.display_name, row[2], row[3]]
+		assert_lte(shell.get_node("%TopBar").get_combined_minimum_size().x, 1280.0, case)
+		assert_lte(shell.get_node("%TopBar").size.x, 1280.0, case)
+		assert_lte(h.get_node("%WarsLabel").get_global_rect().end.x, shell.get_node("%TabBar").global_position.x, case)
+		assert_gt(name_label.size.x, 100.0, case)
+		assert_lte(name_label.size.x, UIConstants.text_width(name_label), case)
+		if row[3] == 7410:
+			assert_eq(name_label.size.x, UIConstants.text_width(name_label), case)

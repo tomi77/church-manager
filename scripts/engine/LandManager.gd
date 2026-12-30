@@ -34,12 +34,29 @@ func growth_block_reason(state: Node, province: Province) -> String:
 		return "support"
 	return "full" if province.population >= population_cap(province) else ""
 
-# Ilu wiernych przybędzie w najbliższej turze; 0, gdy prowincja nie rośnie.
+# Ilu wiernych przybędzie w najbliższym wzroście; 0, gdy prowincja nie rośnie. Bez odpływu: ten liczy forecast_change.
 func growth_per_turn(state: Node, province: Province) -> int:
-	if growth_block_reason(state, province) != "":
+	return _growth_from(state, province, province.population)
+
+func _growth_from(state: Node, province: Province, population: int) -> int:
+	if growth_block_reason(state, province) in ["war", "support"]:
 		return 0
-	var step := maxi(GROWTH_MIN, roundi(province.population * _growth_rate(province)))
-	return mini(step, population_cap(province) - province.population)
+	var step := maxi(GROWTH_MIN, roundi(population * _growth_rate(province)))
+	return clampi(population_cap(province) - population, 0, step)
+
+# Odpływ wiernych po kroku napięć (frakcja co najmniej w fazie 2). Wspólny dla rozliczenia i prognozy.
+func population_after_exodus(population: int, tensions: Array) -> int:
+	if tensions.any(func(tension: float) -> bool: return SchismManager.phase_for(tension) >= 2):
+		return maxi(0, population - TurnManager.BELIEVER_EXODUS_PER_TURN)
+	return population
+
+# O ilu zmieni się liczba wiernych w najbliższym rozliczeniu: odpływ, potem wzrost. Bez bitew i nawróceń.
+func forecast_change(state: Node, province: Province) -> int:
+	var religion: Religion = state.get_religion(province.owner)
+	var population := province.population
+	if religion != null:
+		population = population_after_exodus(population, TurnManager.forecast_tensions(state, religion))
+	return population + _growth_from(state, province, population) - province.population
 
 func total_population(state: Node, religion_id: String) -> int:
 	var total := 0

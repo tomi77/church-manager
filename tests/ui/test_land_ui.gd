@@ -160,6 +160,82 @@ func test_province_panel_fits_the_smallest_window() -> void:
 		assert_lte(panel.get_combined_minimum_size().x, 345.0, player_id)
 		assert_eq(button.focus_mode, Control.FOCUS_ALL)
 
+func _shell(state: Node) -> MainShell:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.disable_3d = true
+	add_child_autofree(viewport)
+	var shell: MainShell = load("res://scenes/ui/MainShell.tscn").instantiate()
+	shell.state = state
+	viewport.add_child(shell)
+	shell.bind_state(state)
+	for i in 3:
+		await get_tree().process_frame
+	return shell
+
+func test_ordering_a_temple_updates_the_top_bar_at_once() -> void:
+	for by_key: bool in [false, true]:
+		var state := _state()
+		var shell := await _shell(state)
+		var map_tab: MapTab = shell.get_node("%MapTab")
+		map_tab.open_province(_own(state).id)
+		var section: TempleSection = map_tab.get_node("%DetailPanel").get_node("%Temple")
+		InputGuard.expire(section)
+		var button: Button = section.get_node("%BuildButton")
+		var prestige: Label = shell.get_node("%Header").get_node("%PrestigeLabel")
+		assert_eq(prestige.text, "⚑ 500")
+		if by_key:
+			button.grab_focus()
+			for pressed: bool in [true, false]:
+				var event := InputEventKey.new()
+				event.keycode = KEY_ENTER
+				event.physical_keycode = KEY_ENTER
+				event.pressed = pressed
+				button.get_viewport().push_input(event)
+			await get_tree().process_frame
+		else:
+			button.emit_signal("pressed")
+		assert_eq(prestige.text, "⚑ %d" % (500 - LandManager.TEMPLE_COST), "klawiatura %s" % by_key)
+
+func test_exact_percentages() -> void:
+	for row: Array in [[0.75, "0,75%"], [1.5, "1,5%"], [3.0, "3%"], [200.0, "200%"], [10.0, "10%"]]:
+		assert_eq(UIConstants.exact_percent(row[0]), row[1])
+
+func test_temple_texts_give_the_percentages() -> void:
+	var state := _state()
+	var panel := _panel(state, _own(state))
+	assert_string_contains(_section(panel).get_node("%InfoLabel").text,
+		"wzrost wiernych 2% na turę zamiast 1%, limit 200% zamiast 150%")
+
+func test_a_defeated_religion_gets_no_temple_prestige() -> void:
+	var state := _state()
+	var p: Province = state.province_graph.get_province("mekka")
+	p.temple = true
+	state.get_religion(p.owner).defeated_at_turn = 1
+	assert_eq(_section(_panel(state, p)).get_node("%InfoLabel").text,
+		"Sanktuarium: wzrost wiernych 2% na turę, limit 200%.")
+
+func test_the_province_and_the_bar_forecast_the_exodus() -> void:
+	var state := _state()
+	state.get_player_religion().factions[0].tension = SchismManager.PHASE2_THRESHOLD + 5.0
+	var p := _own(state)
+	p.population = _land.population_cap(p) + 100
+	var war := _war(state, state.player_religion_id, "islam")
+	assert_eq(_population_text(state, p), "Wierni: %d z %d, -%d na turę: odpływ wiernych" % [
+		p.population, _land.population_cap(p), TurnManager.BELIEVER_EXODUS_PER_TURN])
+	war.state = "ENDED"
+	var header: Header = TopHeaderScene.instantiate()
+	add_child_autofree(header)
+	var total := 0
+	for province: Province in state.province_graph.provinces_with_owner(state.player_religion_id):
+		province.population = _land.population_cap(province) + 100
+		total += province.population
+	header.bind_state(state)
+	var count: int = state.province_graph.provinces_with_owner(state.player_religion_id).size()
+	var label: Label = header.get_node("%FaithfulLabel")
+	assert_eq(label.text, "🙏 %d (-%d)" % [total, count * TurnManager.BELIEVER_EXODUS_PER_TURN])
+	assert_string_contains(label.tooltip_text, "Ubywa: odpływ wiernych.")
+
 func test_top_bar_sums_the_faithful() -> void:
 	var state := _state()
 	var total := 0
@@ -171,7 +247,7 @@ func test_top_bar_sums_the_faithful() -> void:
 	add_child_autofree(header)
 	header.bind_state(state)
 	assert_gt(growth, 0)
-	assert_eq(header.get_node("%FaithfulLabel").text, "👥 %d (+%d)" % [total, growth])
+	assert_eq(header.get_node("%FaithfulLabel").text, "🙏 %d (+%d)" % [total, growth])
 
 func test_map_marks_the_temple_clear_of_the_name_and_the_star() -> void:
 	var node: ProvinceNode = NodeScene.instantiate()

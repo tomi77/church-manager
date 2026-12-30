@@ -41,15 +41,20 @@ func refresh() -> void:
 	var names := UIConstants.temple_names(province.owner)
 	_button.visible = own and not province.temple
 	_reason.visible = false
+	# Pokonana religia nie dostaje prestiżu ze świątyń, więc opis go nie obiecuje.
+	var owner: Religion = state.get_religion(province.owner)
+	var defeated := owner != null and owner.defeated_at_turn != -1
+	var growth := UIConstants.exact_percent(LandManager.TEMPLE_GROWTH_RATE * 100.0)
+	var cap := UIConstants.exact_percent(LandManager.TEMPLE_CAP_FACTOR * 100.0)
 	if province.temple:
-		_info.text = "%s: wzrost wiernych %d%% na turę, limit %d%%, +%d prestiżu na turę." % [
-			UIConstants.capitalized(names["name"]), roundi(LandManager.TEMPLE_GROWTH_RATE * 100.0),
-			roundi(LandManager.TEMPLE_CAP_FACTOR * 100.0), LandManager.TEMPLE_PRESTIGE_PER_TURN]
+		_info.text = "%s: wzrost wiernych %s na turę, limit %s%s." % [UIConstants.capitalized(names["name"]), growth, cap,
+			"" if defeated else ", +%d prestiżu na turę" % LandManager.TEMPLE_PRESTIGE_PER_TURN]
 		return
-	_info.text = "Budowa zajmie %s. Potem wzrost wiernych %d%% na turę zamiast %d%%, limit %d%% zamiast %d%% i +%d prestiżu na turę. Przepada, gdy prowincja zmieni właściciela." % [
-		UIConstants.turns_text(LandManager.TEMPLE_BUILD_TURNS), roundi(LandManager.TEMPLE_GROWTH_RATE * 100.0),
-		roundi(LandManager.GROWTH_RATE * 100.0), roundi(LandManager.TEMPLE_CAP_FACTOR * 100.0),
-		roundi(LandManager.CAP_FACTOR * 100.0), LandManager.TEMPLE_PRESTIGE_PER_TURN]
+	_info.text = "Budowa zajmie %s. Potem wzrost wiernych %s na turę zamiast %s, limit %s zamiast %s%s. Przepada, gdy prowincja zmieni właściciela." % [
+		UIConstants.turns_text(LandManager.TEMPLE_BUILD_TURNS), growth,
+		UIConstants.exact_percent(LandManager.GROWTH_RATE * 100.0), cap,
+		UIConstants.exact_percent(LandManager.CAP_FACTOR * 100.0),
+		"" if defeated else " i +%d prestiżu na turę" % LandManager.TEMPLE_PRESTIGE_PER_TURN]
 	var land := LandManager.new()
 	# Trwająca tu budowa pokazuje zapłaconą cenę, a nie cenę następnej świątyni.
 	var building := province.temple_done_turn > 0

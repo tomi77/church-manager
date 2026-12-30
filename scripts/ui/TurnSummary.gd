@@ -136,6 +136,7 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"mecca_fair": return "Targ w Mekce: współpraca gospodarcza rośnie o %d (%s)." % [event["amount"], other]
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 		"battle_losses", "support_losses": return ""	# gracz czyta tylko o swoich stratach
+		"temple_built", "temple_lost": return ""	# świątynie nie mają drugiej strony
 	return _unknown_kind(event)
 
 # Gracz jest trzecią stroną (third_id): przeciwnikiem wspieranego albo członkiem koalicji.

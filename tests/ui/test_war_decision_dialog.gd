@@ -682,10 +682,8 @@ func test_a_call_says_what_help_and_refusal_mean() -> void:
 			assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text, part)
 		for absent: String in ["Odmowa zakończy też", "Odmowa odbierze Ci", "Odmowa odwoła też"]:
 			assert_false(shell._war_dialog.get_node("%BodyLabel").text.contains(absent), absent)
-		var loss := LandManager.SIDE_LOSS_RATE * SupportManager.SHARE * 100.0
 		assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
-			"W bitwach, w których pomagasz, będą ginąć Twoi wierni: %s%% najludniejszej prowincji po przegranej, %s%% po wygranej. Dopóki pomagasz, Twoje prowincje nie rosną." % [
-				UIConstants.format_number(loss), UIConstants.format_number(loss * LandManager.WINNER_LOSS_FACTOR)])
+			"W bitwach, w których pomagasz, będą ginąć Twoi wierni: 3% najludniejszej prowincji po przegranej, 1,5% po wygranej. Dopóki pomagasz, Twoje prowincje nie rosną.")
 		assert_eq(_option(shell, 0).text, "Pomóż")
 		assert_eq(_option(shell, 1).text, "Odmów")
 		assert_true(shell.is_end_turn_disabled())
@@ -1011,3 +1009,35 @@ func test_an_open_proposal_closes_when_the_game_is_decided() -> void:
 	assert_null(shell._war_dialog)
 	assert_true(shell.is_end_turn_disabled())
 	assert_false(DiplomacyManager.new().get_or_create_relation(state, "coptic_christianity", "eastern_christianity").alliance_active)
+
+# Dołączenie, które od razu włącza pomoc w trwającej wojnie, uprzedza o stratach i wzroście.
+func test_a_coalition_invite_warns_about_losses_only_when_help_starts() -> void:
+	for at_war: bool in [true, false]:
+		var state := _state("eastern_christianity")
+		var war := _coalition_invite(state)
+		if not at_war:	# zostaje powód „niedawna aneksja”, ale nie ma wojny, w której można pomóc
+			state.active_wars.erase(war)
+			state.get_religion("slavic_paganism").offensive_annexation_turn = state.current_turn
+		var shell := await _shell(state)
+		var body: String = shell._war_dialog.get_node("%BodyLabel").text
+		var warning := "Pomagając, stracisz w bitwach wiernych"
+		assert_eq(body.contains(warning), at_war, body)
+		if at_war:
+			var share := SupportManager.new().share(war, "eastern_christianity", state)
+			var loss := LandManager.SIDE_LOSS_RATE * share * 100.0
+			assert_string_contains(body, "%s: do %s najludniejszej prowincji po przegranej i %s po wygranej, a Twoje prowincje przestaną rosnąć." % [
+				warning, UIConstants.exact_percent(loss), UIConstants.exact_percent(loss * LandManager.WINNER_LOSS_FACTOR)])
+		await _assert_dialog_on_screen(shell)
+
+# Pomagający z daleka traci połowę tego co sąsiad.
+func test_a_call_from_afar_gives_exact_percentages() -> void:
+	var state := _state("eastern_christianity")
+	_support_call(state)
+	var war: War = state.active_wars[0]
+	for province: Province in state.province_graph.provinces_with_owner("eastern_christianity"):
+		province.owner = "western_christianity"
+	state.province_graph.get_province("persepolis").owner = "eastern_christianity"
+	assert_eq(SupportManager.new().share(war, "eastern_christianity", state), SupportManager.SHARE_WITHOUT_CONTACT)
+	var shell := await _shell(state)
+	assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
+		"1,5% najludniejszej prowincji po przegranej, 0,75% po wygranej")

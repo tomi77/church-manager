@@ -54,9 +54,16 @@ class NoScholarAI extends AIManager:
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 
+# Bez wydatków NPC: świątynia albo dyplomacja zjadłyby prestiż ze świętego miejsca.
+class NoSpendingAI extends NoScholarAI:
+	func should_build_temple() -> bool:
+		return false
+	func should_start_diplomacy() -> bool:
+		return false
+
 func test_holy_site_owner_gains_prestige() -> void:
 	var tm := TurnManager.new()
-	tm.set_ai_override(NoScholarAI.new())
+	tm.set_ai_override(NoSpendingAI.new())
 	var gs := _make_state()
 	var islam: Religion = gs.get_religion("arabian_paganism")
 	var initial_prestige := islam.prestige

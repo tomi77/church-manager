@@ -20,11 +20,14 @@ const SCHISM_TURNS_IN_PHASE3 := 2
 const NPC_RESPONSE_TENSION := 65.0
 
 func get_phase(faction: Faction) -> int:
-	if faction.tension >= PHASE3_THRESHOLD:
+	return phase_for(faction.tension)
+
+static func phase_for(tension: float) -> int:
+	if tension >= PHASE3_THRESHOLD:
 		return 3
-	if faction.tension >= PHASE2_THRESHOLD:
+	if tension >= PHASE2_THRESHOLD:
 		return 2
-	if faction.tension >= PHASE1_THRESHOLD:
+	if tension >= PHASE1_THRESHOLD:
 		return 1
 	return 0
 

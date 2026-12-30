@@ -13,9 +13,16 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 text = "?"
 
-[node name="NameLabel" type="Label" parent="Stats"]
+[node name="NameBox" type="Control" parent="Stats"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="NameLabel" type="Label" parent="Stats/NameBox"]
 unique_name_in_owner = true
 text = "Religia"
+anchor_right = 1.0
+anchor_bottom = 1.0
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 18
 clip_text = true
@@ -32,9 +39,8 @@ text = "⚑ ?"
 
 [node name="FaithfulLabel" type="Label" parent="Stats"]
 unique_name_in_owner = true
-text = "👥 ?"
+text = "🙏 ?"
 mouse_filter = 1
-tooltip_text = "Wierni Twojej religii we wszystkich prowincjach i przyrost w najbliższej turze."
 
 [node name="WarsLabel" type="Label" parent="Stats"]
 unique_name_in_owner = true

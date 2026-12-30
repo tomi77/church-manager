@@ -207,6 +207,23 @@ static func coalition_starts_now(state: Node, target_id: String, members: Array[
 	var text := "" if helpers.is_empty() else "\nWalczysz już z celem, więc od razu pomogą Ci: %s." % ", ".join(helpers)
 	return text if helped.is_empty() else text + "\nTrwa już wojna z celem, w której od razu pomożesz: %s." % ", ".join(helped)
 
+# Ostrzeżenie o stratach, gdy dołączenie od razu włącza pomoc w trwającej wojnie członka z celem; "" = nie włącza.
+# Przy kilku wojnach podaje największy udział.
+static func coalition_losses(state: Node, target_id: String, members: Array[String]) -> String:
+	var wm := WarManager.new()
+	var sm := SupportManager.new()
+	var player_id: String = state.player_religion_id
+	var share := 0.0
+	for id: String in members:
+		var war := wm.find_war(id, target_id, state)
+		if id != player_id and war != null and sm.is_fit(state, war, player_id):
+			share = maxf(share, sm.share(war, player_id, state))
+	if share == 0.0:
+		return ""
+	var loss := LandManager.SIDE_LOSS_RATE * share * 100.0
+	return "Pomagając, stracisz w bitwach wiernych: do %s najludniejszej prowincji po przegranej i %s po wygranej, a Twoje prowincje przestaną rosnąć." % [
+		UIConstants.exact_percent(loss), UIConstants.exact_percent(loss * LandManager.WINNER_LOSS_FACTOR)]
+
 # Co gracz traci, wychodząc z koalicji.
 static func coalition_leave(state: Node, player_id: String, target_id: String) -> String:
 	var lines: Array[String] = ["Tracisz %d prestiżu, a koalicja nie pomoże Ci już w wojnach z tym celem." % CoalitionManager.LEAVE_PRESTIGE_LOSS]

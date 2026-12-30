@@ -216,6 +216,10 @@ static func format_number(value: float) -> String:
 	var tenths := floori(value * 10.0 + 1e-9)
 	return str(roundi(tenths / 10.0)) if tenths % 10 == 0 else "%.1f" % (tenths / 10.0)
 
+# Dokładny procent do dwóch miejsc: „3%”, „1,5%”, „0,75%” (format_number ucina do jednego miejsca).
+static func exact_percent(value: float) -> String:
+	return ("%.2f" % value).rstrip("0").rstrip(".").replace(".", ",") + "%"
+
 # „Transcendencja o 6.0”: biegun, w którego stronę idzie oś, i wielkość zmiany.
 static func axis_shift_text(axis: String, delta: float) -> String:
 	return "%s o %.1f" % [AXIS_POLE_NAMES[axis][1 if delta > 0.0 else -1], absf(delta)]
