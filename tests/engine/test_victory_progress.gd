@@ -7,6 +7,8 @@ const WEST := "western_christianity"
 
 # Bez uczonych i nowych wojen: warunek trwa, dopóki test sam go nie złamie.
 class QuietAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_declare_war(_attacker: Religion, _defender: Religion, _state: Node) -> bool:

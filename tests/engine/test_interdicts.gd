@@ -97,6 +97,8 @@ func test_every_end_of_a_war_is_remembered() -> void:
 # === Interdykty NPC ===
 
 class EagerInterdictAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
 	func should_interdict() -> bool:
 		return true
 

@@ -8,7 +8,14 @@ const PLAYABLE: Array[String] = ["islam", "western_christianity", "eastern_chris
 	"zoroastrianism", "coptic_christianity", "arabian_paganism", "slavic_paganism"]
 
 class NoScholarAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+
+# Bez losowych kataklizmów; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
 		return false
 
 func _new_game(player_id: String) -> Node:
@@ -55,5 +62,5 @@ func test_passive_game_is_not_decided_before_turn_40() -> void:
 	for seed_value: int in [1, 2, 3]:
 		for player_id: String in PLAYABLE:
 			var gs := _new_game(player_id)
-			_play(gs, AIManager.new(_seeded_rng(seed_value)))
+			_play(gs, CalmAI.new(_seeded_rng(seed_value)))
 			_assert_not_decided_early(gs, "%s seed=%d" % [player_id, seed_value])

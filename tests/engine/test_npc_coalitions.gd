@@ -14,6 +14,8 @@ var cm := CoalitionManager.new()
 var sm := SupportManager.new()
 
 class QuietAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_preach(_religion: Religion) -> bool:

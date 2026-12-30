@@ -50,6 +50,7 @@ func process_turn(state: Node) -> void:
 	_npc_dispatch_preachers(state)
 	_process_scholar_missions(state)
 	_apply_believer_exodus(state)
+	DisasterManager.new().process(state, _get_ai())
 	var land := LandManager.new()
 	land.grow(state)
 	land.advance_temples(state)

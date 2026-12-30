@@ -3,6 +3,11 @@ extends GutTest
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
 const OldStart := preload("res://tests/old_start.gd")
 
+# Bez losowych kataklizmów; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
+
 func _make_state() -> Node:
 	var gs: Node = GameStateScript.new()
 	var religions := ReligionLoader.load_from_file("res://data/religions_historical.json")
@@ -532,7 +537,7 @@ func test_npc_declares_war_when_tension_high() -> void:
 	# Seed low_rng for deterministic randf() < 0.2 (chance pass).
 	var low_rng := RandomNumberGenerator.new()
 	low_rng.seed = 13  # randf()=0.062, gate passes
-	tm.set_ai_override(AIManager.new(low_rng))
+	tm.set_ai_override(CalmAI.new(low_rng))
 	# Disable other NPC noise (prestige=0 for all except western and player).
 	for r: Religion in gs.all_religions():
 		if r.id != gs.player_religion_id and r.id != "western_christianity":

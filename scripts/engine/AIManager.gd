@@ -526,3 +526,24 @@ func choose_temple_province(state: Node, religion: Religion) -> String:
 
 func should_build_temple() -> bool:
 	return rng.randf() < LandManager.NPC_TEMPLE_CHANCE
+
+# === Spec 23 etap 9d-2: kataklizmy ===
+# Losy kataklizmów są osobnymi metodami, żeby testy i scenariusze mogły je wyłączyć albo ustawić.
+
+func should_strike_disaster() -> bool:
+	return rng.randf() < DisasterManager.CHANCE
+
+func choose_disaster_province(provinces: Array) -> Province:
+	return null if provinces.is_empty() else provinces[rng.randi() % provinces.size()]
+
+func choose_disaster_kind() -> String:
+	return DisasterManager.KINDS[rng.randi() % DisasterManager.KINDS.size()]
+
+func should_destroy_temple() -> bool:
+	return rng.randf() < DisasterManager.EARTHQUAKE_TEMPLE_CHANCE
+
+func should_spread_plague() -> bool:
+	return rng.randf() < DisasterManager.PLAGUE_SPREAD_CHANCE
+
+func choose_spread_target(targets: Array) -> Province:
+	return targets[rng.randi() % targets.size()]

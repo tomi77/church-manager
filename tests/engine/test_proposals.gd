@@ -11,6 +11,11 @@ var pm := ProposalManager.new()
 var dm := DiplomacyManager.new()
 
 # Gracz to Bizancjum. Bizancjum ma A 70, reszta po 50, więc sobór jest możliwy na osi A.
+# Bez losowych kataklizmów; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
+
 func _state() -> Node:
 	var gs: Node = GameStateScript.new()
 	autofree(gs)
@@ -145,7 +150,7 @@ func test_an_unanswered_proposal_expires_and_is_not_a_refusal() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var tm := TurnManager.new()
-	tm.set_ai_override(AIManager.new(rng))
+	tm.set_ai_override(CalmAI.new(rng))
 	assert_true(pm.submit(gs, "alliance", COPTS, EAST))
 	gs.current_turn = 31
 	tm.process_turn(gs)

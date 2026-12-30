@@ -26,12 +26,15 @@ func population_cap(province: Province) -> int:
 func _growth_rate(province: Province) -> float:
 	return TEMPLE_GROWTH_RATE if province.temple else GROWTH_RATE
 
-# "" = rośnie; inaczej "war" (właściciel jest stroną wojny) | "support" (pomaga w wojnie) | "full" (limit).
+# "" = rośnie; inaczej "war" (właściciel jest stroną wojny) | "support" (pomaga w wojnie)
+# | "disaster" (głód albo zaraza) | "full" (limit).
 func growth_block_reason(state: Node, province: Province) -> String:
 	if state.active_wars.any(func(war: War) -> bool: return war.state != "ENDED" and war.has_side(province.owner)):
 		return "war"
 	if SupportManager.new().is_supporting(state, province.owner):
 		return "support"
+	if DisasterManager.LOSS_RATES.has(province.disaster) or province.growth_blocked_turn == state.current_turn:
+		return "disaster"
 	return "full" if province.population >= population_cap(province) else ""
 
 # Ilu wiernych przybędzie w najbliższym wzroście; 0, gdy prowincja nie rośnie. Bez odpływu: ten liczy forecast_change.
@@ -39,7 +42,7 @@ func growth_per_turn(state: Node, province: Province) -> int:
 	return _growth_from(state, province, province.population)
 
 func _growth_from(state: Node, province: Province, population: int) -> int:
-	if growth_block_reason(state, province) in ["war", "support"]:
+	if growth_block_reason(state, province) in ["war", "support", "disaster"]:
 		return 0
 	var step := maxi(GROWTH_MIN, roundi(population * _growth_rate(province)))
 	return clampi(population_cap(province) - population, 0, step)
@@ -50,12 +53,13 @@ func population_after_exodus(population: int, tensions: Array) -> int:
 		return maxi(0, population - TurnManager.BELIEVER_EXODUS_PER_TURN)
 	return population
 
-# O ilu zmieni się liczba wiernych w najbliższym rozliczeniu: odpływ, potem wzrost. Bez bitew i nawróceń.
+# O ilu zmieni się liczba wiernych w najbliższym rozliczeniu: odpływ, kataklizm, potem wzrost. Bez bitew, nawróceń i nowych kataklizmów.
 func forecast_change(state: Node, province: Province) -> int:
 	var religion: Religion = state.get_religion(province.owner)
 	var population := province.population
 	if religion != null:
 		population = population_after_exodus(population, TurnManager.forecast_tensions(state, religion))
+	population -= DisasterManager.new().turn_loss(province, population)
 	return population + _growth_from(state, province, population) - province.population
 
 func total_population(state: Node, religion_id: String) -> int:
@@ -120,9 +124,9 @@ func advance_temples(state: Node) -> void:
 			province.temple_done_turn = 0
 			state.record_event("temple_built", province.owner, "", province.id)
 
-# Po Province.change_owner, które zabrało świątynię albo budowę.
-func record_temple_lost(state: Node, old_owner: String, province_id: String) -> void:
-	state.record_event("temple_lost", old_owner, "", province_id)
+# Po Province.change_owner, które zabrało świątynię albo budowę, i po zburzeniu przez kataklizm (cause).
+func record_temple_lost(state: Node, old_owner: String, province_id: String, cause: String = "") -> void:
+	state.record_event("temple_lost", old_owner, "", province_id, 0, cause)
 
 # Prestiż do hegemonii: koszt stojących i budowanych świątyń liczy się tak, jakby nie został wydany.
 func renown(state: Node, religion: Religion) -> int:

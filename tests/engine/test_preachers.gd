@@ -410,6 +410,8 @@ func test_npc_reacts_with_a_25_percent_chance() -> void:
 	assert_between(reactions, 1, 99, "próba obejmuje oba wyniki")
 
 class EagerPreacherAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
 	func should_preach(_religion: Religion) -> bool:
 		return true
 
@@ -468,6 +470,8 @@ func test_npc_preaches_with_a_15_percent_chance() -> void:
 	assert_between(sent, 1, 99, "próba obejmuje oba wyniki")
 
 class ZealousAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
 	func should_preach(_religion: Religion) -> bool:
 		return true
 	func should_react() -> bool:

@@ -9,6 +9,8 @@ const TurnManagerScript := preload("res://scripts/engine/TurnManager.gd")
 
 # Inicjatywa NPC (spec 23 etap 6b) zmienia zaufanie i więzi, więc testy dryfu i cyklu wasalstwa ją wyłączają.
 class NoDiplomacyAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
 	func should_start_diplomacy() -> bool:
 		return false
 	func should_break_alliance() -> bool:
@@ -16,6 +18,11 @@ class NoDiplomacyAI extends AIManager:
 	func should_renounce_suzerainty(_state: Node, _client: Religion) -> bool:
 		return false
 	func should_use_own_action() -> bool:	# legat i targ też zmieniają zaufanie i współpracę
+		return false
+
+# Bez losowych kataklizmów; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
 		return false
 
 func _turns_without_npc_diplomacy() -> TurnManager:
@@ -1467,6 +1474,7 @@ func test_count_adjacent_pairs_helper() -> void:
 func test_suzerainty_plus_drift_unlocks_partial_economy() -> void:
 	# Strong border → drift do 30 → +20 suzerainty → 50 (< alliance threshold 60, ale meaningful budget)
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	# Setup strong border graph
@@ -1510,6 +1518,7 @@ func test_econ_drift_with_trust_drift_independent() -> void:
 	# Cross-family (trust affinity=5) ale strong border geographic (econ affinity=30).
 	# Drift'ują oba pola w _process_diplomacy niezależnie.
 	var tm := TurnManager.new()
+	tm.set_ai_override(CalmAI.new())
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
 	# islam (abrahamic) ↔ hinduism (dharmic) — cross-family (trust=5)

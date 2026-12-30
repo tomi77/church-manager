@@ -171,6 +171,8 @@ func test_a_call_without_a_reason_disappears_without_a_penalty() -> void:
 		assert_eq(gs.get_religion(WEST).prestige, prestige, how)
 
 class IdleAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
 		return false
 	func should_preach(_religion: Religion) -> bool:

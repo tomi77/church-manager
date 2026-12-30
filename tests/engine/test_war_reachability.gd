@@ -14,6 +14,11 @@ const PLAYABLE: Array[String] = ["islam", "western_christianity", "eastern_chris
 const MAX_TURNS := 40
 const MAX_SEEDS := 30
 
+# Bez losowych kataklizmów; reszta NPC bez zmian.
+class CalmAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
+
 func _new_game(player_id: String) -> Node:
 	var gs: Node = GameStateScript.new()
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
@@ -71,7 +76,7 @@ func _turn_of_first_conquest(player_id: String, seed_value: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var tm := TurnManager.new()
-	tm.set_ai_override(AIManager.new(rng))
+	tm.set_ai_override(CalmAI.new(rng))
 	var start: int = gs.province_graph.provinces_with_owner(player_id).size()
 	for i in MAX_TURNS:
 		_player_turn(gs, rng)

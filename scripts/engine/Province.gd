@@ -16,6 +16,11 @@ const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje 
 @export var temple: bool = false			# stojąca świątynia (spec 23, etap 9d-1)
 @export var temple_done_turn: int = 0	# trwająca budowa: od tej tury świątynia stoi; 0 = nic się nie buduje
 @export var temple_cost: int = 0		# zapłacony prestiż, liczony do hegemonii
+@export var disaster: String = ""		# trwający kataklizm (DisasterManager.KINDS); "" = brak (spec 23, etap 9d-2)
+@export var disaster_end_turn: int = 0	# rozliczenie, w którym się kończy
+@export var disaster_losses: int = 0	# zabici przez trwający kataklizm; część wraca po modlitwie
+@export var growth_blocked_turn: int = 0	# tura z ubytkiem od głodu albo zarazy: wtedy bez wzrostu
+@export var plague_immune_until: int = 0	# tura, do której (wyłącznie) zaraza tu nie wybuchnie
 @export var position: Vector2 = Vector2.ZERO
 @export var conversion_turns: Dictionary = {}	# religia → kolejne tury z presją powyżej progu nawrócenia
 @export var ignored_threats: Dictionary = {}	# religia → true: gracz zamknął ostrzeżenie

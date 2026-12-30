@@ -55,6 +55,8 @@ func test_nobody_declares_war_on_an_exhausted_defender() -> void:
 
 # Bada same klęski z wyczerpania, bez utraty ziemi w kontrataku.
 class NoStrikesAI extends AIManager:
+	func should_strike_disaster() -> bool:
+		return false
 	func should_attack_in_war(_striker: Religion, _war: War) -> bool:
 		return false
 
