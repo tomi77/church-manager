@@ -1244,10 +1244,11 @@ Cel: spokojny gracz ma co robić u siebie, pokój jest inwestycją, a wojna kosz
 
 **3. Świątynia**
 - Pierwsza kosztuje 60 prestiżu, każda kolejna o 20 więcej. Budowa trwa 5 tur, jedna naraz na religię, jedna na prowincję.
-- Gotowa daje prowincji wzrost 2% zamiast 1% i limit 200% zamiast 150%.
+- Gotowa daje prowincji wzrost 2% zamiast 1% i limit 200% zamiast 150%, a religii 1 prestiżu na turę (decyzja z 2026-12-30, po pomiarze).
+- Koszt stojących i budowanych świątyń liczy się do „hegemonii prestiżu” tak, jakby nie został wydany, u wszystkich porównywanych religii. Do siły armii i warunku 600 prestiżu Zachodu się nie liczy.
 - Przepada, gdy prowincja zmieni właściciela.
 - Widać ją na mapie. Nazwa zależy od religii (świątynia, kościół, meczet, święty gaj, świątynia ognia), działanie jest to samo.
-- NPC też budują.
+- NPC też budują: tylko w pokoju, z szansą 20% na turę, w prowincji z największą liczbą wiernych i z zapasem 60 prestiżu ponad koszt. Zachód zachowuje zapas 600, bo tyle wymaga jego własne zwycięstwo.
 
 **4. Zaufanie za wspólną wojnę**
 - Dwie religie walczące z tym samym wrogiem, jako strona albo pomagający, zyskują do siebie 2 punkty zaufania na turę, najwyżej do 50 (próg sojuszu).
@@ -1257,7 +1258,23 @@ Cel: spokojny gracz ma co robić u siebie, pokój jest inwestycją, a wojna kosz
 - Okno prowincji: „Wierni: 230 z 330, +2 na turę”, a gdy wzrostu nie ma, powód.
 - Suma wiernych religii na górnym pasku (przeniesione z 9c).
 
-NPC, decydując o pomocy w wojnie, nie biorą strat pod uwagę; pomiar ma sprawdzić, czy się przez to nie wykrwawiają.
+NPC, decydując o pomocy w wojnie, nie biorą strat pod uwagę. Pomiar pokazał, że się przez to nie wykrwawiają.
+
+**Pomiar prototypu z 2026-12-30** (bierny gracz):
+
+| Wariant | Partie | Mediana | Najczęstszy zwycięzca |
+|---|---|---|---|
+| dzisiejsze zasady | 175 | 104 | Zachód 31% |
+| wzrost, straty, zaufanie | 175 | 104 | Bizancjum 25% |
+| ze świątyniami, bez poprawek | 350 | 70 | Bizancjum 19% |
+| koszt liczony do hegemonii, zapas Zachodu | 350 | 102 | Zachód 25% |
+| **do tego 1 prestiżu na turę** | 350 | 116 | Słowianie 29% |
+
+- Bez poprawek NPC wydawały prestiż na świątynie, a ten, kto nie budował, szybko wygrywał hegemonią.
+- Bez prestiżu ze świątyni bierny gracz, który budował, wygrywał rzadziej (26% partii) niż ten, który nie robił nic (36%). Z prestiżem jest 23% do 21–23%, a hegemonią kończy się 9% partii zamiast 31%.
+- W partii ginie średnio około 2700 wiernych stron wojen i 500 wiernych pomagających.
+- Mediana 116 jest tuż nad celem 85–115. Najpierw stroimy koszt świątyni i tempo wzrostu.
+- **Do etapu 11:** gdy gracz dużo walczy albo dąży do celu i buduje, Zoroastryzm wygrywa 38–39% partii (bez prestiżu ze świątyń około 31%).
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
