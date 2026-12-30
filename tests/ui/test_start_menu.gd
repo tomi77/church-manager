@@ -87,9 +87,15 @@ func test_a_click_opens_the_card() -> void:
 	assert_eq(_text(m, "ProvincesLabel"), "Prowincje: 3")
 	assert_eq(_text(m, "ProvinceNamesLabel"), "Egipt, Aleksandria, Abisynia")
 	assert_eq(_text(m, "VictoryNameLabel"), "Cytadela Pustelnicza")
-	assert_eq(_text(m, "VictoryRuleLabel"), "Aleksandria, Egipt, Abisynia; Transcendencja ≥85; komplet frakcji, każda z napięciem <50.\n"
-		+ "Utrzymaj to przez 10 kolejnych tur.")
+	assert_eq(_text(m, "VictoryRuleLabel"), "Aleksandria, Egipt, Abisynia; razem co najmniej %d prowincji; " % VictoryManager.COPTIC_PROVINCES_REQUIRED
+		+ "Transcendencja ≥%d; " % VictoryManager.COPTIC_AXIS_D_REQUIRED
+		+ "komplet frakcji, każda z napięciem <%d.\n" % VictoryManager.COPTIC_FACTION_TENSION_MAX + _hold_lines())
 	assert_eq(_map(m).covered_right, 330.0)
+
+# Dwa zdania wspólne dla własnych zwycięstw (spec 23, etap 9b-2).
+func _hold_lines() -> String:
+	return "Utrzymaj to przez %d kolejnych tur.\n" % VictoryManager.UNIQUE_VICTORY_TURNS_REQUIRED \
+			+ "Ziemie wasali się liczą. Z patronem tak nie wygrasz."
 
 func test_the_chosen_land_moves_out_from_under_the_card() -> void:
 	var m := await _instance_menu()
@@ -142,7 +148,7 @@ func test_another_religion_replaces_the_card() -> void:
 	_click_name(m, "islam")
 	assert_eq(_card(m).religion_id, "islam")
 	assert_eq(_text(m, "VictoryNameLabel"), "Pełen Kalifat")
-	assert_eq(_text(m, "VictoryRuleLabel"), "Mekka, Jerozolima i liczba prowincji co najmniej 4.\nUtrzymaj to przez 10 kolejnych tur.")
+	assert_eq(_text(m, "VictoryRuleLabel"), "Mekka, Jerozolima; razem co najmniej %d prowincje.\n" % VictoryManager.ISLAM_PROVINCES_REQUIRED + _hold_lines())
 
 func test_the_card_describes_the_trait() -> void:
 	var m := await _instance_menu()
@@ -160,6 +166,7 @@ func test_every_card_fits_in_the_smallest_window() -> void:
 		_map(m)._select(id)
 		await get_tree().process_frame
 		await get_tree().process_frame
+		assert_string_ends_with(_text(m, "VictoryRuleLabel"), _hold_lines())
 		assert_lte(_card(m).size.y, _map(m).size.y, id)
 		assert_eq(_card(m).size.x, 330.0, id)
 

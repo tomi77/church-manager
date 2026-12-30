@@ -107,14 +107,23 @@ func test_victory_rules_read_exactly() -> void:
 	var expected := {
 		"domination": "co najmniej 50% wszystkich prowincji",
 		"prestige_hegemony": "co najmniej 2-krotność prestiżu drugiej religii w rankingu",
-		"holy_land": "wszystkie własne święte miejsca i co najmniej jedno cudze",
-		"zoroastrianism_renaissance": "Persepolis i liczba prowincji co najmniej 8",
-		"hindu_dharma": "liczba prowincji co najmniej 2",
-		"coptic_citadel": "Aleksandria, Egipt, Abisynia; Transcendencja ≥85; komplet frakcji, każda z napięciem <50",
-		"arabian_submission": "Mekka; Dogmatyzm ≥65, Hierarchia ≥60, Synkretyzm ≤35, Transcendencja ≥70; liczba frakcji co najmniej 3",
-		"slavic_sacred_groves": "Arkona, Gniezno, Morawy, Panonia, Gardariki, Nowogród, Kijów; Dogmatyzm ≤30, Hierarchia ≤30",
-		"islam_caliphate": "Mekka, Jerozolima i liczba prowincji co najmniej 4",
-		"western_reformation": "Rzym; prestiż ≥600",
+		"holy_land": "wszystkie własne święte miejsca i co najmniej %d cudze" % VictoryManager.HOLY_LAND_FOREIGN_SITES_REQUIRED,
+		"zoroastrianism_renaissance": "Persepolis; razem co najmniej %d prowincji" % VictoryManager.ZOROASTRIANISM_PROVINCES_REQUIRED,
+		"hindu_dharma": "liczba prowincji co najmniej %d" % VictoryManager.HINDU_PROVINCES_REQUIRED,
+		"coptic_citadel": ("Aleksandria, Egipt, Abisynia; razem co najmniej %d prowincji; Transcendencja ≥%d; "
+			+ "komplet frakcji, każda z napięciem <%d") % [VictoryManager.COPTIC_PROVINCES_REQUIRED,
+			VictoryManager.COPTIC_AXIS_D_REQUIRED, VictoryManager.COPTIC_FACTION_TENSION_MAX],
+		"arabian_submission": ("Mekka; Dogmatyzm ≥%d, Hierarchia ≥%d, Synkretyzm ≤%d, Transcendencja ≥%d; "
+			+ "liczba frakcji co najmniej %d") % [VictoryManager.ARABIAN_AXIS_A_REQUIRED,
+			VictoryManager.ARABIAN_AXIS_B_REQUIRED, VictoryManager.ARABIAN_AXIS_C_MAX,
+			VictoryManager.ARABIAN_AXIS_D_REQUIRED, VictoryManager.ARABIAN_ACTIVE_FACTIONS_REQUIRED],
+		"slavic_sacred_groves": ("Arkona, Gniezno, Morawy, Panonia, Gardariki, Nowogród, Kijów; razem co najmniej %d prowincji; "
+			+ "Dogmatyzm ≤%d, Hierarchia ≤%d") % [VictoryManager.SLAVIC_PROVINCES_REQUIRED,
+			VictoryManager.SLAVIC_AXIS_A_MAX, VictoryManager.SLAVIC_AXIS_B_MAX],
+		# Przy czterech prowincjach inna końcówka: „4 prowincje”.
+		"islam_caliphate": "Mekka, Jerozolima; razem co najmniej %d prowincje" % VictoryManager.ISLAM_PROVINCES_REQUIRED,
+		"western_reformation": "Rzym; razem co najmniej %d prowincji; prestiż ≥%d" % [
+			VictoryManager.WESTERN_PROVINCES_REQUIRED, VictoryManager.WESTERN_PRESTIGE_REQUIRED],
 		"east_christianity_pentarchy": "Konstantynopol, Lewant, Jerozolima, Aleksandria, Rzym",
 	}
 	assert_eq(expected.size(), VictoryManager.VICTORY_COUNTERS.size())

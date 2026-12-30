@@ -50,6 +50,7 @@ func _rule_text(reason: String, state: Node) -> String:
 	var turns := vm.victory_turns_required(reason)
 	if turns > 0:
 		lines.append("Utrzymaj to przez %d kolejnych tur." % turns)
+		lines.append("Ziemie wasali się liczą. Z patronem tak nie wygrasz.")
 	return "\n".join(lines)
 
 func _on_start_pressed() -> void:

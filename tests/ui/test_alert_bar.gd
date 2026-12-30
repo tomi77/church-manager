@@ -439,3 +439,53 @@ func test_all_alerts_fit_next_to_an_open_window() -> void:
 		for name_: String in ["%RivalVictory", "%OwnVictory"]:
 			assert_lte(bar.get_node(name_).get_global_rect().end.x, shell.get_node("%GameWindow").global_position.x, name_)
 		assert_almost_eq(bar.needed_height(), bar.get_combined_minimum_size().y, 0.5, "wyliczona wysokość wierszy")
+
+# --- Własne zwycięstwa na ziemi (spec 23 etap 9b-2) ---
+
+class QuietAI extends AIManager:
+	func should_dispatch_scholar(_religion: Religion) -> bool:
+		return false
+	func should_declare_war(_attacker: Religion, _defender: Religion, _state: Node) -> bool:
+		return false
+	func should_preach(_religion: Religion) -> bool:
+		return false
+
+# [religia, powód, ziemie dające warunek]; równy prestiż, żeby hegemonia nie wyprzedziła.
+func _land_victory_state(player_id: String, religion_id: String, lands: Array) -> Node:
+	var state: Node = GameStateScript.new()
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	state.initialize(player_id, ReligionLoader.with_provinces(
+		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+	for religion: Religion in state.all_religions():
+		religion.prestige = 1000
+	for id: String in lands:
+		state.province_graph.get_province(id).owner = religion_id
+	return state
+
+func test_new_land_victories_count_down_to_the_real_winning_turn() -> void:
+	for row: Array in [
+			["islam", "islam_caliphate", ["mekka", "jerozolima", "mezopotamia", "arabia_polnocna"]],
+			["western_christianity", "western_reformation", ["rzym", "italia_polnocna", "karthago", "libia", "egipt"]],
+			[EAST, "east_christianity_pentarchy", VictoryManager.EAST_CHRISTIANITY_IDS]]:
+		for player_id: String in [row[0], "zoroastrianism"]:
+			var own: bool = player_id == row[0]
+			var state := _land_victory_state(player_id, row[0], row[2])
+			var tm := TurnManager.new()
+			tm.set_ai_override(QuietAI.new())
+			tm.process_turn(state)
+			var bar := await _bar_for(state)
+			var required := VictoryManager.UNIQUE_VICTORY_TURNS_REQUIRED
+			var predicted: int = state.current_turn + required - 1
+			for left in range(required - 1, 0, -1):
+				var label: Control = bar.get_node("%OwnVictory" if own else "%RivalVictory")
+				assert_true(label.visible, row[1])
+				assert_eq(label.get("text"), "👑 Wygrasz za %s" % UIConstants.turns_text(left) if own
+					else "👑 Za %s wygra: %s" % [UIConstants.turns_text(left), state.get_religion(row[0]).display_name])
+				assert_string_contains(label.tooltip_text, GameOverDialog.reason_name(row[1]))
+				assert_null(state.game_outcome, "%s: za wcześnie" % row[1])
+				tm.process_turn(state)
+				bar.refresh()
+			assert_not_null(state.game_outcome, row[1])
+			if state.game_outcome != null:
+				assert_eq([state.game_outcome.winner_id, state.game_outcome.reason, state.game_outcome.end_turn],
+					[row[0], row[1], predicted])

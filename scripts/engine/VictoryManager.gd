@@ -240,29 +240,31 @@ func victory_rule(reason: String, state: Node) -> String:
 			return "co najmniej %s-krotność prestiżu drugiej religii w rankingu" \
 					% String.num(PRESTIGE_HEGEMONY_RATIO).trim_suffix(".0")
 		"holy_land":
-			return "wszystkie własne święte miejsca i co najmniej jedno cudze"
+			return "wszystkie własne święte miejsca i co najmniej %s" \
+					% _counted(HOLY_LAND_FOREIGN_SITES_REQUIRED, "cudze", "cudzych")
 		"zoroastrianism_renaissance":
-			return "%s i liczba prowincji co najmniej %d" % [
-				_province_names([ZOROASTRIANISM_PERSEPOLIS_ID], state), ZOROASTRIANISM_PROVINCES_REQUIRED]
+			return _lands_rule([ZOROASTRIANISM_PERSEPOLIS_ID], ZOROASTRIANISM_PROVINCES_REQUIRED, state)
 		"hindu_dharma":
 			return "liczba prowincji co najmniej %d" % HINDU_PROVINCES_REQUIRED
 		"coptic_citadel":
 			return "%s; Transcendencja ≥%d; komplet frakcji, każda z napięciem <%d" % [
-				_province_names(COPTIC_CITADEL_IDS, state), int(COPTIC_AXIS_D_REQUIRED), int(COPTIC_FACTION_TENSION_MAX)]
+				_lands_rule(COPTIC_CITADEL_IDS, COPTIC_PROVINCES_REQUIRED, state),
+				int(COPTIC_AXIS_D_REQUIRED), int(COPTIC_FACTION_TENSION_MAX)]
 		"arabian_submission":
 			return "%s; Dogmatyzm ≥%d, Hierarchia ≥%d, Synkretyzm ≤%d, Transcendencja ≥%d; liczba frakcji co najmniej %d" % [
 				_province_names([ARABIAN_MEKKA_ID], state), int(ARABIAN_AXIS_A_REQUIRED), int(ARABIAN_AXIS_B_REQUIRED),
 				int(ARABIAN_AXIS_C_MAX), int(ARABIAN_AXIS_D_REQUIRED), ARABIAN_ACTIVE_FACTIONS_REQUIRED]
 		"slavic_sacred_groves":
 			return "%s; Dogmatyzm ≤%d, Hierarchia ≤%d" % [
-				_province_names(SLAVIC_SACRED_GROVES_IDS, state), int(SLAVIC_AXIS_A_MAX), int(SLAVIC_AXIS_B_MAX)]
+				_lands_rule(SLAVIC_SACRED_GROVES_IDS, SLAVIC_PROVINCES_REQUIRED, state),
+				int(SLAVIC_AXIS_A_MAX), int(SLAVIC_AXIS_B_MAX)]
 		"islam_caliphate":
-			return "%s i liczba prowincji co najmniej %d" % [
-				_province_names([ISLAM_MEKKA_ID, ISLAM_JERUSALEM_ID], state), ISLAM_PROVINCES_REQUIRED]
+			return _lands_rule([ISLAM_MEKKA_ID, ISLAM_JERUSALEM_ID], ISLAM_PROVINCES_REQUIRED, state)
 		"east_christianity_pentarchy":
 			return _province_names(EAST_CHRISTIANITY_IDS, state)
 		"western_reformation":
-			return "%s; prestiż ≥%d" % [_province_names([WESTERN_ROME_ID], state), WESTERN_PRESTIGE_REQUIRED]
+			return "%s; prestiż ≥%d" % [
+				_lands_rule([WESTERN_ROME_ID], WESTERN_PROVINCES_REQUIRED, state), WESTERN_PRESTIGE_REQUIRED]
 	return ""
 
 # Przez ile kolejnych tur trzeba utrzymać warunek; 0 = wystarczy go spełnić.
@@ -271,6 +273,15 @@ func victory_turns_required(reason: String) -> int:
 		if counter["reason"] == reason:
 			return counter["required"]
 	return 0
+
+# Wymienione prowincje i próg liczony razem z nimi.
+func _lands_rule(required_ids: Array, total: int, state: Node) -> String:
+	return "%s; razem co najmniej %s" % [_province_names(required_ids, state), _counted(total, "prowincje", "prowincji")]
+
+# Liczba z odmienionym słowem: „4 prowincje”, „5 prowincji”.
+func _counted(n: int, few: String, many: String) -> String:
+	var teen := n % 100 >= 12 and n % 100 <= 14
+	return "%d %s" % [n, few if n % 10 >= 2 and n % 10 <= 4 and not teen else many]
 
 func _province_names(province_ids: Array, state: Node) -> String:
 	var names: Array[String] = []
