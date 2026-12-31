@@ -15,6 +15,10 @@ var helpers: Array[String] = []			# wspierający stronę po lewej
 var other_helpers: Array[String] = []	# wspierający stronę po prawej
 var converted: int = 0			# preacher: ilu słuchaczy ma już kolor kaznodziei
 var description: String = ""
+var refused: bool = false		# missionary: gospodarze odprawili poselstwo
+var started: float = 0.0		# missionary: czas wyjścia i powrotu według zegara warstwy; −1 = jeszcze nie wraca
+var leaving: float = -1.0
+var sea: PackedByteArray = []	# missionary: czy dany odcinek drogi pokonuje łodzią
 var phase: float = 0.0			# przesunięcie animacji, żeby scenki nie ruszały się równo
 
 # Scenki pokojowe widać dopiero z bliska.

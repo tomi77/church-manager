@@ -47,7 +47,11 @@ static func build(state: Node) -> Array[MapScene]:
 	for mission: PreacherMission in state.preacher_missions:
 		builder._add_preacher(mission)
 	for mission: MissionaryMission in state.missionary_missions:
-		builder._add_missionary(mission)
+		if mission.source_id == mission.initiator_id:
+			builder._add_envoys(mission.source_id, mission.target_id, false)
+	for rel: RelationState in state.relations:
+		if rel.envoy_outcome == "refused" and rel.envoy_turn == state.current_turn:
+			builder._add_envoys(rel.envoy_sender_id, rel.religion_b_id if rel.envoy_sender_id == rel.religion_a_id else rel.religion_a_id, true)
 	builder._add_feasts()
 	for province: Province in state.province_graph.all_provinces():
 		if MapGeometry.shared().has_province(province.id):
@@ -146,20 +150,20 @@ func _add_preacher(mission: PreacherMission) -> void:
 		_does(mission.source_id, "nawraca", "nawracają"), province.display_name, UIConstants.format_number(pressure)]
 
 # Wymiana to w zasadach dwie misje, ale na mapie jedna podróż: poselstwo tego, kto ją zaczął, tam i z powrotem.
-func _add_missionary(mission: MissionaryMission) -> void:
-	if mission.source_id != mission.initiator_id:
-		return
-	var pair := _closest(mission.source_id, mission.target_id)
+# Odprawione poselstwo widać w turze odmowy.
+func _add_envoys(source_id: String, target_id: String, refused: bool) -> void:
+	var pair := _closest(source_id, target_id)
 	if pair.is_empty():
 		return
-	var scene := _scene_in_province("missionary", pair[1], mission.source_id)
+	var scene := _scene_in_province("missionary", pair[1], source_id)
 	if scene == null:
 		return
 	scene.goal = scene.at	# wręcza dary na wolnym miejscu obok miasta celu
 	scene.at = MapGeometry.shared().town(pair[0])
-	scene.other_id = mission.target_id
-	scene.description = "%s: %s → %s" % [
-		ActionNames.word(mission.initiator_id, "exchange"), _name(mission.source_id), _name(mission.target_id)]
+	scene.other_id = target_id
+	scene.refused = refused
+	scene.description = "%s: %s → %s%s" % [
+		ActionNames.word(source_id, "exchange"), _name(source_id), _name(target_id), " (odmowa)" if refused else ""]
 
 # Święto: ludzie przy ognisku, u gracza i u NPC.
 func _add_feasts() -> void:

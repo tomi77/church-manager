@@ -194,17 +194,91 @@ func test_an_envoy_goes_there_visits_and_comes_back() -> void:
 	var map := await _view(_with_missionary())
 	var people := _people(map)
 	var scene := _first(map, "missionary")
-	scene.phase = 0.0
-	var walk := scene.at.distance_to(scene.goal) / MapPeopleLayer.WALK_SPEED
-	var seen: Array[Vector2] = []
-	for t: float in [0.0, walk * 0.5, walk + 1.0, walk + MapPeopleLayer.VISIT_SECONDS + walk * 0.5]:
-		people.time = t
-		seen.append(people.position_of(scene))
+	var walk := MapPeopleLayer._walk_seconds(scene)
 	var middle := scene.at.lerp(scene.goal, 0.5)
-	assert_almost_eq(seen[0], scene.at, Vector2.ONE * 0.1)
-	assert_almost_eq(seen[1], middle, Vector2.ONE * 0.1)
-	assert_eq(seen[2], scene.goal)
-	assert_almost_eq(seen[3], middle, Vector2.ONE * 0.1)
+	people.time = scene.started
+	assert_eq(people.position_of(scene), scene.at)
+	people.time = scene.started + walk * 0.5
+	assert_almost_eq(people.position_of(scene), middle, Vector2.ONE * 0.1)
+	people.time = scene.started + walk + 100.0
+	assert_eq(people.position_of(scene), scene.goal, "gościna trwa do końca wymiany")
+	map.state.missionary_missions.clear()
+	map.refresh()
+	assert_has(people.scenes, scene, "skończona wymiana: poselstwo jeszcze wraca")
+	assert_eq(people.position_of(scene), scene.goal, "bez skoku")
+	people.time = scene.leaving + walk * 0.5
+	assert_almost_eq(people.position_of(scene), middle, Vector2.ONE * 0.1)
+	people.time = scene.leaving + walk
+	people._process(0.01)
+	assert_does_not_have(people.scenes, scene, "w domu znika")
+
+# Zegar mapy chodzi od początku partii, a wyprawa zaczyna się w mieście nadawcy.
+func test_an_envoy_sent_later_starts_from_his_own_town() -> void:
+	var map := await _view(_make_state())
+	var people := _people(map)
+	people.time = 57.3
+	map.state.missionary_missions.append_array(_with_missionary().missionary_missions)
+	map.refresh()
+	var first := _first(map, "missionary")
+	assert_eq(people.position_of(first), first.at)
+	people.time += 4.0
+	var there := people.position_of(first)
+	map.state.missionary_missions.append_array(_with_missionary("coptic_christianity", "islam").missionary_missions)
+	map.refresh()
+	assert_eq(people.position_of(first), there, "druga wyprawa nie rusza pierwszej")
+	var second: MapScene = people.scenes.filter(func(scene: MapScene) -> bool: return scene.other_id == "islam" and scene.kind == "missionary")[0]
+	assert_eq(people.position_of(second), second.at)
+
+func test_a_mission_cut_short_still_delivers_the_gifts() -> void:
+	var map := await _view(_with_missionary())
+	var people := _people(map)
+	var scene := _first(map, "missionary")
+	people.time = scene.started + 1.0
+	map.state.missionary_missions.clear()
+	map.refresh()
+	assert_almost_eq(scene.leaving, scene.started + MapPeopleLayer._walk_seconds(scene) + MapPeopleLayer.MIN_VISIT_SECONDS, 0.01)
+
+func test_refused_envoys_turn_back() -> void:
+	var map := await _view(_make_state())
+	var people := _people(map)
+	var rel := DiplomacyManager.new().get_or_create_relation(map.state, "slavic_paganism", "western_christianity")
+	rel.envoy_outcome = "refused"
+	rel.envoy_sender_id = "slavic_paganism"
+	rel.envoy_turn = map.state.current_turn
+	map.refresh()
+	var scene := _first(map, "missionary")
+	assert_eq([scene.religion_id, scene.other_id], ["slavic_paganism", "western_christianity"])
+	assert_string_ends_with(scene.description, "(odmowa)")
+	var walk := MapPeopleLayer._walk_seconds(scene)
+	assert_almost_eq(scene.leaving, scene.started + walk + MapPeopleLayer.REFUSAL_SECONDS, 0.01)
+	people.time = scene.leaving + walk + 1.0
+	map.refresh()
+	assert_false(people.is_shown(scene), "w tej samej turze nie wychodzi drugi raz")
+	map.state.current_turn += 1
+	map.refresh()
+	assert_true(people.scenes.all(func(s: MapScene) -> bool: return s.kind != "missionary"))
+
+# Jeziorka i wysepki nie przesadzają posła co chwilę do łodzi.
+func test_envoys_change_to_a_boat_only_for_real_crossings() -> void:
+	var gs := _make_state()
+	for target: String in ["islam", "western_christianity", "eastern_christianity", "zoroastrianism", "coptic_christianity", "arabian_paganism"]:
+		var mission := MissionaryMission.new()
+		mission.initiator_id = "slavic_paganism"
+		mission.source_id = "slavic_paganism"
+		mission.target_id = target
+		gs.missionary_missions.append(mission)
+	var map := await _view(gs)
+	var found := 0
+	for scene in _people(map).scenes:
+		if scene.kind != "missionary":
+			continue
+		found += 1
+		var changes := 0
+		for i in range(1, scene.sea.size()):
+			changes += int(scene.sea[i] != scene.sea[i - 1])
+		assert_lte(changes, 4, scene.other_id)
+		assert_lte(MapPeopleLayer._walk_seconds(scene), MapPeopleLayer.MAX_WALK_SECONDS)
+	assert_eq(found, 6)
 
 # ---------- mysz ----------
 
@@ -248,9 +322,8 @@ func test_clicking_a_boat_opens_the_province_instead_of_the_sea() -> void:
 
 # Pierwszy punkt drogi, w którym prowincja pod misjonarzem spełnia warunek; "" to morze.
 func _travel(map: MapView, scene: MapScene, wanted: Callable) -> bool:
-	scene.phase = 0.0
-	_people(map).time = 0.0
-	while _people(map).time < scene.at.distance_to(scene.goal) / MapPeopleLayer.WALK_SPEED:
+	_people(map).time = scene.started
+	while _people(map).time < scene.started + MapPeopleLayer._walk_seconds(scene):
 		if wanted.call(MapGeometry.shared().province_at(_people(map).position_of(scene))) and map._town_at(_at(map, scene)) == "":
 			return true
 		_people(map).time += 0.25
