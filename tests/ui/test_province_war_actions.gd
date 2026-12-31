@@ -114,7 +114,7 @@ func _double_click_in_picker(actions: ProvinceActions, target: Button, expect_bu
 	assert_signal_not_emitted(actions, "preachers_sent")
 
 func test_double_click_on_a_casus_belli_does_not_hit_the_button_underneath() -> void:
-	var state := _state()
+	var state := _monotheist(_state())
 	state.current_turn = TurnManager.NPC_GRACE_TURNS + 1
 	_open_mission(state)
 	var actions := await _select(await _viewport_shell(state, SCROLLED_HEIGHT), "tracja")

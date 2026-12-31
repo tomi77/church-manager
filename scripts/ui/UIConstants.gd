@@ -157,6 +157,19 @@ const TEMPLE_NAMES: Dictionary = {
 static func temple_names(religion_id: String) -> Dictionary:
 	return TEMPLE_NAMES.get(religion_id, TEMPLE_DEFAULT)
 
+# Święto pogan (spec 23, etap 9e): nazwa i czasownik w jej liczbie. Schizma bierze je od macierzystej.
+const FEAST_NAMES: Dictionary = {
+	"slavic_paganism": {"name": "Dożynki", "lasts": "potrwają"},
+	"arabian_paganism": {"name": "Święto plemion", "lasts": "potrwa"},
+}
+const FEAST_DEFAULT: Dictionary = {"name": "Święto", "lasts": "potrwa"}
+
+static func feast_name(religion_id: String) -> String:
+	return FEAST_NAMES.get(base_religion(religion_id), FEAST_DEFAULT)["name"]
+
+static func feast_verb(religion_id: String) -> String:
+	return FEAST_NAMES.get(base_religion(religion_id), FEAST_DEFAULT)["lasts"]
+
 # Kataklizmy (spec 23, etap 9d-2); w grze nigdy „klęska”, bo to przegrana wojna.
 const DISASTER_NAMES: Dictionary = {
 	DisasterManager.EARTHQUAKE: "trzęsienie ziemi",

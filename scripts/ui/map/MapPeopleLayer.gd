@@ -14,6 +14,7 @@ const HELPER_SPACING := 9.0		# o tyle każdy wspierający poszerza swoją stron�
 const DRAW_MARGIN := 45.0		# zasięg rysunku scenki poza jej punktem
 const HIT := {	# obszar trafienia w jednostkach ludzika
 	"battle": Rect2(-34, -24, 68, 40), "camp": Rect2(-24, -24, 50, 36), "garrison": Rect2(-22, -24, 44, 36),
+	"feast": Rect2(-24, -22, 48, 36),
 	"preacher": Rect2(-24, -20, 60, 34), "missionary": Rect2(-10, -18, 20, 30), "farmer": Rect2(-12, -14, 34, 28),
 	"shepherd": Rect2(-20, -14, 46, 28), "caravan": Rect2(-28, -14, 60, 28), "monk": Rect2(-9, -14, 20, 28),
 	"boat": Rect2(-14, -18, 28, 26),
@@ -188,6 +189,19 @@ func _draw_camp(scene: MapScene) -> void:
 func _flag(scene: MapScene, at: Vector2) -> void:
 	_put(MapFigures.prop("pole"), at)
 	_put(MapFigures.prop("flag", _color(scene.religion_id)), at + Vector2(0.8, -20), 1.0, _wave(scene, 2.6) * 0.12)
+
+func _draw_feast(scene: MapScene) -> void:
+	_put(MapFigures.prop("light"), Vector2(0, -1), 1.15 + _wave(scene, 3.0) * 0.08)
+	_dancer(scene, Vector2(-7, -6), false, 0.0)
+	_dancer(scene, Vector2(8, -5), true, 1.6)
+	_put(MapFigures.prop("fire"), Vector2(0, 3), 1.0 + _wave(scene, 9.0) * 0.08)
+	_dancer(scene, Vector2(-15, 3), false, 3.1)
+	_dancer(scene, Vector2(15, 3), true, 4.7)
+
+func _dancer(scene: MapScene, at: Vector2, flip: bool, shift: float) -> void:
+	var hop := maxf(0.0, _wave(scene, 4.0, shift)) * 2.0
+	_put(MapFigures.person(_color(scene.religion_id), MapFigures.hat_for(scene.religion_id, false), _is_stride(scene, shift)),
+		at - Vector2(0, hop), 0.9, 0.0, flip)
 
 func _draw_preacher(scene: MapScene) -> void:
 	_teacher(scene, Vector2(-12, 0))

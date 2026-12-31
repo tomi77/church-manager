@@ -25,6 +25,7 @@ func _ready() -> void:
 	_detail_panel.missionaries_sent.connect(func(_target_id: String): emit_signal("state_changed"))
 	_detail_panel.preachers_sent.connect(func(_province_id: String): emit_signal("state_changed"))
 	_detail_panel.own_action_used.connect(func(_province_id: String): emit_signal("state_changed"))
+	_detail_panel.feast_started.connect(func(_province_id: String): emit_signal("state_changed"))
 	_detail_panel.temple_ordered.connect(func(_province_id: String): emit_signal("state_changed"))
 	_detail_panel.prayed.connect(func(_province_id: String): emit_signal("state_changed"))
 	_detail_panel.province_defended.connect(_on_province_defended)

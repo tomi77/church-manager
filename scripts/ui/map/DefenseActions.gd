@@ -59,7 +59,18 @@ func refresh() -> void:
 
 func _threat_lines(pm: PreacherManager, province: Province, threat: String) -> Array[String]:
 	var pressure := province.get_pressure(threat)
-	var lines: Array[String] = ["⚠ %s: presja %d." % [state.get_religion(threat).display_name, roundi(pressure)]]
+	var religion: Religion = state.get_religion(threat)
+	var culture := CultureManager.new()
+	var by_culture := culture.has_culture(religion)
+	var head := "⚠ Kultura: %s, presja %d." if by_culture else "⚠ %s: presja %d."
+	var lines: Array[String] = [head % [religion.display_name, roundi(pressure)]]
+	if by_culture:
+		var gain := culture.gain_per_turn(state, threat, province)
+		if gain > 0.0:
+			lines.append("Przyciąga Twoich wiernych: %s." % CultureTexts.rate(gain))
+		var stop := CultureTexts.stop_text(state, threat, province)
+		if stop != "":
+			lines.append(stop)
 	if pm.is_last_province(state, province):
 		lines.append("To Twoja ostatnia prowincja: nie da się jej nawrócić.")
 	elif pressure > PreacherManager.CONVERSION_PRESSURE:

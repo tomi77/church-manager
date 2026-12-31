@@ -274,8 +274,15 @@ func test_schism_lines_name_the_seceded_provinces() -> void:
 		assert_string_contains(line, child.display_name)
 		assert_string_contains(line, "Jej prowincje: %s." % UIConstants.province_names(moved, state))
 
-func test_quiet_turn_opens_no_dialog() -> void:
+# Cicha tura: bez prestiżu poganie nie urządzą święta obok ziem gracza (etap 9e).
+func _quiet_state() -> Node:
 	var state := _state(WEST)
+	for id: String in ["slavic_paganism", "arabian_paganism"]:
+		state.get_religion(id).prestige = 0
+	return state
+
+func test_quiet_turn_opens_no_dialog() -> void:
+	var state := _quiet_state()
 	assert_true(TurnSummary.build(state).is_empty())
 	var shell := await _shell(state)
 	await _end_turn(shell)
@@ -397,7 +404,7 @@ func test_double_click_on_end_turn_keeps_the_summary() -> void:
 	assert_not_null(shell._summary_dialog)
 
 func test_double_click_on_a_quiet_turn_ends_one_turn() -> void:
-	var state := _state(WEST)
+	var state := _quiet_state()
 	var shell := await _shell(state)
 	var position := _end_turn_button(shell).get_global_rect().get_center()
 	_click(shell.get_viewport(), position)
@@ -409,7 +416,7 @@ func test_double_click_on_a_quiet_turn_ends_one_turn() -> void:
 
 # Po cichej turze klawiatura wraca na przycisk, na którym była.
 func test_double_enter_on_a_quiet_turn_ends_one_turn() -> void:
-	var state := _state(WEST)
+	var state := _quiet_state()
 	var shell := await _shell(state)
 	var viewport := shell.get_viewport()
 	_end_turn_button(shell).grab_focus()

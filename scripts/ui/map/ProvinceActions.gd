@@ -38,6 +38,8 @@ const PREACH_BLOCK_TEXTS: Dictionary = {
 	"prestige": "Za mało prestiżu: kaznodzieje kosztują %d." % PreacherManager.PRESTIGE_COST,
 }
 const AGGRESSION_WARNING: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów, rzucać interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
+# Pogańska religia nie ma kaznodziejów, więc nimi nie grozi.
+const AGGRESSION_WARNING_CULTURE: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d rzucać do Ciebie interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
 
 var state: Node = null
 var province_id: String = ""
@@ -87,8 +89,10 @@ func refresh() -> void:
 	var owner_id := prov.owner
 	var is_player_owned := owner_id == player.id
 
-	_preach_btn.visible = not is_player_owned
-	_preach_info.visible = not is_player_owned
+	# Pogańska religia nie ma kaznodziejów: o jej kulturze mówi CultureSection.
+	var preaches := not is_player_owned and not CultureManager.new().has_culture(player)
+	_preach_btn.visible = preaches
+	_preach_info.visible = preaches
 	_refresh_own_action(player, prov)
 	_place_info(_own_info, _own_btn)
 	if is_player_owned:
@@ -104,8 +108,9 @@ func refresh() -> void:
 	var target: Religion = state.get_religion(owner_id)
 	_refresh_war(player, target, prov)
 	_refresh_mission_button(player, target)
-	_refresh_preach_button(player, target)
-	_place_info(_preach_info, _preach_btn)
+	if preaches:
+		_refresh_preach_button(player, target)
+		_place_info(_preach_info, _preach_btn)
 	_diplomacy_btn.disabled = false
 	_diplomacy_btn.tooltip_text = "Otwórz panel dyplomacji dla religii %s" % target.display_name
 
@@ -223,7 +228,10 @@ func _mission_block_text(player: Religion, target: Religion) -> String:
 static func aggression_warning(game: Node, religion_id: String) -> String:
 	var protected: bool = game.current_turn <= TurnManager.NPC_GRACE_TURNS \
 			and not game.provoked_by_player.has(religion_id)
-	return AGGRESSION_WARNING if protected else ""
+	if not protected:
+		return ""
+	return AGGRESSION_WARNING_CULTURE if CultureManager.new().has_culture(game.get_religion(religion_id)) \
+			else AGGRESSION_WARNING
 
 # Skutek i ostrzeżenie stoją nad przyciskiem, żeby przeczytać je przed kliknięciem; powód blokady pod nim, jak u reszty.
 func _place_info(info: Label, button: Button) -> void:

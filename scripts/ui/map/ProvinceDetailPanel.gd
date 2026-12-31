@@ -10,6 +10,7 @@ signal province_defended(province_id: String)
 signal own_action_used(province_id: String)
 signal temple_ordered(province_id: String)
 signal prayed(province_id: String)
+signal feast_started(province_id: String)
 
 var state: Node = null
 var current_province_id: String = ""
@@ -22,6 +23,7 @@ var current_province_id: String = ""
 @onready var _defense: DefenseActions = %Defense
 @onready var _temple: TempleSection = %Temple
 @onready var _disaster: DisasterSection = %Disaster
+@onready var _culture: CultureSection = %Culture
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _actions_separator: HSeparator = %ActionsSeparator
 @onready var _actions_title: Label = %ActionsTitle
@@ -37,6 +39,7 @@ func _ready() -> void:
 	_defense.reacted.connect(_on_defended)
 	_temple.ordered.connect(_on_temple)
 	_disaster.prayed.connect(_on_prayed)
+	_culture.started.connect(_on_feast)
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -53,6 +56,7 @@ func set_province(province_id: String) -> void:
 	_defense.bind(state, province_id)
 	_temple.bind(state, province_id)
 	_disaster.bind(state, province_id)
+	_culture.bind(state, province_id)
 	_refresh_actions_heading()
 	_refresh_protection()
 	# Przewinięcie z poprzedniej prowincji mogłoby ukryć ostrzeżenie.
@@ -61,6 +65,7 @@ func set_province(province_id: String) -> void:
 		_defense.guard_clicks()
 		_temple.guard_clicks()
 		_disaster.guard_clicks()
+		_culture.guard_clicks()
 		_actions.guard_clicks()
 	visible = true
 
@@ -76,10 +81,11 @@ func refresh() -> void:
 		_defense.refresh()
 		_temple.refresh()
 		_disaster.refresh()
+		_culture.refresh()
 		_refresh_actions_heading()
 		_refresh_protection()
 
-# Dotyczy też obcej prowincji: kaznodzieje nic tam teraz nie dodadzą.
+# Dotyczy też obcej prowincji: kaznodzieje i kultura nic tam teraz nie dodadzą.
 func _refresh_protection() -> void:
 	var province: Province = state.province_graph.get_province(current_province_id)
 	_protection.text = "" if province == null else OwnActionTexts.protection(province, state)
@@ -122,12 +128,23 @@ func _on_temple(province_id: String) -> void:
 	refresh()
 	_actions.guard_clicks()
 
-# Wynik modlitwy przesuwa to, co pod nim: świątynię i akcje.
+# Trwające święto zmienia opis i powód, więc przesuwa to, co pod nimi.
+func _on_feast(province_id: String) -> void:
+	_temple.guard_clicks()
+	_actions.guard_clicks()
+	emit_signal("feast_started", province_id)
+	refresh()
+	_temple.guard_clicks()
+	_actions.guard_clicks()
+
+# Wynik modlitwy przesuwa to, co pod nim: święto, świątynię i akcje.
 func _on_prayed(province_id: String) -> void:
+	_culture.guard_clicks()
 	_temple.guard_clicks()
 	_actions.guard_clicks()
 	emit_signal("prayed", province_id)
 	refresh()
+	_culture.guard_clicks()
 	_temple.guard_clicks()
 	_actions.guard_clicks()
 

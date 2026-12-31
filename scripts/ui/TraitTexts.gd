@@ -26,6 +26,8 @@ static func status(state: Node, religion: Religion) -> String:
 			return "%s (Twoje prowincje: %d).\n%s" % [pressure, owned, army]
 		TraitManager.APOSTOLIC_SUCCESSION:
 			return "Nowy wasal da Ci %d prestiżu." % traits.vassal_prestige(religion)
+		TraitManager.TRIBAL_PLURALISM:
+			return "Działa zawsze: Twoja kultura przyciąga mocniej z każdej prowincji."
 	return "Działa zawsze." if UIConstants.TRAIT_INFO.has(religion.trait_id) else ""
 
 static func _owner_name(state: Node, province_id: String) -> String:

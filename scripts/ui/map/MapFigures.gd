@@ -64,6 +64,11 @@ static func _draw_prop(p: MapSymbols.Pen, kind: String, color: Color) -> void:
 		"light":
 			for radius: float in [17.0, 13.0, 9.0]:
 				p.fill_disc(Vector2.ZERO, radius, Color(1.0, 0.90, 0.55, 0.22))
+		"fire":
+			p.line([-6, 4, 6, 1], WOOD, 2.2)
+			p.line([-6, 1, 6, 4], WOOD, 2.2)
+			p.shape([-5, 2, -3, -5, -1.5, -2, 0.5, -11, 3, -3, 5, -6, 5, 2], Color("c8412a"), 0.9)
+			p.fill([-2.5, 2, -0.5, -5, 1, -1.5, 2.5, -3, 3, 2], Color("f2b134"))
 		"staff":
 			p.line([0, 9, 0, -12], WOOD, 1.5)
 		"cross":

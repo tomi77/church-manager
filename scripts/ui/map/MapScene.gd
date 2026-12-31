@@ -5,7 +5,7 @@ extends RefCounted
 
 const PEACE_KINDS: Array[String] = ["farmer", "shepherd", "caravan", "monk", "boat"]
 
-var kind: String = ""			# jeden z PEACE_KINDS | battle | camp | garrison | preacher | missionary
+var kind: String = ""			# jeden z PEACE_KINDS | battle | camp | garrison | feast | preacher | missionary
 var province_id: String = ""	# tę prowincję otwiera kliknięcie
 var at := Vector2.ZERO			# punkt mapy
 var goal := Vector2.ZERO		# missionary: dokąd idzie z at

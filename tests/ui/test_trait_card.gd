@@ -76,7 +76,7 @@ func test_apostolic_status_names_the_whole_bonus():
 func test_pluralism_works_always():
 	var state := _make_state("arabian_paganism")
 	autofree(state)
-	assert_eq(_status(state), "Działa zawsze.")
+	assert_eq(_status(state), "Działa zawsze: Twoja kultura przyciąga mocniej z każdej prowincji.")
 
 func test_card_without_a_trait():
 	var state := _make_state("islam")

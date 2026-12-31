@@ -48,6 +48,7 @@ static func build(state: Node) -> Array[MapScene]:
 		builder._add_preacher(mission)
 	for mission: MissionaryMission in state.missionary_missions:
 		builder._add_missionary(mission)
+	builder._add_feasts()
 	for province: Province in state.province_graph.all_provinces():
 		if MapGeometry.shared().has_province(province.id):
 			builder._add_peace(province)
@@ -155,6 +156,18 @@ func _add_missionary(mission: MissionaryMission) -> void:
 	scene.at = MapGeometry.shared().town(pair[0])
 	scene.other_id = mission.target_id
 	scene.description = "Misjonarz: %s → %s" % [_name(mission.source_id), _name(mission.target_id)]
+
+# Święto: ludzie przy ognisku, u gracza i u NPC.
+func _add_feasts() -> void:
+	var culture := CultureManager.new()
+	for province: Province in _state.province_graph.all_provinces():
+		var left := culture.festival_turns_left(_state, province)
+		if left == 0:
+			continue
+		var scene := _scene_in_province("feast", province.id, province.owner)
+		if scene != null:
+			scene.description = "%s: %s, jeszcze przez %s" % [
+				UIConstants.feast_name(province.owner), province.display_name, UIConstants.turns_text(left)]
 
 # ---------- pokój ----------
 

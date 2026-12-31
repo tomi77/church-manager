@@ -20,6 +20,8 @@ static func build(state: Node) -> Dictionary:
 	for event: Dictionary in state.turn_events:
 		if event["kind"] in DISASTER_KINDS:
 			_add_disaster(own, disasters, event, state)
+		elif event["kind"] == CultureManager.FEAST_EVENT:
+			_append(own, _feast_text(event, state))
 		elif event["kind"] in LOSS_KINDS and event["from_id"] == state.player_religion_id:
 			_add_losses(own, losses, event, state)
 		elif event["from_id"] == state.player_religion_id:
@@ -81,6 +83,13 @@ static func _add_disaster(lines: Array[String], groups: Dictionary, event: Dicti
 			ended["items"].append("%s (%s)" % [province, UIConstants.DISASTER_NAMES[event["third_id"]]])
 			lines[ended["line"]] = "Kataklizm minął: %s." % ", ".join(ended["items"])
 
+# Gracz słyszy tylko o cudzym święcie obok swoich ziem.
+static func _feast_text(event: Dictionary, state: Node) -> String:
+	if event["from_id"] == state.player_religion_id or not _next_to_player(event["province_id"], state):
+		return ""
+	return "Tuż obok Twoich ziem święto: %s, %s (%s)." % [
+		UIConstants.feast_name(event["from_id"]), _province(event, state), _religion(event["from_id"], state)]
+
 static func _dead(amount: int) -> String:
 	return " Zginęło wiernych: %d." % amount if amount > 0 else ""
 
@@ -122,7 +131,10 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"annexed": return "Tracisz prowincję w wojnie: %s (przejmuje: %s)." % [province, other]
 		"occupied": return "Wróg okupuje Twoją prowincję: %s (%s).%s" % [province, other, _recapture_hint(state)]
 		"recaptured": return "Tracisz okupowaną prowincję: %s (odbija: %s)." % [province, other]
-		"converted": return "Tracisz prowincję przez nawrócenie: %s (przejmuje: %s)." % [province, other]
+		"converted":
+			if event["third_id"] == CultureManager.CONVERSION_TAG:
+				return "Tracisz prowincję: %s przyjmuje obcą kulturę (przejmuje: %s)." % [province, other]
+			return "Tracisz prowincję przez nawrócenie: %s (przejmuje: %s)." % [province, other]
 		"schism": return "Schizma w Twojej religii. Nowa religia: %s.%s" % [other, _seceded(event["to_id"], state)]
 		"peace_offer": return "Proponujesz pokój: %s." % other
 		"vassal_revolt": return "Zrywasz zależność wasalną, dawny patron: %s." % other
@@ -167,7 +179,10 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		# rozliczeniem. Są dla test_every_event_kind_has_a_text, który wymaga tekstu dla obu stron.
 		"occupied": return "Okupujesz prowincję: %s (właściciel: %s)." % [province, other]
 		"recaptured": return "Odbijasz prowincję: %s (okupował: %s)." % [province, other]
-		"converted": return "Zdobywasz prowincję przez nawrócenie: %s (tracący: %s)." % [province, other]
+		"converted":
+			if event["third_id"] == CultureManager.CONVERSION_TAG:
+				return "%s sama przyjmuje Twoją wiarę (tracący: %s)." % [province, other]
+			return "Zdobywasz prowincję przez nawrócenie: %s (tracący: %s)." % [province, other]
 		"schism": return "Odłączasz się od: %s." % other
 		"peace_offer": return "Propozycja pokoju: %s." % other
 		"vassal_revolt": return "Bunt wasala, koniec zależności od Ciebie: %s." % other
