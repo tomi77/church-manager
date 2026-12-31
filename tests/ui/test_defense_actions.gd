@@ -157,8 +157,16 @@ func test_refusals_have_visible_reasons() -> void:
 	panel.get_node("%DialogButton").emit_signal("pressed")
 	assert_true(panel.get_node("%DialogButton").disabled)
 	assert_eq(panel.get_node("%ReasonLabel").text, "W tej turze już reagowano w tej prowincji.")
+	assert_false(panel.get_node("%IgnoreButton").visible, "po reakcji nie ma czego wyciszać")
+
+func test_muting_hides_only_the_mute_button() -> void:
+	var state := _state(80.0)
+	state.get_player_religion().prestige = 100
+	var panel := _panel(state)
+	assert_eq(panel.get_node("%IgnoreButton").text, "Wycisz ostrzeżenie")
 	panel.get_node("%IgnoreButton").emit_signal("pressed")
-	assert_false(panel.get_node("%IgnoreButton").visible, "ostrzeżenie już zamknięte")
+	assert_false(panel.get_node("%IgnoreButton").visible)
+	assert_false(panel.get_node("%SuppressButton").disabled, "bronić się nadal można")
 
 func test_reaction_from_the_map_refreshes_the_shell_and_fits_1280x720() -> void:
 	var state := _state(80.0)
@@ -243,14 +251,14 @@ func test_reaction_waits_after_the_panel_opens() -> void:
 	await _click_at(shell.get_viewport(), position)
 	assert_eq(state.get_player_religion().prestige, 100)
 	assert_eq(province.last_reaction_turn, Province.new().last_reaction_turn)
-	# Darmowe Ignoruj też czeka: dwuklik nie może zgasić ostrzeżenia.
+	# Darmowe „Wycisz ostrzeżenie” też czeka: dwuklik nie może zgasić ostrzeżenia.
 	defense.get_node("%IgnoreButton").emit_signal("pressed")
 	assert_eq(province.ignored_threats.size(), 0)
 	InputGuard.expire(defense)
 	await _click_at(shell.get_viewport(), position)
 	assert_eq(province.last_reaction_turn, state.current_turn, "blokada mija")
 
-# Po reakcji przyciski przeskakują (albo pojawia się darmowe Ignoruj), więc drugie kliknięcie
+# Po reakcji przyciski przeskakują (albo pojawia się darmowe „Wycisz ostrzeżenie”), więc drugie kliknięcie
 # dwukliku nie może trafić w nic.
 func test_double_click_after_a_reaction_hits_nothing() -> void:
 	for row: Array in [["%SuppressButton", 80.0, 85, 0], ["%DialogButton", 90.0, 95, 0], ["%IgnoreButton", 80.0, 100, 1]]:

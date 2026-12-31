@@ -356,6 +356,8 @@ To coś innego niż Święto Kupały, czyli własna akcja Słowian.
 | Stłum | 15 ⚑ | presja −25, koniec misji kaznodziejów (jeśli trwa), napięcie z tą religią +10 |
 | Dialoguj | 5 ⚑ | presja −10, Synkretyzm +2 |
 
+Ostrzeżenie nad mapą po reakcji milknie do następnej tury, a „Wycisz ostrzeżenie” wyłącza je na dłużej. Powyżej 85 jest zawsze.
+
 Przeciwnicy bronią się tak samo, od presji 70. Gdy obniżą Twoją presję, powie o tym podsumowanie tury, a kulturę pogan także panel prowincji.
 
 ## Dyplomacja

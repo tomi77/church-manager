@@ -69,7 +69,7 @@ func _ready() -> void:
 	_place()
 	_map_tab.navigate_to_diplomacy.connect(_on_navigate_to_diplomacy)
 	_map_tab.state_changed.connect(_on_world_state_changed)
-	# Po reakcji przyciski przeskakują, a obok płatnych leży darmowe Ignoruj.
+	# Po reakcji przyciski przeskakują, a obok płatnych leży darmowe „Wycisz ostrzeżenie”.
 	_map_tab.province_defended.connect(func() -> void: _block_input_to(_map_tab.close_button()))
 	_header.turn_ended.connect(_on_turn_ended)
 	_header.menu_requested.connect(_open_menu)

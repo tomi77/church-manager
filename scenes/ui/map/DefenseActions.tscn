@@ -19,7 +19,7 @@ unique_name_in_owner = true
 
 [node name="IgnoreButton" type="Button" parent="."]
 unique_name_in_owner = true
-text = "Ignoruj ostrzeżenie"
+text = "Wycisz ostrzeżenie"
 
 [node name="ReasonLabel" type="Label" parent="."]
 unique_name_in_owner = true

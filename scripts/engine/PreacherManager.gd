@@ -234,11 +234,14 @@ func react(state: Node, province_id: String, reaction: String) -> bool:
 	state.record_event("influence_suppressed" if mission == null else "preachers_suppressed", owner.id, threat, province_id, drop)
 	return true
 
-# Czy ostrzegać właściciela; zignorowane zagrożenie wraca powyżej progu nawrócenia.
+# Czy ostrzegać właściciela. Po reakcji cisza do końca tury, bo drugiej i tak nie ma; wyciszone zagrożenie milczy
+# dłużej. Powyżej progu nawrócenia ostrzeżenie jest zawsze.
 func needs_attention(state: Node, province: Province) -> bool:
 	var threat := top_threat(state, province)
-	return threat != "" and (not province.ignored_threats.has(threat)
-			or province.get_pressure(threat) > CONVERSION_PRESSURE)
+	if threat == "":
+		return false
+	return province.get_pressure(threat) > CONVERSION_PRESSURE \
+			or not (province.ignored_threats.has(threat) or province.last_reaction_turn == state.current_turn)
 
 # Prowincje religii, o których trzeba ostrzec; pokonany gracz tylko obserwuje.
 func warnings(state: Node, religion: Religion) -> Array[Province]:

@@ -334,6 +334,20 @@ func test_ignore_closes_the_warning_until_85() -> void:
 	karthago.pressure[WEST] = 60.0
 	assert_true(pm.needs_attention(gs, karthago))
 
+func test_a_reaction_quiets_the_warning_until_the_next_turn() -> void:
+	for row: Array in [["suppress", 80.0, false], ["dialog", 80.0, false], ["dialog", 99.0, true]]:
+		var gs := _state("coptic_christianity")
+		var karthago: Province = gs.province_graph.get_province("karthago")
+		karthago.owner = "coptic_christianity"
+		karthago.pressure = {"western_christianity": row[1]}
+		gs.get_player_religion().prestige = 100
+		assert_true(pm.needs_attention(gs, karthago))
+		assert_true(pm.react(gs, "karthago", row[0]))
+		assert_eq(pm.needs_attention(gs, karthago), row[2], "powyżej progu nawrócenia ostrzega zawsze")
+		assert_eq(pm.react_block_reason(gs, "karthago", "ignore"), "cannot_ignore")
+		gs.current_turn += 1
+		assert_true(pm.needs_attention(gs, karthago), "presja nadal powyżej 50")
+
 func test_dialog_below_50_reopens_an_ignored_warning() -> void:
 	var gs := _under_pressure(55.0)
 	var karthago := _province(gs, "karthago")
@@ -342,6 +356,7 @@ func test_dialog_below_50_reopens_an_ignored_warning() -> void:
 	# Misja w tym samym rozliczeniu podnosi presję z powrotem powyżej 50.
 	_advance(gs)
 	assert_eq(karthago.get_pressure(WEST), 53.0)
+	gs.current_turn += 1
 	assert_true(pm.needs_attention(gs, karthago))
 
 func test_pressure_above_85_ends_ignoring_for_good() -> void:
@@ -353,6 +368,7 @@ func test_pressure_above_85_ends_ignoring_for_good() -> void:
 	assert_eq(karthago.get_pressure(WEST), 88.0)
 	assert_true(pm.react(gs, "karthago", "dialog"))
 	assert_eq(karthago.get_pressure(WEST), 78.0)
+	gs.current_turn += 1	# po reakcji cisza trwa tylko do końca tury
 	assert_true(pm.needs_attention(gs, karthago))
 
 func test_suppress_touches_only_the_strongest_threat() -> void:
