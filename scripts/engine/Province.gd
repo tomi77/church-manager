@@ -25,6 +25,8 @@ const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje 
 @export var conversion_turns: Dictionary = {}	# religia → kolejne tury z presją powyżej progu nawrócenia
 @export var ignored_threats: Dictionary = {}	# religia → true: gracz zamknął ostrzeżenie
 @export var last_reaction_turn: int = 0		# jedna reakcja obronna na turę
+@export var last_reaction: String = ""		# "suppress" | "dialog"
+@export var last_reaction_target: String = ""	# czyją presję obniżyła
 @export var protected_until: int = 0	# tura, do której (wyłącznie) Święty Ogień nie dopuszcza obcej presji
 @export var festival_until: int = 0	# tura, do której (wyłącznie) trwa święto (spec 23, etap 9e)
 
@@ -62,6 +64,8 @@ func change_owner(new_owner: String) -> bool:
 	conversion_turns.clear()
 	ignored_threats.clear()
 	last_reaction_turn = 0
+	last_reaction = ""
+	last_reaction_target = ""
 	protected_until = 0
 	festival_until = 0
 	return lost_temple

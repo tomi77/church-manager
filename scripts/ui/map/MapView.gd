@@ -166,7 +166,11 @@ func area_at(point: Vector2) -> String:
 	return province_at(point)
 
 func _area_name(id: String) -> String:
-	return _nodes[id].province.display_name
+	var province: Province = _nodes[id].province
+	if province.disaster == "":
+		return province.display_name
+	return "%s: %s, jeszcze %s" % [province.display_name, UIConstants.DISASTER_NAMES[province.disaster],
+		UIConstants.turns_text(DisasterManager.new().turns_left(state, province))]
 
 func _covers_people(point: Vector2) -> bool:
 	return _town_at(point) != ""

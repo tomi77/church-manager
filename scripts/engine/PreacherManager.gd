@@ -217,16 +217,21 @@ func react(state: Node, province_id: String, reaction: String) -> bool:
 	var owner: Religion = state.get_religion(province.owner)
 	owner.add_prestige(-REACTION_COSTS[reaction])
 	province.last_reaction_turn = state.current_turn
+	province.last_reaction = reaction
+	province.last_reaction_target = threat
+	var before := province.get_pressure(threat)
 	if reaction == "dialog":
 		province.add_pressure(threat, -DIALOG_PRESSURE)
 		owner.shift_axis("C", DIALOG_AXIS_C)
+		state.record_event("influence_dialog", owner.id, threat, province_id, roundi(before - province.get_pressure(threat)))
 		return true
 	province.add_pressure(threat, -SUPPRESS_PRESSURE)
+	var drop := roundi(before - province.get_pressure(threat))
 	_raise_tension(state, owner.id, threat, SUPPRESS_TENSION)
 	var mission := mission_of(state, threat, province_id)
 	if mission != null:
 		state.preacher_missions.erase(mission)
-		state.record_event("preachers_suppressed", owner.id, threat, province_id)
+	state.record_event("influence_suppressed" if mission == null else "preachers_suppressed", owner.id, threat, province_id, drop)
 	return true
 
 # Czy ostrzegać właściciela; zignorowane zagrożenie wraca powyżej progu nawrócenia.

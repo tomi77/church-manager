@@ -80,7 +80,7 @@ func _info_text(province: Province, own: bool) -> String:
 		var lost := " Straty wiernych: %d." % province.disaster_losses if province.disaster_losses > 0 else ""
 		return "%s%s Modlić się można jeszcze przez %s." % [head, lost, turns]
 	if not own:
-		return "%s Potrwa jeszcze %s." % [head, turns]
+		return "%s Potrwa jeszcze %s. Wierni nie przybywają." % [head, turns]
 	var land := LandManager.new()
 	var population := land.population_after_exodus(province.population,
 		TurnManager.forecast_tensions(state, state.get_religion(province.owner)))

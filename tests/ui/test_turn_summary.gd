@@ -117,6 +117,7 @@ func test_every_event_kind_has_a_text() -> void:
 	var state := _state(EAST)
 	for kind: String in ["war_declared", "war_ended", "annexed", "converted", "schism", "peace_offer",
 			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed",
+			"influence_suppressed", "influence_dialog",
 			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "missionaries_wary",
 			"missionaries_refused", "alliance_broken",
 			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured",
@@ -130,6 +131,18 @@ func test_every_event_kind_has_a_text() -> void:
 			assert_eq(lines.size(), 1)
 			assert_false(lines[0].contains(kind), kind)
 			assert_false(lines[0].contains("_christianity"), kind)
+
+# Tłumienie i dialog NPC obniżają presję gracza także bez kaznodziejów, więc trzeba powiedzieć, skąd spadek.
+func test_the_player_hears_why_his_pressure_fell() -> void:
+	for row: Array in [["suppress", "Właściciel tłumi Twoje wpływy: Kartagina (%s). Presja −25, napięcie między Wami rośnie."],
+			["dialog", "Właściciel osłabia Twoje wpływy dialogiem: Kartagina (%s). Presja −10."]]:
+		var state := _state(WEST)
+		var province: Province = state.province_graph.get_province("karthago")
+		province.owner = EAST
+		province.pressure = {WEST: 83.0}
+		state.get_religion(EAST).prestige = 100
+		assert_true(PreacherManager.new().react(state, "karthago", row[0]))
+		assert_eq(TurnSummary.build(state)["own"], [row[1] % state.get_religion(EAST).display_name])
 
 func test_battle_losses_of_one_war_share_a_line() -> void:
 	var state := _state(EAST)

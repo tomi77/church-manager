@@ -176,6 +176,20 @@ func test_conversion_countdown() -> void:
 	assert_string_contains(_text(_section(_panel(state, target.id)), "%InfoLabel"), "za %s" % UIConstants.turns_text(
 		PreacherManager.CONVERSION_TURNS))
 
+func test_the_owners_defence_is_announced_and_remembered() -> void:
+	var state := _state()
+	var province := _province(state, "italia_polnocna")
+	province.pressure = {SLAVS: 40.0}
+	assert_false(_text(_section(_panel(state, "italia_polnocna")), "%InfoLabel").contains("stłumić"))
+	province.pressure[SLAVS] = 83.0
+	assert_string_contains(_text(_section(_panel(state, "italia_polnocna")), "%InfoLabel"),
+		"Od 70 właściciel może je stłumić (−25): co turę 25% szans.")
+	state.current_turn = 15
+	state.get_religion(WEST).prestige = 100
+	assert_true(PreacherManager.new().react(state, "italia_polnocna", "suppress"))
+	assert_string_contains(_text(_section(_panel(state, "italia_polnocna")), "%InfoLabel"),
+		"W turze 15 właściciel stłumił Twoje wpływy (−25).")
+
 func test_monotheist_sees_the_preachers_and_no_culture() -> void:
 	var state := _state(EAST)
 	var panel := _panel(state, "panonia")

@@ -75,7 +75,7 @@ func test_events_addressed_to_the_player_are_recorded() -> void:
 	assert_true(pm.dispatch(gs, WEST, "karthago"))
 	gs.province_graph.get_province("karthago").pressure[WEST] = 60.0
 	assert_true(pm.react(gs, "karthago", "suppress"))
-	# Stłum bez misji w drodze nie ma kogo wypędzić, więc nic nie zapisuje.
+	# Bez misji w drodze nie ma kogo wypędzić, ale presja spada, więc też trzeba o tym powiedzieć.
 	gs.province_graph.get_province("tracja").pressure[WEST] = 60.0
 	assert_true(pm.react(gs, "tracja", "suppress"))
 	assert_eq(_events(gs), [
@@ -84,7 +84,8 @@ func test_events_addressed_to_the_player_are_recorded() -> void:
 		["scholar_fruitless", EAST, EAST, ""],
 		["vassal_revolt", "islam", EAST, ""],
 		["preachers_sent", WEST, EAST, "karthago"],
-		["preachers_suppressed", EAST, WEST, "karthago"]])
+		["preachers_suppressed", EAST, WEST, "karthago"],
+		["influence_suppressed", EAST, WEST, "tracja"]])
 
 func test_each_turn_starts_with_an_empty_list() -> void:
 	var gs := _state("islam")

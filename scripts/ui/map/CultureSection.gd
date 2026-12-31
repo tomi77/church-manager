@@ -78,6 +78,13 @@ func _refresh_progress(player: Religion, province: Province) -> void:
 		if not last and value > PreacherManager.CONVERSION_PRESSURE and threat == player.id:
 			lines.append("Przejdzie do Ciebie za %s, jeśli presja zostanie powyżej %d." % [
 				UIConstants.turns_text(pm.turns_to_conversion(province, player.id)), threshold])
+		if province.last_reaction_target == player.id:
+			lines.append("W turze %d właściciel %s Twoje wpływy (−%d)." % [province.last_reaction_turn,
+				"stłumił" if province.last_reaction == "suppress" else "osłabił dialogiem",
+				int(PreacherManager.SUPPRESS_PRESSURE if province.last_reaction == "suppress" else PreacherManager.DIALOG_PRESSURE)])
+		if value > Province.PASSIVE_PRESSURE_CAP and threat == player.id:
+			lines.append("Od %d właściciel może je stłumić (−%d): co turę %d%% szans." % [int(AIManager.AI_DEFEND_PRESSURE),
+				int(PreacherManager.SUPPRESS_PRESSURE), roundi(AIManager.AI_REACT_CHANCE * 100.0)])
 		if borders:
 			lines.append_array(CultureTexts.factor_lines(state, player.id, province))
 	_info.text = "\n".join(lines)

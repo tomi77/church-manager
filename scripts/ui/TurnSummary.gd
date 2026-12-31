@@ -19,7 +19,7 @@ static func build(state: Node) -> Dictionary:
 	var disasters := {}	# zbiorcze wiersze o kataklizmach, klucz → {line, amount, items}
 	for event: Dictionary in state.turn_events:
 		if event["kind"] in DISASTER_KINDS:
-			_add_disaster(own, disasters, event, state)
+			_add_disaster(own, world, disasters, event, state)
 		elif event["kind"] == CultureManager.FEAST_EVENT:
 			_append(own, _feast_text(event, state))
 		elif event["kind"] in LOSS_KINDS and event["from_id"] == state.player_religion_id:
@@ -51,8 +51,8 @@ static func _add_losses(lines: Array[String], losses: Dictionary, event: Diction
 			entry["amount"], _religion(event["to_id"], state), _third(event, state), places]
 
 # from_id to właściciel dotkniętej prowincji. Ubytki i końce zbierają się w po jednym wierszu. Z cudzych gracz
-# słyszy tylko o zarazie, która pojawiła się obok jego ziem.
-static func _add_disaster(lines: Array[String], groups: Dictionary, event: Dictionary, state: Node) -> void:
+# słyszy o początku: o zarazie obok jego ziem wśród swoich spraw, o reszcie w wieściach ze świata.
+static func _add_disaster(lines: Array[String], world: Array[String], groups: Dictionary, event: Dictionary, state: Node) -> void:
 	var kind: String = event["kind"]
 	var province := _province(event, state)
 	if event["from_id"] != state.player_religion_id:
@@ -62,6 +62,11 @@ static func _add_disaster(lines: Array[String], groups: Dictionary, event: Dicti
 			var near := _group(lines, groups, "near")
 			near["items"].append(province)
 			lines[near["line"]] = "Zaraza tuż obok Twoich ziem: %s." % ", ".join(near["items"])
+		elif kind in ["disaster_started", "plague_spread"]:
+			var abroad := _group(world, groups, "abroad")
+			abroad["items"].append("%s (%s, %s)" % [province, UIConstants.DISASTER_NAMES[
+				DisasterManager.PLAGUE if plague else event["third_id"]], _religion(event["from_id"], state)])
+			world[abroad["line"]] = "Kataklizmy: %s." % ", ".join(abroad["items"])
 		return
 	match kind:
 		"disaster_started":
@@ -117,6 +122,9 @@ static func _prayer_text(event: Dictionary, state: Node) -> String:
 	return "Modlitwa wysłuchana: koniec kataklizmu w prowincji %s (%s).%s Prestiż +%d." % [
 		place, disaster, PrayerTexts.restored(event["amount"]), glory]
 
+static func _drop_note(event: Dictionary) -> String:
+	return " Presja −%d, napięcie między Wami rośnie." % event["amount"]
+
 static func _trust_note(event: Dictionary) -> String:
 	return "" if event["amount"] == 0 else " (zaufanie %+d)" % event["amount"]
 
@@ -144,6 +152,9 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"vassal_revolt": return "Zrywasz zależność wasalną, dawny patron: %s." % other
 		"preachers_sent": return "Wysyłasz kaznodziejów: %s." % province
 		"preachers_suppressed": return "Wypędzasz obcych kaznodziejów: %s (wysłał: %s)." % [province, other]
+		# Dwa teksty tylko dla test_every_event_kind_has_a_text: własną reakcję widać od razu w panelu prowincji.
+		"influence_suppressed": return "Tłumisz obce wpływy: %s (%s)." % [province, other]
+		"influence_dialog": return "Łagodzisz obce wpływy dialogiem: %s (%s)." % [province, other]
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, state.player_religion_id, other)
 		"interdict": return "%s: %s%s." % [ActionNames.word(event["from_id"], "interdict_you_cast"), other, _trust_note(event)]
 		# Zdarzenie nie zna autora potępienia, więc słowo jest jedno dla wszystkich religii.
@@ -196,7 +207,10 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"peace_offer": return "Propozycja pokoju: %s." % other
 		"vassal_revolt": return "Bunt wasala, koniec zależności od Ciebie: %s." % other
 		"preachers_sent": return "Obcy kaznodzieje na Twojej ziemi: %s (wysyła: %s)." % [province, other]
-		"preachers_suppressed": return "Twoi kaznodzieje wypędzeni: %s (właściciel: %s)." % [province, other]
+		"preachers_suppressed": return "Twoi kaznodzieje wypędzeni: %s (właściciel: %s).%s" % [province, other, _drop_note(event)]
+		"influence_suppressed": return "Właściciel tłumi Twoje wpływy: %s (%s).%s" % [province, other, _drop_note(event)]
+		"influence_dialog": return "Właściciel osłabia Twoje wpływy dialogiem: %s (%s). Presja −%d." % [
+			province, other, event["amount"]]
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, state.player_religion_id, other)
 		"interdict": return "%s przeciw Tobie, autor: %s%s. Szczegóły w oknie Świat." % [
 			ActionNames.word(event["from_id"], "interdict"), other, _trust_note(event)]

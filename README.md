@@ -269,6 +269,8 @@ Od 11. tury w każdej turze jest 25% szansy na jeden kataklizm w całym świecie
 
 Po zarazie prowincja jest na nią odporna przez 20 tur. Kataklizm nie zabierze wiernych poniżej połowy stanu z początku gry.
 
+Podsumowanie tury wymienia też kataklizmy u innych religii, a dymek nad miastem mówi, co się w nim dzieje i jak długo jeszcze.
+
 ### Modlitwa
 
 Kosztuje 15 ⚑, jedna na turę. Możesz prosić o ratunek dla dotkniętej prowincji albo o łaskę dla całej religii.
@@ -343,6 +345,8 @@ To coś innego niż Święto Kupały, czyli własna akcja Słowian.
 |---|---|---|
 | Stłum | 15 ⚑ | presja −25, koniec misji kaznodziejów (jeśli trwa), napięcie z tą religią +10 |
 | Dialoguj | 5 ⚑ | presja −10, Synkretyzm +2 |
+
+Przeciwnicy bronią się tak samo, od presji 70. Gdy obniżą Twoją presję, powie o tym podsumowanie tury, a kulturę pogan także panel prowincji.
 
 ## Dyplomacja
 

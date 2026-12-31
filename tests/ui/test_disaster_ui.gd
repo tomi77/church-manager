@@ -233,7 +233,7 @@ func test_abroad_only_the_description() -> void:
 	_strike(state, p, PLAGUE)
 	var section: DisasterSection = _panel(state, p).get_node("%Disaster")
 	assert_true(section.visible)
-	assert_eq(_text(section, "%InfoLabel"), "Kataklizm: zaraza. Potrwa jeszcze %s." % UIConstants.turns_text(_dm.turns_left(state, p)))
+	assert_eq(_text(section, "%InfoLabel"), "Kataklizm: zaraza. Potrwa jeszcze %s. Wierni nie przybywają." % UIConstants.turns_text(_dm.turns_left(state, p)))
 	for node: String in ["%PrayButton", "%EffectLabel", "%ChanceLabel", "%ReasonLabel", "%ResultLabel"]:
 		assert_false(section.get_node(node).visible, node)
 
@@ -449,7 +449,7 @@ func test_summary_of_own_disasters() -> void:
 		"Kataklizmy zabierają wiernych: 60 (%s: głód, %s: zaraza)." % [a.display_name, b.display_name],
 		"Kataklizm minął: %s (głód), %s (zaraza)." % [a.display_name, b.display_name]])
 
-func test_summary_skips_foreign_disasters_but_not_a_plague_next_door() -> void:
+func test_summary_tells_of_foreign_disasters_as_news() -> void:
 	var state := _state()
 	var near: Province = null
 	var far: Province = null
@@ -466,9 +466,22 @@ func test_summary_skips_foreign_disasters_but_not_a_plague_next_door() -> void:
 	state.record_event("disaster_started", near.owner, "", near.id, 10, FAMINE)
 	state.record_event("disaster_losses", near.owner, "", near.id, 10, PLAGUE)
 	state.record_event("disaster_ended", near.owner, "", near.id, 0, PLAGUE)
-	assert_eq(TurnSummary.build(state), {})
+	var name_of := func(p: Province) -> String: return state.get_religion(p.owner).display_name
+	var news := ["Kataklizmy: %s (zaraza, %s), %s (głód, %s)." % [
+		far.display_name, name_of.call(far), near.display_name, name_of.call(near)]]
+	assert_eq(TurnSummary.build(state), {"own": [], "world": news})
 	state.record_event("plague_spread", near.owner, WEST, near.id, 10, _own(state).id)
-	assert_eq(_lines(state), ["Zaraza tuż obok Twoich ziem: %s." % near.display_name])
+	assert_eq(TurnSummary.build(state), {"own": ["Zaraza tuż obok Twoich ziem: %s." % near.display_name], "world": news})
+
+func test_the_map_tooltip_names_the_disaster() -> void:
+	var state := _state()
+	var map: MapView = load("res://scenes/ui/map/MapView.tscn").instantiate()
+	add_child_autofree(map)
+	map.bind_state(state)
+	assert_eq(map._area_name("rzym"), "Rzym")
+	assert_true(_dm.start(state, state.province_graph.get_province("rzym"), FAMINE, AIManager.new()))
+	assert_eq(map._area_name("rzym"), "Rzym: głód, jeszcze %s" % UIConstants.turns_text(
+		_dm.turns_left(state, state.province_graph.get_province("rzym"))))
 
 func test_temple_lost_without_earthquake_keeps_the_old_text() -> void:
 	var state := _state()
