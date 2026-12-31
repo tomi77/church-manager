@@ -52,6 +52,7 @@ Każde zadanie: najpierw testy, które nie przechodzą, potem kod, cały zestaw 
 - [ ] Pomiar gotowego kodu: bierny `--seeds 200` (1400 partii), pozostałe tryby po 350. Cele: mediana biernych 85–115, nikt powyżej 30% biernych, zero błędów, Słowianie i Arabowie wygrywają własnym przy dążącym graczu.
 - [ ] Jeśli cel nie wyjdzie, zmieniaj tylko liczby kultury i święta i zapisz to w specu. Gdy nie wystarczą, zatrzymaj się i zapytaj użytkownika. Zoroastryzmu przy wojującym i dążącym graczu nie stroimy (etap 11).
 - [ ] Reguły w `CLAUDE.md` podkatalogów i liczba testów w głównym.
+- [ ] `README.md` (pełny opis zasad dla graczy): rozdziały „Nawracanie”, „Cechy”, „Doktryna”, „Jak grają przeciwnicy” i skrót na początku; usunąć zapowiedź „W przygotowaniu”. Liczby ze stałych.
 
 ### Na koniec
 
