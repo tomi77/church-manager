@@ -24,9 +24,12 @@ const TRUST_REASONS: Dictionary = {
 	"council": "joint",
 	"missionaries": "exchange",
 	"legate": "",
+	"aid": "",
 }
 
 static func trust_reason(reason: String, actor_id: String) -> String:
+	if reason == "aid":
+		return "pomoc przy kataklizmie"
 	var key: String = TRUST_REASONS[reason]
 	return "legat papieski" if key == "" else ActionNames.lower(actor_id, key)
 

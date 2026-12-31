@@ -1493,7 +1493,20 @@ Pomysł użytkownika: wysłani ludzie naprawdę ubywają u wysyłającego, zosta
 - **NPC** też pomagają, sobie i graczowi; podsumowanie tury mówi, kto i ilu przysłał.
 - **Mapa:** grupka ludzi idzie do miasta celu i tam zostaje.
 
-Do sprawdzenia pomiarem: czy przez dodatkowe zaufanie nie ubywa wojen i czy Słowianie nie są za mocni.
+NPC pomaga, gdy ufa właścicielowi powyżej 20, z szansą 25% na turę i prowincję, najwyżej raz na turę.
+
+**Pomiar na prototypie** (350 partii na wersję, zero błędów; liczby przyjęte 2026-12-31):
+
+| Wersja | Mediana | Najczęstszy zwycięzca | Gracz wygrywa | Wojny na partię |
+|---|---|---|---|---|
+| bez pomocy, bierny | 119 | Słowianie 25% | 25% | 19,5 |
+| pomagają tylko NPC | 114 | Słowianie 25% | 26% | 20,1 |
+| bierny gracz też pomaga | 112 | Bizancjum 25% | 26% | 19,8 |
+| NPC dopiero od zaufania 35 | 122 | Bizancjum 26% | 26% | 19,9 |
+| bez pomocy, dążący | 100 | Zoroastryzm 33% | 25% | 20,2 |
+| dążący gracz pomaga | 102,5 | Zoroastryzm 34% | 29% | 19,6 |
+
+Wojen nie ubywa, Słowianie nie są za mocni. Do etapu 11: Bizancjum przy dążącym graczu 24% zamiast 17%.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 

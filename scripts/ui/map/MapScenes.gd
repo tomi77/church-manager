@@ -52,6 +52,7 @@ static func build(state: Node) -> Array[MapScene]:
 	for rel: RelationState in state.relations:
 		if rel.envoy_outcome == "refused" and rel.envoy_turn == state.current_turn:
 			builder._add_envoys(rel.envoy_sender_id, rel.religion_b_id if rel.envoy_sender_id == rel.religion_a_id else rel.religion_a_id, true)
+	builder._add_aid()
 	builder._add_feasts()
 	for province: Province in state.province_graph.all_provinces():
 		if MapGeometry.shared().has_province(province.id):
@@ -161,6 +162,19 @@ func _add_envoys(source_id: String, target_id: String, refused: bool) -> void:
 	scene.refused = refused
 	scene.description = "%s: %s → %s%s" % [
 		ActionNames.word(source_id, "exchange"), _name(source_id), _name(target_id), " (odmowa)" if refused else ""]
+
+# Pomoc przy kataklizmie: grupka idzie z miasta, które oddało ludzi, i zostaje przy mieście celu do końca kataklizmu.
+func _add_aid() -> void:
+	var geometry := MapGeometry.shared()
+	for province: Province in _state.province_graph.all_provinces():
+		for helper_id: String in province.aided_by:
+			var home: String = province.aided_by[helper_id]
+			if not geometry.has_province(province.id) or not geometry.has_province(home):
+				continue
+			var scene := _scene("aid", province.id, geometry.town(home), helper_id)
+			scene.goal = geometry.town(province.id)
+			scene.other_id = province.owner
+			scene.description = "Pomoc: %s → %s" % [_name(helper_id), province.display_name]
 
 # Święto: ludzie przy ognisku, u gracza i u NPC.
 func _add_feasts() -> void:

@@ -43,6 +43,7 @@ func process_turn(state: Node) -> void:
 	_npc_use_own_actions(state)
 	_npc_pray(state)
 	_npc_feast(state)
+	_npc_send_aid(state)
 	_apply_passive_pressure(state)
 	_apply_province_prestige(state)
 	_update_faction_tensions(state)
@@ -140,6 +141,19 @@ func _npc_feast(state: Node) -> void:
 		var province_id := ai.choose_feast_province(state, religion)
 		if province_id != "" and ai.should_feast():
 			CultureManager.new().start_feast(state, religion.id, province_id)
+
+# Najwyżej jedna pomoc religii na turę, także dla gracza.
+func _npc_send_aid(state: Node) -> void:
+	var ai := _get_ai()
+	var aid := AidManager.new()
+	var struck: Array = state.province_graph.all_provinces().filter(func(p: Province) -> bool: return p.disaster != "")
+	for religion: Religion in state.all_religions():
+		if religion.id == state.player_religion_id:
+			continue
+		for province: Province in struck:
+			if ai.wants_to_aid(state, religion, province) and ai.should_send_aid():
+				aid.send(state, religion, province.id)
+				break
 
 # Gracz słyszy o modlitwie NPC tylko wtedy, gdy ta wzmacnia jego przeciwnika: stronę wojny albo pomagającego.
 func _tell_the_player_about_strength(state: Node, religion: Religion) -> void:

@@ -123,7 +123,7 @@ func test_every_event_kind_has_a_text() -> void:
 			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured",
 			"support_called", "support_given", "support_refused", "support_ended",
 			"coalition_formed", "coalition_joined", "coalition_left", "coalition_dissolved",
-			"umma_call", "legate_sent", "sacred_fire", "mecca_fair"]:
+			"umma_call", "legate_sent", "sacred_fire", "mecca_fair", "aid_sent"]:
 		for ids: Array in [[EAST, WEST], [WEST, EAST]]:
 			state.turn_events.clear()
 			state.record_event(kind, ids[0], ids[1], "karthago")
@@ -143,6 +143,15 @@ func test_the_player_hears_why_his_pressure_fell() -> void:
 		state.get_religion(EAST).prestige = 100
 		assert_true(PreacherManager.new().react(state, "karthago", row[0]))
 		assert_eq(TurnSummary.build(state)["own"], [row[1] % state.get_religion(EAST).display_name])
+
+func test_the_player_hears_only_about_aid_for_himself() -> void:
+	var state := _state(EAST)
+	state.record_event("aid_sent", WEST, "islam", "mekka", 50)
+	assert_eq(TurnSummary.build(state), {})
+	state.record_event("aid_sent", WEST, EAST, "karthago", 50)
+	assert_eq(TurnSummary.build(state)["own"], [
+		"Pomoc po kataklizmie: Kartagina, przybywa wiernych: 50 (przysyła: %s). Zaufanie między Wami rośnie, ale obca presja też."
+			% state.get_religion(WEST).display_name])
 
 func test_battle_losses_of_one_war_share_a_line() -> void:
 	var state := _state(EAST)

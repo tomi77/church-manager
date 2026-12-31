@@ -1,9 +1,10 @@
 class_name DisasterSection
 extends VBoxContainer
 
-# Kataklizm w panelu prowincji (spec 23, etap 9d-2): u siebie modlitwa o ratunek, u obcych tylko opis.
+# Kataklizm w panelu prowincji (spec 23, etap 9d-2): u siebie modlitwa o ratunek, u obcych pomoc (etap 9f).
 # Po wysłuchanej modlitwie sekcja zostaje do końca tury z samym wynikiem.
 signal prayed(province_id: String)
+signal aid_sent(province_id: String)
 
 var state: Node = null
 var province_id: String = ""
@@ -14,6 +15,7 @@ var _result_key: Array = []	# prowincja i tura, których dotyczy wynik
 
 @onready var _info: Label = %InfoLabel
 @onready var _button: Button = %PrayButton
+@onready var _aid: Button = %AidButton
 @onready var _chance: Label = %ChanceLabel
 @onready var _effect: Label = %EffectLabel
 @onready var _reason: Label = %ReasonLabel
@@ -21,6 +23,7 @@ var _result_key: Array = []	# prowincja i tura, których dotyczy wynik
 
 func _ready() -> void:
 	_button.pressed.connect(_on_pressed)
+	_aid.pressed.connect(_on_aid_pressed)
 	refresh()
 
 func bind(s: Node, pid: String) -> void:
@@ -47,6 +50,7 @@ func refresh() -> void:
 	visible = struck or fresh
 	_info.visible = struck
 	_button.visible = own
+	_aid.visible = struck and not own
 	_effect.visible = own
 	_chance.visible = false
 	_reason.visible = false
@@ -56,6 +60,7 @@ func refresh() -> void:
 		return
 	_info.text = _info_text(province, own)
 	if not own:
+		_refresh_aid(province, player)
 		return
 	var prayers := PrayerManager.new()
 	var parts := prayers.chance_parts(state, player, province_id)
@@ -68,6 +73,40 @@ func refresh() -> void:
 	_button.disabled = reason != ""
 	_reason.text = PrayerTexts.block_text(state, player, reason)
 	_reason.visible = reason != ""
+
+func _refresh_aid(province: Province, player: Religion) -> void:
+	var aid := AidManager.new()
+	var reason := aid.block_reason(state, player, province_id)
+	_aid.text = "Wyślij pomoc (%d wiernych)" % AidManager.PEOPLE
+	_aid.disabled = reason != ""
+	_reason.text = _aid_block_text(reason)
+	_reason.visible = reason != ""
+	_effect.visible = reason == ""
+	if reason != "":
+		return
+	var change := aid.effect(state, player.id, province)
+	var parts: Array[String] = []
+	for row: Array in [["Twoja presja +%s", "pressure"], ["zaufanie +%s", "trust"], ["napięcie −%s", "tension"]]:
+		if change[row[1]] > 0.0:
+			parts.append(row[0] % UIConstants.format_number(change[row[1]]).replace(".", ","))
+	_effect.text = "Wyruszą z miejsca: %s, i zostaną tu na stałe.%s" % [
+		aid.source(state, player.id, province_id).display_name,
+		"" if parts.is_empty() else " %s." % UIConstants.capitalized(", ".join(parts))]
+
+func _aid_block_text(reason: String) -> String:
+	match reason:
+		"":
+			return ""
+		"game_over":
+			return ProvinceActions.DEFEATED_TEXT if state.get_player_religion().defeated_at_turn != -1 \
+					else ProvinceActions.GAME_OVER_TEXT
+		"sent":
+			return "Twoja pomoc już tu dotarła. Wysyła się ją raz na kataklizm."
+		"war":
+			return "Nie pomożesz religii, z którą prowadzisz wojnę."
+		"people":
+			return "Żadna Twoja prowincja nie może oddać tylu wiernych: musi w niej zostać połowa stanu z początku gry."
+	return "Niedostępne."
 
 # Zer nie wymieniamy.
 func _info_text(province: Province, own: bool) -> String:
@@ -107,3 +146,11 @@ func _on_pressed() -> void:
 	guard_clicks()
 	refresh()
 	emit_signal("prayed", province_id)
+
+func _on_aid_pressed() -> void:
+	if Time.get_ticks_msec() < _guard_until_msec:
+		return
+	if AidManager.new().send(state, state.get_player_religion(), province_id):
+		guard_clicks()
+		refresh()
+		emit_signal("aid_sent", province_id)

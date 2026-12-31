@@ -337,3 +337,15 @@ func test_a_religion_without_land_has_no_people() -> void:
 	_war("judaism", EAST)
 	for scene in MapScenes.build(_state):
 		assert_ne(scene.religion_id, "judaism", scene.kind)
+
+func test_aid_walks_from_the_helper_to_the_struck_town() -> void:
+	var target: Province = _state.province_graph.get_province("italia_polnocna")
+	target.aided_by = {SLAVIC: "morawy"}
+	var scenes := _of("aid")
+	assert_eq(scenes.size(), 1)
+	var scene: MapScene = scenes[0]
+	assert_eq([scene.at, scene.goal], [MapGeometry.shared().town("morawy"), MapGeometry.shared().town("italia_polnocna")])
+	assert_eq([scene.religion_id, scene.other_id, scene.province_id], [SLAVIC, target.owner, target.id])
+	assert_string_contains(scene.description, "Pomoc: ")
+	target.aided_by = {}
+	assert_eq(_of("aid"), [])

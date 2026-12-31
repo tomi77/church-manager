@@ -271,6 +271,16 @@ Po zarazie prowincja jest na nią odporna przez 20 tur. Kataklizm nie zabierze w
 
 Podsumowanie tury wymienia też kataklizmy u innych religii, a dymek nad miastem mówi, co się w nim dzieje i jak długo jeszcze.
 
+### Pomoc przy kataklizmie
+
+W panelu cudzej prowincji z kataklizmem możesz wysłać pomoc: 50 swoich wiernych, bez kosztu w prestiżu.
+
+- **Ludzie naprawdę się przenoszą:** ubywa ich w Twojej najbliższej prowincji, którą na to stać (musi w niej zostać co najmniej połowa stanu z początku gry), a przybywa na miejscu, na stałe.
+- **Twoja presja rośnie** o udział przybyszów wśród mieszkańców, najwyżej o 15. W prowincji z 350 wiernymi to +12,5. Święty Ogień tej presji nie dopuszcza.
+- **Zaufanie +8, napięcie −10.** Nikt nie odmawia, ale kataklizm trwa tyle samo.
+- Raz na kataklizm i nie w czasie wojny z tą religią.
+- Przeciwnicy też pomagają, sobie i Tobie. Wtedy to ich presja rośnie u Ciebie.
+
 ### Modlitwa
 
 Kosztuje 15 ⚑, jedna na turę. Możesz prosić o ratunek dla dotkniętej prowincji albo o łaskę dla całej religii.
@@ -356,7 +366,7 @@ Każdą parę religii opisują trzy liczby od 0 do 100:
 - **Zaufanie:** samo rośnie o 0,5 na turę, ale tylko do 35 w tej samej rodzinie religii, do 20 w spokrewnionej i do 5 w obcej. Rodziny to abrahamowa (islam i trzy Kościoły), irańska (Zoroastryzm) i pogańska. Irańska jest spokrewniona z obiema.
 - **Współpraca gospodarcza:** na starcie 20. Bez wojny rośnie o 0,5 na turę, do 30 przy długiej granicy (co najmniej 3 pary sąsiednich prowincji), do 15 przy krótkiej i do 5 bez granicy.
 
-Okno Świat pokazuje przy zaufaniu **ostatnią jednorazową zmianę**: ile, z jakiego powodu (interdykt, sobór ekumeniczny, wymiana posłów albo legat papieski), kto i w której turze. Powolny wzrost i zaufanie za wspólną wojnę się w niej nie liczą, a zmiana mniejsza niż 0,1 się nie pokazuje. Przy interdykcie, który rzucasz albo który spada na Ciebie, spadek zaufania podaje też podsumowanie tury.
+Okno Świat pokazuje przy zaufaniu **ostatnią jednorazową zmianę**: ile, z jakiego powodu (interdykt, sobór ekumeniczny, wymiana posłów, legat papieski albo pomoc przy kataklizmie), kto i w której turze. Powolny wzrost i zaufanie za wspólną wojnę się w niej nie liczą, a zmiana mniejsza niż 0,1 się nie pokazuje. Przy interdykcie, który rzucasz albo który spada na Ciebie, spadek zaufania podaje też podsumowanie tury.
 
 ### Relacje na początku gry (napięcie / zaufanie)
 
@@ -484,6 +494,7 @@ Komputer płaci tyle samo co Ty i ma te same zakazy. Najważniejsze progi:
 | Interdykt | napięcie co najmniej 50 oraz Twoi kaznodzieje na jego ziemi albo wojna w ostatnich 10 turach; 25% na turę |
 | Koalicja | napięcie co najmniej 50 i powód; 20% na turę |
 | Świątynia | w pokoju i z zapasem prestiżu; 20% na turę |
+| Pomoc przy kataklizmie | zaufanie do właściciela powyżej 20; 25% na turę, najwyżej jedna na turę |
 | Frakcje | koncesja, gdy napięcie przekracza 65 |
 
 Propozycje sojuszu, soboru i patronatu dostajesz najwyżej raz na 10 tur.

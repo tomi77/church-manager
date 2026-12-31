@@ -3,14 +3,16 @@ extends SceneTree
 # Partie z testowym graczem do pomiaru balansu (spec 23, etapy 9b-2, 9d-1, 9d-2, 9e i 11). Uruchamia go measure.py.
 # Ręcznie: godot --headless --path . -s res://tools/balance/measure.gd -- TRYB RELIGIA ZIARNO_OD ZIARNO_DO
 # Tryby: passive (gracz tylko kończy turę), builder (bierny, ale buduje świątynie), pious (bierny, ale modli się, gdy tylko może),
-# both (modli się i buduje), feasting (bierny, ale świętuje, gdy tylko może), active (kaznodzieje i wojny),
+# both (modli się i buduje), feasting (bierny, ale świętuje, gdy tylko może),
+# helping (bierny, ale wysyła pomoc przy każdym cudzym kataklizmie), active (kaznodzieje i wojny),
 # goal (dąży do własnego zwycięstwa). Active i goal modlą się i świętują jak NPC; dążące Religie Arabskie nie świętują.
 # Jedna partia to wiersz: G|religia gracza|ziarno|zwycięzca|powód|tura|1, gdy to własne zwycięstwo zwycięzcy|
 # wierni stron zabici w bitwach|wierni pomagających|świątynie zbudowane|świątynie utracone|
 # kataklizmy (z przejściami zarazy)|zmarli w nich|modlitwy|wysłuchane|wierni przywróceni modlitwą (wszystkie religie)|
+# wysłane pomoce przy kataklizmach|
 # religia:nawrócone prowincje:w tym przez kulturę:święta, po przecinku (schizmy razem jako "schism").
 
-const MODES: Array[String] = ["passive", "builder", "pious", "both", "feasting", "active", "goal"]
+const MODES: Array[String] = ["passive", "builder", "pious", "both", "feasting", "helping", "active", "goal"]
 const MAX_TURNS := VictoryManager.TURN_LIMIT + 60	# zapas: partia bez wyniku to błąd silnika
 
 # Gracze aktywny i dążący.
@@ -46,7 +48,7 @@ var _tally := {}
 const SCHISMS := "schism"	# wspólna nazwa religii ze schizm w kolumnie nawróceń i świąt
 var _spread := {}	# religia -> [nawrócone, w tym przez kulturę, święta]
 # Kolumny kataklizmów i modlitwy.
-const PRAYER_COLUMNS: Array[String] = ["disasters", "disaster_dead", "prayers", "heard", "restored"]
+const PRAYER_COLUMNS: Array[String] = ["disasters", "disaster_dead", "prayers", "heard", "restored", "aid"]
 
 # Modlitw NPC silnik nie zapisuje w zdarzeniach, więc podpatrujemy, o co NPC proszą na ratunek.
 class RescueWatcher extends AIManager:
@@ -65,7 +67,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 4 or not MODES.has(args[0]) or not VictoryManager.UNIQUE_VICTORIES.has(args[1]):
-		printerr("użycie: -- passive|builder|pious|both|feasting|active|goal RELIGIA ZIARNO_OD ZIARNO_DO")
+		printerr("użycie: -- passive|builder|pious|both|feasting|helping|active|goal RELIGIA ZIARNO_OD ZIARNO_DO")
 		quit(1)
 		return
 	_gs = root.get_node("GameState")
@@ -89,7 +91,7 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 	turns.set_ai_override(watcher)
 	while _gs.game_outcome == null and _gs.current_turn < MAX_TURNS:
 		var me: Religion = _gs.get_player_religion()
-		if mode not in ["passive", "pious", "feasting"] and me.defeated_at_turn == -1:
+		if mode not in ["passive", "pious", "feasting", "helping"] and me.defeated_at_turn == -1:
 			_build_temple(me, "builder" if mode == "both" else mode)
 		if mode in ["pious", "both"]:
 			_pray_whenever_possible(me)
@@ -106,6 +108,9 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 				if not goal or me.id != DEFENSIVE:
 					_start_war(me, goal)
 			_fight(me, goal)
+		if mode == "helping":
+			for province: Province in _gs.province_graph.all_provinces():
+				_tally["aid"] += int(AidManager.new().send(_gs, me, province.id))
 		if mode == "feasting":
 			_feast_whenever_possible(me)
 		elif mode == "active" or (mode == "goal" and me.id != ARABIAN):
@@ -134,6 +139,9 @@ func _count_events(player_id: String) -> void:
 			_spread_row(event["from_id"])[2] += 1
 		if _tally.has(event["kind"]):
 			_tally[event["kind"]] += event["amount"] if event["kind"].ends_with("_losses") else 1
+		# Pomoc gracza liczy _play, bo jej zdarzenie nie przetrwa czyszczenia na początku rozliczenia.
+		if event["kind"] == "aid_sent":
+			_tally["aid"] += 1
 		if event["kind"] in ["disaster_started", "plague_spread"]:
 			_tally["disasters"] += 1
 			_tally["disaster_dead"] += event["amount"]

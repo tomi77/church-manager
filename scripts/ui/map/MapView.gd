@@ -159,7 +159,7 @@ func _land_at(at: Vector2) -> String:
 
 # Poseł jest w drodze, więc otwiera prowincję, przez którą idzie; na morzu tę, do której zmierza.
 func _province_of(scene: MapScene) -> String:
-	var here := _land_at(_people.position_of(scene)) if scene.kind == "missionary" and not _people.is_visiting(scene) else ""
+	var here := _land_at(_people.position_of(scene)) if scene.is_travelling() and not _people.is_visiting(scene) else ""
 	return scene.province_id if here == "" else here
 
 func area_at(point: Vector2) -> String:

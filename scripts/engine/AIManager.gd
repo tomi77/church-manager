@@ -559,6 +559,15 @@ func choose_feast_province(state: Node, religion: Religion) -> String:
 func should_feast() -> bool:
 	return rng.randf() < CultureManager.NPC_FEAST_CHANCE
 
+# === Spec 23 etap 9f: pomoc przy kataklizmie ===
+
+func wants_to_aid(state: Node, religion: Religion, province: Province) -> bool:
+	return AidManager.new().block_reason(state, religion, province.id) == "" and DiplomacyManager.new() \
+			.get_or_create_relation(state, religion.id, province.owner).theological_trust > AidManager.NPC_MIN_TRUST
+
+func should_send_aid() -> bool:
+	return rng.randf() < AidManager.NPC_CHANCE
+
 # === Spec 23 etap 9d-2: kataklizmy ===
 # Losy kataklizmów są osobnymi metodami, żeby testy i scenariusze mogły je wyłączyć albo ustawić.
 

@@ -98,7 +98,7 @@ func test_people_keep_a_readable_size_on_screen() -> void:
 
 func test_every_kind_of_scene_has_a_drawing_and_a_hit_area() -> void:
 	var people: MapPeopleLayer = autofree(MapPeopleLayer.new())
-	var kinds: Array = MapScene.PEACE_KINDS + (["battle", "camp", "garrison", "preacher", "missionary"] as Array[String])
+	var kinds: Array = MapScene.PEACE_KINDS + (["battle", "camp", "garrison", "preacher", "missionary", "aid"] as Array[String])
 	for kind: String in kinds:
 		assert_true(people.has_method("_draw_" + kind), kind)
 		assert_has(MapPeopleLayer.HIT, kind)
@@ -370,3 +370,29 @@ func test_a_sailing_missionary_opens_the_province_he_heads_for() -> void:
 	var scene := _first(map, "missionary")
 	assert_true(_travel(map, scene, func(id: String) -> bool: return id == ""))
 	assert_eq(map.province_at(_at(map, scene)), scene.province_id)
+
+# Ludzie z pomocą dochodzą także wtedy, gdy kataklizm skończy się wcześniej, i nigdy nie wracają.
+func test_aid_arrives_stays_and_never_walks_back() -> void:
+	var gs := _make_state()
+	var target: Province = gs.province_graph.get_province("italia_polnocna")
+	target.aided_by = {"slavic_paganism": "morawy"}
+	var map := await _view(gs)
+	var people := _people(map)
+	people.set_process(false)
+	var scene := _first(map, "aid")
+	var walk := MapPeopleLayer._walk_seconds(scene)
+	people.time = scene.started + walk / 2.0
+	var halfway := people.position_of(scene)
+	assert_almost_eq(halfway.distance_to(scene.at.lerp(scene.goal, 0.5)), 0.0, 60.0 / map.zoom)
+	target.aided_by = {}
+	map.refresh()
+	people.set_process(false)
+	assert_has(people.scenes, scene, "idzie dalej po końcu kataklizmu")
+	assert_eq(people.position_of(scene), halfway)
+	people.time = scene.started + walk + 1.0
+	assert_true(people.is_visiting(scene))
+	assert_true(people.is_shown(scene))
+	people.time = scene.started + walk + MapPeopleLayer.MIN_VISIT_SECONDS + 0.1
+	assert_false(people.is_shown(scene), "rozeszli się po mieście, zamiast wracać")
+	people._process(0.0)
+	assert_does_not_have(people.scenes, scene)

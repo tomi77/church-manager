@@ -22,7 +22,7 @@ const DRAW_MARGIN := 45.0		# zasięg rysunku scenki poza jej punktem
 const HIT := {	# obszar trafienia w jednostkach ludzika
 	"battle": Rect2(-34, -24, 68, 40), "camp": Rect2(-24, -24, 50, 36), "garrison": Rect2(-22, -24, 44, 36),
 	"feast": Rect2(-24, -22, 48, 36),
-	"preacher": Rect2(-24, -20, 60, 34), "missionary": Rect2(-10, -18, 20, 30), "farmer": Rect2(-12, -14, 34, 28),
+	"preacher": Rect2(-24, -20, 60, 34), "missionary": Rect2(-10, -18, 20, 30), "aid": Rect2(-18, -20, 36, 32), "farmer": Rect2(-12, -14, 34, 28),
 	"shepherd": Rect2(-20, -14, 46, 28), "caravan": Rect2(-28, -14, 60, 28), "monk": Rect2(-9, -14, 20, 28),
 	"boat": Rect2(-14, -18, 28, 26),
 }
@@ -52,18 +52,18 @@ func _ready() -> void:
 	_update_process()
 
 func set_scenes(list: Array[MapScene]) -> void:
-	var is_envoy := func(scene: MapScene) -> bool: return scene.kind == "missionary"
-	scenes = _with_envoys(list) if list.any(is_envoy) or scenes.any(is_envoy) else list
+	var travels := func(scene: MapScene) -> bool: return scene.is_travelling()
+	scenes = _with_envoys(list) if list.any(travels) or scenes.any(travels) else list
 	_update_process()
 	queue_redraw()
 
-# Trwające poselstwo zachowuje swoją scenkę, a skończone dochodzi do domu.
+# Trwające poselstwo zachowuje swoją scenkę, a skończone dochodzi do domu. Pomoc tylko dochodzi do celu: ludzie tam zostają.
 func _with_envoys(list: Array[MapScene]) -> Array[MapScene]:
 	var out: Array[MapScene] = []
 	var current := {}
 	for scene in list:
-		if scene.kind == "missionary":
-			var key := [scene.religion_id, scene.other_id, scene.refused]
+		if scene.is_travelling():
+			var key := [scene.kind, scene.religion_id, scene.province_id if scene.kind == "aid" else scene.other_id, scene.refused]
 			if _envoys.has(key):
 				scene = _envoys[key]
 			else:
@@ -72,7 +72,7 @@ func _with_envoys(list: Array[MapScene]) -> Array[MapScene]:
 			current[key] = scene
 		out.append(scene)
 	for scene in scenes:
-		if scene.kind != "missionary" or scene in current.values() or not animated:
+		if not scene.is_travelling() or scene in current.values() or not animated:
 			continue
 		if scene.leaving < 0.0:
 			scene.leaving = maxf(time, scene.started + _walk_seconds(scene) + MIN_VISIT_SECONDS)
@@ -84,7 +84,7 @@ func _with_envoys(list: Array[MapScene]) -> Array[MapScene]:
 func _set_out(scene: MapScene) -> void:
 	scene.started = time
 	var taken: Array = (scenes + _envoys.values()).filter(func(other: MapScene) -> bool:
-		return other != scene and other.kind == "missionary" and other.goal == scene.goal).map(func(other: MapScene) -> int: return other.slot)
+		return other != scene and other.is_travelling() and other.goal == scene.goal).map(func(other: MapScene) -> int: return other.slot)
 	while scene.slot in taken:
 		scene.slot += 1
 	if scene.refused:
@@ -111,12 +111,12 @@ static func _smooth(route: PackedByteArray, kind: int) -> void:
 static func _walk_seconds(scene: MapScene) -> float:
 	return minf(scene.at.distance_to(scene.goal) / WALK_SPEED, MAX_WALK_SECONDS)
 
-# Wróciło i nie ma go już w stanie gry.
+# Wróciło (pomoc: rozeszła się po mieście) i nie ma go już w stanie gry.
 func _is_over(scene: MapScene) -> bool:
-	return scene.kind == "missionary" and not scene in _envoys.values() and _is_home(scene)
+	return scene.is_travelling() and not scene in _envoys.values() and _is_home(scene)
 
 func _is_home(scene: MapScene) -> bool:
-	return scene.leaving >= 0.0 and time >= scene.leaving + _walk_seconds(scene)
+	return scene.leaving >= 0.0 and time >= scene.leaving + (0.0 if scene.kind == "aid" else _walk_seconds(scene))
 
 func set_animated(on: bool) -> void:
 	animated = on
@@ -138,13 +138,13 @@ static func screen_scale(zoom: float) -> float:
 	return clampf(zoom * SCALE_PER_ZOOM, MIN_SCALE, MAX_SCALE)
 
 func is_shown(scene: MapScene) -> bool:
-	if scene.kind == "missionary" and animated and _is_home(scene):
+	if scene.is_travelling() and animated and _is_home(scene):
 		return false
 	return not scene.is_peaceful() or peace_alpha > 0.0
 
 # Punkt mapy, w którym scenka jest teraz.
 func position_of(scene: MapScene) -> Vector2:
-	if scene.kind == "missionary":
+	if scene.is_travelling():
 		var way := _journey(scene).x
 		return scene.at.lerp(scene.goal, way) + _beside_town(scene) * way / map.zoom
 	if not WANDER.has(scene.kind) or not animated:
@@ -158,7 +158,7 @@ func _beside_town(scene: MapScene) -> Vector2:
 	return Vector2(x, (-6.0 - 30.0 * (scene.slot / 2)) * size_)
 
 func is_visiting(scene: MapScene) -> bool:
-	return scene.kind == "missionary" and _journey(scene).y == 0.0
+	return scene.is_travelling() and _journey(scene).y == 0.0
 
 # Scenka pod punktem widoku; ta narysowana później leży na wierzchu.
 func scene_at(point: Vector2) -> MapScene:
@@ -184,7 +184,7 @@ func _journey(scene: MapScene) -> Vector2:
 	var walk := maxf(_walk_seconds(scene), 0.01)
 	if time < scene.started + walk:
 		return Vector2((time - scene.started) / walk, 1)
-	if scene.leaving < 0.0 or time < scene.leaving:
+	if scene.kind == "aid" or scene.leaving < 0.0 or time < scene.leaving:
 		return Vector2(1, 0)
 	return Vector2(maxf(0.0, 1.0 - (time - scene.leaving) / walk), -1)
 
@@ -303,12 +303,32 @@ func _draw_missionary(scene: MapScene) -> void:
 		_put(MapFigures.prop("gift"), Vector2(9, 5))
 		return
 	var flip := (scene.goal.x - scene.at.x) * way < 0.0
-	if scene.sea[mini(int(_journey(scene).x * scene.sea.size()), scene.sea.size() - 1)] == 1:
-		_put(MapFigures.prop("boat", _color(scene.religion_id)), Vector2(0, 4 + _wave(scene, 2.0)), 1.0, _wave(scene, 1.6) * 0.06, flip)
+	if _draw_crossing(scene, flip):
 		return
 	_put(envoy, Vector2.ZERO, 1.0, 0.0, flip)
 	if way > 0.0 or scene.refused:	# przyjęte dary zostają u gospodarzy
 		_put(MapFigures.prop("gift"), Vector2(-5 if flip else 5, 1), 0.9)
+
+# Łódź zamiast ludzi, gdy droga prowadzi teraz przez morze.
+func _draw_crossing(scene: MapScene, flip: bool) -> bool:
+	if scene.sea[mini(int(_journey(scene).x * scene.sea.size()), scene.sea.size() - 1)] == 0:
+		return false
+	_put(MapFigures.prop("boat", _color(scene.religion_id)), Vector2(0, 4 + _wave(scene, 2.0)), 1.0, _wave(scene, 1.6) * 0.06, flip)
+	return true
+
+# Kilkoro ludzi z tobołkami, a nie jeden poseł: ci nie wracają.
+func _draw_aid(scene: MapScene) -> void:
+	var walking := _journey(scene).y != 0.0
+	var flip := walking and scene.goal.x < scene.at.x
+	if walking and _draw_crossing(scene, flip):
+		return
+	var places: Array[Vector2] = [Vector2(1, -5), Vector2(-10, 1), Vector2(10, 2)]
+	for i in places.size():
+		var nod := 0.0 if walking else maxf(0.0, _wave(scene, 2.4, i * 1.7)) * 1.2
+		_put(MapFigures.person(_color(scene.religion_id), MapFigures.hat_for(scene.religion_id, false) if i != 1 else "",
+			walking and _is_stride(scene, i * 0.1)), places[i] - Vector2(0, nod), 0.9, 0.0, flip)
+	_put(MapFigures.prop("gift"), Vector2(-15 if flip else 15, 4), 0.8)
+	_put(MapFigures.prop("gift"), Vector2(-5, 6), 0.7)
 
 func _teacher(scene: MapScene, at: Vector2) -> void:
 	_put(MapFigures.prop("light"), at + Vector2(0, -6), 1.0 + _wave(scene, 2.0) * 0.06)

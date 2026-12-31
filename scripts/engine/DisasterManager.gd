@@ -68,6 +68,7 @@ func end(province: Province, first_free_turn: int) -> void:
 	province.disaster = ""
 	province.disaster_end_turn = 0
 	province.disaster_losses = 0
+	province.aided_by = {}
 
 # Ilu zginie od trwającego głodu albo zarazy przy takiej liczbie wiernych; poniżej połowy stanu ze startu nikt.
 func turn_loss(province: Province, population: int) -> int:
@@ -80,6 +81,7 @@ func turns_left(state: Node, province: Province) -> int:
 func _begin(state: Node, province: Province, kind: String) -> int:
 	province.disaster = kind
 	province.disaster_losses = 0
+	province.aided_by = {}
 	province.disaster_end_turn = state.current_turn \
 			+ (EARTHQUAKE_PRAYER_TURNS if kind == EARTHQUAKE else LASTING_TURNS - 1)
 	if kind == EARTHQUAKE:

@@ -2,7 +2,7 @@
 """Pomiar balansu (spec 23): wiele partii z testowym graczem w kilku procesach Godota naraz.
 
 Przykłady:
-    python3 tools/balance/measure.py passive builder pious both feasting active goal
+    python3 tools/balance/measure.py passive builder pious both feasting helping active goal
     python3 tools/balance/measure.py goal --religion islam
 Domyślnie 50 ziaren na każdą z 7 religii gracza, czyli 350 partii na tryb.
 NPC nie losują ze stałego ziarna, więc kolejne pomiary różnią się od siebie.
@@ -17,7 +17,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-MODES = ["passive", "builder", "pious", "both", "feasting", "active", "goal"]
+MODES = ["passive", "builder", "pious", "both", "feasting", "helping", "active", "goal"]
 RELIGIONS = ["islam", "western_christianity", "eastern_christianity", "zoroastrianism",
              "coptic_christianity", "arabian_paganism", "slavic_paganism"]
 SEEDS = 50
@@ -50,7 +50,7 @@ def report(mode, games, errors, expected):
     if len(games) < 2:
         return
     # religia gracza, ziarno, zwycięzca, powód, tura, czy własne, zabici stron, zabici pomagających, świątynie, utracone,
-    # kataklizmy, zmarli w nich, modlitwy, wysłuchane, przywróceni, nawrócenia i święta
+    # kataklizmy, zmarli w nich, modlitwy, wysłuchane, przywróceni, pomoce, nawrócenia i święta
     turns = [int(game[4]) for game in games]
     low, median, high = statistics.quantiles(turns, n=4)
     print(f"  tura końca: mediana {median:g}, kwartyle {low:g} i {high:g}")
@@ -73,12 +73,12 @@ def report(mode, games, errors, expected):
     means = [statistics.mean(int(game[column]) for game in games) for column in range(6, 10)]
     print("  średnio na partię: zabici stron {:.0f}, zabici pomagających {:.0f}, "
           "świątynie {:.1f}, utracone {:.1f}".format(*means))
-    means = [statistics.mean(int(game[column]) for game in games) for column in range(10, 15)]
+    means = [statistics.mean(int(game[column]) for game in games) for column in range(10, 16)]
     print("  średnio na partię: kataklizmy {:.1f}, zmarli w nich {:.0f}, modlitwy {:.1f}, "
-          "wysłuchane {:.1f}, przywróceni {:.0f}".format(*means))
+          "wysłuchane {:.1f}, przywróceni {:.0f}, pomoce {:.1f}".format(*means))
     spread = collections.defaultdict(lambda: [0, 0, 0])
     for game in games:
-        for entry in filter(None, game[15].split(",")):
+        for entry in filter(None, game[16].split(",")):
             religion, *counts = entry.split(":")
             spread[religion] = [total + int(count) for total, count in zip(spread[religion], counts)]
     print("  średnio na partię, nawrócone prowincje (w tym przez kulturę) i święta:")

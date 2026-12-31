@@ -10,6 +10,7 @@ signal province_defended(province_id: String)
 signal own_action_used(province_id: String)
 signal temple_ordered(province_id: String)
 signal prayed(province_id: String)
+signal aid_sent(province_id: String)
 signal feast_started(province_id: String)
 
 var state: Node = null
@@ -38,7 +39,8 @@ func _ready() -> void:
 	_actions.own_action_used.connect(_on_own_action)
 	_defense.reacted.connect(_on_defended)
 	_temple.ordered.connect(_on_temple)
-	_disaster.prayed.connect(_on_prayed)
+	_disaster.prayed.connect(_on_disaster_action.bind("prayed"))
+	_disaster.aid_sent.connect(_on_disaster_action.bind("aid_sent"))
 	_culture.started.connect(_on_feast)
 
 func bind_state(s: Node) -> void:
@@ -137,12 +139,12 @@ func _on_feast(province_id: String) -> void:
 	_temple.guard_clicks()
 	_actions.guard_clicks()
 
-# Wynik modlitwy przesuwa to, co pod nim: święto, świątynię i akcje.
-func _on_prayed(province_id: String) -> void:
+# Wynik modlitwy i pomocy przesuwa to, co pod nim: święto, świątynię i akcje.
+func _on_disaster_action(province_id: String, signal_name: String) -> void:
 	_culture.guard_clicks()
 	_temple.guard_clicks()
 	_actions.guard_clicks()
-	emit_signal("prayed", province_id)
+	emit_signal(signal_name, province_id)
 	refresh()
 	_culture.guard_clicks()
 	_temple.guard_clicks()

@@ -227,14 +227,14 @@ func test_block_reasons_under_the_button() -> void:
 	panel.refresh()
 	assert_eq(_text(section, "%ReasonLabel"), ProvinceActions.DEFEATED_TEXT)
 
-func test_abroad_only_the_description() -> void:
+func test_abroad_the_description_and_no_prayer() -> void:
 	var state := _state()
 	var p: Province = state.province_graph.get_province("mekka")
 	_strike(state, p, PLAGUE)
 	var section: DisasterSection = _panel(state, p).get_node("%Disaster")
 	assert_true(section.visible)
 	assert_eq(_text(section, "%InfoLabel"), "Kataklizm: zaraza. Potrwa jeszcze %s. Wierni nie przybywają." % UIConstants.turns_text(_dm.turns_left(state, p)))
-	for node: String in ["%PrayButton", "%EffectLabel", "%ChanceLabel", "%ReasonLabel", "%ResultLabel"]:
+	for node: String in ["%PrayButton", "%ChanceLabel", "%ReasonLabel", "%ResultLabel"]:
 		assert_false(section.get_node(node).visible, node)
 
 # ---------- wierni ----------
@@ -573,3 +573,82 @@ func test_the_end_of_an_earthquake_has_no_line() -> void:
 	var state := _state()
 	state.record_event("disaster_ended", WEST, "", _own(state).id, 0, QUAKE)
 	assert_eq(TurnSummary.build(state), {})
+
+# --- Pomoc (etap 9f) ---
+
+func _foreign(state: Node) -> Province:
+	return state.province_graph.get_province("italia_polnocna")
+
+func test_foreign_disaster_offers_aid_with_its_effect() -> void:
+	var state := _state(SLAVS)
+	var p := _foreign(state)
+	var rel := DiplomacyManager.new().get_or_create_relation(state, SLAVS, WEST)
+	rel.theological_trust = 20.0
+	rel.military_tension = 30.0
+	_strike(state, p, FAMINE)
+	p.population = 350
+	var section: DisasterSection = _panel(state, p).get_node("%Disaster")
+	var button: Button = section.get_node("%AidButton")
+	assert_true(button.visible)
+	assert_false(button.disabled)
+	assert_false(section.get_node("%PrayButton").visible)
+	assert_eq(button.text, "Wyślij pomoc (50 wiernych)")
+	assert_eq(_text(section, "%EffectLabel"), "Wyruszą z miejsca: %s, i zostaną tu na stałe. Twoja presja +12,5, zaufanie +8, napięcie −10."
+		% AidManager.new().source(state, SLAVS, p.id).display_name)
+
+func test_own_or_calm_province_offers_no_aid() -> void:
+	var state := _state()
+	var p := _own(state)
+	_strike(state, p, FAMINE)
+	assert_false(_panel(state, p).get_node("%Disaster").get_node("%AidButton").visible)
+	assert_false(_panel(state, state.province_graph.get_province("mekka")).get_node("%Disaster").visible)
+
+func test_sending_aid_moves_people_once_and_survives_a_double_click() -> void:
+	var state := _state(SLAVS)
+	var p := _foreign(state)
+	_strike(state, p, FAMINE)
+	var panel := _panel(state, p)
+	watch_signals(panel)
+	var section: DisasterSection = panel.get_node("%Disaster")
+	var before := p.population
+	var button: Button = section.get_node("%AidButton")
+	InputGuard.expire(section)
+	button.emit_signal("pressed")
+	button.emit_signal("pressed")
+	assert_eq(p.population, before + AidManager.PEOPLE)
+	assert_signal_emit_count(panel, "aid_sent", 1)
+	assert_true(button.disabled)
+	assert_eq(_text(section, "%ReasonLabel"), "Twoja pomoc już tu dotarła. Wysyła się ją raz na kataklizm.")
+	assert_false(section.get_node("%EffectLabel").visible)
+
+func test_the_click_that_opened_the_panel_sends_nothing() -> void:
+	var state := _state(SLAVS)
+	var p := _foreign(state)
+	_strike(state, p, FAMINE)
+	var panel: ProvinceDetailPanel = PanelScene.instantiate()
+	add_child_autofree(panel)
+	panel.bind_state(state)
+	panel.set_province(p.id)
+	panel.get_node("%Disaster").get_node("%AidButton").emit_signal("pressed")
+	assert_eq(p.aided_by, {})
+
+func test_blocked_aid_says_why() -> void:
+	var state := _state(SLAVS)
+	var p := _foreign(state)
+	_strike(state, p, FAMINE)
+	var section: DisasterSection = _panel(state, p).get_node("%Disaster")
+	var war := War.new()
+	war.attacker_id = SLAVS
+	war.defender_id = WEST
+	state.active_wars.append(war)
+	section.refresh()
+	assert_true(section.get_node("%AidButton").disabled)
+	assert_eq(_text(section, "%ReasonLabel"), "Nie pomożesz religii, z którą prowadzisz wojnę.")
+	state.active_wars.clear()
+	for province: Province in state.province_graph.provinces_with_owner(SLAVS):
+		province.population = 500
+	section.refresh()
+	assert_string_contains(_text(section, "%ReasonLabel"), "połowa stanu z początku gry")
+
+func test_world_window_names_aid_as_the_reason_of_trust() -> void:
+	assert_eq(DiplomacyTexts.trust_reason("aid", SLAVS), "pomoc przy kataklizmie")

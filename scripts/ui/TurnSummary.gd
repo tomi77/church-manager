@@ -184,6 +184,8 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"sacred_fire": return "Święty Ogień usuwa z Twojej prowincji obcą presję: %s (%s)." % [province, other]
 		"mecca_fair": return "Targ w Mekce, korzysta: %s." % other
 		"war_prestige": return "Prestiż za wynik wojny: %+d (przeciwnik: %s)." % [event["amount"], other]
+		# Tekst tylko dla test_every_event_kind_has_a_text: skutek własnej pomocy widać od razu w panelu prowincji.
+		"aid_sent": return "Wysyłasz pomoc: %s (%s)." % [province, other]
 		"temple_built", "temple_lost": return _temple_text(event, state)
 		"prayer_heard", "prayer_unheard": return _prayer_text(event, state)
 	return _unknown_kind(event)
@@ -246,6 +248,8 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"sacred_fire": return "Święty Ogień usuwa Twoją presję i jeszcze przez %s nie dopuszcza nowej: %s (%s)." % [
 			UIConstants.turns_text(OwnActionManager.FIRE_TURNS - 1), province, other]
 		"mecca_fair": return "Targ w Mekce: współpraca gospodarcza rośnie o %d (%s)." % [event["amount"], other]
+		"aid_sent": return "Pomoc po kataklizmie: %s, przybywa wiernych: %d (przysyła: %s). Zaufanie między Wami rośnie, ale obca presja też." % [
+			province, event["amount"], other]
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 		"battle_losses", "support_losses": return ""	# gracz czyta tylko o swoich stratach
 		"temple_built", "temple_lost": return ""	# świątynie nie mają drugiej strony

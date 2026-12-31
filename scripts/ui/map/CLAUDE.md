@@ -19,6 +19,7 @@ Przeczytaj przed zmianą w `scripts/ui/map/`, `data/map_geometry.json`, `tools/m
 - Ludziki (spec 24b): `MapScenes.build(state)` zamienia stan gry na listę `MapScene` (same dane, bez losowania, więc odświeżenie nikogo nie przestawia), miejsca wylicza raz `MapSpots`, a `MapPeopleLayer` rysuje je siatkami z `MapFigures`.
 - Pozycja zależy tylko od scenki i `time`.
 - Wymiana posłów to w silniku dwie misje, a na mapie jedna scenka `missionary`: poselstwo inicjatora ze skrzynią darów, bez poświaty, laski i kaptura, które ma tylko `preacher`. Warstwa pamięta trwające poselstwa (`_envoys`): ruszają, gdy się pojawią, są w gościnie do końca wymiany i same wracają, a odprawione (`refused`, z `RelationState.envoy_outcome`) zawracają ze skrzynią. Idą z miasta do miasta i stają obok niego (`_beside_town`, kilka naraz według `slot`).
+- Pomoc przy kataklizmie (spec 23, etap 9f) to scenka `aid` z `Province.aided_by`: grupka idzie tą samą drogą co poselstwo (`MapScene.is_travelling`), stoi przy mieście do końca kataklizmu i znika, nigdy nie wraca. Przycisk pomocy jest w `DisasterSection` u obcych.
 - Nowy rodzaj scenki wymaga `_draw_<rodzaj>` i wpisu w `HIT`, a pokojowy także w `MapScene.PEACE_KINDS` i `MapScenes.PEACE_BY_TERRAIN`/`PEACE_TEXTS`.
 - Ruch działa tylko na widocznej mapie i przy włączonym `MapPeopleLayer.animated` (statyczne; test, który je zmienia, przywraca `true`).
 - Warstwa ma ustawiony `canvas_item_set_custom_rect`; bez niego silnik z bliska nie rysuje niczego.

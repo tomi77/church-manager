@@ -2,7 +2,7 @@
 
 Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zasady są w głównym `CLAUDE.md`.
 
-- **`TurnManager.process_turn(state)`** — orchestrates the end-of-turn pipeline in fixed order: clear `pending_peace_offers`, `pending_condemnations`, `pending_proposals`, `pending_coalition_invites`, refuse unanswered `pending_support_calls`, clear `turn_events` (świeże zdarzenia z `PLAYER_TURN_KINDS` zostają) → idea expiry → NPC own actions → NPC prayers → NPC feasts → passive pressure (z kulturą pogan) → province prestige (holy sites, cecha Umma) → faction tensions → NPC faction responses → schisms → preachers (missions, pressure decay, NPC defence, conversion) → NPC scholar dispatch → NPC preacher dispatch → scholar missions → believer exodus → disasters (losses, spread, new one) → believer growth → temples (prestige, completion) → NPC temples → war weariness decay → peace prestige → active wars → NPC defeat resolution → NPC strikes (attacker, then defender) → NPC peace offers → NPC war declarations → NPC interdicts → NPC coalitions → NPC diplomacy → missionaries → diplomacy → resources → vassal revolts → `state.advance_turn()` → VictoryManager.check. Loaders (`ReligionLoader`, `ProvinceLoader`) parse JSON fixtures from `data/` (e.g. `provinces_historical.json` — 26 provinces with neighbors; shapes live in `map_geometry.json`).
+- **`TurnManager.process_turn(state)`** — orchestrates the end-of-turn pipeline in fixed order: clear `pending_peace_offers`, `pending_condemnations`, `pending_proposals`, `pending_coalition_invites`, refuse unanswered `pending_support_calls`, clear `turn_events` (świeże zdarzenia z `PLAYER_TURN_KINDS` zostają) → idea expiry → NPC own actions → NPC prayers → NPC feasts → NPC disaster aid → passive pressure (z kulturą pogan) → province prestige (holy sites, cecha Umma) → faction tensions → NPC faction responses → schisms → preachers (missions, pressure decay, NPC defence, conversion) → NPC scholar dispatch → NPC preacher dispatch → scholar missions → believer exodus → disasters (losses, spread, new one) → believer growth → temples (prestige, completion) → NPC temples → war weariness decay → peace prestige → active wars → NPC defeat resolution → NPC strikes (attacker, then defender) → NPC peace offers → NPC war declarations → NPC interdicts → NPC coalitions → NPC diplomacy → missionaries → diplomacy → resources → vassal revolts → `state.advance_turn()` → VictoryManager.check. Loaders (`ReligionLoader`, `ProvinceLoader`) parse JSON fixtures from `data/` (e.g. `provinces_historical.json` — 26 provinces with neighbors; shapes live in `map_geometry.json`).
 
 ## Zasady wspólne (spec 23)
 
@@ -189,6 +189,12 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Siłę armii poza konkretną bitwą bierz tylko z `WarManager.army_breakdown` (składniki sumują się do `total`); liczy z tych samych czynników co `compute_army_strength`, więc nowy mnożnik dodaj w `_army_factors` i `_army_power`.
 - Czy przesunięcie doktryny drażni frakcję, mówi `TurnManager.raises_tension`, wspólnie dla rozliczenia i karty frakcji.
 - Ostrzeżenia o porażce i limicie tur czytają `VictoryManager.defeat_countdowns`, `turns_to_limit` i `rank_of`; liczby tur muszą zgadzać się z tym, kiedy `check` kończy grę. `defeat_countdowns` podaje tylko najbliższą porażkę i pomija te, które wypadłyby po limicie tur. Nowy licznik porażki w `DEFEAT_COUNTERS` wymaga też tekstu w `AlertBar._refresh_defeat` (totalnej schizmy tam nie ma, bo jej odliczanie jest niepewne).
+
+## Etap 9f: pomoc przy kataklizmie
+
+- `AidManager` ma liczby, bramkę (`block_reason`), skąd idą ludzie (`source`) i skutek po obcięciu (`effect`); `send`, NPC i UI liczą tymi samymi metodami. Suma wiernych świata się nie zmienia, a pomoc może przekroczyć limit wzrostu prowincji.
+- Kto pomógł, pamięta `Province.aided_by` (religia → prowincja, z której przyszli); zeruje je początek i koniec kataklizmu, a zmiana właściciela nie.
+- NPC: warunek w `AIManager.wants_to_aid`, los w `should_send_aid`. Pomoc nie jest atakiem, więc nie znosi ochrony początku gry.
 
 ## Historia planów 13–22
 

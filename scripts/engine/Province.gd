@@ -19,6 +19,7 @@ const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje 
 @export var disaster: String = ""		# trwający kataklizm (DisasterManager.KINDS); "" = brak (spec 23, etap 9d-2)
 @export var disaster_end_turn: int = 0	# rozliczenie, w którym się kończy
 @export var disaster_losses: int = 0	# zabici przez trwający kataklizm; część wraca po modlitwie
+@export var aided_by: Dictionary = {}	# trwający kataklizm: religia, która pomogła → skąd przyszli jej ludzie (etap 9f)
 @export var growth_blocked_turn: int = 0	# tura z ubytkiem od głodu albo zarazy: wtedy bez wzrostu
 @export var plague_immune_until: int = 0	# tura, do której (wyłącznie) zaraza tu nie wybuchnie
 @export var position: Vector2 = Vector2.ZERO

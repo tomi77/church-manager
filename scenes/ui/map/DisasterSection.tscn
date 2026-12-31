@@ -13,6 +13,11 @@ autowrap_mode = 3
 unique_name_in_owner = true
 autowrap_mode = 3
 
+[node name="AidButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+
 [node name="ResultLabel" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
