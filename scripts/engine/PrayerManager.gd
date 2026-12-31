@@ -108,9 +108,11 @@ func restore_share(religion: Religion, kind: String) -> float:
 	return RESTORE_LASTING_MONOTHEIST if mono else RESTORE_LASTING_POLYTHEIST
 
 # Ilu wiernych wróci po wysłuchanej modlitwie: część strat, ale nie ponad limit prowincji.
+# Ludzie z cudzej pomocy nie zabierają im miejsca.
 func restorable(religion: Religion, province: Province) -> int:
 	var share := roundi(province.disaster_losses * restore_share(religion, province.disaster))
-	return mini(share, maxi(0, LandManager.new().population_cap(province) - province.population))
+	return mini(share, maxi(0,
+		LandManager.new().population_cap(province) + AidManager.new().newcomers(province) - province.population))
 
 func strength_bonus(religion: Religion) -> float:
 	return STRENGTH_BONUS_MONOTHEIST if is_monotheist(religion) else STRENGTH_BONUS_POLYTHEIST

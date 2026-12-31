@@ -275,9 +275,9 @@ Podsumowanie tury wymienia też kataklizmy u innych religii, a dymek nad miastem
 
 W panelu cudzej prowincji z kataklizmem możesz wysłać pomoc: 50 swoich wiernych, bez kosztu w prestiżu.
 
-- **Ludzie naprawdę się przenoszą:** ubywa ich w Twojej najbliższej prowincji, którą na to stać (musi w niej zostać co najmniej połowa stanu z początku gry), a przybywa na miejscu, na stałe.
+- **Ludzie naprawdę się przenoszą:** ubywa ich w Twojej najbliższej prowincji, którą na to stać (musi w niej zostać co najmniej połowa stanu z początku gry i nie może jej okupować wróg), a przybywa na miejscu, na stałe.
 - **Twoja presja rośnie** o udział przybyszów wśród mieszkańców, najwyżej o 15. W prowincji z 350 wiernymi to +12,5. Święty Ogień tej presji nie dopuszcza.
-- **Zaufanie +8, napięcie −10.** Nikt nie odmawia, ale kataklizm trwa tyle samo.
+- **Zaufanie +8, napięcie −10.** Nikt nie odmawia, ale kataklizm trwa tyle samo. Przybysze nie zmniejszają zwrotu strat po modlitwie.
 - Raz na kataklizm i nie w czasie wojny z tą religią.
 - Przeciwnicy też pomagają, sobie i Tobie. Wtedy to ich presja rośnie u Ciebie.
 
@@ -494,7 +494,7 @@ Komputer płaci tyle samo co Ty i ma te same zakazy. Najważniejsze progi:
 | Interdykt | napięcie co najmniej 50 oraz Twoi kaznodzieje na jego ziemi albo wojna w ostatnich 10 turach; 25% na turę |
 | Koalicja | napięcie co najmniej 50 i powód; 20% na turę |
 | Świątynia | w pokoju i z zapasem prestiżu; 20% na turę |
-| Pomoc przy kataklizmie | zaufanie do właściciela powyżej 20; 25% na turę, najwyżej jedna na turę |
+| Pomoc przy kataklizmie | zaufanie do właściciela powyżej 20; 25% na turę dla każdej takiej prowincji, najwyżej jedna pomoc na turę |
 | Frakcje | koncesja, gdy napięcie przekracza 65 |
 
 Propozycje sojuszu, soboru i patronatu dostajesz najwyżej raz na 10 tur.

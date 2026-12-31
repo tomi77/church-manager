@@ -1487,13 +1487,13 @@ Krótkie efekty bez muzyki, wygenerowane własnym skryptem, więc bez cudzej lic
 Pomysł użytkownika: wysłani ludzie naprawdę ubywają u wysyłającego, zostają na miejscu i zwiększają presję jego religii.
 
 - **Akcja „Wyślij pomoc”** w panelu cudzej prowincji z trwającym kataklizmem. Bez kosztu w prestiżu, raz na kataklizm i religię, nie w czasie wojny z właścicielem.
-- **Ludzie:** 50 wiernych z najbliższej własnej prowincji, którą na to stać (zostaje co najmniej połowa stanu ze startu). Tylu samo przybywa u celu, na stałe.
+- **Ludzie:** 50 wiernych z najbliższej własnej prowincji, którą na to stać (zostaje co najmniej połowa stanu ze startu, prowincja nie jest okupowana). Tylu samo przybywa u celu, na stałe.
 - **Presja** wysyłającego u celu rośnie o udział przybyszów w liczbie mieszkańców po przybyciu, najwyżej o 15. Prowincja chroniona Świętym Ogniem nie przyjmuje presji.
 - **Zaufanie +8, napięcie −10.** Odmowy nie ma. Kataklizm trwa tyle samo.
 - **NPC** też pomagają, sobie i graczowi; podsumowanie tury mówi, kto i ilu przysłał.
 - **Mapa:** grupka ludzi idzie do miasta celu i tam zostaje.
 
-NPC pomaga, gdy ufa właścicielowi powyżej 20, z szansą 25% na turę i prowincję, najwyżej raz na turę.
+NPC pomaga, gdy ufa właścicielowi powyżej 20, z szansą 25% na turę i prowincję, najwyżej raz na turę i nie w ostatnim rozliczeniu kataklizmu.
 
 **Pomiar na prototypie** (350 partii na wersję, zero błędów; liczby przyjęte 2026-12-31):
 

@@ -561,8 +561,9 @@ func should_feast() -> bool:
 
 # === Spec 23 etap 9f: pomoc przy kataklizmie ===
 
+# W ostatnim rozliczeniu kataklizmu już nie: ludzie doszliby po wszystkim, a mapa by ich nie pokazała.
 func wants_to_aid(state: Node, religion: Religion, province: Province) -> bool:
-	return AidManager.new().block_reason(state, religion, province.id) == "" and DiplomacyManager.new() \
+	return state.current_turn < province.disaster_end_turn and AidManager.new().block_reason(state, religion, province.id) == "" and DiplomacyManager.new() \
 			.get_or_create_relation(state, religion.id, province.owner).theological_trust > AidManager.NPC_MIN_TRUST
 
 func should_send_aid() -> bool:

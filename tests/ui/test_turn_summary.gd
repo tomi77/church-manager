@@ -148,10 +148,10 @@ func test_the_player_hears_only_about_aid_for_himself() -> void:
 	var state := _state(EAST)
 	state.record_event("aid_sent", WEST, "islam", "mekka", 50)
 	assert_eq(TurnSummary.build(state), {})
-	state.record_event("aid_sent", WEST, EAST, "karthago", 50)
-	assert_eq(TurnSummary.build(state)["own"], [
-		"Pomoc po kataklizmie: Kartagina, przybywa wiernych: 50 (przysyła: %s). Zaufanie między Wami rośnie, ale obca presja też."
-			% state.get_religion(WEST).display_name])
+	state.record_event("aid_sent", WEST, EAST, "karthago", 50, AidManager.PRESSURE_TAG)
+	state.record_event("aid_sent", WEST, EAST, "karthago", 50)	# Święty Ogień: bez presji
+	var line: String = "Pomoc po kataklizmie: Kartagina, przybywa wiernych: 50 (przysyła: %s)." % state.get_religion(WEST).display_name
+	assert_eq(TurnSummary.build(state)["own"], [line + " Z nimi rośnie presja tej religii.", line])
 
 func test_battle_losses_of_one_war_share_a_line() -> void:
 	var state := _state(EAST)

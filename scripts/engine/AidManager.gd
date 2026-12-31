@@ -7,6 +7,7 @@ const PEOPLE := 50
 const MAX_PRESSURE := 15.0
 const TRUST := 8.0
 const TENSION_DROP := 10.0
+const PRESSURE_TAG := "pressure"	# third_id zdarzenia "aid_sent", gdy presja pomagającego wzrosła
 const NPC_MIN_TRUST := 20.0		# NPC pomaga dopiero powyżej takiego zaufania
 const NPC_CHANCE := 0.25		# na turę i prowincję, której może pomóc
 
@@ -28,10 +29,15 @@ func block_reason(state: Node, helper: Religion, province_id: String) -> String:
 		return "war"
 	return "people" if source(state, helper.id, province_id) == null else ""
 
-# Skąd pójdą ludzie: najbliższa (liczbą granic) własna prowincja, którą na to stać, z równie bliskich najludniejsza.
-# Bez drogi lądem dowolna. null = żadna.
+# Skąd pójdą ludzie: najbliższa (liczbą granic) własna prowincja, którą na to stać i której nie okupuje wróg,
+# z równie bliskich najludniejsza. Bez drogi lądem dowolna. null = żadna.
 func source(state: Node, helper_id: String, target_id: String) -> Province:
-	var able: Array = state.province_graph.provinces_with_owner(helper_id).filter(_can_spare)
+	var occupied: Array[String] = []
+	for war: War in state.active_wars:
+		if war.state != "ENDED" and war.has_side(helper_id):
+			occupied.append_array(WarManager.new().occupied_provinces(war, state))
+	var able: Array = state.province_graph.provinces_with_owner(helper_id).filter(func(p: Province) -> bool:
+		return _can_spare(p) and not p.id in occupied)
 	var seen := {target_id: true}
 	var ring: Array[String] = [target_id]
 	while not ring.is_empty() and not able.is_empty():
@@ -50,6 +56,10 @@ func source(state: Node, helper_id: String, target_id: String) -> Province:
 # Zostaje co najmniej połowa stanu ze startu gry, tak jak po kataklizmie.
 func _can_spare(province: Province) -> bool:
 	return province.population - PEOPLE >= maxi(1, ceili(province.base_population / 2.0))
+
+# Ilu ludzi z pomocy przybyło w trwającym kataklizmie.
+func newcomers(province: Province) -> int:
+	return PEOPLE * province.aided_by.size()
 
 func _most_populous(provinces: Array) -> Province:
 	var best: Province = null
@@ -84,5 +94,5 @@ func send(state: Node, helper: Religion, province_id: String) -> bool:
 	var rel := DiplomacyManager.new().get_or_create_relation(state, helper.id, target.owner)
 	rel.change_trust(change["trust"], "aid", helper.id, state.current_turn)
 	rel.military_tension -= change["tension"]
-	state.record_event("aid_sent", helper.id, target.owner, province_id, PEOPLE)
+	state.record_event("aid_sent", helper.id, target.owner, province_id, PEOPLE, PRESSURE_TAG if change["pressure"] > 0.0 else "")
 	return true

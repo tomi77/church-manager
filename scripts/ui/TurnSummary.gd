@@ -248,8 +248,8 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"sacred_fire": return "Święty Ogień usuwa Twoją presję i jeszcze przez %s nie dopuszcza nowej: %s (%s)." % [
 			UIConstants.turns_text(OwnActionManager.FIRE_TURNS - 1), province, other]
 		"mecca_fair": return "Targ w Mekce: współpraca gospodarcza rośnie o %d (%s)." % [event["amount"], other]
-		"aid_sent": return "Pomoc po kataklizmie: %s, przybywa wiernych: %d (przysyła: %s). Zaufanie między Wami rośnie, ale obca presja też." % [
-			province, event["amount"], other]
+		"aid_sent": return "Pomoc po kataklizmie: %s, przybywa wiernych: %d (przysyła: %s).%s" % [
+			province, event["amount"], other, " Z nimi rośnie presja tej religii." if event["third_id"] == AidManager.PRESSURE_TAG else ""]
 		"war_prestige": return ""	# prestiż przeciwnika; własna zmiana ma osobne zdarzenie
 		"battle_losses", "support_losses": return ""	# gracz czyta tylko o swoich stratach
 		"temple_built", "temple_lost": return ""	# świątynie nie mają drugiej strony

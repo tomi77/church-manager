@@ -124,7 +124,7 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 	var winner: String = outcome.winner_id if outcome else "-"
 	var reason: String = outcome.reason if outcome else "-"
 	var spread: Array = _spread.keys().map(func(id: String) -> String: return "%s:%d:%d:%d" % ([id] + _spread[id]))
-	print("G|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%s" % ([player_id, game_seed, winner, reason,
+	print("G|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%s" % ([player_id, game_seed, winner, reason,
 		outcome.end_turn if outcome else MAX_TURNS, int(VictoryManager.UNIQUE_VICTORIES.get(winner, "") == reason)]
 		+ (TALLY_KINDS + PRAYER_COLUMNS).map(func(kind: String) -> int: return _tally[kind]) + [",".join(spread)]))
 

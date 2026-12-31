@@ -37,7 +37,7 @@ def run_chunk(root, mode, religion, first, last):
         return [], [f"przekroczony czas: {mode} {religion} {first}-{last}"]
     lines = run.stdout.splitlines()
     games = [line.split("|")[1:] for line in lines if line.startswith("G|")]
-    errors = [line for line in lines if "SCRIPT ERROR" in line or "Parse Error" in line]
+    errors = [line for line in lines if "SCRIPT ERROR" in line or "Parse Error" in line or "String formatting" in line]
     if run.returncode != 0:
         errors.append(f"kod wyjścia {run.returncode}: {mode} {religion} {first}-{last}\n" + "\n".join(lines[-5:]))
     return games, errors

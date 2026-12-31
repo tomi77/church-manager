@@ -396,3 +396,21 @@ func test_aid_arrives_stays_and_never_walks_back() -> void:
 	assert_false(people.is_shown(scene), "rozeszli się po mieście, zamiast wracać")
 	people._process(0.0)
 	assert_does_not_have(people.scenes, scene)
+
+func test_two_groups_at_one_town_do_not_overlap_and_stand_there_without_animation() -> void:
+	var gs := _make_state()
+	var target: Province = gs.province_graph.get_province("italia_polnocna")
+	target.aided_by = {"slavic_paganism": "morawy", "coptic_christianity": "aleksandria"}
+	var map := await _view(gs)
+	var people := _people(map)
+	MapPeopleLayer.animated = false
+	var groups: Array = people.scenes.filter(func(scene: MapScene) -> bool: return scene.kind == "aid")
+	assert_eq(groups.size(), 2)
+	var rects: Array = groups.map(func(scene: MapScene) -> Rect2:
+		var size_ := MapPeopleLayer.screen_scale(map.zoom)
+		var hit := people._hit_rect(scene)
+		return Rect2(_at(map, scene) + hit.position * size_, hit.size * size_))
+	assert_false(rects[0].intersects(rects[1]))
+	target.aided_by = {}
+	map.refresh()
+	assert_true(people.scenes.all(func(scene: MapScene) -> bool: return scene.kind != "aid"))

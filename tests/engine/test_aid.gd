@@ -98,6 +98,7 @@ func test_sacred_fire_lets_people_in_but_not_their_pressure() -> void:
 	assert_true(aid.send(state, state.get_religion(SLAVS), target.id))
 	assert_eq(target.get_pressure(SLAVS), 20.0)
 	assert_eq(target.population, 980 + PEOPLE)
+	assert_eq(state.turn_events[-1]["third_id"], "", "podsumowanie nie obiecuje presji")
 
 func test_who_can_be_helped() -> void:
 	var state := _state()
@@ -189,3 +190,41 @@ func test_aid_happens_in_the_turn_and_is_reported() -> void:
 		return e["kind"] == "aid_sent" and e["from_id"] == WEST)
 	assert_eq(events.size(), 1)
 	assert_eq([events[0]["to_id"], events[0]["province_id"], events[0]["amount"]], [SLAVS, target.id, PEOPLE])
+
+func test_npc_does_not_set_out_in_the_last_settlement() -> void:
+	for left: int in [0, 1]:
+		var state := _state()
+		var target := _strike(state, "morawy")
+		target.disaster_end_turn = state.current_turn + left
+		_rel(state, WEST, SLAVS).theological_trust = 40.0
+		assert_eq(AIManager.new().wants_to_aid(state, state.get_religion(WEST), target), left == 1)
+
+func test_occupied_land_sends_nobody() -> void:
+	var state := _state()
+	var target := _strike(state, "italia_polnocna")
+	var home := aid.source(state, SLAVS, target.id)
+	var war := War.new()
+	war.attacker_id = "zoroastrianism"
+	war.defender_id = SLAVS
+	war.contested_provinces = [home.id] as Array[String]
+	state.active_wars.append(war)
+	assert_eq(WarManager.new().occupied_provinces(war, state), [home.id] as Array[String])
+	assert_ne(aid.source(state, SLAVS, target.id).id, home.id)
+
+func test_newcomers_do_not_reduce_what_a_prayer_restores() -> void:
+	var state := _state()
+	var target := _strike(state, "morawy", DisasterManager.EARTHQUAKE)
+	target.population = LandManager.new().population_cap(target) - 20
+	var prayers := PrayerManager.new()
+	var before := prayers.restorable(state.get_religion(SLAVS), target)
+	assert_eq(before, 20)
+	assert_true(aid.send(state, state.get_religion(WEST), target.id))
+	assert_eq(prayers.restorable(state.get_religion(SLAVS), target), before)
+
+func test_aid_survives_a_change_of_owner() -> void:
+	var state := _state()
+	var target := _strike(state, "italia_polnocna")
+	aid.send(state, state.get_religion(SLAVS), target.id)
+	target.change_owner(COPTS)
+	assert_eq(aid.block_reason(state, state.get_religion(SLAVS), target.id), "sent")
+	assert_eq(aid.block_reason(state, state.get_religion(WEST), target.id), "", "dawny właściciel może pomóc")

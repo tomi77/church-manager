@@ -14,7 +14,7 @@ extends Resource
 @export var alliance_ended_turn: int = -1	# tura zerwania ostatniego sojuszu tej pary, kto by nie zrywał; -1 = nie było
 # Ostatnia jednorazowa zmiana zaufania (spec 23, etap 9c-1); dryf i wspólna wojna się tu nie liczą.
 @export var last_trust_change: float = 0.0
-@export var last_trust_reason: String = ""		# "interdict" | "council" | "missionaries" | "legate"
+@export var last_trust_reason: String = ""		# "interdict" | "council" | "missionaries" | "legate" | "aid"
 @export var last_trust_actor_id: String = ""
 @export var last_trust_turn: int = -1			# -1 = nie było
 # Ostatnia wymiana posłów tej pary (spec 23, etap 9c-2): jak ją przyjęto i kto wysyłał.
