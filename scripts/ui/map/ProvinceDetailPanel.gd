@@ -71,6 +71,18 @@ func set_province(province_id: String) -> void:
 		_actions.guard_clicks()
 	visible = true
 
+# Zadanie z „Pierwszych kroków” prowadzi do przycisku, który w długim panelu leży poniżej krawędzi okna.
+func show_action(task_id: String) -> void:
+	var place: Control = {TutorialTexts.PREACHERS: _actions.preach_info(), TutorialTexts.TEMPLE: _temple,
+			TutorialTexts.FEAST: _culture}.get(task_id)
+	if place == null:
+		return
+	for i in 2:	# zawijane opisy znają swoją wysokość dopiero po ułożeniu panelu
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	_scroll.scroll_vertical += int(place.global_position.y - _scroll.global_position.y)
+
 func clear() -> void:
 	current_province_id = ""
 	visible = false

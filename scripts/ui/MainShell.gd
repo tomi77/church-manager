@@ -449,6 +449,7 @@ func _on_task_chosen(task: Dictionary) -> void:
 	match task["target"]:
 		"province":
 			_go_to(_map_tab.open_province.bind(task["target_id"]), _map_tab.close_button())
+			_map_tab.show_action(task["id"])
 		"religion":
 			_on_navigate_to_diplomacy(task["target_id"])
 		"factions":

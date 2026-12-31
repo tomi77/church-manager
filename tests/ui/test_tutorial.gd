@@ -319,6 +319,21 @@ func test_the_list_hides_under_a_window_and_a_province_and_can_be_collapsed_and_
 	assert_false(_shell.get_node("%MapTab").has_open_province(), "drugi klik dwukliku nie trafia w mapę")
 	await InputGuard.wait_out(_shell)
 
+# Panel prowincji jest dłuższy niż okno, a zadanie nie mówi, że trzeba go przewinąć.
+func test_a_task_shows_its_button_without_scrolling() -> void:
+	var buttons := {T.PREACHERS: "PreachButton", T.TEMPLE: "BuildButton", T.FEAST: "FeastButton"}
+	for religion_id: String in TASKS:
+		await _start(religion_id)
+		var panel: ProvinceDetailPanel = _shell.find_children("*", "ProvinceDetailPanel", true, false)[0]
+		for id: String in TASKS[religion_id]:
+			if not buttons.has(id):
+				continue
+			_shell._on_task_chosen(T.task(_state, id))
+			await _settle()
+			var button: Button = panel.find_children(buttons[id], "Button", true, false)[0]
+			assert_true(button.is_visible_in_tree(), "%s %s" % [religion_id, id])
+			assert_true(panel._scroll.get_global_rect().encloses(button.get_global_rect()), "%s %s: %s" % [religion_id, id, button.get_global_rect()])
+
 func test_a_double_click_on_a_task_does_not_reach_what_it_opened() -> void:
 	await _start("islam")
 	var prestige: int = _state.get_player_religion().prestige

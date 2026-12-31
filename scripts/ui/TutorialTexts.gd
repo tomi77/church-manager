@@ -35,9 +35,14 @@ static func task_ids(state: Node) -> Array[String]:
 		ids.append(DOCTRINE)
 	return ids
 
-# {"title", "why", "cost" (0 = za darmo), "target": "province" | "religion" | "factions" | "faith" | "" (nie ma dokąd),
+# {"id", "title", "why", "cost" (0 = za darmo), "target": "province" | "religion" | "factions" | "faith" | "" (nie ma dokąd),
 # "target_id"}
 static func task(state: Node, id: String) -> Dictionary:
+	var result := _task_of(state, id)
+	result["id"] = id
+	return result
+
+static func _task_of(state: Node, id: String) -> Dictionary:
 	var player: Religion = state.get_player_religion()
 	match id:
 		PROVINCE:

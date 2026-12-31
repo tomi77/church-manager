@@ -115,6 +115,10 @@ func refresh() -> void:
 	_diplomacy_btn.disabled = false
 	_diplomacy_btn.tooltip_text = "Otwórz panel dyplomacji dla religii %s" % target.display_name
 
+# Opis nad przyciskiem kaznodziejów.
+func preach_info() -> Control:
+	return _preach_info
+
 # Czy panel ma co pokazać pod nagłówkiem akcji; we własnej prowincji tylko przy okupacji, zaraz po jej odbiciu
 # i gdy gracz ma Święty Ogień.
 func has_content() -> bool:
