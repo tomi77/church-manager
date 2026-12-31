@@ -150,10 +150,10 @@ func test_the_switch_stops_people_but_keeps_them_on_the_map() -> void:
 	button.button_pressed = false
 	assert_false(_people(map).is_processing())
 	var missionary := _first(map, "missionary")
-	assert_eq(_people(map).position_of(missionary), missionary.goal, "bez ruchu misjonarz naucza u celu")
+	assert_eq(_people(map).position_of(missionary), missionary.goal, "bez ruchu poseł stoi u celu")
 	assert_true(_people(map).is_shown(missionary))
 	var listener := _at(map, missionary) + Vector2(28, 0) * MapPeopleLayer.screen_scale(map.zoom)
-	assert_eq(_people(map).scene_at(listener), missionary, "słuchacze też należą do scenki")
+	assert_eq(_people(map).scene_at(listener), missionary, "gospodarze też należą do scenki")
 	map.hide()
 	map.show()
 	map.refresh()
@@ -190,14 +190,14 @@ func test_walkers_face_the_way_they_go() -> void:
 			people.time = t + 0.01
 			assert_eq(people.position_of(scene).x < before, left, "%s po %s s" % [kind, t])
 
-func test_a_missionary_goes_there_teaches_and_comes_back() -> void:
+func test_an_envoy_goes_there_visits_and_comes_back() -> void:
 	var map := await _view(_with_missionary())
 	var people := _people(map)
 	var scene := _first(map, "missionary")
 	scene.phase = 0.0
 	var walk := scene.at.distance_to(scene.goal) / MapPeopleLayer.WALK_SPEED
 	var seen: Array[Vector2] = []
-	for t: float in [0.0, walk * 0.5, walk + 1.0, walk + MapPeopleLayer.TEACH_SECONDS + walk * 0.5]:
+	for t: float in [0.0, walk * 0.5, walk + 1.0, walk + MapPeopleLayer.VISIT_SECONDS + walk * 0.5]:
 		people.time = t
 		seen.append(people.position_of(scene))
 	var middle := scene.at.lerp(scene.goal, 0.5)

@@ -31,7 +31,7 @@ Partia nie jest zapisywana, więc zamknięcie karty ją kończy. Zapisują się 
 ## Zasady w skrócie
 
 - Wybierasz religię na mapie. Pozostałymi sześcioma kieruje komputer według tych samych zasad.
-- W swojej turze robisz, co chcesz i na co Cię stać, a potem klikasz „Zakończ turę”. Wtedy działają przeciwnicy i rozlicza się cały świat.
+- W swojej turze robisz, co chcesz i na co Cię stać, a potem klikasz „Zakończ turę”. Wtedy działają przeciwnicy i rozlicza się cały świat. Po ważnych wydarzeniach zobaczysz podsumowanie, a po spokojnej turze krótki napis ze zmianą prestiżu i wiernych.
 - Prawie wszystko kosztuje **prestiż** (⚑), główną walutę gry.
 - Przez **pierwsze 20 tur** przeciwnicy nie zaczynają wojen, nie wysyłają kaznodziejów i nie rzucają interdyktów. Jeśli zaatakujesz któregoś pierwszy (wojną, kaznodziejami albo interdyktem), ten może odpowiedzieć od razu. Kultura pogan działa od pierwszej tury, ale w tym czasie nie nawróci Twoich ziem.
 - Wygrywa ten, kto pierwszy spełni jeden z warunków zwycięstwa. Jeśli do tury 199 włącznie nikt nie wygra, decyduje prestiż.

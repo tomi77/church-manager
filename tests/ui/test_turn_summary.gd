@@ -291,6 +291,38 @@ func test_quiet_turn_opens_no_dialog() -> void:
 	assert_null(shell._summary_dialog)
 	assert_false(shell.is_end_turn_disabled())
 
+func test_a_quiet_turn_shows_its_number_and_changes() -> void:
+	var state := _quiet_state()
+	var shell := await _shell(state)
+	var banner: TurnBanner = shell.get_node("%TurnBanner")
+	assert_false(banner.visible)
+	var land := LandManager.new()
+	var prestige: int = state.get_player_religion().prestige
+	var faithful := land.total_population(state, WEST)
+	await _end_turn(shell)
+	assert_true(banner.visible)
+	assert_eq((banner.get_node("%BannerTitle") as Label).text, "Tura 2")
+	assert_eq((banner.get_node("%BannerText") as Label).text, "Spokojna tura. Prestiż %+d, wierni %+d." % [
+		state.get_player_religion().prestige - prestige, land.total_population(state, WEST) - faithful])
+	assert_true(Rect2(Vector2.ZERO, shell.size).encloses(banner.get_rect()))
+	assert_eq(banner.mouse_filter, Control.MOUSE_FILTER_IGNORE, "mapa pod napisem działa")
+	for child in banner.find_children("*", "Control", true, false):
+		assert_eq((child as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE, child.name)
+
+func test_the_banner_stays_on_the_uncovered_map() -> void:
+	var shell := await _shell(_quiet_state())
+	shell.set_current_tab("world")
+	await _end_turn(shell)
+	var banner: TurnBanner = shell.get_node("%TurnBanner")
+	assert_true(banner.visible)
+	assert_lte(banner.get_rect().end.x, (shell.get_node("%GameWindow") as Control).position.x)
+
+func test_no_banner_when_the_turn_opens_a_dialog() -> void:
+	var shell := await _shell(_conversion_due())
+	await _end_turn(shell)
+	assert_not_null(shell._summary_dialog)
+	assert_false((shell.get_node("%TurnBanner") as Control).visible)
+
 func test_dialog_opens_after_the_turn_and_blocks_the_next_one() -> void:
 	var state := _conversion_due()
 	var shell := await _shell(state)

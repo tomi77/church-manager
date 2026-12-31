@@ -28,6 +28,7 @@ const MAP_CONTROLS_HEIGHT: float = 60.0	# przyciski mapy w lewym dolnym rogu (Ma
 @onready var _world_tab: WorldTab = %WorldTab
 @onready var _factions_tab: FactionsTab = %FactionsTab
 @onready var _first_steps: FirstSteps = %FirstSteps
+@onready var _turn_banner: TurnBanner = %TurnBanner
 
 var state: Node = null
 
@@ -528,8 +529,17 @@ func _on_turn_ended() -> void:
 	refresh()
 	if ended_before or not _end_sounded:	# turę kończącą grę słychać tylko jako koniec gry
 		Sounds.play(Sounds.turn_sound(state.turn_events, state.player_religion_id))
+	_show_quiet_turn()
 	# Także po cichej turze: drugi klik ani drugi Enter nie mogą zakończyć następnej.
 	_block_input_briefly()
+
+# Bez okienka po turze sam licznik na pasku łatwo przeoczyć.
+func _show_quiet_turn() -> void:
+	if _active_dialog != null or _war_dialog != null or _summary_dialog != null or _is_decided():
+		_turn_banner.dismiss()
+		return
+	_turn_banner.show_turn(state.current_turn, _header.prestige_change, _header.faithful_change,
+		size.x - _map_tab.covered_right())
 
 func _on_world_state_changed() -> void:
 	_hear_war()	# przed refresh(): koniec gry jest ważniejszy

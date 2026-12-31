@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/MainShell.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/Header.tscn" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/factions/FactionsTab.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map/FirstSteps.tscn" id="9"]
 [ext_resource type="Theme" path="res://assets/ui/leather_theme.tres" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/ui/TurnBanner.tscn" id="11"]
 
 [node name="MainShell" type="Control"]
 script = ExtResource("1")
@@ -86,5 +87,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="FirstSteps" parent="." instance=ExtResource("9")]
+unique_name_in_owner = true
+layout_mode = 0
+
+[node name="TurnBanner" parent="." instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 0

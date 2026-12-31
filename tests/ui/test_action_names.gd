@@ -252,8 +252,8 @@ func test_map_people_name_the_exchange_after_the_sender() -> void:
 		assert_eq(scenes.size(), 1)
 		assert_string_starts_with(scenes[0].description, row[1])
 
-# Obie połówki jednej wymiany nazywa jej inicjator.
-func test_both_halves_of_an_exchange_have_one_name() -> void:
+# Obie połówki wymiany to na mapie jedno poselstwo: jej inicjatora.
+func test_an_exchange_shows_only_the_envoys_of_its_initiator() -> void:
 	var state := _state(ISLAM)
 	for pair: Array in [[SLAVS, ISLAM], [ISLAM, SLAVS]]:
 		var mission := MissionaryMission.new()
@@ -264,9 +264,9 @@ func test_both_halves_of_an_exchange_have_one_name() -> void:
 		state.missionary_missions.append(mission)
 	var scenes := MapScenes.build(state).filter(
 		func(scene: MapScene) -> bool: return scene.kind == "missionary")
-	assert_eq(scenes.size(), 2)
-	for scene: MapScene in scenes:
-		assert_string_starts_with(scene.description, "Goście z darami: ")
+	assert_eq(scenes.size(), 1)
+	assert_eq(scenes[0].religion_id, SLAVS)
+	assert_string_starts_with(scenes[0].description, "Goście z darami: ")
 
 # ---------- przegląd ----------
 

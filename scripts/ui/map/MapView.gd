@@ -157,7 +157,7 @@ func _land_at(at: Vector2) -> String:
 	var found := MapGeometry.shared().province_at(at)
 	return found if _nodes.has(found) else ""
 
-# Misjonarz jest w drodze, więc otwiera prowincję, przez którą idzie; na morzu tę, do której zmierza.
+# Poseł jest w drodze, więc otwiera prowincję, przez którą idzie; na morzu tę, do której zmierza.
 func _province_of(scene: MapScene) -> String:
 	var here := _land_at(_people.position_of(scene)) if scene.kind == "missionary" else ""
 	return scene.province_id if here == "" else here

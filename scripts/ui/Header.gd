@@ -18,6 +18,8 @@ const FAITHFUL_HINT := "Wierni Twojej religii we wszystkich prowincjach i przewi
 @onready var _menu_btn: Button = %GameMenuButton
 
 var state: Node = null
+var prestige_change: int = 0	# ile dała ostatnia tura
+var faithful_change: int = 0
 
 func _ready() -> void:
 	_end_turn_btn.pressed.connect(_on_end_turn_pressed)
@@ -74,8 +76,14 @@ func _count_active_wars(player_id: String) -> int:
 func _on_end_turn_pressed() -> void:
 	if state == null:
 		return
+	var player: Religion = state.get_player_religion()
+	var land := LandManager.new()
+	var prestige_before := player.prestige if player != null else 0
+	var faithful_before := land.total_population(state, state.player_religion_id)
 	var tm := TurnManager.new()
 	tm.process_turn(state)
+	prestige_change = player.prestige - prestige_before if player != null else 0
+	faithful_change = land.total_population(state, state.player_religion_id) - faithful_before
 	refresh()
 	emit_signal("turn_ended")
 

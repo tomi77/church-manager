@@ -8,7 +8,7 @@ const MIN_SCALE := 0.85			# rozmiar ludzika na ekranie: z daleka i z bliska
 const MAX_SCALE := 1.9
 const SCALE_PER_ZOOM := 0.7
 const WALK_SPEED := 16.0		# poseł z wymiany, jednostki mapy na sekundę
-const TEACH_SECONDS := 9.0
+const VISIT_SECONDS := 9.0
 const STEP_SECONDS := 0.22
 const HELPER_SPACING := 9.0		# o tyle każdy wspierający poszerza swoją stronę bitwy
 const DRAW_MARGIN := 45.0		# zasięg rysunku scenki poza jej punktem
@@ -89,21 +89,21 @@ func _hit_rect(scene: MapScene) -> Rect2:
 	var rect: Rect2 = HIT[scene.kind]
 	if scene.kind == "battle":	# każdy wspierający poszerza swoją stronę
 		return rect.grow_individual(scene.helpers.size() * HELPER_SPACING, 0, scene.other_helpers.size() * HELPER_SPACING, 0)
-	if scene.kind == "missionary" and _journey(scene).y == 0.0:	# razem ze słuchaczami
+	if scene.kind == "missionary" and _journey(scene).y == 0.0:	# razem z gospodarzami
 		return rect.grow_individual(0, 0, 26, 0)
 	return rect
 
-# x: część drogi za sobą, y: 1 naprzód, −1 z powrotem, 0 naucza. Bez animacji misjonarz naucza u celu.
+# x: część drogi za sobą, y: 1 naprzód, −1 z powrotem, 0 w gościnie. Bez animacji poseł stoi u celu.
 func _journey(scene: MapScene) -> Vector2:
 	if not animated:
 		return Vector2(1, 0)
 	var walk := scene.at.distance_to(scene.goal) / WALK_SPEED
-	var t := fposmod(time + scene.phase * 3.0, walk * 2.0 + TEACH_SECONDS)
+	var t := fposmod(time + scene.phase * 3.0, walk * 2.0 + VISIT_SECONDS)
 	if t < walk:
 		return Vector2(t / walk, 1)
-	if t < walk + TEACH_SECONDS:
+	if t < walk + VISIT_SECONDS:
 		return Vector2(1, 0)
-	return Vector2(1.0 - (t - walk - TEACH_SECONDS) / walk, -1)
+	return Vector2(1.0 - (t - walk - VISIT_SECONDS) / walk, -1)
 
 func _wander_angle(scene: MapScene) -> float:
 	return (time + scene.phase) * (5.0 / WANDER[scene.kind])
@@ -208,19 +208,24 @@ func _draw_preacher(scene: MapScene) -> void:
 	for i in MapScenes.LISTENERS:	# nawróceni stoją najbliżej
 		_listener(scene, i, scene.religion_id if i < scene.converted else scene.other_id)
 
+# Poseł z darami: bez poświaty, laski i kaptura, żeby nikt go nie wziął za kaznodzieję.
 func _draw_missionary(scene: MapScene) -> void:
 	var way := _journey(scene).y
+	var envoy := MapFigures.person(_color(scene.religion_id), MapFigures.hat_for(scene.religion_id, false), way != 0.0 and _is_stride(scene))
 	if way == 0.0:
-		_teacher(scene, Vector2.ZERO)
+		_put(envoy, Vector2.ZERO)
+		_put(MapFigures.prop("arm"), Vector2(3, -2), 1.0, 0.7 + _wave(scene, 2.0) * 0.15)
 		for i in 2:
 			_listener(scene, i, scene.other_id, Vector2(12, 0))
+		_put(MapFigures.prop("gift"), Vector2(9, 5))
 		return
 	var flip := (scene.goal.x - scene.at.x) * way < 0.0
 	if not MapSpots.is_land(_origin):
 		_put(MapFigures.prop("boat", _color(scene.religion_id)), Vector2(0, 4 + _wave(scene, 2.0)), 1.0, _wave(scene, 1.6) * 0.06, flip)
 		return
-	_put(MapFigures.person(_color(scene.religion_id), "hood", _is_stride(scene)), Vector2.ZERO, 1.0, 0.0, flip)
-	_put(_staff(scene.religion_id), Vector2(-6 if flip else 6, 0))
+	_put(envoy, Vector2.ZERO, 1.0, 0.0, flip)
+	if way > 0.0:	# dary zostają u gospodarzy
+		_put(MapFigures.prop("gift"), Vector2(-5 if flip else 5, 1), 0.9)
 
 func _teacher(scene: MapScene, at: Vector2) -> void:
 	_put(MapFigures.prop("light"), at + Vector2(0, -6), 1.0 + _wave(scene, 2.0) * 0.06)

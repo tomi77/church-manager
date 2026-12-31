@@ -145,14 +145,17 @@ func _add_preacher(mission: PreacherMission) -> void:
 	scene.description = "%s: %s (presja %s)" % [
 		_does(mission.source_id, "nawraca", "nawracają"), province.display_name, UIConstants.format_number(pressure)]
 
+# Wymiana to w zasadach dwie misje, ale na mapie jedna podróż: poselstwo tego, kto ją zaczął, tam i z powrotem.
 func _add_missionary(mission: MissionaryMission) -> void:
+	if mission.source_id != mission.initiator_id:
+		return
 	var pair := _closest(mission.source_id, mission.target_id)
 	if pair.is_empty():
 		return
 	var scene := _scene_in_province("missionary", pair[1], mission.source_id)
 	if scene == null:
 		return
-	scene.goal = scene.at	# naucza na wolnym miejscu obok miasta celu
+	scene.goal = scene.at	# wręcza dary na wolnym miejscu obok miasta celu
 	scene.at = MapGeometry.shared().town(pair[0])
 	scene.other_id = mission.target_id
 	scene.description = "%s: %s → %s" % [

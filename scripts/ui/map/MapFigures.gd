@@ -80,6 +80,11 @@ static func _draw_prop(p: MapSymbols.Pen, kind: String, color: Color) -> void:
 		"arm":
 			p.line([0, 0, 6, -6], MapSymbols.INK, 2.8)
 			p.line([0.4, -0.4, 5.6, -5.6], SKIN, 1.6)
+		"gift":
+			p.shape([-5, -3, 5, -3, 5, 4, -5, 4], Color("a8743c"))
+			p.shape([-5.6, -3, -4, -6, 4, -6, 5.6, -3], Color("c08a4a"))
+			p.line([0, -6, 0, 4], Color("e8b84a"), 1.8)
+			p.line([-5, 0.5, 5, 0.5], Color("e8b84a"), 1.4)
 		"hoe":
 			p.line([-2, 0, 11, 0], WOOD, 1.5)
 			p.line([11, -0.5, 10, 4], MapSymbols.INK, 1.8)
