@@ -155,11 +155,8 @@ func _add_envoys(source_id: String, target_id: String, refused: bool) -> void:
 	var pair := _closest(source_id, target_id)
 	if pair.is_empty():
 		return
-	var scene := _scene_in_province("missionary", pair[1], source_id)
-	if scene == null:
-		return
-	scene.goal = scene.at	# wręcza dary na wolnym miejscu obok miasta celu
-	scene.at = MapGeometry.shared().town(pair[0])
+	var scene := _scene("missionary", pair[1], MapGeometry.shared().town(pair[0]), source_id)
+	scene.goal = MapGeometry.shared().town(pair[1])
 	scene.other_id = target_id
 	scene.refused = refused
 	scene.description = "%s: %s → %s%s" % [
@@ -228,7 +225,7 @@ func _scene_in_province(kind: String, province_id: String, religion_id: String) 
 	_used[province_id] = spots.size()
 	var taken: Array[Vector2] = []
 	for scene in _scenes:
-		taken.append(scene.goal if scene.kind == "missionary" else scene.at)
+		taken.append(scene.at)
 	return _scene(kind, province_id, MapSpots.spare(province_id, taken), religion_id)
 
 func _provinces(religion_id: String) -> Array[String]:

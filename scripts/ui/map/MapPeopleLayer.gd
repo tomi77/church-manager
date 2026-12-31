@@ -12,6 +12,8 @@ const WALK_SPEED := 16.0		# poseł z wymiany, jednostki mapy na sekundę
 const MAX_WALK_SECONDS := 12.0	# dalekie poselstwo idzie szybciej
 const MIN_VISIT_SECONDS := 3.0	# wręczenie darów widać także przy szybkim kończeniu tur
 const REFUSAL_SECONDS := 2.0
+const TOWN_LEFT := 30.0			# tyle pikseli od środka miasta zajmują jego znaki: z lewej i z prawej
+const TOWN_RIGHT := 50.0
 const ROUTE_STEP := 4.0			# co tyle jednostek mapy sprawdzamy, czy pod drogą jest morze
 const SHORT_STRETCH := 6		# krótsze odcinki morza albo lądu nie zmieniają środka podróży
 const STEP_SECONDS := 0.22
@@ -66,6 +68,7 @@ func _with_envoys(list: Array[MapScene]) -> Array[MapScene]:
 				scene = _envoys[key]
 			else:
 				_set_out(scene)
+				_envoys[key] = scene	# następne poselstwo z tej listy stanie obok
 			current[key] = scene
 		out.append(scene)
 	for scene in scenes:
@@ -80,6 +83,10 @@ func _with_envoys(list: Array[MapScene]) -> Array[MapScene]:
 
 func _set_out(scene: MapScene) -> void:
 	scene.started = time
+	var taken: Array = (scenes + _envoys.values()).filter(func(other: MapScene) -> bool:
+		return other != scene and other.kind == "missionary" and other.goal == scene.goal).map(func(other: MapScene) -> int: return other.slot)
+	while scene.slot in taken:
+		scene.slot += 1
 	if scene.refused:
 		scene.leaving = time + _walk_seconds(scene) + REFUSAL_SECONDS
 	var steps := maxi(1, ceili(scene.at.distance_to(scene.goal) / ROUTE_STEP))
@@ -138,10 +145,20 @@ func is_shown(scene: MapScene) -> bool:
 # Punkt mapy, w którym scenka jest teraz.
 func position_of(scene: MapScene) -> Vector2:
 	if scene.kind == "missionary":
-		return scene.at.lerp(scene.goal, _journey(scene).x)
+		var way := _journey(scene).x
+		return scene.at.lerp(scene.goal, way) + _beside_town(scene) * way / map.zoom
 	if not WANDER.has(scene.kind) or not animated:
 		return scene.at
 	return scene.at + Vector2(sin(_wander_angle(scene)) * WANDER[scene.kind], 0.0)
+
+# W gościnie stoi obok miasta, a nie pod jego ikoną: na zmianę z lewej i z prawej, a kolejne pary wyżej.
+func _beside_town(scene: MapScene) -> Vector2:
+	var size_ := screen_scale(map.zoom)
+	var x := TOWN_RIGHT + 10.0 * size_ if scene.slot % 2 == 1 else -TOWN_LEFT - 36.0 * size_
+	return Vector2(x, (-6.0 - 30.0 * (scene.slot / 2)) * size_)
+
+func is_visiting(scene: MapScene) -> bool:
+	return scene.kind == "missionary" and _journey(scene).y == 0.0
 
 # Scenka pod punktem widoku; ta narysowana później leży na wierzchu.
 func scene_at(point: Vector2) -> MapScene:

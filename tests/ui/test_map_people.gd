@@ -150,7 +150,7 @@ func test_the_switch_stops_people_but_keeps_them_on_the_map() -> void:
 	button.button_pressed = false
 	assert_false(_people(map).is_processing())
 	var missionary := _first(map, "missionary")
-	assert_eq(_people(map).position_of(missionary), missionary.goal, "bez ruchu poseł stoi u celu")
+	assert_eq(_people(map).position_of(missionary), missionary.goal + _people(map)._beside_town(missionary) / map.zoom, "bez ruchu poseł stoi u celu")
 	assert_true(_people(map).is_shown(missionary))
 	var listener := _at(map, missionary) + Vector2(28, 0) * MapPeopleLayer.screen_scale(map.zoom)
 	assert_eq(_people(map).scene_at(listener), missionary, "gospodarze też należą do scenki")
@@ -195,17 +195,18 @@ func test_an_envoy_goes_there_visits_and_comes_back() -> void:
 	var people := _people(map)
 	var scene := _first(map, "missionary")
 	var walk := MapPeopleLayer._walk_seconds(scene)
-	var middle := scene.at.lerp(scene.goal, 0.5)
+	var goal := scene.goal + people._beside_town(scene) / map.zoom
+	var middle := scene.at.lerp(goal, 0.5)
 	people.time = scene.started
 	assert_eq(people.position_of(scene), scene.at)
 	people.time = scene.started + walk * 0.5
 	assert_almost_eq(people.position_of(scene), middle, Vector2.ONE * 0.1)
 	people.time = scene.started + walk + 100.0
-	assert_eq(people.position_of(scene), scene.goal, "gościna trwa do końca wymiany")
+	assert_almost_eq(people.position_of(scene), goal, Vector2.ONE * 0.1, "gościna trwa do końca wymiany")
 	map.state.missionary_missions.clear()
 	map.refresh()
 	assert_has(people.scenes, scene, "skończona wymiana: poselstwo jeszcze wraca")
-	assert_eq(people.position_of(scene), scene.goal, "bez skoku")
+	assert_almost_eq(people.position_of(scene), goal, Vector2.ONE * 0.1, "bez skoku")
 	people.time = scene.leaving + walk * 0.5
 	assert_almost_eq(people.position_of(scene), middle, Vector2.ONE * 0.1)
 	people.time = scene.leaving + walk
@@ -228,6 +229,32 @@ func test_an_envoy_sent_later_starts_from_his_own_town() -> void:
 	assert_eq(people.position_of(first), there, "druga wyprawa nie rusza pierwszej")
 	var second: MapScene = people.scenes.filter(func(scene: MapScene) -> bool: return scene.other_id == "islam" and scene.kind == "missionary")[0]
 	assert_eq(people.position_of(second), second.at)
+
+# Miasto celu i jego znaki nie zasłaniają gości, a goście siebie nawzajem.
+func test_envoys_stand_beside_the_town_they_visit() -> void:
+	var gs := _with_missionary()
+	for source: String in ["eastern_christianity", "slavic_paganism", "islam"]:
+		gs.missionary_missions.append_array(_with_missionary(source).missionary_missions)
+	MapPeopleLayer.animated = false
+	var map := await _view(gs)
+	var people := _people(map)
+	for zoom: float in [map.min_zoom(), map.min_zoom() * MapCanvas.MAX_ZOOM_RATIO]:
+		map.zoom = zoom
+		var by_town := {}
+		for scene in people.scenes:
+			if scene.kind != "missionary":
+				continue
+			assert_eq(scene.goal, MapGeometry.shared().town(scene.province_id))
+			var size_ := MapPeopleLayer.screen_scale(zoom)
+			var hit := people._hit_rect(scene)
+			var box := Rect2(people.position_of(scene) * zoom + hit.position * size_, hit.size * size_)
+			var town := MapView.TOWN_HIT
+			town.position += scene.goal * zoom
+			assert_false(box.intersects(town), "%s przy %s" % [scene.religion_id, zoom])
+			for other: Rect2 in by_town.get(scene.goal, []):
+				assert_false(box.grow(-1.0).intersects(other), "%s przy %s" % [scene.religion_id, zoom])
+			by_town.get_or_add(scene.goal, []).append(box)
+		assert_eq(by_town.values().reduce(func(sum: int, list: Array) -> int: return sum + list.size(), 0), 4)
 
 func test_a_mission_cut_short_still_delivers_the_gifts() -> void:
 	var map := await _view(_with_missionary())

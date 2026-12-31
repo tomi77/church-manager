@@ -323,18 +323,11 @@ func test_a_crowded_province_keeps_everyone_on_its_own_land() -> void:
 			for j in i:
 				assert_gt(scenes[i].at.distance_to(scenes[j].at), 10.0, province.id)
 
-func test_two_missionaries_teach_in_different_places() -> void:
-	_missionary(COPTIC, WEST)
-	_missionary(EAST, WEST)
-	var scenes := _of("missionary")
-	assert_eq(scenes[0].province_id, scenes[1].province_id)
-	assert_ne(scenes[0].goal, scenes[1].goal)
-
 func test_a_missionary_walks_from_the_sender_to_the_receiver() -> void:
 	_missionary(COPTIC, WEST)
 	var scene: MapScene = _of("missionary")[0]
 	assert_eq(_owner(MapGeometry.shared().province_at(scene.at)), COPTIC)
-	assert_eq(MapGeometry.shared().province_at(scene.goal), scene.province_id)
+	assert_eq(scene.goal, MapGeometry.shared().town(scene.province_id))
 	assert_eq(_owner(scene.province_id), WEST)
 	assert_eq(scene.other_id, WEST)
 	assert_eq(scene.description, "Wymiana posłów: Koptyjski Kościół → Chrześcijaństwo Zachodnie")
