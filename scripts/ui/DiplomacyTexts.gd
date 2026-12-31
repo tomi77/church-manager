@@ -99,18 +99,32 @@ static func missionaries(state: Node, player_id: String, target_id: String) -> S
 	var reason := dm.missionaries_block_reason(state, player_id, target_id)
 	match reason:
 		"pair_active":
-			return ActionNames.word(player_id, "exchange_running")
+			var active := dm.get_or_create_relation(state, player_id, target_id)
+			var wary := active.envoy_outcome == "wary" and active.envoy_sender_id == player_id
+			return ("Przyjęli podejrzliwie, zaufanie bez zmian. " if wary else "") + ActionNames.word(player_id, "exchange_running")
 		"limit":
 			return "Twoje trwające wymiany: %d. Więcej naraz nie rozpoczniesz." % DiplomacyManager.MISSIONARIES_MAX_EXCHANGES
 		"exclusivity":
 			return "Twój Ekskluzywizm blokuje (Synkretyzm <%d)." % int(DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK)
 		"tension":
 			return "Napięcie za wysokie (>%d)." % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
-		"trust":
-			return _trust(dm.get_or_create_relation(state, player_id, target_id), DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD)
+		"refused":
+			return "Odmówili, a napięcie wzrosło o %d. Kolejna próba od tury %d." % [int(DiplomacyManager.MISSIONARIES_REFUSAL_TENSION),
+				dm.get_or_create_relation(state, player_id, target_id).envoy_turn + DiplomacyManager.MISSIONARIES_RETRY_TURNS]
 		"prestige":
-			return _prestige(dm.action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player_id, target_id))
+			return _prestige(dm.missionaries_cost(state, player_id, target_id))
 	return _common(reason)
+
+# Co może się stać po wysłaniu posłów; procenty zawsze sumują się do 100.
+static func missionaries_effect(state: Node, player_id: String, target_id: String) -> String:
+	var dm := DiplomacyManager.new()
+	var odds := dm.missionaries_odds(dm.get_or_create_relation(state, player_id, target_id).theological_trust)
+	var trusted := roundi(odds["trusted"] * 100.0)
+	if trusted >= 100:
+		return "Zaufanie rośnie od razu, a za %s mogą przyjść idee." % UIConstants.turns_text(DiplomacyManager.MISSIONARIES_TURNS)
+	var refused := roundi(odds["refused"] * 100.0)
+	return "Zaufają: %d%%. Przyjmą podejrzliwie, bez zmiany zaufania: %d%%. Odmówią: %d%% (napięcie +%d)." % [
+		trusted, 100 - trusted - refused, refused, int(DiplomacyManager.MISSIONARIES_REFUSAL_TENSION)]
 
 # Gracz jest jedną ze stron; druga to NPC.
 static func suzerainty(state: Node, client_id: String, patron_id: String) -> String:
@@ -396,10 +410,9 @@ static func _npc_tension(rel: RelationState) -> String:
 
 # Najbliższy próg miary relacji: {"at": próg, "text": co się przy nim zmienia}.
 static func trust_mark(value: float, player_id: String) -> Dictionary:
-	for row: Array in [[DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD, ActionNames.lower(player_id, "exchange")],
-			[DiplomacyManager.COUNCIL_TRUST_THRESHOLD, ActionNames.word(player_id, "joint_brief")]]:
-		if value <= row[0]:
-			return {"at": row[0], "text": "%s: ponad %d" % [row[1], int(row[0])]}
+	var council := DiplomacyManager.COUNCIL_TRUST_THRESHOLD
+	if value <= council:
+		return {"at": council, "text": "%s: ponad %d" % [ActionNames.word(player_id, "joint_brief"), int(council)]}
 	return {"at": DiplomacyManager.ALLIANCE_TRUST_THRESHOLD, "text": "sojusz: od %d" % int(DiplomacyManager.ALLIANCE_TRUST_THRESHOLD)}
 
 static func economy_mark() -> Dictionary:

@@ -379,7 +379,7 @@ func _npc_diplomacy(state: Node) -> void:
 		var action := ai.choose_diplomatic_action(state, religion)
 		match action.get("kind", ""):
 			"": pass
-			"missionaries": dm.send_missionaries(state, religion.id, action["to_id"])
+			"missionaries": dm.send_missionaries(state, religion.id, action["to_id"], ai.rng)
 			_: ProposalManager.new().submit(state, action["kind"], religion.id, action["to_id"], action["axis"])
 
 # Przez NPC_GRACE_TURNS tur NPC niczego nie zaczyna, chyba że gracz zaatakował go pierwszy…

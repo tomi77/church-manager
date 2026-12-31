@@ -384,8 +384,9 @@ func test_missionaries_gate_names_the_reason_and_needs_no_consent() -> void:
 	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "", "napięcie 85 to jeszcze nie odmowa")
 	gs.get_religion(ISLAM).prestige = DiplomacyManager.MISSIONARIES_PRESTIGE_COST - 1
 	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "prestige")
-	rel.theological_trust = 30.0
-	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "trust")
+	gs.get_religion(ISLAM).prestige = 1000
+	rel.theological_trust = 0.0
+	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "", "niskie zaufanie nie blokuje")
 	rel.military_tension = 85.1
 	assert_eq(dm.missionaries_block_reason(gs, ISLAM, EAST), "tension")
 	gs.get_religion(ISLAM).axes["C"] = 19.9

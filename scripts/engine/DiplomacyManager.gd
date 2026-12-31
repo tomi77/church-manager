@@ -40,7 +40,12 @@ const BLOCK_TENSION_FOR_DIALOGUE := 85.0	   # napięcie >85 blokuje dialog
 
 # --- Stałe Misjonarzy Wymiennych (Plan 05) ---
 const MISSIONARIES_PRESTIGE_COST := 10
-const MISSIONARIES_TRUST_THRESHOLD := 30.0
+const MISSIONARIES_FULL_TRUST := 30.0		   # poniżej tego zaufania wymiana drożeje…
+const MISSIONARIES_COST_PER_TRUST := 0.5	   # …o tyle prestiżu za każdy brakujący punkt
+const MISSIONARIES_SUCCESS_BASE := 0.35		   # szansa, że druga strona zaufa: przy zerowym zaufaniu…
+const MISSIONARIES_SUCCESS_PER_TRUST := 0.013  # …i za każdy jego punkt (od 50 zawsze); resztę po połowie dzielą nieufność i odmowa
+const MISSIONARIES_REFUSAL_TENSION := 5.0
+const MISSIONARIES_RETRY_TURNS := 3			   # po odmowie w turze T ta sama religia spróbuje znowu od T+3
 const MISSIONARIES_TURNS := 3
 const MISSIONARIES_MAX_EXCHANGES := 3		   # tyle wysłanych wymian w toku na religię; jedna wymiana na parę
 const MISSIONARIES_TRUST_GAIN := 10.0
@@ -456,7 +461,7 @@ func missionary_exchanges(state: Node, religion_id: String) -> int:
 		return m.initiator_id == religion_id and m.source_id == religion_id).size()
 
 # "" = można wysłać; inaczej powód z _parties_block_reason | "pair_active" | "limit"
-# | "exclusivity" | "tension" | "trust" | "prestige". Druga strona nie wyraża zgody.
+# | "exclusivity" | "tension" | "refused" | "prestige". Niskie zaufanie nie blokuje, tylko podnosi koszt i ryzyko.
 func missionaries_block_reason(state: Node, source_id: String, target_id: String) -> String:
 	var parties := _parties_block_reason(state, source_id, target_id)
 	if parties != "":
@@ -472,17 +477,46 @@ func missionaries_block_reason(state: Node, source_id: String, target_id: String
 	var rel := get_or_create_relation(state, source_id, target_id)
 	if rel.military_tension > BLOCK_TENSION_FOR_DIALOGUE:
 		return "tension"
-	if rel.theological_trust <= MISSIONARIES_TRUST_THRESHOLD:
-		return "trust"
-	return "prestige" if source.prestige < action_cost(state, MISSIONARIES_PRESTIGE_COST, source_id, target_id) else ""
+	if rel.envoy_outcome == "refused" and rel.envoy_sender_id == source_id \
+			and state.current_turn < rel.envoy_turn + MISSIONARIES_RETRY_TURNS:
+		return "refused"
+	return "prestige" if source.prestige < missionaries_cost(state, source_id, target_id) else ""
 
-func send_missionaries(state: Node, source_id: String, target_id: String) -> bool:
+func missionaries_cost(state: Node, source_id: String, target_id: String) -> int:
+	var missing := maxf(0.0, MISSIONARIES_FULL_TRUST - get_or_create_relation(state, source_id, target_id).theological_trust)
+	return action_cost(state, MISSIONARIES_PRESTIGE_COST + roundi(missing * MISSIONARIES_COST_PER_TRUST), source_id, target_id)
+
+# Szanse przyjęcia przy tym zaufaniu: "trusted" (zaufanie rośnie), "wary" (wymiana trwa, zaufanie bez zmian), "refused".
+func missionaries_odds(trust: float) -> Dictionary:
+	var trusted := clampf(MISSIONARIES_SUCCESS_BASE + MISSIONARIES_SUCCESS_PER_TRUST * trust, 0.0, 1.0)
+	return {"trusted": trusted, "wary": (1.0 - trusted) / 2.0, "refused": (1.0 - trusted) / 2.0}
+
+func _roll_envoys(trust: float, rng: RandomNumberGenerator) -> String:
+	var odds := missionaries_odds(trust)
+	if odds["trusted"] >= 1.0:
+		return "trusted"
+	var roll := randf() if rng == null else rng.randf()
+	if roll < odds["trusted"]:
+		return "trusted"
+	return "wary" if roll < odds["trusted"] + odds["wary"] else "refused"
+
+# true = wysłano, także gdy druga strona odmówiła; wynik zostaje w RelationState.envoy_outcome.
+# rng == null: globalny randf(); testy i NPC podają własny.
+func send_missionaries(state: Node, source_id: String, target_id: String, rng: RandomNumberGenerator = null) -> bool:
 	if missionaries_block_reason(state, source_id, target_id) != "":
 		return false
 	var source: Religion = state.get_religion(source_id)
 	var rel := get_or_create_relation(state, source_id, target_id)
 	var gain_modifier := DoctrineEffects.new().trust_factor(source)
-	source.add_prestige(-action_cost(state, MISSIONARIES_PRESTIGE_COST, source_id, target_id))
+	source.add_prestige(-missionaries_cost(state, source_id, target_id))
+	var outcome := _roll_envoys(rel.theological_trust, rng)
+	rel.envoy_outcome = outcome
+	rel.envoy_sender_id = source_id
+	rel.envoy_turn = state.current_turn
+	if outcome == "refused":
+		rel.military_tension = clampf(rel.military_tension + MISSIONARIES_REFUSAL_TENSION, 0.0, 100.0)
+		state.record_event("missionaries_refused", source_id, target_id, "", roundi(MISSIONARIES_REFUSAL_TENSION))
+		return true
 	var m1 := MissionaryMission.new()
 	m1.initiator_id = source_id
 	m1.source_id = source_id
@@ -495,8 +529,10 @@ func send_missionaries(state: Node, source_id: String, target_id: String) -> boo
 	m2.target_id = source_id
 	m2.turns_remaining = MISSIONARIES_TURNS
 	state.missionary_missions.append(m2)
-	var gain := MISSIONARIES_TRUST_GAIN * gain_modifier
-	rel.change_trust(gain, "missionaries", source_id, state.current_turn)
+	if outcome == "wary":
+		state.record_event("missionaries_wary", source_id, target_id)
+		return true
+	rel.change_trust(MISSIONARIES_TRUST_GAIN * gain_modifier, "missionaries", source_id, state.current_turn)
 	state.record_event("missionaries_sent", source_id, target_id)
 	return true
 

@@ -92,8 +92,10 @@ func test_the_first_available_step_is_alliance_then_council_then_missionaries() 
 	assert_eq(_action(gs, EAST), {"kind": "council", "to_id": WEST, "axis": "B"})
 	rel.council_turn = gs.current_turn
 	assert_eq(_action(gs, EAST), {"kind": "missionaries", "to_id": WEST, "axis": ""})
-	rel.theological_trust = 30.0
-	assert_eq(_action(gs, EAST), {})
+	rel.theological_trust = AIManager.AI_ENVOY_MIN_TRUST + 0.1
+	assert_eq(_action(gs, EAST)["kind"], "missionaries")
+	rel.theological_trust = AIManager.AI_ENVOY_MIN_TRUST
+	assert_eq(_action(gs, EAST), {}, "przy małym zaufaniu NPC nie ryzykuje odmowy")
 
 func test_the_next_partner_gets_a_chance_when_the_first_has_no_step() -> void:
 	var gs := _state()
@@ -285,7 +287,9 @@ func test_missionaries_reach_the_player_without_a_question() -> void:
 	_rel(gs, EAST, ISLAM, 35.0)
 	_only(gs, EAST)
 	_turns()._npc_diplomacy(gs)
-	assert_eq(_kinds(gs), [["missionaries_sent", EAST, ISLAM]])
+	assert_eq(_kinds(gs).size(), 1)
+	assert_string_starts_with(_kinds(gs)[0][0], "missionaries_")	# wynik zależy od losu
+	assert_eq(_kinds(gs)[0].slice(1), [EAST, ISLAM])
 	assert_eq(gs.pending_proposals.size(), 0)
 
 func test_an_alliance_with_the_player_waits_for_the_answer() -> void:

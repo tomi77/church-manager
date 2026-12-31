@@ -152,6 +152,10 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"alliance_broken": return "Zrywasz sojusz: %s." % other
 		"council_held": return "%s z Twoim udziałem: %s." % [ActionNames.word(event["from_id"], "joint"), other]
 		"missionaries_sent": return "%s: %s." % [ActionNames.word(event["from_id"], "exchange_you_send"), other]
+		# Dwa teksty tylko dla test_every_event_kind_has_a_text: wynik własnej wymiany widać od razu przy przycisku.
+		"missionaries_wary": return "%s: %s. Zaufanie bez zmian." % [ActionNames.word(event["from_id"], "exchange_you_send"), other]
+		"missionaries_refused": return "%s: %s. Odmowa, napięcie +%d." % [
+			ActionNames.word(event["from_id"], "exchange_you_send"), other, event["amount"]]
 		"vassalage_accepted": return "Uznajesz zwierzchnictwo, patron: %s." % other
 		"vassalage_renounced": return "Wypowiadasz zwierzchnictwo, dawny patron: %s." % other
 		"vassal_released": return "Zwalniasz wasala: %s." % other
@@ -201,6 +205,10 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"alliance_broken": return "Sojusz z Tobą zrywa: %s." % other
 		"council_held": return "%s z Twoim udziałem: %s." % [ActionNames.word(event["from_id"], "joint"), other]
 		"missionaries_sent": return "%s: %s." % [ActionNames.word(event["from_id"], "exchange_arrive"), other]
+		"missionaries_wary": return "%s: %s. Twoi wierni są podejrzliwi, zaufanie bez zmian." % [
+			ActionNames.word(event["from_id"], "exchange_arrive"), other]
+		"missionaries_refused": return "%s: %s. Twoi wierni ich odsyłają, napięcie +%d." % [
+			ActionNames.word(event["from_id"], "exchange_arrive"), other, event["amount"]]
 		"vassalage_accepted": return "Twój nowy wasal: %s." % other
 		"vassalage_renounced": return "Wasal wypowiada Ci zwierzchnictwo: %s." % other
 		"vassal_released": return "Patron zwalnia Cię z zależności: %s." % other

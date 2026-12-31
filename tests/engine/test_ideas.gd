@@ -46,7 +46,7 @@ func _turns(gs: Node, count: int) -> void:
 
 func _send_missionaries(gs: Node) -> void:
 	var dm := DiplomacyManager.new()
-	dm.get_or_create_relation(gs, ISLAM, WEST).theological_trust = 40.0
+	dm.get_or_create_relation(gs, ISLAM, WEST).theological_trust = 50.0
 	assert_true(dm.send_missionaries(gs, ISLAM, WEST))
 
 func _ideas_for(gs: Node, religion_id: String) -> Array:

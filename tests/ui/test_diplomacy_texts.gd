@@ -151,7 +151,7 @@ func test_panel_shows_terms_and_real_costs_before_the_click() -> void:
 	assert_string_contains(_terms(panel), "Brak kontaktu: sojusz, wspólna narada i wymiana posłów kosztują więcej (×1.5).")
 	assert_eq(panel.get_node("%AllianceButton").text, "🔗 Sojusz (30⚑)")
 	assert_eq(panel.get_node("%EcuCouncilButton").text, "⚖ Wspólna narada (45⚑)")
-	assert_eq(panel.get_node("%MissionariesButton").text, "📜 Wymiana posłów (15⚑)")
+	assert_eq(panel.get_node("%MissionariesButton").text, "📜 Wymiana posłów (%d⚑)" % dm.missionaries_cost(state, "islam", "western_christianity"))
 	dm.get_or_create_relation(state, "islam", "western_christianity").alliance_active = true
 	panel.refresh()
 	assert_string_contains(_terms(panel), "Brak kontaktu: wspólna narada i wymiana posłów kosztują więcej (×1.5).")

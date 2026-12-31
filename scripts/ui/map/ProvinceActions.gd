@@ -213,9 +213,10 @@ func _refresh_mission_button(player: Religion, target: Religion) -> void:
 	var text := _mission_block_text(player, target)
 	_mission_btn.text = "📜 " + ActionNames.word(player.id, "exchange_send")
 	_mission_btn.disabled = text != ""
-	_mission_reason.text = text
-	_mission_reason.visible = text != ""
-	var cost := DiplomacyManager.new().action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player.id, target.id)
+	var cost := DiplomacyManager.new().missionaries_cost(state, player.id, target.id)
+	# Szanse i koszt widać przed kliknięciem, bo niskie zaufanie to ryzyko.
+	_mission_reason.text = text if text != "" else "Koszt %d⚑. %s" % [cost, DiplomacyTexts.missionaries_effect(state, player.id, target.id)]
+	_mission_reason.visible = true
 	_mission_btn.tooltip_text = ActionNames.tooltip(player.id, "exchange", text if text != "" \
 			else "%s: %s (koszt %d prestiżu)" % [ActionNames.word(player.id, "exchange"), target.display_name, cost])
 

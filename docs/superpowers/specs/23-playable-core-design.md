@@ -1452,6 +1452,34 @@ Przegląd kodu z 2026-12-31: odliczanie do zwycięstw, szansa najlepszego ataku 
 - Sobór Pokojowy i sobór wasalski biorą nazwę od soboru, np. „Wiec pokojowy”. „Sobór cesarski” to własna akcja Bizancjum i zostaje.
 - Identyfikatory w kodzie się nie zmieniają.
 
+### 9c-2: wymiana posłów zależna od zaufania (przyjęte 2026-12-31)
+
+Powód: Słowianie zaczynają z zaufaniem 15–20, wymiana wymagała ponad 30, a zaufanie do religii spoza rodziny samo nie rośnie powyżej 5 (irańskiej 20). Poza wspólną wojną nie było więc żadnej drogi do dyplomacji.
+
+- Zaufanie nie blokuje wymiany. Poniżej 30 koszt rośnie o 0,5 za każdy brakujący punkt (przy 20: 15, przy 5: 23), potem mnożniki kontaktu i Hierarchii jak dotąd.
+- Szansa, że druga strona zaufa: 35% + 1,3 punktu procentowego za punkt zaufania, od 50 pewna. Reszta po połowie: przyjmą podejrzliwie (wymiana trwa, zaufanie bez zmian) albo odmówią (koszt przepada, napięcie +5, wysyłający czeka 3 tury).
+- Gracz widzi koszt i szanse przed kliknięciem, wynik od razu. Posłów do gracza rozstrzygają te same szanse, bez pytania.
+- NPC wysyła posłów dopiero przy zaufaniu powyżej 20.
+
+Pomiar na prototypie (bierny gracz 350 partii, dążący 210): dziś mediana 115,5, najczęściej Słowianie 26%, przy dążącym Zoroastryzm 46%. Bez ostrożności NPC Bizancjum 40% przy biernym, a wojen 13 zamiast 20 na partię. Z progiem 20 mediana 118, Bizancjum 26%, przy dążącym Zoroastryzm 28%.
+
+Gotowy kod: bierny gracz (700 partii) mediana 117, Bizancjum 24%, Słowianie 23%, Zoroastryzm 20%; dążący (210 partii) mediana 98, Zoroastryzm 34%. Słowianie w rękach dążącego gracza 0 z 30 (wcześniej 2 z 30); do etapu 11, razem z medianą tuż ponad celem.
+
+### 9c-2: samouczek (przyjęty 2026-12-31)
+
+1. **Okno powitalne:** kim jesteś (religia, liczba prowincji, cecha), jak wygrasz (własny cel i czego brakuje), co Ci zagraża (20 tur ochrony, przegrane). Pole „Nie pokazuj w następnych partiach” zapisywane w `user://`.
+2. **Lista „Pierwsze kroki”** na mapie, 5–6 zadań bez nagród, w dowolnej kolejności, z kosztem i jednym zdaniem po co:
+   - obejrzyj prowincję potrzebną do zwycięstwa (wszyscy oprócz Arabów) → prowincja na mapie,
+   - sprawdź, czego chcą frakcje (wszyscy) → okno Frakcje,
+   - zbuduj świątynię (wszyscy) → własna prowincja,
+   - wyślij posłów albo gości z darami (wszyscy) → okno Świat,
+   - wyślij kaznodziejów (wszyscy oprócz pogan) → obca prowincja przy granicy, z ostrzeżeniem, że to kończy ochronę u jej właściciela,
+   - urządź święto (Słowianie, Arabowie) → własna prowincja przy granicy,
+   - zmień doktrynę pod swój cel (Arabowie, Koptowie) → okno Wiara.
+3. Lista znika po wykonaniu wszystkiego, można ją zwinąć, zamknąć i otworzyć ponownie z menu gry.
+
+Dźwięki: do ustalenia.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.

@@ -17,6 +17,10 @@ extends Resource
 @export var last_trust_reason: String = ""		# "interdict" | "council" | "missionaries" | "legate"
 @export var last_trust_actor_id: String = ""
 @export var last_trust_turn: int = -1			# -1 = nie było
+# Ostatnia wymiana posłów tej pary (spec 23, etap 9c-2): jak ją przyjęto i kto wysyłał.
+@export var envoy_outcome: String = ""			# "" = nie było | "trusted" | "wary" | "refused"
+@export var envoy_sender_id: String = ""
+@export var envoy_turn: int = -1
 
 # Zwraca faktyczną zmianę po obcięciu do 0–100; zmiana o 0 niczego nie zapisuje.
 func change_trust(delta: float, reason: String, actor_id: String, turn: int) -> float:

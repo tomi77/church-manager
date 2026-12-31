@@ -435,7 +435,7 @@ func test_defeated_player_cannot_recapture() -> void:
 # Relacja, w której misjonarza można wysłać; warunki psują dopiero poszczególne testy.
 func _open_mission(state: Node) -> RelationState:
 	var rel := DiplomacyManager.new().get_or_create_relation(state, "slavic_paganism", "eastern_christianity")
-	rel.theological_trust = DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD + 20.0
+	rel.theological_trust = 60.0
 	rel.military_tension = 0.0
 	var player: Religion = state.get_player_religion()
 	player.axes["C"] = DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK + 10.0
@@ -447,12 +447,15 @@ func test_mission_refusal_is_visible_text() -> void:
 	var rel := _open_mission(state)
 	var actions := await _select(await _shell(state), "tracja")
 	assert_false(actions.get_node("%MissionButton").disabled)
-	assert_false(actions.get_node("%MissionReasonLabel").visible)
-	rel.theological_trust = 0.0
+	assert_eq(actions.get_node("%MissionReasonLabel").text, "Koszt 12⚑. Zaufanie rośnie od razu, a za 3 tury mogą przyjść idee.")
+	rel.theological_trust = 20.0
+	actions.refresh()
+	assert_false(actions.get_node("%MissionButton").disabled, "niskie zaufanie nie blokuje")
+	assert_eq(actions.get_node("%MissionReasonLabel").text, "Koszt 18⚑. Zaufają: 61%. Przyjmą podejrzliwie, bez zmiany zaufania: 19%. Odmówią: 20% (napięcie +5).")
+	rel.military_tension = 90.0
 	actions.refresh()
 	assert_true(actions.get_node("%MissionButton").disabled)
-	assert_true(actions.get_node("%MissionReasonLabel").visible)
-	assert_string_contains(actions.get_node("%MissionReasonLabel").text, "zaufanie")
+	assert_string_contains(actions.get_node("%MissionReasonLabel").text, "apięcie za wysokie")
 
 func test_war_on_a_defeated_religion_is_refused_with_a_reason() -> void:
 	var state := _state()

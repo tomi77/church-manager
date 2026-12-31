@@ -117,7 +117,8 @@ func test_every_event_kind_has_a_text() -> void:
 	var state := _state(EAST)
 	for kind: String in ["war_declared", "war_ended", "annexed", "converted", "schism", "peace_offer",
 			"scholar_returned", "scholar_fruitless", "vassal_revolt", "preachers_sent", "preachers_suppressed",
-			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "alliance_broken",
+			"interdict", "condemnation_joined", "alliance_made", "council_held", "missionaries_sent", "missionaries_wary",
+			"missionaries_refused", "alliance_broken",
 			"vassalage_accepted", "vassalage_renounced", "vassal_released", "occupied", "recaptured",
 			"support_called", "support_given", "support_refused", "support_ended",
 			"coalition_formed", "coalition_joined", "coalition_left", "coalition_dissolved",
@@ -537,7 +538,8 @@ func test_interdict_against_the_player_is_reported_with_its_supporters() -> void
 # Spec 23 etap 6b: więzi między NPC widać, a ich wymiany posłów nie.
 func test_diplomacy_between_npcs_is_world_news() -> void:
 	var state := _state(EAST)
-	for kind: String in ["alliance_made", "council_held", "missionaries_sent", "alliance_broken", "vassalage_accepted",
+	for kind: String in ["alliance_made", "council_held", "missionaries_sent", "missionaries_wary", "missionaries_refused",
+			"alliance_broken", "vassalage_accepted",
 			"vassalage_renounced", "vassal_released", "vassal_revolt"]:
 		state.record_event(kind, "islam", WEST)
 	var a: String = state.get_religion("islam").display_name

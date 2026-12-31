@@ -137,12 +137,14 @@ func test_the_second_click_of_a_double_click_does_not_confirm():
 	assert_false(dialog.visible)
 	assert_eq(state.get_player_religion().prestige, 100 - DiplomacyManager.INTERDICT_PRESTIGE_COST)
 
-func test_missionaries_disabled_when_low_trust():
+func test_low_trust_shows_the_odds_instead_of_a_block():
 	var state := _make_state()
 	add_child_autofree(state)
 	state.get_player_religion().prestige = 100
+	DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity").theological_trust = 5.0
 	var p := await _instance(state, "western_christianity")
-	assert_true(p.get_node("%MissionariesButton").disabled)
+	assert_false(p.get_node("%MissionariesButton").disabled)
+	assert_string_contains(p.get_node("%MissionariesButton").get_parent().get_child(1).text, "Odmówią: 29% (napięcie +5).")
 
 func test_missionaries_disabled_above_tension_threshold_with_a_reason():
 	var state := _make_state()
@@ -733,7 +735,7 @@ func test_bars_show_the_value_and_the_nearest_threshold() -> void:
 	add_child_autofree(state)
 	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity")
 	var p := await _instance(state, "western_christianity")
-	for row: Array in [[15.0, "wymiana posłów: ponad 30"], [35.0, "wspólna narada: ponad 40"], [45.0, "sojusz: od 50"], [80.0, "sojusz: od 50"]]:
+	for row: Array in [[15.0, "wspólna narada: ponad 40"], [35.0, "wspólna narada: ponad 40"], [45.0, "sojusz: od 50"], [80.0, "sojusz: od 50"]]:
 		rel.theological_trust = row[0]
 		p.refresh()
 		assert_eq(p.get_node("%TrustBar").get_node("%Bar").value, row[0])

@@ -331,12 +331,12 @@ func test_send_missionaries_success() -> void:
 	src.prestige = 30
 	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
 	assert_true(ok)
 	assert_eq(src.prestige, 15)	 # 30 - 10 × 1,5 (brak kontaktu)
 	assert_eq(gs.missionary_missions.size(), 2)
-	assert_almost_eq(rel.theological_trust, 50.0, 0.001)  # 40 + 10
+	assert_almost_eq(rel.theological_trust, 60.0, 0.001)  # 50 + 10
 
 func test_send_missionaries_creates_symmetric_pair() -> void:
 	var gs := _make_state()
@@ -345,7 +345,7 @@ func test_send_missionaries_creates_symmetric_pair() -> void:
 	src.prestige = 30
 	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	dm.send_missionaries(gs, "islam", "western_christianity")
 	var sources: Array[String] = []
 	var targets: Array[String] = []
@@ -359,19 +359,6 @@ func test_send_missionaries_creates_symmetric_pair() -> void:
 	assert_true("islam" in targets)
 	assert_true("western_christianity" in targets)
 
-func test_send_missionaries_fails_low_trust() -> void:
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	var src: Religion = gs.get_religion("islam")
-	src.prestige = 30
-	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 20.0  # <30
-	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
-	assert_false(ok)
-	assert_eq(src.prestige, 30)
-	assert_eq(gs.missionary_missions.size(), 0)
-
 func test_send_missionaries_fails_high_exclusivity() -> void:
 	var gs := _make_state()
 	var dm := DiplomacyManager.new()
@@ -379,7 +366,7 @@ func test_send_missionaries_fails_high_exclusivity() -> void:
 	src.prestige = 30
 	_pin_axes(src, 50.0, 50.0, 15.0, 50.0)	# C=15 → Ekskluzywizm 85 (>80)
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
 	assert_false(ok)
 	assert_eq(gs.missionary_missions.size(), 0)
@@ -391,7 +378,7 @@ func test_send_missionaries_fails_high_tension() -> void:
 	src.prestige = 30
 	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	rel.military_tension = 90.0	 # >85
 	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
 	assert_false(ok)
@@ -403,7 +390,7 @@ func test_send_missionaries_fails_insufficient_prestige() -> void:
 	src.prestige = 14  # koszt bez kontaktu: 15
 	_pin_axes(src, 50.0, 50.0, 50.0, 50.0)
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	assert_false(dm.has_contact(gs, "islam", "western_christianity"))
 	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
 	assert_false(ok)
@@ -416,7 +403,7 @@ func test_send_missionaries_hierarchia_discount() -> void:
 	src.prestige = 30
 	_pin_axes(src, 50.0, 70.0, 50.0, 50.0)	# B=70 → koszt 10 × 0,8 × 1,5 (brak kontaktu) = 12
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
 	assert_true(ok)
 	assert_eq(src.prestige, 18)	 # 30 - 12
@@ -428,11 +415,11 @@ func test_send_missionaries_synkretyzm_trust_bonus() -> void:
 	src.prestige = 30
 	_pin_axes(src, 50.0, 50.0, 80.0, 50.0)	# C=80 → kraniec Synkretyzmu
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	var ok := dm.send_missionaries(gs, "islam", "western_christianity")
 	assert_true(ok)
 	assert_almost_eq(rel.theological_trust,
-			40.0 + DiplomacyManager.MISSIONARIES_TRUST_GAIN * (1.0 + DoctrineEffects.TRUST), 0.001)
+			50.0 + DiplomacyManager.MISSIONARIES_TRUST_GAIN * (1.0 + DoctrineEffects.TRUST), 0.001)
 
 # --- Misjonarze Wymienni (powrót i efekty) ---
 
@@ -447,7 +434,7 @@ func test_missionary_decrement_per_turn() -> void:
 	_pin_axes(dst, 50.0, 50.0, 50.0, 50.0)
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	dm.send_missionaries(gs, "islam", "western_christianity")
 	# Po wysłaniu: turns_remaining=3 dla obu misji
 	for m: MissionaryMission in gs.missionary_missions:
@@ -472,7 +459,7 @@ func test_missionary_returns_after_three_turns_spawns_ideas() -> void:
 	_pin_axes(dst, 80.0, 50.0, 50.0, 50.0)	# A=80 vs source A=50 → diff 30
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	dm.send_missionaries(gs, "islam", "western_christianity")
 	tm.process_turn(gs)
 	tm.process_turn(gs)
@@ -504,7 +491,7 @@ func test_missionary_dogmatyzm_reduces_idea_delta() -> void:
 	mystics.axis_preferences = [{"axis": "A", "direction": -1}]
 	dst.factions = [mystics]
 	var dm := DiplomacyManager.new()
-	dm.get_or_create_relation(gs, "islam", "western_christianity").theological_trust = 40.0
+	dm.get_or_create_relation(gs, "islam", "western_christianity").theological_trust = 50.0
 	dm.send_missionaries(gs, "islam", "western_christianity")
 	for i in DiplomacyManager.MISSIONARIES_TURNS:
 		tm.process_turn(gs)
@@ -534,7 +521,7 @@ func test_missionary_exclusivity_bumps_faction_tension() -> void:
 	var initial_tension := dom_before.tension
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	rel.theological_trust = 40.0
+	rel.theological_trust = 50.0
 	dm.send_missionaries(gs, "islam", "western_christianity")
 	tm.process_turn(gs)
 	tm.process_turn(gs)
@@ -1291,40 +1278,6 @@ func test_interdict_recovers_via_drift() -> void:
 	for i in range(50):
 		tm.process_turn(gs)
 	assert_almost_eq(rel.theological_trust, 35.0, 0.001, "Drift recovery do baseline po 50 turach (10 → 10+50*0.5=35)")
-
-func test_bootstrap_unlocks_missionaries_for_same_family() -> void:
-	var tm := _turns_without_npc_diplomacy()
-	var gs := _make_state()
-	var dm := DiplomacyManager.new()
-	# Setup: start trust=0 (default), islam ↔ western_christianity (same family abrahamic, baseline 35)
-	var rel := dm.get_or_create_relation(gs, "islam", "western_christianity")
-	assert_almost_eq(rel.theological_trust, 0.0, 0.001, "Start trust = 0")
-	var western: Religion = gs.get_religion("western_christianity")
-	var islam: Religion = gs.get_religion("islam")
-	western.prestige = 100
-	islam.prestige = 100
-	# Explicit pre-check: send_missionaries failuje przed bootstrap (trust=0 ≤ 30)
-	assert_false(dm.send_missionaries(gs, "western_christianity", "islam"),
-		"Pre-bootstrap: misjonarze blokowani trust=0")
-	# Odmowa niczego nie pobiera, więc prestiż western/islam pozostaje 100 — brak potrzeby re-pin.
-	# Disable scholar/declare noise dla pozostałych NPC (nie islam, nie western)
-	for r: Religion in gs.all_religions():
-		if r.id != "islam" and r.id != "western_christianity":
-			r.prestige = 0
-	# Drift przez 70 turn (0 → 35). UWAGA: passive pressure / inne mechaniki tury mogą zmienić prestige
-	# islam/western, więc po pętli re-pin'ujemy explicit.
-	for i in range(70):
-		tm.process_turn(gs)
-	# Po drift trust == 35 (drift cap na affinity baseline) → > 30 unlock misjonarzy.
-	# Stronger assertion: weryfikuje że drift terminuje na baseline (nie overshootuje) i jednocześnie spełnia próg.
-	assert_almost_eq(rel.theological_trust, 35.0, 0.001, "Drift cap na affinity baseline (same family abrahamic = 35)")
-	# Anti-flake: re-pin prestige before send_missionaries (po 70 turach prestige mógł się zmienić)
-	western.prestige = 100
-	islam.prestige = 100
-	# Na sztucznej mapie z 6 prowincjami partię zakończyła już dominacja, a bramka odmawia po końcu gry.
-	gs.game_outcome = null
-	var success := dm.send_missionaries(gs, "western_christianity", "islam")
-	assert_true(success, "Misjonarze unlocked po bootstrap")
 
 # === Plan 22: compute_economic_affinity ===
 

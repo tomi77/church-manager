@@ -29,6 +29,7 @@ const AI_INTERDICT_WAR_MEMORY_TURNS := 10
 # === Spec 23 etap 6b: inicjatywa dyplomatyczna ===
 const AI_DIPLOMACY_MIN_PRESTIGE := 50
 const AI_DIPLOMACY_CHANCE := 0.2	# na turę: jedna akcja
+const AI_ENVOY_MIN_TRUST := 20.0	# NPC wysyła posłów dopiero powyżej: bez tego wojen jest o połowę mniej, a wygrywa Bizancjum (spec 23)
 const AI_DIPLOMACY_TENSION := 50.0	# partner: napięcie poniżej; sojusznik: zerwanie od tej wartości; = DiplomacyManager.CONSENT_TENSION_LIMIT, stroić razem
 const AI_BREAK_ALLIANCE_CHANCE := 0.2	# na turę i wrogiego sojusznika
 const AI_RENOUNCE_TURNS_LEFT := 5	# tyle tur przed porażką przez wasalstwo NPC wypowiada zwierzchnictwo
@@ -367,7 +368,8 @@ func _first_step(state: Node, source_id: String, target_id: String) -> Dictionar
 		var axis := choose_council_axis(state, source_id, target_id)
 		if axis != "" and dm.council_block_reason(state, source_id, target_id, axis) == "":
 			return {"kind": "council", "to_id": target_id, "axis": axis}
-	if dm.missionaries_block_reason(state, source_id, target_id) == "":
+	if dm.get_or_create_relation(state, source_id, target_id).theological_trust > AI_ENVOY_MIN_TRUST \
+			and dm.missionaries_block_reason(state, source_id, target_id) == "":
 		return {"kind": "missionaries", "to_id": target_id, "axis": ""}
 	return {}
 

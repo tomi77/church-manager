@@ -78,6 +78,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Każdy koniec patronatu musi przejść przez `DiplomacyManager.end_vassalage` (przerwa `VASSALAGE_REPEAT_TURNS` tur dla pary).
 - Religia z patronem nie przyjmuje wasali.
 - Limit misjonarzy liczy wymiany według `MissionaryMission.initiator_id`.
+- Od etapu 9c-2 zaufanie nie blokuje wymiany posłów: koszt daje `missionaries_cost`, szanse `missionaries_odds`, a wynik (`trusted` / `wary` / `refused`) zostaje w `RelationState.envoy_outcome`. `send_missionaries` zwraca true także przy odmowie. Od zaufania 50 wynik jest pewny, więc test, który nie bada losu, ustawia co najmniej tyle. NPC wysyła dopiero powyżej `AIManager.AI_ENVOY_MIN_TRUST`; bez tego balans się psuje (pomiar w specu 23).
 - Do własnego zwycięstwa liczą się ziemie bezpośrednich, niepokonanych wasali (`VictoryManager._holds_lands`), nie liczba wasali.
 - Nowe zdarzenie w podsumowaniu wymaga tekstu w `TurnSummary._text_from_player` i `_text_to_player`; jeśli powstaje w turze gracza, także wpisu w `PLAYER_TURN_KINDS` (inaczej zniknie przy czyszczeniu); jeśli ma być widoczne między NPC, wpisu w `WORLD_KINDS` i tekstu w `_world_text`.
 - Test z całymi turami, który bada więzi albo zaufanie, wyłącza inicjatywę NPC przez `set_ai_override` (wzór: `NoDiplomacyAI` w `test_diplomacy_manager.gd`).

@@ -371,13 +371,31 @@ Okno Świat pokazuje przy zaufaniu **ostatnią jednorazową zmianę**: ile, z ja
 | Akcja | Koszt | Warunki | Skutek |
 |---|---|---|---|
 | Sojusz | 20 ⚑* | napięcie poniżej 50 oraz: zaufanie co najmniej 50, współpraca co najmniej 60 albo zaufanie co najmniej 35 i wspólny wróg | napięcie −15; brak wojny między wami; sojusznik jest wzywany, gdy ktoś Cię zaatakuje |
-| Wymiana posłów | 10 ⚑* | zaufanie powyżej 30, napięcie najwyżej 85, Synkretyzm co najmniej 20 | zaufanie +10 od razu; po 3 turach każda strona może dostać ideę; najwyżej 3 wymiany naraz |
+| Wymiana posłów | od 10 ⚑*, zależnie od zaufania | napięcie najwyżej 85, Synkretyzm co najmniej 20 | zaufanie +10 od razu, jeśli druga strona zaufa ([szanse](#wymiana-posłów)); po 3 turach każda strona może dostać ideę; najwyżej 3 wymiany naraz |
 | Sobór ekumeniczny | 30 ⚑* | zaufanie powyżej 40, Synkretyzm co najmniej 35, różnica na osi co najmniej 6, napięcie poniżej 50 | obie strony zbliżają się na osi (każda najwyżej o 8); zaufanie +15, napięcie −10, po +15 ⚑; ta sama para co 10 tur |
 | Interdykt | 15 ⚑ | tę samą religię raz na 10 tur | napięcie +20, zaufanie −25; cel jest potępiony przez 10 tur |
 | Patronat | 0 ⚑ | zaufanie powyżej 40, Dogmatyzm wasala poniżej 80 | patron: +20 ⚑; współpraca +20; brak wojny między wami |
 | Sobór wasalski | 30 ⚑ | jesteś patronem, Hierarchia powyżej 75 | przesuwa oś wasala o 3–8, napięcie jego najsilniejszej frakcji +15; przerwa 5 tur |
 
 \* O połowę drożej, gdy nie macie kontaktu (wspólnej granicy albo jednej prowincji pomiędzy). Hierarchia zmienia ten koszt o 20%.
+
+#### Wymiana posłów
+
+Posłów (u pogan gości z darami) można wysłać przy każdym zaufaniu. To podstawowy sposób, żeby je budować. Im jest niższe, tym drożej i tym większe ryzyko:
+
+| Zaufanie | Koszt* | Zaufają: zaufanie +10 | Podejrzliwi: zaufanie bez zmian, wymiana trwa | Odmówią: napięcie +5, koszt przepada |
+|---|---|---|---|---|
+| 5 | 23 ⚑ | 41% | 29,5% | 29,5% |
+| 20 | 15 ⚑ | 61% | 19,5% | 19,5% |
+| 30 | 10 ⚑ | 74% | 13% | 13% |
+| 50 i więcej | 10 ⚑ | 100% | – | – |
+
+- Poniżej 30 każdy brakujący punkt zaufania podnosi koszt o 0,5 ⚑. Szansa na zaufanie to 35% i 1,3 punktu procentowego za każdy punkt.
+- \* Jak przy innych akcjach koszt zmieniają jeszcze Hierarchia (20%) i brak kontaktu (o połowę drożej). Słowianie mają na starcie niską Hierarchię, więc przy zaufaniu 20 płacą 18 ⚑.
+- Po odmowie możesz spróbować znowu po 3 turach. Gra pokazuje koszt i szanse przed kliknięciem, a wynik od razu.
+- Posłów od przeciwników Twoi wierni przyjmują według tych samych szans. Komputer wysyła ich dopiero przy zaufaniu powyżej 20.
+
+#### Pozostałe zasady
 
 - **Wspólny wróg** to religia, z którą obie strony mają napięcie co najmniej 50.
 - **Zerwanie sojuszu:** −10 ⚑, napięcie +20.
