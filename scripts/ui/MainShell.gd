@@ -100,6 +100,7 @@ func bind_state(s: Node) -> void:
 	if _world_tab.has_method("bind_state"):
 		_world_tab.bind_state(s)
 	_first_steps.bind_state(s)
+	_first_steps.closed = UserSettings.first_steps_hidden()	# zostaje w menu gry; postęp i tak się liczy
 	refresh()
 	_welcome_new_game()
 

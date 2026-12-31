@@ -26,6 +26,11 @@ static func file_path() -> String:
 static func is_tool_run(scripted_loop: bool, args: PackedStringArray) -> bool:
 	return scripted_loop or Array(args).any(func(arg: String) -> bool: return "addons/gut" in arg)
 
+# „Nie pokazuj w następnych partiach” wyłącza też samoczynne pojawianie się listy „Pierwsze kroki”. Bez pliku
+# (testy) lista jest, choć okna powitalnego nie ma.
+static func first_steps_hidden() -> bool:
+	return file_path() != "" and not load_settings().show_welcome
+
 # Brak pliku, uszkodzony plik i zła wartość dają wartości domyślne. Bez pliku (testy) nie ma też okna powitalnego.
 static func load_settings() -> UserSettings:
 	var settings := UserSettings.new()

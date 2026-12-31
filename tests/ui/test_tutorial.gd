@@ -490,9 +490,21 @@ func test_do_not_show_again_works_in_the_next_game() -> void:
 	_click(_welcome().get_node("%StartButton"))
 	await InputGuard.wait_out(_shell)
 	assert_false(UserSettings.load_settings().show_welcome)
+	assert_true(_list().visible, "w partii, w której zaznaczono pole, lista się pokazuje")
 	await _start("slavic_paganism")
 	assert_null(_welcome())
-	assert_true(_list().visible, "lista zostaje")
+	assert_false(_list().visible, "w następnej partii lista sama się nie pojawia")
+	# Postęp liczy się od początku partii, a lista jest w menu gry.
+	_shell.get_node("%MapTab").open_province(TutorialTexts.wanted_provinces(_state)[0])
+	_shell.get_node("%MapTab").close_panel()
+	await _settle()
+	assert_false(_list().visible)
+	_click(_shell.get_node("%Header").get_node("%GameMenuButton"))
+	await _settle()
+	_click(_shell._menu.get_node("%FirstStepsButton"))
+	await InputGuard.wait_out(_shell)
+	assert_true(_list().is_visible_in_tree())
+	assert_true(_list().done.has(T.PROVINCE), "zadanie zrobione przed otwarciem listy")
 
 func test_the_welcome_window_fits_the_smallest_screen_for_every_religion() -> void:
 	UserSettings.path_override = PATH

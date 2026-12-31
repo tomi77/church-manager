@@ -1467,7 +1467,7 @@ Gotowy kod: bierny gracz (700 partii) mediana 117, Bizancjum 24%, Słowianie 23%
 
 ### 9c-2: samouczek (przyjęty 2026-12-31)
 
-1. **Okno powitalne:** kim jesteś (religia, liczba prowincji, cecha), jak wygrasz (własny cel i czego brakuje), co Ci zagraża (20 tur ochrony, przegrane). Pole „Nie pokazuj w następnych partiach” zapisywane w `user://`.
+1. **Okno powitalne:** kim jesteś (religia, liczba prowincji, cecha), jak wygrasz (własny cel i czego brakuje), co Ci zagraża (20 tur ochrony, przegrane). Pole „Nie pokazuj w następnych partiach” zapisywane w `user://`. Wyłącza ono w następnych partiach także samoczynne pojawianie się listy „Pierwsze kroki”; lista zostaje w menu gry z postępem liczonym od początku partii, a w partii, w której pole zaznaczono, się pokazuje.
 2. **Lista „Pierwsze kroki”** na mapie, 5–6 zadań bez nagród, w dowolnej kolejności, z kosztem i jednym zdaniem po co:
    - obejrzyj prowincję potrzebną do zwycięstwa (wszyscy oprócz Arabów) → prowincja na mapie,
    - sprawdź, czego chcą frakcje (wszyscy) → okno Frakcje,
