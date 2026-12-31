@@ -12,6 +12,7 @@ Partia nie jest zapisywana, więc zamknięcie karty ją kończy.
 
 - [Zasady w skrócie](#zasady-w-skrócie)
 - [Religie](#religie)
+- [Nazwy czynności](#nazwy-czynności)
 - [Jak wygrać i jak przegrać](#jak-wygrać-i-jak-przegrać)
 - [Prestiż](#prestiż)
 - [Doktryna](#doktryna)
@@ -33,7 +34,7 @@ Partia nie jest zapisywana, więc zamknięcie karty ją kończy.
 - W swojej turze robisz, co chcesz i na co Cię stać, a potem klikasz „Zakończ turę”. Wtedy działają przeciwnicy i rozlicza się cały świat.
 - Prawie wszystko kosztuje **prestiż** (⚑), główną walutę gry.
 - Przez **pierwsze 20 tur** przeciwnicy nie zaczynają wojen, nie wysyłają kaznodziejów i nie rzucają interdyktów. Jeśli zaatakujesz któregoś pierwszy (wojną, kaznodziejami albo interdyktem), ten może odpowiedzieć od razu. Kultura pogan działa od pierwszej tury, ale w tym czasie nie nawróci Twoich ziem.
-- Wygrywa ten, kto pierwszy spełni jeden z warunków zwycięstwa. Po 200 turach decyduje prestiż.
+- Wygrywa ten, kto pierwszy spełni jeden z warunków zwycięstwa. Jeśli do tury 199 włącznie nikt nie wygra, decyduje prestiż.
 
 **Na początek:** sprawdź własne zwycięstwo swojej religii, bo wskazuje, których prowincji potrzebujesz. W spokojnych turach buduj świątynie i poprawiaj relacje, a na cudze ziemie wysyłaj kaznodziejów. Słowianie i Arabowie zamiast tego przyciągają sąsiadów [kulturą](#kultura-pogan) i urządzają święta. Wojna się opłaca, gdy masz przewagę i nie jesteś zmęczony.
 
@@ -81,6 +82,27 @@ Cecha działa stale i nic nie kosztuje.
 
 W danych jest jeszcze pięć religii: judaizm, manicheizm, hinduizm, buddyzm i religie germańskie. Nie mają prowincji, więc nie biorą udziału w grze.
 
+## Nazwy czynności
+
+Te same czynności nazywają się u różnych religii inaczej. Zasady i koszty są identyczne.
+
+| Chrześcijanie i Koptowie | Słowianie | Religie Arabskie | Islam | Zoroastryzm |
+|---|---|---|---|---|
+| Edykt | Zmiana obyczaju | Zmiana obyczaju | Fatwa | Orędzie magów |
+| Sobór | Wiec | Rada plemion | Szura | Rada magów |
+| Sobór ekumeniczny | Wspólny wiec | Wspólna rada | Wspólna narada | Wspólna narada |
+| Sobór wasalski | Wiec wasalski | Rada wasalska | Szura wasalska | Rada wasalska |
+| Sobór Pokojowy | Wiec pokojowy | Rada pokojowa | Szura pokojowa | Rada pokojowa |
+| Wymiana posłów | Goście z darami | Goście z darami | Wymiana posłów | Wymiana posłów |
+| Interdykt | Klątwa | Klątwa | Potępienie | Potępienie |
+| Uczeni | Żercy | Wieszczowie | Uczeni | Magowie |
+| Schizma | Rozłam | Rozłam | Rozłam | Rozłam |
+
+- Nazwa zależy od tego, **kto działa**: Zachód rzuca na Słowian interdykt, a Słowianie na Zachód klątwę. Przy schizmie liczy się religia, która się dzieli.
+- Religia ze schizmy używa nazw macierzystej. W grze dymek przycisku z własną nazwą mówi, czemu odpowiada, np. „Działa jak sobór.”.
+- „Sobór cesarski” to osobna własna akcja Bizancjum.
+- Dalej ten opis używa nazw chrześcijańskich, gdy mówi o wszystkich religiach.
+
 ## Jak wygrać i jak przegrać
 
 ### Własne zwycięstwo
@@ -106,7 +128,7 @@ Do prowincji liczą się też ziemie Twoich wasali. Religia, która sama ma patr
 | Dominacja terytorialna | co najmniej połowa prowincji (13 z 26) | 3 tury |
 | Hegemonia prestiżu | co najmniej dwa razy więcej prestiżu niż druga religia; obu dolicza się koszt ich świątyń | 10 tur |
 | Święta Ziemia | wszystkie własne święte miejsca i co najmniej 3 cudze | 20 tur |
-| Koniec ery | najwyższy prestiż po 200 turach (bez kosztu świątyń) | – |
+| Koniec ery | najwyższy prestiż po turze 199 (bez kosztu świątyń) | – |
 
 **Własne święte miejsca:** islam ma Mekkę i Jerozolimę, Zachód Rzym i Jerozolimę, Bizancjum Konstantynopol i Jerozolimę, Koptowie Aleksandrię, Zoroastryzm Persepolis, Arabowie Mekkę, a Słowianie Arkonę.
 
@@ -117,6 +139,14 @@ Do prowincji liczą się też ziemie Twoich wasali. Religia, która sama ma patr
 - **Długi wasal:** 20 kolejnych tur pod cudzym patronatem.
 
 Po przegranej możesz dalej oglądać, jak toczy się gra.
+
+U religii innych niż chrześcijańskie totalna schizma nazywa się „Totalny Rozłam”.
+
+### Ostrzeżenia nad mapą
+
+- **Porażka przez brak prowincji albo długie wasalstwo:** gdy licznik biegnie, widać, za ile tur przegrasz i dlaczego. Kliknięcie ostrzeżenia o wasalstwie prowadzi do patrona.
+- **Limit tur:** od tury 180 (20 tur przed końcem) widać, za ile tur koniec, że wygra najwyższy prestiż i które masz miejsce.
+- **Totalna schizma** nie ma odliczania. Przed schizmą ostrzega napis o frakcjach.
 
 ## Prestiż
 
@@ -131,7 +161,7 @@ Po przegranej możesz dalej oglądać, jak toczy się gra.
 | Obrona bez strat i bez aneksji, jeśli doszło do bitwy | +20 |
 | Utrata prowincji w wojnie | −15 |
 | Nowy wasal | +20 |
-| Sobór z inną religią | +15 dla obu stron |
+| Sobór ekumeniczny | +15 dla obu stron |
 | Wysłuchana modlitwa | +20 politeiści, +35 pozostali |
 | Dołączenie do cudzego interdyktu | +5 |
 
@@ -144,8 +174,8 @@ Doktryna to cztery osie. Skutki działają tylko **na krańcach**: od 65 w gór�
 | Oś | Wysoka (co najmniej 65) | Niska (najwyżej 35) |
 |---|---|---|
 | Mistycyzm ↔ **Dogmatyzm** | obca presja −25%, ale własni kaznodzieje (u pogan kultura) też −25% | obca presja +25%, własni kaznodzieje (u pogan kultura) +25% |
-| Równouprawnienie ↔ **Hierarchia** | sojusze, misjonarze i sobory tańsze o 20%, ale napięcie frakcji rośnie o 25% szybciej | dyplomacja droższa o 20%, napięcie rośnie o 25% wolniej |
-| Ekskluzywizm ↔ **Synkretyzm** | sobory i misjonarze dają o 20% więcej zaufania, ale armia słabsza o 15% | o 20% mniej zaufania, armia silniejsza o 15% |
+| Równouprawnienie ↔ **Hierarchia** | sojusz, wymiana posłów i sobór ekumeniczny tańsze o 20%, ale napięcie frakcji rośnie o 25% szybciej | dyplomacja droższa o 20%, napięcie rośnie o 25% wolniej |
+| Ekskluzywizm ↔ **Synkretyzm** | sobór ekumeniczny i wymiana posłów dają o 20% więcej zaufania, ale armia słabsza o 15% | o 20% mniej zaufania, armia silniejsza o 15% |
 | Doczesność ↔ **Transcendencja** | +2 ⚑ na turę, ale zmęczenie wojną rośnie o 25% szybciej | −2 ⚑ na turę, zmęczenie rośnie o 25% wolniej |
 
 ### Jak zmienić doktrynę
@@ -164,6 +194,8 @@ Doktryna to cztery osie. Skutki działają tylko **na krańcach**: od 65 w gór�
 
 Każda religia ma trzy frakcje. Frakcja pilnuje, żeby doktryna nie odeszła od **początkowej** w stronę przeciwną do jej poglądów.
 
+Karta frakcji mówi, co ją zadowoli, np. „Zadowoli ich: więcej Hierarchii, mniej Synkretyzmu”, i czy obecna doktryna ją drażni, czyli czy napięcie rośnie.
+
 - Gdy odchodzi, napięcie frakcji rośnie co turę o 0,2 za każdy punkt odejścia, najwyżej o 4.
 - Gdy frakcja nie ma powodów do gniewu, napięcie zmienia się o 1 na turę w stronę 20.
 
@@ -174,7 +206,7 @@ Każda religia ma trzy frakcje. Frakcja pilnuje, żeby doktryna nie odeszła od 
 | od 65 | odpływ: każda prowincja traci 5 wiernych na turę |
 | od 85 | w drugiej turze z rzędu frakcja odchodzi w **schizmę** |
 
-W schizmie odchodzi tylko frakcja z wpływami co najmniej 30%, a religia musi mieć co najmniej 2 frakcje i 2 prowincje. Nowa religia zabiera część prowincji według wpływów frakcji (co najmniej jedną), dostaje 50 ⚑ i przez 10 tur nie może wygrać. Nie ma cechy ani własnej akcji.
+W schizmie odchodzi tylko frakcja z wpływami co najmniej 30%, a religia musi mieć co najmniej 2 frakcje i 2 prowincje. Nowa religia zabiera część prowincji według wpływów frakcji (co najmniej jedną), dostaje 50 ⚑ i przez 10 tur nie może wygrać. Nie ma cechy ani własnej akcji. Nazywa się jak frakcja z dopiskiem „(Schizma)”, a u religii niechrześcijańskich „(Rozłam)”.
 
 **Reakcja na frakcję** (jedna na turę, od napięcia 40):
 
@@ -267,7 +299,7 @@ Religie dzielą się tu na dwie grupy: **pogańskie** (Słowianie, Arabowie i re
 - **Kaznodzieje:** 20 ⚑, 6 tur po 8 punktów presji, bez limitu 50. Napięcie z właścicielem rośnie o 10. Możesz prowadzić dwie misje naraz, a przeciwnicy po jednej.
 - **Po odejściu kaznodziejów** presja powyżej 50 spada o 2 na turę.
 
-Kaznodziejów wyślesz tylko do prowincji graniczącej z Twoją. Nie wyślesz ich do sojusznika, do religii, z którą jesteś w wojnie, ani do ostatniej prowincji religii. Religie pogańskie nie wysyłają ich wcale.
+Kaznodziejów wyślesz tylko do prowincji graniczącej z Twoją. Nie wyślesz ich do sojusznika, do religii, z którą jesteś w wojnie, ani do ostatniej prowincji religii. Religie pogańskie nie wysyłają ich wcale. Sojusze między innymi religiami nie przeszkadzają: blokuje tylko Twój sojusz albo wojna z właścicielem.
 
 ### Kultura pogan
 
@@ -320,6 +352,8 @@ Każdą parę religii opisują trzy liczby od 0 do 100:
 - **Zaufanie:** samo rośnie o 0,5 na turę, ale tylko do 35 w tej samej rodzinie religii, do 20 w spokrewnionej i do 5 w obcej. Rodziny to abrahamowa (islam i trzy Kościoły), irańska (Zoroastryzm) i pogańska. Irańska jest spokrewniona z obiema.
 - **Współpraca gospodarcza:** na starcie 20. Bez wojny rośnie o 0,5 na turę, do 30 przy długiej granicy (co najmniej 3 pary sąsiednich prowincji), do 15 przy krótkiej i do 5 bez granicy.
 
+Okno Świat pokazuje przy zaufaniu **ostatnią jednorazową zmianę**: ile, z jakiego powodu (interdykt, sobór ekumeniczny, wymiana posłów albo legat papieski), kto i w której turze. Powolny wzrost i zaufanie za wspólną wojnę się w niej nie liczą. Przy interdykcie, który rzucasz albo który spada na Ciebie, spadek zaufania podaje też podsumowanie tury.
+
 ### Relacje na początku gry (napięcie / zaufanie)
 
 |  | Islam | Zachód | Bizancjum | Koptowie | Zoroastryzm | Arabowie | Słowianie |
@@ -337,8 +371,8 @@ Każdą parę religii opisują trzy liczby od 0 do 100:
 | Akcja | Koszt | Warunki | Skutek |
 |---|---|---|---|
 | Sojusz | 20 ⚑* | napięcie poniżej 50 oraz: zaufanie co najmniej 50, współpraca co najmniej 60 albo zaufanie co najmniej 35 i wspólny wróg | napięcie −15; brak wojny między wami; sojusznik jest wzywany, gdy ktoś Cię zaatakuje |
-| Misjonarze | 10 ⚑* | zaufanie powyżej 30, napięcie najwyżej 85, Synkretyzm co najmniej 20 | zaufanie +10; po 3 turach obie strony dostają ideę; najwyżej 3 wymiany naraz |
-| Sobór | 30 ⚑* | zaufanie powyżej 40, Synkretyzm co najmniej 35, różnica na osi co najmniej 6, napięcie poniżej 50 | obie strony zbliżają się na osi (każda najwyżej o 8); zaufanie +15, napięcie −10, po +15 ⚑; ta sama para co 10 tur |
+| Wymiana posłów | 10 ⚑* | zaufanie powyżej 30, napięcie najwyżej 85, Synkretyzm co najmniej 20 | zaufanie +10; po 3 turach obie strony dostają ideę; najwyżej 3 wymiany naraz |
+| Sobór ekumeniczny | 30 ⚑* | zaufanie powyżej 40, Synkretyzm co najmniej 35, różnica na osi co najmniej 6, napięcie poniżej 50 | obie strony zbliżają się na osi (każda najwyżej o 8); zaufanie +15, napięcie −10, po +15 ⚑; ta sama para co 10 tur |
 | Interdykt | 15 ⚑ | tę samą religię raz na 10 tur | napięcie +20, zaufanie −25; cel jest potępiony przez 10 tur |
 | Patronat | 0 ⚑ | zaufanie powyżej 40, Dogmatyzm wasala poniżej 80 | patron: +20 ⚑; współpraca +20; brak wojny między wami |
 | Sobór wasalski | 30 ⚑ | jesteś patronem, Hierarchia powyżej 75 | przesuwa oś wasala o 3–8, napięcie jego najsilniejszej frakcji +15; przerwa 5 tur |
@@ -381,6 +415,8 @@ Wojny nie wypowiesz sojusznikowi, patronowi, wasalowi ani członkowi tej samej k
 
 **Szansa na wygraną = Twoja siła ÷ suma sił obu stron**, razem z pomocą sojuszników i koalicji. Gra pokazuje ją przy ataku.
 
+**Siłę obu stron** („Siła armii: Ty 420, oni 610”) widać w oknie Świat przy wybranej religii i przy wyborze powodu wojny. W dymku są składniki: wierni, prestiż, doktryna, zmęczenie i premie (cecha, własna akcja, łaska siły). Ta liczba nie obejmuje pomocników, terenu ani premii za powód wojny, bo te uwzględnia dopiero szansa ataku.
+
 ### Przebieg
 
 1. **Mobilizacja** trwa 2 tury.
@@ -394,7 +430,7 @@ Wojny nie wypowiesz sojusznikowi, patronowi, wasalowi ani członkowi tej samej k
 
 - Rośnie o 3 na turę każdej wojny (na krańcach Transcendencji o 25% szybciej albo wolniej), a w pokoju spada o 1.
 - **Sobór Pokojowy** (25 ⚑) zmniejsza je o 30.
-- **Przy 90 przegrywasz wojnę.** Przeciwnik dostaje wszystko, co okupuje, a Ty wybierasz, jak wytłumaczyć klęskę wiernym: „Kara za grzechy” (Dogmatyzm +5), „Wola niezbadana” (Dogmatyzm −8) albo „Reformujemy się” (Hierarchia −6).
+- **Przy 90 przegrywasz wojnę.** Przeciwnik dostaje wszystko, co okupuje, a Ty wybierasz, jak wytłumaczyć klęskę wiernym: „Kara za grzechy” (Dogmatyzm +5), „Wola niezbadana” (Dogmatyzm −8) albo „Reformujemy się” (Hierarchia −6). Przy kilku klęskach naraz decydujesz o każdej osobno, a tytuł okienka je numeruje („1 z 2”).
 
 ## Koalicje i pomoc w wojnie
 

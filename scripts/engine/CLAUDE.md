@@ -179,6 +179,15 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Zdarzenie `converted` z kultury ma `third_id == CONVERSION_TAG`; o kulturze decyduje religia, która wygrała, nie to, skąd przyszła presja.
 - Święto to `Province.festival_until`; `change_owner` je kasuje, jedno naraz w religii. NPC wybiera prowincję w `AIManager.choose_feast_province`, los w `should_feast`. Test, który po `process_turn` sprawdza prestiż, presję albo listę zdarzeń, musi wyłączyć `should_feast`.
 
+## Etap 9c-1: gra tłumaczy, co się dzieje
+
+- Nazwy czynności zależą od religii, która działa (`scripts/ui/ActionNames.gd`, jedyne miejsce z tabelą). Nowa czynność albo nowy tekst z nazwą czynności idzie przez `ActionNames` z identyfikatorem działającej religii; nie wpisuj nazwy na stałe. Także `SchismManager` bierze stąd „Schizma” / „Rozłam”.
+- W kodzie zostają identyfikatory `missionaries`, `council` i `interdict`; w grze to „Wymiana posłów” (nie „misjonarze”) i nazwy z tabeli.
+- Jednorazową zmianę zaufania rób przez `RelationState.change_trust(delta, powód, kto, tura)`: zwraca faktyczną zmianę po obcięciu i zapamiętuje ją dla okna Świat (zmiana o 0 niczego nie zapisuje). Nowy powód wymaga wpisu w `DiplomacyTexts.TRUST_REASONS`. Dryf i zaufanie za wspólną wojnę zapisują `theological_trust` bez niej.
+- Siłę armii poza konkretną bitwą bierz tylko z `WarManager.army_breakdown` (składniki sumują się do `total`); liczy z tych samych czynników co `compute_army_strength`, więc nowy mnożnik dodaj w `_army_factors` i `_army_power`.
+- Czy przesunięcie doktryny drażni frakcję, mówi `TurnManager.raises_tension`, wspólnie dla rozliczenia i karty frakcji.
+- Ostrzeżenia o porażce i limicie tur czytają `VictoryManager.defeat_countdowns`, `turns_to_limit` i `rank_of`; liczby tur muszą zgadzać się z tym, kiedy `check` kończy grę. Nowy licznik porażki w `DEFEAT_COUNTERS` wymaga też tekstu w `AlertBar._refresh_defeat` (totalnej schizmy tam nie ma, bo jej odliczanie jest niepewne).
+
 ## Historia planów 13–22
 
 Opisy z chwili wdrożenia, miejscami uzupełnione o późniejsze zmiany. Gdy coś kłóci się z etapami wyżej, obowiązują etapy. Plan 12 to podstawowe warunki zwycięstwa i porażki (`docs/superpowers/specs/12-victory-conditions-design.md`).
