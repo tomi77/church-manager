@@ -45,16 +45,32 @@ size_flags_horizontal = 3
 [node name="Header" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("2")]
 unique_name_in_owner = true
 
-[node name="Defense" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("5")]
+[node name="DefenseCard" type="PanelContainer" parent="Frame/Scroll/Gutter/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"ActionCard"
+
+[node name="Defense" parent="Frame/Scroll/Gutter/VBox/DefenseCard" instance=ExtResource("5")]
 unique_name_in_owner = true
 
-[node name="Disaster" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("7")]
+[node name="DisasterCard" type="PanelContainer" parent="Frame/Scroll/Gutter/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"ActionCard"
+
+[node name="Disaster" parent="Frame/Scroll/Gutter/VBox/DisasterCard" instance=ExtResource("7")]
 unique_name_in_owner = true
 
-[node name="Culture" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("8")]
+[node name="CultureCard" type="PanelContainer" parent="Frame/Scroll/Gutter/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"ActionCard"
+
+[node name="Culture" parent="Frame/Scroll/Gutter/VBox/CultureCard" instance=ExtResource("8")]
 unique_name_in_owner = true
 
-[node name="Temple" parent="Frame/Scroll/Gutter/VBox" instance=ExtResource("6")]
+[node name="TempleCard" type="PanelContainer" parent="Frame/Scroll/Gutter/VBox"]
+unique_name_in_owner = true
+theme_type_variation = &"ActionCard"
+
+[node name="Temple" parent="Frame/Scroll/Gutter/VBox/TempleCard" instance=ExtResource("6")]
 unique_name_in_owner = true
 
 [node name="Separator1" type="HSeparator" parent="Frame/Scroll/Gutter/VBox"]

@@ -87,8 +87,8 @@ func _center(control: Control) -> Vector2:
 # ląduje przycisk misjonarza, dyplomacji albo kaznodziejów.
 const SCROLLED_HEIGHT := 540
 func _double_click_in_picker(actions: ProvinceActions, target: Button, expect_button_underneath: bool) -> void:
-	# Góra przycisku: gracz nie celuje w środek, a niżej po zamknięciu listy z prognozą leży opis, nie przycisk.
-	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.1))
+	# Dół przycisku: gracz nie celuje w środek, a wyżej po zamknięciu listy leży odstęp między ramkami, nie przycisk.
+	var position := target.get_global_transform() * (target.size * Vector2(0.5, 0.8))
 	_push_click(actions.get_viewport(), position)
 	InputGuard.prolong(actions)
 	await _settle()
@@ -514,7 +514,7 @@ func test_preach_warning_fits_the_panel_at_1280x720() -> void:
 	var button: Button = actions.get_node("%PreachButton")
 	assert_string_contains(info.text, ProvinceActions.aggression_text(state, "eastern_christianity"))
 	var scroll: ScrollContainer = shell.get_node("%MapTab").get_node("%DetailPanel").get_node("%Scroll")
-	scroll.ensure_control_visible(button)
+	scroll.ensure_control_visible(actions.preach_card())
 	await _settle()
 	var area := scroll.get_global_rect().grow(1.0)
 	assert_true(area.encloses(button.get_global_rect()), str(button.get_global_rect()))

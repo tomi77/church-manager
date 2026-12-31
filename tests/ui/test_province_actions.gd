@@ -96,15 +96,17 @@ func test_preach_button_sends_and_shows_the_mission():
 	assert_true(btn.disabled)
 	assert_string_contains(pa.get_node("%PreachInfoLabel").text, "jeszcze przez 6 tur")
 
-func test_effects_stand_above_the_button_and_reasons_below() -> void:
+# Opis i przycisk w jednej ramce, przycisk zawsze na górze: wiadomo, co do czego należy.
+func test_every_action_has_its_own_card_with_the_button_first() -> void:
 	var state := _make_state()
 	add_child_autofree(state)
 	for foreign: String in ["lewant", "rzym"]:	# z granicą i bez niej
 		var pa := await _instance(state, foreign)
 		var button: Button = pa.get_node("%PreachButton")
-		for i in 2:	# odświeżenie nie przestawia ich na przemian
-			pa.refresh()
-			assert_eq(pa.get_node("%PreachInfoLabel").get_index() - button.get_index(), 1 if button.disabled else -1, foreign)
+		assert_same(pa.get_node("%PreachInfoLabel").get_parent(), button.get_parent(), foreign)
+		assert_eq(button.get_index(), 0, foreign)
+		for card: Control in pa.find_children("*Card", "PanelContainer", false):
+			assert_eq(card.visible, card.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.visible), "%s %s" % [foreign, card.name])
 
 func test_preach_button_explains_every_refusal():
 	var state := _make_state()

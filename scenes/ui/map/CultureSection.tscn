@@ -9,16 +9,16 @@ script = ExtResource("1")
 unique_name_in_owner = true
 autowrap_mode = 3
 
-[node name="InfoLabel" type="Label" parent="."]
-unique_name_in_owner = true
-autowrap_mode = 3
-theme_type_variation = &"Caption"
-
 [node name="FeastButton" type="Button" parent="."]
 unique_name_in_owner = true
 
 [node name="ReasonLabel" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
+autowrap_mode = 3
+theme_type_variation = &"Caption"
+
+[node name="InfoLabel" type="Label" parent="."]
+unique_name_in_owner = true
 autowrap_mode = 3
 theme_type_variation = &"Caption"

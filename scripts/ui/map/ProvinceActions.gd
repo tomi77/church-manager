@@ -95,12 +95,12 @@ func refresh() -> void:
 	_preach_info.visible = preaches
 	(%PreachRuleLabel as Label).visible = false	# pokazuje ją _refresh_preach_button
 	_refresh_own_action(player, prov)
-	_place_info(_own_info, _own_btn)
 	if is_player_owned:
 		_refresh_recapture(player, prov)
 		_mission_btn.visible = false
 		_mission_reason.visible = false
 		_diplomacy_btn.visible = false
+		_refresh_cards()
 		return
 
 	_mission_btn.visible = true
@@ -111,13 +111,19 @@ func refresh() -> void:
 	_refresh_mission_button(player, target)
 	if preaches:
 		_refresh_preach_button(player, target)
-		_place_info(_preach_info, _preach_btn)
+	_refresh_cards()
 	_diplomacy_btn.disabled = false
 	_diplomacy_btn.tooltip_text = "Otwórz panel dyplomacji dla religii %s" % target.display_name
 
-# Opis nad przyciskiem kaznodziejów.
-func preach_info() -> Control:
-	return _preach_info
+# Każda akcja ma własną ramkę: przycisk na górze, pod nim wszystko, co go dotyczy.
+func _refresh_cards() -> void:
+	%WarCard.visible = _war_btn.visible or _attack_btn.visible
+	%MissionCard.visible = _mission_btn.visible
+	%PreachCard.visible = _preach_btn.visible
+	%OwnTargetCard.visible = _own_btn.visible
+
+func preach_card() -> Control:
+	return %PreachCard
 
 # Czy panel ma co pokazać pod nagłówkiem akcji; we własnej prowincji tylko przy okupacji, zaraz po jej odbiciu
 # i gdy gracz ma Święty Ogień.
@@ -245,11 +251,6 @@ static func aggression_text(game: Node, religion_id: String) -> String:
 			else AGGRESSION_WARNING
 	return template % [TurnManager.NPC_GRACE_TURNS + 1, ActionNames.word(religion_id, "interdict_cast_many")]
 
-# Skutek i ostrzeżenie stoją nad przyciskiem, żeby przeczytać je przed kliknięciem; powód blokady pod nim, jak u reszty.
-func _place_info(info: Label, button: Button) -> void:
-	var at := button.get_index() - (1 if info.get_index() < button.get_index() else 0)
-	move_child(info, at + 1 if button.disabled else at)
-
 func _refresh_preach_button(player: Religion, target: Religion) -> void:
 	var pm := PreacherManager.new()
 	var reason := pm.block_reason(state, player.id, province_id)
@@ -271,7 +272,7 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 				UIConstants.turns_text(PreacherManager.MISSION_TURNS), int(PreacherManager.SEND_TENSION),
 				PreacherManager.CONVERSION_TURNS, int(PreacherManager.CONVERSION_PRESSURE)]
 			_preach_info.text += OwnActionTexts.protection_delay(state.province_graph.get_province(province_id), state)
-			# Ostrzeżenie na początku opisu, który stoi nad przyciskiem.
+			# Ostrzeżenie na początku opisu, tuż pod przyciskiem.
 			_preach_info.text = (aggression_warning(state, target.id) + "\n" + _preach_info.text).strip_edges()
 		"game_over":
 			_preach_info.text = _closed_text(player)

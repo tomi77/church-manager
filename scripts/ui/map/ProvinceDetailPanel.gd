@@ -59,6 +59,7 @@ func set_province(province_id: String) -> void:
 	_temple.bind(state, province_id)
 	_disaster.bind(state, province_id)
 	_culture.bind(state, province_id)
+	_refresh_cards()
 	_refresh_actions_heading()
 	_refresh_protection()
 	# Przewinięcie z poprzedniej prowincji mogłoby ukryć ostrzeżenie.
@@ -73,8 +74,8 @@ func set_province(province_id: String) -> void:
 
 # Zadanie z „Pierwszych kroków” prowadzi do przycisku, który w długim panelu leży poniżej krawędzi okna.
 func show_action(task_id: String) -> void:
-	var place: Control = {TutorialTexts.PREACHERS: _actions.preach_info(), TutorialTexts.TEMPLE: _temple,
-			TutorialTexts.FEAST: _culture}.get(task_id)
+	var place: Control = {TutorialTexts.PREACHERS: _actions.preach_card(), TutorialTexts.TEMPLE: %TempleCard,
+			TutorialTexts.FEAST: %CultureCard}.get(task_id)
 	if place == null:
 		return
 	for i in 2:	# zawijane opisy znają swoją wysokość dopiero po ułożeniu panelu
@@ -96,8 +97,16 @@ func refresh() -> void:
 		_temple.refresh()
 		_disaster.refresh()
 		_culture.refresh()
+		_refresh_cards()
 		_refresh_actions_heading()
 		_refresh_protection()
+
+# Pusta sekcja nie zostawia pustej ramki.
+func _refresh_cards() -> void:
+	%DefenseCard.visible = _defense.visible
+	%DisasterCard.visible = _disaster.visible
+	%CultureCard.visible = _culture.visible
+	%TempleCard.visible = _temple.visible
 
 # Dotyczy też obcej prowincji: kaznodzieje i kultura nic tam teraz nie dodadzą.
 func _refresh_protection() -> void:
