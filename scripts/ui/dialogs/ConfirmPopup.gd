@@ -10,6 +10,12 @@ var dialog_text: String:
 	get: return _body.text
 	set(value): _body.text = value
 
+var hint: String:	# dymek nad treścią pytania
+	get: return _body.tooltip_text
+	set(value):
+		_body.tooltip_text = value
+		_body.mouse_filter = Control.MOUSE_FILTER_IGNORE if value == "" else Control.MOUSE_FILTER_PASS
+
 var closed_by_key: bool = false	# okienko ma własne wejście, więc gra sama nie wie, czym je zamknięto
 
 @onready var _body: Label = %BodyLabel

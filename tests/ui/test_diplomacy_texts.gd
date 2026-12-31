@@ -494,14 +494,14 @@ func test_the_forecast_names_the_helpers_and_the_change_of_the_chance() -> void:
 	var with_help := roundi(100.0 * wm.win_chance(war, "islam", "lewant", state))
 	sm.end_war(state, war)
 	var alone := roundi(100.0 * wm.win_chance(war, "islam", "lewant", state))
-	assert_eq(text, "Wesprą Cię: %s.\nObrońcę wesprą: %s.\nSzansa ataku dziś: %d%%, bez wsparcia %d%%." % [
+	assert_eq(text, DiplomacyTexts.army_strength(state, EAST) + "\nWesprą Cię: %s.\nObrońcę wesprą: %s.\nSzansa ataku dziś: %d%%, bez wsparcia %d%%." % [
 		state.get_religion(COPTS).display_name, state.get_religion("western_christianity").display_name, with_help, alone])
 	assert_eq(state.active_wars.size(), 0)
 	assert_eq(state.relations.size(), before)
 
 func test_a_forecast_without_helpers_shows_one_chance() -> void:
 	var text := DiplomacyTexts.war_forecast(_state(), EAST, ["border_dispute"], "lewant")
-	assert_true(text.begins_with("Obrońcy nikt nie wesprze.\nSzansa ataku dziś: "), text)
+	assert_true(text.begins_with(DiplomacyTexts.army_strength(_state(), EAST) + "\nObrońcy nikt nie wesprze.\nSzansa ataku dziś: "), text)
 	assert_false(text.contains("bez wsparcia"))
 	assert_eq(DiplomacyTexts.war_forecast(_state(), EAST, [], "lewant"), "", "bez powodu nie ma wojny")
 
@@ -510,10 +510,10 @@ func test_the_rewanz_forecast_speaks_of_the_best_attack() -> void:
 	var state := _state()
 	var best := roundi(100.0 * AIManager.best_attack_chance(SupportManager.new().forecast(state, "islam", EAST, "rewanz"), state))
 	assert_eq(DiplomacyTexts.war_forecast(state, EAST, ["rewanz"]),
-		"Obrońcy nikt nie wesprze.\nSzansa najlepszego ataku dziś: %d%%." % best)
+		DiplomacyTexts.army_strength(state, EAST) + "\nObrońcy nikt nie wesprze.\nSzansa najlepszego ataku dziś: %d%%." % best)
 	dm.get_or_create_relation(state, EAST, "western_christianity").alliance_active = true
 	assert_eq(DiplomacyTexts.war_forecast(state, "western_christianity", ["rewanz"]),
-		"Obrońcę wesprą: %s." % state.get_religion(EAST).display_name)
+		DiplomacyTexts.army_strength(state, "western_christianity") + "\nObrońcę wesprą: %s." % state.get_religion(EAST).display_name)
 
 func test_a_hopeless_attack_shows_zero_percent() -> void:
 	var state := _state()
@@ -547,7 +547,7 @@ func test_several_reasons_share_one_header() -> void:
 	dm.get_or_create_relation(state, COPTS, EAST).alliance_active = true
 	var sm := SupportManager.new()
 	var wm := WarManager.new()
-	var expected := "Obrońcę wesprą: %s.\nSzansa ataku dziś (w nawiasie bez wsparcia):" % state.get_religion(COPTS).display_name
+	var expected := DiplomacyTexts.army_strength(state, EAST) + "\nObrońcę wesprą: %s.\nSzansa ataku dziś (w nawiasie bez wsparcia):" % state.get_religion(COPTS).display_name
 	for cb: String in ["rewanz", "border_dispute"]:
 		var war := sm.forecast(state, "islam", EAST, cb)
 		var with_help := roundi(100.0 * wm.win_chance(war, "islam", "lewant", state))

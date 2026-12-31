@@ -32,6 +32,7 @@ func refresh() -> void:
 		var card: FactionCard = _cards[faction.id]
 		card.bind_faction(faction, faction == religion.dominant_faction())
 		card.set_response_state(_can_player_respond(religion, faction), religion.prestige)
+		card.set_provoked(TurnManager.raises_tension(religion.opposed_shift(faction)))
 		card.set_schism_warning(SchismManager.new().will_split_next_turn(state, religion, faction))
 
 # Karta należy do frakcji, a nie do miejsca: po odpowiedzi kolejność się zmienia, a fokus zostaje na tej samej frakcji.

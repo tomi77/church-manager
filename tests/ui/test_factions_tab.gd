@@ -405,3 +405,31 @@ func test_three_cards_fit_the_smallest_window() -> void:
 		shell.free()
 		state.free()
 	assert_gt(warnings, 0, "żaden stan nie pokazał ostrzeżenia o schizmie")
+
+# Spec 23, etap 9c-1: zdanie o preferencjach i ocena obecnej doktryny, ta sama reguła, co przy napięciu.
+func test_every_faction_has_a_sentence_and_a_mood() -> void:
+	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
+	for religion: Religion in ReligionLoader.load_from_file("res://data/religions_historical.json"):
+		var state := _make_state(religion.id)
+		add_child_autofree(state)
+		var t := await _instance_tab(state)
+		for card: FactionCard in _cards(t):
+			assert_string_starts_with(card.get_node("%PreferencesList").text, "Zadowoli ich: ")
+			assert_eq(card.get_node("%MoodLabel").text, "Doktryna ich nie drażni.")
+
+func test_the_card_tells_when_the_doctrine_provokes_the_faction() -> void:
+	var state := _make_state("islam")
+	add_child_autofree(state)
+	var religion: Religion = state.get_player_religion()
+	var faction: Faction = religion.factions[0]
+	var pref: Dictionary = faction.axis_preferences[0]
+	religion.shift_axis(pref["axis"], -10.0 * pref["direction"])
+	var t := await _instance_tab(state)
+	for card: FactionCard in _cards(t):
+		var shown: Faction = card._faction
+		assert_eq(card.get_node("%MoodLabel").text,
+			"Doktryna ich drażni: napięcie rośnie." if TurnManager.raises_tension(religion.opposed_shift(shown))
+			else "Doktryna ich nie drażni.", shown.id)
+	var mine: FactionCard = _cards(t).filter(func(c: FactionCard) -> bool: return c._faction == faction)[0]
+	assert_string_contains(mine.get_node("%MoodLabel").text, "drażni: napięcie")
+	assert_eq(mine.get_node("%MoodLabel").theme_type_variation, &"Warning")

@@ -123,7 +123,7 @@ func test_card_preferences_maps_direction_to_pole():
 		[{"axis": "A", "direction": 1}, {"axis": "B", "direction": 1}])
 	var c := await _instance_card()
 	c.bind_faction(f, false)
-	assert_eq(c.get_node("%PreferencesList").text, "↑ Dogmatyzm · ↑ Hierarchia")
+	assert_eq(c.get_node("%PreferencesList").text, "Zadowoli ich: więcej Dogmatyzmu, więcej Hierarchii")
 
 func test_card_preferences_maps_negative_direction():
 	# Sufici: A=-1, D=+1 → "↑ Mistycyzm · ↑ Transcendencja"
@@ -131,7 +131,7 @@ func test_card_preferences_maps_negative_direction():
 		[{"axis": "A", "direction": -1}, {"axis": "D", "direction": 1}])
 	var c := await _instance_card()
 	c.bind_faction(f, false)
-	assert_eq(c.get_node("%PreferencesList").text, "↑ Mistycyzm · ↑ Transcendencja")
+	assert_eq(c.get_node("%PreferencesList").text, "Zadowoli ich: mniej Dogmatyzmu, więcej Transcendencji")
 
 func test_card_preferences_warriors_both_negative():
 	# Wojownicy Wiary: C=-1, D=-1 → "↑ Ekskluzywizm · ↑ Doczesność" (spec sekcja 4)
@@ -139,7 +139,7 @@ func test_card_preferences_warriors_both_negative():
 		[{"axis": "C", "direction": -1}, {"axis": "D", "direction": -1}])
 	var c := await _instance_card()
 	c.bind_faction(f, false)
-	assert_eq(c.get_node("%PreferencesList").text, "↑ Ekskluzywizm · ↑ Doczesność")
+	assert_eq(c.get_node("%PreferencesList").text, "Zadowoli ich: mniej Synkretyzmu, mniej Transcendencji")
 
 func test_card_preferences_skips_direction_zero():
 	# Defensive: pref z direction=0 jest pomijany (brak bieguna do pokazania)
@@ -147,7 +147,7 @@ func test_card_preferences_skips_direction_zero():
 		[{"axis": "A", "direction": 0}, {"axis": "B", "direction": 1}])
 	var c := await _instance_card()
 	c.bind_faction(f, false)
-	assert_eq(c.get_node("%PreferencesList").text, "↑ Hierarchia")
+	assert_eq(c.get_node("%PreferencesList").text, "Zadowoli ich: więcej Hierarchii")
 
 func test_card_preferences_handles_empty_array():
 	var f := _make_faction("x", "X", 0.3, 0.0, [])
@@ -161,7 +161,7 @@ func test_card_preferences_skips_unknown_axis():
 	var c := await _instance_card()
 	c.bind_faction(f, false)
 	# Z pomijane, A pokazane
-	assert_eq(c.get_node("%PreferencesList").text, "↑ Dogmatyzm")
+	assert_eq(c.get_node("%PreferencesList").text, "Zadowoli ich: więcej Dogmatyzmu")
 
 func test_card_dominant_has_gold_border():
 	var f := _make_faction("x", "X", 0.5, 0.0)

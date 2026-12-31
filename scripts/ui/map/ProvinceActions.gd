@@ -93,6 +93,7 @@ func refresh() -> void:
 	var preaches := not is_player_owned and not CultureManager.new().has_culture(player)
 	_preach_btn.visible = preaches
 	_preach_info.visible = preaches
+	(%PreachRuleLabel as Label).visible = false	# pokazuje ją _refresh_preach_button
 	_refresh_own_action(player, prov)
 	_place_info(_own_info, _own_btn)
 	if is_player_owned:
@@ -242,6 +243,8 @@ func _refresh_preach_button(player: Religion, target: Religion) -> void:
 	var pm := PreacherManager.new()
 	var reason := pm.block_reason(state, player.id, province_id)
 	_preach_btn.disabled = reason != ""
+	# Przy zablokowanym przycisku powód mówi sam za siebie.
+	(%PreachRuleLabel as Label).visible = reason == ""
 	# Trwająca misja ma pierwszeństwo przed późniejszą blokadą (wojna, sojusz): bramka działa
 	# tylko przy wysyłaniu. Po klęsce i końcu gry tury już nie biegną.
 	var mission := pm.mission_of(state, player.id, province_id)
@@ -300,7 +303,7 @@ func _on_war_pressed() -> void:
 	var wm := WarManager.new()
 	_cb_picker.open(wm.available_casus_belli(player, target, state), target.id, player.prestige,
 		DiplomacyTexts.war_forecast(state, target.id, wm.declarable_casus_belli(player, target, state), province_id),
-		aggression_warning(state, target.id))
+		aggression_warning(state, target.id), DiplomacyTexts.army_breakdown(state, target.id))
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return

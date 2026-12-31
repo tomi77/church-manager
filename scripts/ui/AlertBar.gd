@@ -13,7 +13,11 @@ var _rival_id: String = ""
 var _threatened: Array[Province] = []
 var _room: float = INF	# ile miejsca zostawia otwarte okno
 var _shown_province: String = ""	# następne kliknięcie pokazuje kolejną zagrożoną prowincję
+var _patron_id: String = ""
 
+@onready var _defeat_alert: Label = %DefeatAlert
+@onready var _vassalage_alert: Button = %VassalageAlert
+@onready var _limit_alert: Label = %LimitAlert
 @onready var _faction_alert: Button = %FactionAlert
 @onready var _threat_alert: Button = %ThreatAlert
 @onready var _rival_victory: Button = %RivalVictory
@@ -23,6 +27,7 @@ func _ready() -> void:
 	_faction_alert.pressed.connect(func() -> void: emit_signal("tab_requested", "factions"))
 	_rival_victory.pressed.connect(func() -> void: emit_signal("religion_requested", _rival_id))
 	_threat_alert.pressed.connect(_on_threat_pressed)
+	_vassalage_alert.pressed.connect(func() -> void: emit_signal("religion_requested", _patron_id))
 
 func bind_state(s: Node) -> void:
 	state = s
@@ -34,10 +39,43 @@ func refresh() -> void:
 	var player: Religion = state.get_player_religion()
 	if player == null:
 		return
+	_refresh_defeat(player)
+	_refresh_limit(player)
 	_refresh_faction(player)
 	_refresh_threats(player)
 	_refresh_victory_progress(player)
 	_fit()
+
+# Porażka przez brak prowincji albo wasalstwo (spec 23, etap 9c-1); liczby i warunki z VictoryManager.
+func _refresh_defeat(player: Religion) -> void:
+	_defeat_alert.visible = false
+	_vassalage_alert.visible = false
+	_patron_id = player.suzerain_id
+	for warning: Dictionary in VictoryManager.new().defeat_countdowns(state, player):
+		var turns := UIConstants.turns_text(warning["turns_left"])
+		match warning["reason"]:
+			"elimination":
+				_defeat_alert.visible = true
+				_defeat_alert.text = "⚠ Porażka za %s: nie masz prowincji" % turns
+				_defeat_alert.tooltip_text = "Kto przez %d kolejnych tur nie ma prowincji, przegrywa. Zdobycie choć jednej zeruje licznik." \
+						% VictoryManager.ELIMINATION_TURNS_REQUIRED
+			"long_vassalage":
+				_vassalage_alert.visible = true
+				_vassalage_alert.text = "⚠ Porażka za %s: za długie wasalstwo" % turns
+				_vassalage_alert.tooltip_text = "Kto przez %d kolejnych tur ma patrona, przegrywa. Twój patron: %s." % [
+					VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED, state.get_religion(_patron_id).display_name]
+
+func _refresh_limit(player: Religion) -> void:
+	var vm := VictoryManager.new()
+	var left := vm.turns_to_limit(state)
+	_limit_alert.visible = left <= VictoryManager.TURN_LIMIT_WARNING_TURNS \
+			and not state.is_game_over() and player.defeated_at_turn == -1
+	if not _limit_alert.visible:
+		return
+	_limit_alert.text = "⌛ Koniec za %s, wygra najwyższy prestiż (Ty: %d. z %d)" % [
+		UIConstants.turns_text(left), vm.rank_of(state, player.id), vm.compute_ranking(state).size()]
+	_limit_alert.tooltip_text = "Gra kończy się po turze %d. Jeśli nikt wcześniej nie wygra, zwycięża religia z najwyższym prestiżem." \
+			% (VictoryManager.TURN_LIMIT - 1)
 
 func _refresh_faction(player: Religion) -> void:
 	var splitting := SchismManager.new().faction_about_to_split(state, player)
@@ -70,9 +108,13 @@ func fit_to(width: float) -> void:
 
 # Napis zajmuje tyle, ile potrzebuje, ale nigdy więcej niż cały wiersz; wtedy jest przycinany.
 func _fit() -> void:
-	for control: Control in [_faction_alert, _threat_alert, _rival_victory, _own_victory]:
+	for control: Control in _chips():
 		var margins := control.get_theme_stylebox("normal").get_minimum_size().x
 		control.custom_minimum_size.x = minf(UIConstants.text_width(control) + margins, _room)
+
+# W kolejności ze sceny, bo tak układa je kontener.
+func _chips() -> Array:
+	return get_children()
 
 # Wysokość wierszy w obecnym miejscu; 0 = brak ostrzeżeń. Liczona od razu, bo kontener układa się dopiero po klatce.
 func needed_height() -> float:
@@ -81,7 +123,7 @@ func needed_height() -> float:
 	var total := 0.0
 	var row := 0.0
 	var x := 0.0
-	for control: Control in [_faction_alert, _threat_alert, _rival_victory, _own_victory]:
+	for control: Control in _chips():
 		if not control.visible:
 			continue
 		var needed := control.get_combined_minimum_size()

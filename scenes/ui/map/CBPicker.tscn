@@ -13,6 +13,7 @@ text = "Wybierz casus belli:"
 
 [node name="ForecastLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
+mouse_filter = 1
 autowrap_mode = 3
 theme_type_variation = &"Caption"
 

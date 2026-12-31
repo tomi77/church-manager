@@ -44,9 +44,12 @@ func show_peace_offer(offer: PeaceOffer) -> void:
 	_add_option("Przyjmij", func() -> void: wm.answer_peace_offer(offer, true, _state))
 	_add_option("Odrzuć — walczymy dalej", func() -> void: wm.answer_peace_offer(offer, false, _state))
 
-func show_defeat(event: DefeatEvent) -> void:
+# number z total: która to z klęsk czekających na decyzję gracza.
+func show_defeat(event: DefeatEvent, number: int = 1, total: int = 1) -> void:
 	var opponent: Religion = _state.get_religion(event.opponent_id)
 	_title.text = "Klęska w wojnie: %s" % opponent.display_name
+	if total > 1:
+		_title.text += " (%d z %d)" % [number, total]
 	_body.text = "Wierni są wyczerpani i pytają, dlaczego przegraliśmy. Odpowiedź zmieni doktrynę."
 	if not event.lost_provinces.is_empty():
 		_body.text = "Utracone prowincje: %s.\n%s" % [UIConstants.province_names(event.lost_provinces, _state), _body.text]

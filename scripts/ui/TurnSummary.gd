@@ -117,6 +117,9 @@ static func _prayer_text(event: Dictionary, state: Node) -> String:
 	return "Modlitwa wysłuchana: koniec kataklizmu w prowincji %s (%s).%s Prestiż +%d." % [
 		place, disaster, PrayerTexts.restored(event["amount"]), glory]
 
+static func _trust_note(event: Dictionary) -> String:
+	return "" if event["amount"] == 0 else " (zaufanie %+d)" % event["amount"]
+
 static func _append(lines: Array[String], text: String) -> void:
 	if text != "":
 		lines.append(text)
@@ -141,7 +144,7 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"preachers_sent": return "Wysyłasz kaznodziejów: %s." % province
 		"preachers_suppressed": return "Wypędzasz obcych kaznodziejów: %s (wysłał: %s)." % [province, other]
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
-		"interdict": return "Rzucasz interdykt: %s." % other
+		"interdict": return "Rzucasz interdykt: %s%s." % [other, _trust_note(event)]
 		"condemnation_joined": return "Dołączasz do potępienia: %s." % other
 		"alliance_made": return "Zawierasz sojusz: %s." % other
 		"alliance_broken": return "Zrywasz sojusz: %s." % other
@@ -189,7 +192,7 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"preachers_sent": return "Obcy kaznodzieje na Twojej ziemi: %s (wysyła: %s)." % [province, other]
 		"preachers_suppressed": return "Twoi kaznodzieje wypędzeni: %s (właściciel: %s)." % [province, other]
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
-		"interdict": return "Interdykt przeciw Tobie, autor: %s. Szczegóły w oknie Świat." % other
+		"interdict": return "Interdykt przeciw Tobie, autor: %s%s. Szczegóły w oknie Świat." % [other, _trust_note(event)]
 		"condemnation_joined": return "Do potępienia Twojej religii dołącza: %s." % other
 		"alliance_made": return "Zawierasz sojusz: %s." % other
 		"alliance_broken": return "Sojusz z Tobą zrywa: %s." % other

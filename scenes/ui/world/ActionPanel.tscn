@@ -28,10 +28,21 @@ autowrap_mode = 3
 unique_name_in_owner = true
 theme_override_constants/separation = 2
 
+[node name="StrengthLabel" type="Label" parent="Bars"]
+unique_name_in_owner = true
+autowrap_mode = 3
+mouse_filter = 1
+
 [node name="TrustBar" parent="Bars" instance=ExtResource("2")]
 unique_name_in_owner = true
 title = "Zaufanie"
 fill_color = Color(0.30980, 0.49020, 0.29020, 1)
+
+[node name="TrustChangeLabel" type="Label" parent="Bars"]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+theme_type_variation = &"Caption"
 
 [node name="ComradeLabel" type="Label" parent="Bars"]
 unique_name_in_owner = true

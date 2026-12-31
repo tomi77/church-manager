@@ -8,6 +8,22 @@ mouse_filter = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
 
+[node name="DefeatAlert" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"AlertLabel"
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 1
+
+[node name="VassalageAlert" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"AlertButton"
+clip_text = true
+text_overrun_behavior = 3
+alignment = 0
+
 [node name="FactionAlert" type="Button" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -33,6 +49,14 @@ text_overrun_behavior = 3
 alignment = 0
 
 [node name="OwnVictory" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"AlertLabel"
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 1
+
+[node name="LimitAlert" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false
 theme_type_variation = &"AlertLabel"

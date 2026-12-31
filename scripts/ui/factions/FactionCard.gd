@@ -11,6 +11,7 @@ signal response_chosen(faction_id: String, action: String)
 @onready var _tension_bar: ProgressBar = %TensionBar
 @onready var _tension_value: Label = %TensionValue
 @onready var _preferences_list: Label = %PreferencesList
+@onready var _mood_label: Label = %MoodLabel
 @onready var _responses: VBoxContainer = %Responses
 @onready var _suppress_btn: Button = %SuppressButton
 @onready var _dialog_btn: Button = %DialogButton
@@ -21,6 +22,7 @@ var _is_dominant: bool = false
 var _can_respond: bool = false
 var _prestige: int = 0
 var _schism_imminent: bool = false
+var _provoked: bool = false	# obecna doktryna podnosi napięcie tej frakcji
 
 func bind_faction(faction: Faction, is_dominant: bool) -> void:
 	_faction = faction
@@ -36,6 +38,11 @@ func set_response_state(can_respond: bool, prestige: int) -> void:
 
 func set_schism_warning(imminent: bool) -> void:
 	_schism_imminent = imminent
+	if is_inside_tree():
+		refresh()
+
+func set_provoked(provoked: bool) -> void:
+	_provoked = provoked
 	if is_inside_tree():
 		refresh()
 
@@ -89,20 +96,19 @@ func _apply_phase() -> void:
 	_phase_label.theme_type_variation = &"Warning" if phase >= 2 else &"Caption"
 	_tension_bar.add_theme_stylebox_override("fill", UIConstants.tension_style(phase))
 
+# direction=+1 → więcej tego, co nazywa oś, -1 → mniej.
 func _apply_preferences() -> void:
-	# Strzalka ↑ zawsze w gore — pokazujemy biegun ktory frakcja PROMUJE
-	# (nie kierunek delta osi). direction=+1 → biegun "100", -1 → biegun "0".
 	var parts: Array[String] = []
 	for pref: Dictionary in _faction.axis_preferences:
 		var axis: String = pref.get("axis", "")
 		var direction: int = pref.get("direction", 0)
-		if axis == "" or direction == 0 or not UIConstants.AXIS_POLE_NAMES.has(axis):
+		if direction == 0 or not UIConstants.AXIS_NAMES_GENITIVE.has(axis):
 			continue
-		var poles: Dictionary = UIConstants.AXIS_POLE_NAMES[axis]
-		if not poles.has(direction):
-			continue
-		parts.append("↑ " + poles[direction])
-	_preferences_list.text = " · ".join(parts)
+		parts.append("%s %s" % ["więcej" if direction > 0 else "mniej", UIConstants.AXIS_NAMES_GENITIVE[axis]])
+	_preferences_list.text = "" if parts.is_empty() else "Zadowoli ich: %s" % ", ".join(parts)
+	_mood_label.text = "Doktryna ich drażni: napięcie rośnie." if _provoked \
+			else "Doktryna ich nie drażni."
+	_mood_label.theme_type_variation = &"Warning" if _provoked else &"Caption"
 
 func _apply_style() -> void:
 	_dominant_label.visible = _is_dominant

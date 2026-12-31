@@ -18,6 +18,14 @@ const COALITION_REASONS: Dictionary = {
 	"condemned": "jest potępiony interdyktem",
 }
 
+# Powody zmiany zaufania (RelationState.last_trust_reason).
+const TRUST_REASONS: Dictionary = {
+	"interdict": "interdykt",
+	"council": "sobór ekumeniczny",
+	"missionaries": "misjonarze",
+	"legate": "legat papieski",
+}
+
 static func alliance(state: Node, player_id: String, target_id: String) -> String:
 	var dm := DiplomacyManager.new()
 	var reason := dm.alliance_block_reason(state, player_id, target_id)
@@ -299,7 +307,7 @@ static func war_forecast(state: Node, defender_id: String, cbs: Array[String], p
 	var player_id: String = state.player_religion_id
 	var sm := SupportManager.new()
 	var war := sm.forecast(state, player_id, defender_id, cbs[0])
-	var lines: Array[String] = []
+	var lines: Array[String] = [army_strength(state, defender_id)]
 	var own := sm.supporters(war, player_id)
 	var enemy := sm.supporters(war, defender_id)
 	if not own.is_empty():
@@ -328,6 +336,39 @@ static func _attack_chance(state: Node, war: War, province_id: String) -> int:
 
 static func names(state: Node, ids: Array[String]) -> String:
 	return ", ".join(ids.map(func(id: String) -> String: return state.get_religion(id).display_name))
+
+# Siła armii obu stron bez konkretnej wojny (spec 23, etap 9c-1).
+static func army_strength(state: Node, other_id: String) -> String:
+	var wm := WarManager.new()
+	return "Siła armii: Ty %d, oni %d" % [state.player_religion_id, other_id].map(func(id: String) -> int:
+		return roundi(wm.army_breakdown(state.get_religion(id), state)["total"]))
+
+# Składniki do dymku przy sile armii; w każdym wierszu sumują się do pokazanej siły.
+static func army_breakdown(state: Node, other_id: String) -> String:
+	return "%s\n%s\nBez pomocników, terenu i premii za powód wojny: te liczy szansa ataku." % [
+		_army_parts("Ty", state, state.player_religion_id), _army_parts("Oni", state, other_id)]
+
+# Zaokrąglamy sumy narastająco, żeby zaokrąglone składniki dawały zaokrągloną całość.
+static func _army_parts(who: String, state: Node, religion_id: String) -> String:
+	var parts := WarManager.new().army_breakdown(state.get_religion(religion_id), state)
+	var sum := 0.0
+	var shown: Array[int] = []
+	for key: String in ["population", "prestige", "doctrine", "weariness", "bonus"]:
+		var before := roundi(sum)
+		sum += parts[key]
+		shown.append((roundi(parts["total"]) if key == "bonus" else roundi(sum)) - before)
+	return "%s: %d = wierni %d, prestiż %d, doktryna %+d, zmęczenie %+d, premie %+d" % (
+		[who, roundi(parts["total"])] + shown)
+
+# „” = w tej relacji nie było jeszcze jednorazowej zmiany zaufania.
+static func trust_change(state: Node, rel: RelationState) -> String:
+	if rel.last_trust_turn < 0:
+		return ""
+	var actor := "Ty" if rel.last_trust_actor_id == state.player_religion_id \
+			else String(state.get_religion(rel.last_trust_actor_id).display_name)
+	return "Ostatnia zmiana: %s%s (%s, autor: %s, tura %d)." % [
+		"+" if rel.last_trust_change > 0.0 else "−", UIConstants.format_number(absf(rel.last_trust_change)),
+		TRUST_REASONS[rel.last_trust_reason], actor, rel.last_trust_turn]
 
 # „napastnik – obrońca” dla każdej wojny.
 static func war_names(state: Node, wars: Array[War]) -> String:

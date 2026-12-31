@@ -18,9 +18,11 @@ func _ready() -> void:
 	visible = false
 	_cancel.pressed.connect(_on_cancel)
 
-func open(cbs: Array[String], defender_id: String, prestige: int, forecast: String, warning: String = "") -> void:
+func open(cbs: Array[String], defender_id: String, prestige: int, forecast: String, warning: String = "",
+		hint: String = "") -> void:
 	_defender_id = defender_id
 	_forecast.text = forecast
+	_forecast.tooltip_text = hint
 	_warning.text = warning
 	_warning.visible = warning != ""
 	for c in _list.get_children():

@@ -33,6 +33,7 @@ var _shown_outcome_modal: bool = false
 var _shown_defeat_modal: bool = false
 var _active_dialog: GameOverDialog = null
 var _war_dialog: WarDecisionDialog = null
+var _defeat_total: int = 0	# ile klęsk gracza było w obecnej serii; 0 = nie ma serii
 var _summary_dialog: TurnSummaryDialog = null
 var _menu: GameMenu = null
 var _focus_before_menu: Control = null
@@ -82,6 +83,7 @@ func _ready() -> void:
 
 func bind_state(s: Node) -> void:
 	state = s
+	_defeat_total = 0
 	_header.bind_state(s)
 	_tab_bar.bind_state(s)
 	_alert_bar.bind_state(s)
@@ -173,10 +175,14 @@ func _update_keyboard_lock() -> void:
 		_menu.focus_default_button()
 
 func _show_next_war_decision(player: Religion) -> void:
-	for event: DefeatEvent in state.pending_defeat_events:
-		if event.religion_id == player.id:
-			_open_war_dialog().show_defeat(event)
-			return
+	var defeats: Array = state.pending_defeat_events.filter(
+		func(event: DefeatEvent) -> bool: return event.religion_id == player.id)
+	if defeats.is_empty():
+		_defeat_total = 0
+	else:
+		_defeat_total = maxi(_defeat_total, defeats.size())
+		_open_war_dialog().show_defeat(defeats[0], _defeat_total - defeats.size() + 1, _defeat_total)
+		return
 	for offer: PeaceOffer in state.pending_peace_offers:
 		if WarManager.new().is_offer_valid(offer, state):
 			_open_war_dialog().show_peace_offer(offer)

@@ -200,6 +200,9 @@ const FACTION_PHASE_LABELS: Dictionary = {
 
 # Bieguny osi (spec 01 §1): direction=+1 = wartość 100, direction=-1 = wartość 0.
 # Spójne z Religion.shift_axis (mnoży delta * direction) i SchismManager.respond_dialoguj.
+# Nazwa osi w dopełniaczu: „więcej Hierarchii”.
+const AXIS_NAMES_GENITIVE: Dictionary = {"A": "Dogmatyzmu", "B": "Hierarchii", "C": "Synkretyzmu", "D": "Transcendencji"}
+
 const AXIS_POLE_NAMES: Dictionary = {
 	"A": {1: "Dogmatyzm",     -1: "Mistycyzm"},
 	"B": {1: "Hierarchia",    -1: "Równouprawnienie"},

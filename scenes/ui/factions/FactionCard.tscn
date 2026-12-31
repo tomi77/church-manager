@@ -18,6 +18,10 @@ size_flags_horizontal = 3
 text = "(brak)"
 theme_type_variation = &"Heading"
 
+[node name="MoodLabel" type="Label" parent="VBox/Title"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+
 [node name="InfluenceLabel" type="Label" parent="VBox/Title"]
 unique_name_in_owner = true
 text = "wpływ"
@@ -73,18 +77,10 @@ custom_minimum_size = Vector2(34, 0)
 text = "0"
 horizontal_alignment = 2
 
-[node name="Preferences" type="HBoxContainer" parent="VBox"]
-theme_override_constants/separation = 10
-
-[node name="PreferencesLabel" type="Label" parent="VBox/Preferences"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 0)
-text = "Dąży do"
-
-[node name="PreferencesList" type="Label" parent="VBox/Preferences"]
+[node name="PreferencesList" type="Label" parent="VBox"]
 autowrap_mode = 3
 unique_name_in_owner = true
-size_flags_horizontal = 3
+theme_type_variation = &"Caption"
 text = ""
 
 [node name="Responses" type="VBoxContainer" parent="VBox"]

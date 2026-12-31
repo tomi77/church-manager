@@ -122,6 +122,11 @@ func refresh() -> void:
 	_rows.visible = true
 	_name_label.text = "%s %s · %s" % [target.icon, target.display_name, _build_subtitle(target, player)]
 	var rel := _get_rel()
+	(%StrengthLabel as Label).text = DiplomacyTexts.army_strength(state, target_id)
+	(%StrengthLabel as Label).tooltip_text = DiplomacyTexts.army_breakdown(state, target_id)
+	var trust_change := DiplomacyTexts.trust_change(state, rel)
+	(%TrustChangeLabel as Label).text = trust_change
+	(%TrustChangeLabel as Label).visible = trust_change != ""
 	(%TrustBar as RelationBar).show_value(rel.theological_trust, DiplomacyTexts.trust_mark(rel.theological_trust))
 	(%EconomyBar as RelationBar).show_value(rel.economic_cooperation, DiplomacyTexts.economy_mark())
 	(%TensionBar as RelationBar).show_value(rel.military_tension, DiplomacyTexts.tension_mark(rel.military_tension))
@@ -451,6 +456,7 @@ func _request_confirm(kind: String) -> void:
 	_pending_action = kind
 	var target: Religion = state.get_religion(target_id)
 	var name: String = target.display_name if target != null else target_id
+	_confirm_dialog.hint = DiplomacyTexts.army_breakdown(state, target_id) if kind == "rewanz" else ""
 	if kind == "interdykt":
 		_confirm_dialog.dialog_text = "Rzucić Interdykt na %s? Kosztuje %d prestiżu i podnosi napięcie." % [
 			name, DiplomacyManager.INTERDICT_PRESTIGE_COST]
