@@ -5,6 +5,8 @@ const OldStart := preload("res://tests/old_start.gd")
 
 # Bez losowych kataklizmów i modlitw o łaskę; reszta NPC bez zmian.
 class CalmAI extends AIManager:
+	func should_feast() -> bool:
+		return false
 	func should_pray_grace() -> bool:
 		return false
 	func should_strike_disaster() -> bool:
@@ -903,6 +905,8 @@ func test_only_successful_aggression_of_the_player_counts() -> void:
 func test_passive_pressure_stops_at_50() -> void:
 	var gs := _make_state()
 	var tracja: Province = gs.province_graph.get_province("tracja")	# obcy sąsiedzi: panonia i kijow, po +2
+	# Pogańskich Słowian pcha też kultura powyżej 50 (etap 9e), więc bierną presję sprawdza monoteizm.
+	gs.get_religion("slavic_paganism").religious_family = "abrahamic"
 	tracja.pressure["slavic_paganism"] = 49.0
 	TurnManager.new()._apply_passive_pressure(gs)
 	assert_eq(tracja.get_pressure("slavic_paganism"), 50.0)

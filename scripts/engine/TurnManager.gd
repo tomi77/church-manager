@@ -42,6 +42,7 @@ func process_turn(state: Node) -> void:
 	_expire_ideas(state)
 	_npc_use_own_actions(state)
 	_npc_pray(state)
+	_npc_feast(state)
 	_apply_passive_pressure(state)
 	_apply_province_prestige(state)
 	_update_faction_tensions(state)
@@ -130,6 +131,16 @@ func _npc_pray(state: Node) -> void:
 		if result["heard"] and result["grace"] == PrayerManager.STRENGTH:
 			_tell_the_player_about_strength(state, religion)
 
+# Na początku rozliczenia, obok własnych akcji: święto trwa u NPC tyle rozliczeń co u gracza.
+func _npc_feast(state: Node) -> void:
+	var ai := _get_ai()
+	for religion: Religion in state.all_religions():
+		if religion.id == state.player_religion_id:
+			continue
+		var province_id := ai.choose_feast_province(state, religion)
+		if province_id != "" and ai.should_feast():
+			CultureManager.new().start_feast(state, religion.id, province_id)
+
 # Gracz słyszy o modlitwie NPC tylko wtedy, gdy ta wzmacnia jego przeciwnika: stronę wojny albo pomagającego.
 func _tell_the_player_about_strength(state: Node, religion: Religion) -> void:
 	var player: String = state.player_religion_id
@@ -147,6 +158,7 @@ func _apply_passive_pressure(state: Node) -> void:
 	var graph: ProvinceGraph = state.province_graph
 	var traits := TraitManager.new()
 	var doctrine := DoctrineEffects.new()
+	var culture := CultureManager.new()
 	var pushes := {}	# religia → mnożnik presji, którą wywiera
 	for religion: Religion in state.all_religions():
 		pushes[religion.id] = traits.outgoing_pressure_factor(state, religion)
@@ -156,18 +168,24 @@ func _apply_passive_pressure(state: Node) -> void:
 		var owner: Religion = state.get_religion(province.owner)
 		var resistance := 1.0 if owner == null \
 				else traits.incoming_pressure_factor(owner) * doctrine.incoming_pressure_factor(owner)
+		var cultures := {}	# pogańscy sąsiedzi: ich przyrost liczy CultureManager, łącznie na religię
 		for neighbor_id: String in graph.get_neighbors(province.id):
 			var neighbor := graph.get_province(neighbor_id)
 			if neighbor == null or neighbor.owner == province.owner:
 				continue
+			if culture.has_culture(state.get_religion(neighbor.owner)):
+				cultures[neighbor.owner] = true
+				continue
 			var room := Province.PASSIVE_PRESSURE_CAP - province.get_pressure(neighbor.owner)
 			if room > 0.0:
-				var delta: float = _pressure_delta(province.terrain) * pushes.get(neighbor.owner, 1.0) * resistance
+				var delta: float = pressure_delta(province.terrain) * pushes.get(neighbor.owner, 1.0) * resistance
 				province.add_pressure(neighbor.owner, minf(room, delta))
+		for religion_id: String in cultures:
+			province.add_pressure(religion_id, culture.gain_per_turn(state, religion_id, province))
 
 # Uproszczenie PoC: delta na podstawie terenu prowincji odbierającej presję.
 # Plan mechaniki.md rozszerzy o populację sąsiada jako mnożnik.
-func _pressure_delta(terrain: String) -> float:
+static func pressure_delta(terrain: String) -> float:
 	match terrain:
 		"mountains": return 1.0
 		"desert": return 1.0

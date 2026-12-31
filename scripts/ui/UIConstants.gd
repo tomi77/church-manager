@@ -94,7 +94,7 @@ const TRAIT_INFO: Dictionary = {
 	},
 	TraitManager.TRIBAL_PLURALISM: {
 		"name": "Pluralizm Plemienny",
-		"description": "Kaznodzieje tej religii mogą prowadzić o %d misję więcej naraz." % TraitManager.PLURALISM_EXTRA_MISSIONS,
+		"description": "Kultura tej religii przyciąga sąsiadów o %d%% mocniej." % (CultureManager.PLURALISM_BONUS * 100),
 	},
 	TraitManager.BLOOD_AND_SOIL: {
 		"name": "Ziemia i Krew",

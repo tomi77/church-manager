@@ -15,6 +15,8 @@ var effects := DoctrineEffects.new()
 
 # NPC niczego nie robią, więc w turze działają same reguły.
 class QuietAI extends AIManager:
+	func should_feast() -> bool:
+		return false
 	func should_pray_grace() -> bool:
 		return false
 	func choose_own_action(_state: Node, _religion: Religion, _only_owner_id: String = "") -> Dictionary:
@@ -93,18 +95,20 @@ func test_an_effect_follows_only_its_own_axis() -> void:
 
 # === Obca presja ===
 
-# Abisynia (Koptowie, Pamięć Pustyni) sąsiaduje tylko z Religiami Arabskimi.
+# Abisynia (Koptowie, Pamięć Pustyni) sąsiaduje tylko z Jemenem; tu dostaje go islam, bo poganie
+# nie wysyłają kaznodziejów (etap 9e).
 func _pressure_after_a_turn(owner_axis: float, source_axis: float, with_preachers: bool) -> float:
 	var gs := _state()
+	gs.province_graph.get_province("jemen").owner = "islam"
 	var abyssinia: Province = gs.province_graph.get_province("abisynia")
 	abyssinia.terrain = "plains"
 	abyssinia.pressure.clear()
 	gs.get_religion(COPTS).axes["A"] = owner_axis
-	gs.get_religion(ARABS).axes["A"] = source_axis
+	gs.get_religion("islam").axes["A"] = source_axis
 	if with_preachers:
-		assert_true(PreacherManager.new().dispatch(gs, ARABS, "abisynia"))
+		assert_true(PreacherManager.new().dispatch(gs, "islam", "abisynia"))
 	_turn(gs)
-	return abyssinia.get_pressure(ARABS)
+	return abyssinia.get_pressure("islam")
 
 func test_dogmatism_of_both_sides_changes_foreign_pressure_in_a_turn() -> void:
 	var neighbor := 2.0 * (1.0 - TraitManager.DESERT_PRESSURE_CUT)	# równina i Pamięć Pustyni

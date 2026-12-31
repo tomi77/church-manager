@@ -30,6 +30,7 @@ const ATTACK_BLOCK_TEXTS: Dictionary = {
 	"invalid_target": "Ta prowincja nie należy do przeciwnika.",
 }
 const PREACH_BLOCK_TEXTS: Dictionary = {
+	"culture": "Twoja religia nie wysyła kaznodziejów: sąsiadów przyciąga jej kultura.",
 	"not_adjacent": "Kaznodzieje dotrą tylko do prowincji sąsiadującej z Twoją.",
 	"at_war": "Trwa wojna z właścicielem: kaznodzieje nie przejdą.",
 	"alliance": "Łączy Was sojusz: nie możesz nawracać ziem sojusznika.",

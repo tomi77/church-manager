@@ -59,21 +59,11 @@ func test_west_gets_more_prestige_for_a_new_vassal() -> void:
 		assert_true(dm.recognize_suzerainty(gs, COPTS, row[0]), row[0])
 		assert_eq(patron.prestige, 100 + row[1], row[0])
 
-func test_arabs_can_run_one_more_preacher_mission() -> void:
-	var pm := PreacherManager.new()
-	var as_player := _state(ARABS)
-	assert_eq(pm.mission_limit(as_player, ARABS), PreacherManager.MAX_PLAYER_MISSIONS + 1)
-	assert_eq(pm.mission_limit(as_player, ISLAM), PreacherManager.MAX_NPC_MISSIONS)
-	assert_eq(pm.mission_limit(_state(ISLAM), ARABS), PreacherManager.MAX_NPC_MISSIONS + 1)
-
-func test_arabian_npc_sends_a_second_mission() -> void:
-	var gs := _state(WEST)
-	OldStart.apply(gs)
-	var pm := PreacherManager.new()
-	gs.get_religion(ARABS).prestige = 200
-	assert_true(pm.dispatch(gs, ARABS, "lewant"))
-	assert_true(pm.dispatch(gs, ARABS, "jerozolima"))
-	assert_eq(pm.block_reason(gs, ARABS, "abisynia"), "limit")
+func test_tribal_pluralism_strengthens_only_the_arabian_culture() -> void:
+	var gs := _state()
+	var traits := TraitManager.new()
+	assert_eq(traits.culture_factor(gs.get_religion(ARABS)), 1.0 + CultureManager.PLURALISM_BONUS)
+	assert_eq(traits.culture_factor(gs.get_religion("slavic_paganism")), 1.0)
 
 func test_schism_religion_has_no_trait() -> void:
 	var gs := _state()
@@ -121,33 +111,35 @@ func test_small_zoroastrianism_presses_its_neighbours_twice_as_hard() -> void:
 
 func test_coptic_provinces_resist_foreign_pressure() -> void:
 	var gs := _state()
+	_province(gs, "jemen").owner = ISLAM	# pogańscy Arabowie nie wysyłają kaznodziejów (etap 9e)
 	var abyssinia := _province(gs, "abisynia")
 	abyssinia.terrain = "plains"
 	abyssinia.pressure.clear()
 	TurnManager.new()._apply_passive_pressure(gs)
 	var kept := 1.0 - TraitManager.DESERT_PRESSURE_CUT
-	assert_eq(abyssinia.get_pressure(ARABS), 2.0 * kept)	# na równinie 2 punkty od sąsiada
+	assert_eq(abyssinia.get_pressure(ISLAM), 2.0 * kept)	# na równinie 2 punkty od sąsiada
 	var pm := PreacherManager.new()
-	assert_eq(pm.pressure_per_turn(gs, ARABS, abyssinia), PreacherManager.PRESSURE_PER_TURN * kept)
-	assert_eq(pm.pressure_per_turn(gs, ARABS, _province(gs, "jemen")), PreacherManager.PRESSURE_PER_TURN)
-	gs.get_religion(ARABS).prestige = 100
-	assert_true(pm.dispatch(gs, ARABS, "abisynia"))
-	abyssinia.pressure[ARABS] = 50.0
+	assert_eq(pm.pressure_per_turn(gs, ISLAM, abyssinia), PreacherManager.PRESSURE_PER_TURN * kept)
+	assert_eq(pm.pressure_per_turn(gs, ISLAM, _province(gs, "mekka")), PreacherManager.PRESSURE_PER_TURN)
+	gs.get_religion(ISLAM).prestige = 100
+	assert_true(pm.dispatch(gs, ISLAM, "abisynia"))
+	abyssinia.pressure[ISLAM] = 50.0
 	pm.process(gs, AIManager.new())
-	assert_eq(abyssinia.get_pressure(ARABS), 56.0)
+	assert_eq(abyssinia.get_pressure(ISLAM), 56.0)
 
 func test_one_mission_does_not_convert_a_coptic_province() -> void:
 	for row: Array in [["", true], [TraitManager.DESERT_MEMORY, false]]:
 		var gs := _state(COPTS)	# gracz się nie broni
 		gs.get_religion(COPTS).trait_id = row[0]
-		gs.get_religion(ARABS).prestige = 100
+		gs.get_religion(ISLAM).prestige = 100
+		_province(gs, "jemen").owner = ISLAM
 		var target := _province(gs, "abisynia")
-		target.pressure[ARABS] = Province.PASSIVE_PRESSURE_CAP
+		target.pressure[ISLAM] = Province.PASSIVE_PRESSURE_CAP
 		var pm := PreacherManager.new()
-		assert_true(pm.dispatch(gs, ARABS, "abisynia"))
+		assert_true(pm.dispatch(gs, ISLAM, "abisynia"))
 		for i in 12:
 			pm.process(gs, AIManager.new())
-		assert_eq(target.owner == ARABS, row[1], "cecha: %s" % row[0])
+		assert_eq(target.owner == ISLAM, row[1], "cecha: %s" % row[0])
 
 func _war(attacker_id: String, defender_id: String) -> War:
 	var war := War.new()

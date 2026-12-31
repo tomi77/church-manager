@@ -462,6 +462,8 @@ func test_all_alerts_fit_next_to_an_open_window() -> void:
 # --- Własne zwycięstwa na ziemi (spec 23 etap 9b-2) ---
 
 class QuietAI extends AIManager:
+	func should_feast() -> bool:
+		return false
 	func should_pray_grace() -> bool:
 		return false
 	func should_dispatch_scholar(_religion: Religion) -> bool:
@@ -481,6 +483,9 @@ func _land_victory_state(player_id: String, religion_id: String, lands: Array) -
 		religion.prestige = 1000
 	for id: String in lands:
 		state.province_graph.get_province(id).owner = religion_id
+	# Kultura pogan (etap 9e) zabrałaby część tych ziem w czasie odliczania.
+	for province: Province in state.province_graph.all_provinces():
+		province.protected_until = 1000
 	return state
 
 func test_new_land_victories_count_down_to_the_real_winning_turn() -> void:

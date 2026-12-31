@@ -26,9 +26,11 @@ func mission_of(state: Node, source_id: String, province_id: String) -> Preacher
 			return mission
 	return null
 
-# "" = można wysłać; inaczej "invalid" | "game_over" | "own" | "not_adjacent" | "at_war" | "alliance"
+# "" = można wysłać; inaczej "culture" (pogańska religia nie wysyła kaznodziejów) | "invalid" | "game_over" | "own" | "not_adjacent" | "at_war" | "alliance"
 # | "last_province" | "in_transit" | "limit" | "prestige". Wspólna bramka gracza, AI i UI.
 func block_reason(state: Node, source_id: String, province_id: String) -> String:
+	if CultureManager.new().has_culture(state.get_religion(source_id)):
+		return "culture"
 	var reason := _target_block_reason(state, source_id, province_id, 1, "not_adjacent")
 	if reason != "":
 		return reason
@@ -65,8 +67,7 @@ func _target_block_reason(state: Node, source_id: String, province_id: String, r
 	return ""
 
 func mission_limit(state: Node, source_id: String) -> int:
-	var base := MAX_PLAYER_MISSIONS if source_id == state.player_religion_id else MAX_NPC_MISSIONS
-	return base + TraitManager.new().extra_preacher_missions(state.get_religion(source_id))
+	return MAX_PLAYER_MISSIONS if source_id == state.player_religion_id else MAX_NPC_MISSIONS
 
 # Presja, którą kaznodzieje dodają co turę w tej prowincji, gdy nie chroni jej Święty Ogień.
 func pressure_per_turn(state: Node, source_id: String, province: Province) -> float:
@@ -105,7 +106,7 @@ func _start_mission(state: Node, source_id: String, province_id: String) -> Prea
 func process(state: Node, ai: AIManager) -> void:
 	var active := _advance_missions(state)
 	for province: Province in state.province_graph.all_provinces():
-		_decay_pressure(province, active)
+		_decay_pressure(state, province, active)
 		_npc_defend(state, province, ai)
 		_advance_conversion(state, province)
 
@@ -125,10 +126,13 @@ func _advance_missions(state: Node) -> Dictionary:
 			state.preacher_missions.erase(mission)
 	return active
 
-func _decay_pressure(province: Province, active: Dictionary) -> void:
+# Powyżej 50 presję trzyma misja albo działająca kultura.
+func _decay_pressure(state: Node, province: Province, active: Dictionary) -> void:
+	var culture := CultureManager.new()
 	for id: String in province.pressure:
 		var value := province.get_pressure(id)
-		if id != province.owner and value > Province.PASSIVE_PRESSURE_CAP and not active.has(_key(province.id, id)):
+		if id != province.owner and value > Province.PASSIVE_PRESSURE_CAP and not active.has(_key(province.id, id)) \
+				and not culture.holds(state, id, province):
 			province.pressure[id] = maxf(Province.PASSIVE_PRESSURE_CAP, value - PRESSURE_DECAY)
 		if province.get_pressure(id) <= Province.PASSIVE_PRESSURE_CAP:
 			province.ignored_threats.erase(id)	# następne przekroczenie 50 ostrzega od nowa
@@ -155,7 +159,8 @@ func _advance_conversion(state: Node, province: Province) -> void:
 	if last or threat == "" or province.conversion_turns.get(threat, 0) < CONVERSION_TURNS:
 		return
 	state.preacher_missions.erase(mission_of(state, threat, province.id))
-	state.record_event("converted", province.owner, threat, province.id)
+	var tag := CultureManager.CONVERSION_TAG if CultureManager.new().has_culture(state.get_religion(threat)) else ""
+	state.record_event("converted", province.owner, threat, province.id, 0, tag)
 	var old_owner := province.owner
 	if province.change_owner(threat):
 		LandManager.new().record_temple_lost(state, old_owner, province.id)

@@ -18,7 +18,6 @@ const SASSANIAN_PROVINCE_LIMIT := 5	# premia do presji działa poniżej tylu pro
 const SASSANIAN_PRESSURE_FACTOR := 2.0
 const PERSEPOLIS_ARMY_BONUS := 0.10
 const DESERT_PRESSURE_CUT := 0.25	# o tyle wolniej rośnie obca presja
-const PLURALISM_EXTRA_MISSIONS := 1
 const BLOOD_STRIKE_CUT := 0.10	# o tyle słabszy jest obcy, który uderza w prowincję tej religii
 
 # Prestiż na turę z cechy; 0 także wtedy, gdy warunek nie jest spełniony.
@@ -32,8 +31,9 @@ func vassal_prestige(patron: Religion) -> int:
 	var extra := APOSTOLIC_VASSAL_PRESTIGE if patron.trait_id == APOSTOLIC_SUCCESSION else 0
 	return DiplomacyManager.SUZERAINTY_PATRON_PRESTIGE_GAIN + extra
 
-func extra_preacher_missions(religion: Religion) -> int:
-	return PLURALISM_EXTRA_MISSIONS if religion.trait_id == TRIBAL_PLURALISM else 0
+# Mnożnik siły kultury pogan.
+func culture_factor(religion: Religion) -> float:
+	return 1.0 + CultureManager.PLURALISM_BONUS if religion.trait_id == TRIBAL_PLURALISM else 1.0
 
 # Mnożnik wzrostu napięcia frakcji; spadku nie zmienia.
 func tension_growth_factor(religion: Religion) -> float:

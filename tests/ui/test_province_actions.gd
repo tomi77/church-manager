@@ -195,12 +195,13 @@ func test_preaching_texts_follow_the_traits() -> void:
 	add_child_autofree(state)
 	state.player_religion_id = "arabian_paganism"
 	state.get_player_religion().prestige = 500
+	state.get_player_religion().religious_family = "abrahamic"	# poganie nie wysyłają kaznodziejów (etap 9e)
 	for religion: Religion in state.all_religions():
 		religion.axes["A"] = 50.0	# bez skutków Dogmatyzmu zostaje sama cecha
 	var actions := await _instance(state, "abisynia")
 	assert_string_contains(actions.get_node("%PreachInfoLabel").text, "Presja +6 na turę")
 	state.province_graph.get_province("persja").owner = "islam"	# Mezopotamia nie jest już ostatnią prowincją islamu
-	for id: String in ["lewant", "jerozolima", "mezopotamia"]:
+	for id: String in ["lewant", "jerozolima"]:
 		assert_true(PreacherManager.new().dispatch(state, "arabian_paganism", id), id)
 	actions.refresh()
-	assert_eq(actions.get_node("%PreachInfoLabel").text, "Masz już 3 misje w drodze.")
+	assert_eq(actions.get_node("%PreachInfoLabel").text, "Masz już 2 misje w drodze.")

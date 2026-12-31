@@ -9,6 +9,8 @@ var wm := WarManager.new()
 
 # Bez uczonych, kaznodziejów, wojen, interdyktów i własnych akcji NPC: prestiż zmieniają tylko badane reguły.
 class QuietAI extends AIManager:
+	func should_feast() -> bool:
+		return false
 	func should_pray_grace() -> bool:
 		return false
 	func should_strike_disaster() -> bool:

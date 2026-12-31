@@ -1,7 +1,7 @@
 class_name Province
 extends Resource
 
-const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje (spec 23)
+const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje i kultura pogan (spec 23)
 
 @export var id: String = ""
 @export var display_name: String = ""
@@ -26,6 +26,7 @@ const PASSIVE_PRESSURE_CAP := 50.0	# wyżej podnoszą presję tylko kaznodzieje 
 @export var ignored_threats: Dictionary = {}	# religia → true: gracz zamknął ostrzeżenie
 @export var last_reaction_turn: int = 0		# jedna reakcja obronna na turę
 @export var protected_until: int = 0	# tura, do której (wyłącznie) Święty Ogień nie dopuszcza obcej presji
+@export var festival_until: int = 0	# tura, do której (wyłącznie) trwa święto (spec 23, etap 9e)
 
 func get_pressure(religion_id: String) -> float:
 	return pressure.get(religion_id, 0.0)
@@ -62,4 +63,5 @@ func change_owner(new_owner: String) -> bool:
 	ignored_threats.clear()
 	last_reaction_turn = 0
 	protected_until = 0
+	festival_until = 0
 	return lost_temple

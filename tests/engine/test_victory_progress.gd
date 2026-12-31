@@ -7,6 +7,8 @@ const WEST := "western_christianity"
 
 # Bez uczonych i nowych wojen: warunek trwa, dopóki test sam go nie złamie.
 class QuietAI extends AIManager:
+	func should_feast() -> bool:
+		return false
 	func should_pray_grace() -> bool:
 		return false
 	func should_strike_disaster() -> bool:
@@ -25,6 +27,9 @@ func _game(player_id: String = "islam") -> Node:
 	gs.initialize(player_id, ReligionLoader.with_provinces(
 		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
 	_level_prestige(gs)
+	# Kultura pogan (etap 9e) nawraca też bez AI i zabierałaby ziemie dające warunek.
+	for province: Province in gs.province_graph.all_provinces():
+		province.protected_until = 1000
 	return gs
 
 # Równy, wysoki prestiż: hegemonia nie wyprzedzi badanego warunku.

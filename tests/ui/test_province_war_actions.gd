@@ -13,6 +13,11 @@ func _state(player_id: String = "slavic_paganism") -> Node:
 	add_child_autofree(gs)
 	return gs
 
+# Poganie nie wysyłają kaznodziejów (etap 9e): testy przycisku kaznodziejów grają monoteistą na ziemiach Słowian.
+func _monotheist(state: Node) -> Node:
+	state.get_player_religion().religious_family = "abrahamic"
+	return state
+
 func _shell(state: Node) -> MainShell:
 	var shell: MainShell = MainShellScene.instantiate()
 	shell.state = state
@@ -497,7 +502,7 @@ func test_picker_warns_about_lost_protection_only_while_it_matters() -> void:
 
 # Kto przewinął panel do przycisku, widzi też opis z ostrzeżeniem.
 func test_preach_warning_fits_the_panel_at_1280x720() -> void:
-	var state := _state()
+	var state := _monotheist(_state())
 	state.province_graph.get_province("tracja").pressure = {"eastern_christianity": 70.0, "slavic_paganism": 20.0}
 	var shell := await _viewport_shell(state)
 	var actions := await _select(shell, "tracja")
@@ -516,7 +521,7 @@ func test_preach_warning_fits_the_panel_at_1280x720() -> void:
 # Po wysłaniu opis się skraca i przewinięty panel się dosuwa; drugi klik nie może nic uruchomić.
 func test_double_click_on_preach_does_not_hit_another_button() -> void:
 	for turn: int in [1, TurnManager.NPC_GRACE_TURNS + 1]:
-		var state := _state()
+		var state := _monotheist(_state())
 		state.current_turn = turn
 		_open_mission(state)
 		var shell := await _viewport_shell(state, 560)
@@ -556,6 +561,8 @@ func test_the_guard_covers_the_refresh_and_starts_again_after_it() -> void:
 		var own := signal_name == "own_action_used"
 		var state := _state("zoroastrianism" if own else "slavic_paganism")
 		state.get_player_religion().prestige = 1000
+		if signal_name == "preachers_sent":
+			_monotheist(state)
 		var actions := await _select(await _shell(state), "persepolis" if own else "tracja")
 		var during_refresh: Array[int] = []
 		var before := Time.get_ticks_msec()

@@ -37,7 +37,7 @@ func test_card_shows_the_trait_of_every_religion_in_the_game():
 func test_descriptions_show_the_numbers_of_the_rules():
 	var texts := {
 		"umma": "+1 prestiżu", "caesaropapism": "o 25% wolniej", "apostolic_succession": "o 5 prestiżu",
-		"desert_memory": "o 25% wolniej", "tribal_pluralism": "o 1 misję", "blood_and_soil": "o 10%.",
+		"desert_memory": "o 25% wolniej", "tribal_pluralism": "o 50% mocniej", "blood_and_soil": "o 10%.",
 		"sassanian_resurrection": "Poniżej 5 prowincji: 2 razy silniejsza presja z sąsiedztwa (bez kaznodziejów). Z Persepolis: armia silniejsza o 10%.",
 	}
 	for id: String in texts:
@@ -73,12 +73,10 @@ func test_apostolic_status_names_the_whole_bonus():
 	autofree(state)
 	assert_eq(_status(state), "Nowy wasal da Ci 25 prestiżu.")
 
-func test_pluralism_status_counts_missions():
+func test_pluralism_works_always():
 	var state := _make_state("arabian_paganism")
-	OldStart.apply(state)
 	autofree(state)
-	assert_true(PreacherManager.new().dispatch(state, "arabian_paganism", "lewant"))
-	assert_eq(_status(state), "Misje w drodze: 1 z 3.")
+	assert_eq(_status(state), "Działa zawsze.")
 
 func test_card_without_a_trait():
 	var state := _make_state("islam")

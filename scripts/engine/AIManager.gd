@@ -527,6 +527,36 @@ func choose_temple_province(state: Node, religion: Religion) -> String:
 func should_build_temple() -> bool:
 	return rng.randf() < LandManager.NPC_TEMPLE_CHANCE
 
+# === Spec 23 etap 9e: święto pogan ===
+
+# Prowincja, której święto daje najwięcej: im bliżej nawrócenia sąsiad i im silniejsza kultura, tym więcej.
+# Ostatnie prowincje sąsiadów się nie liczą. "" = nie ma gdzie albo po zapłacie nie zostałby zapas.
+func choose_feast_province(state: Node, religion: Religion) -> String:
+	var culture := CultureManager.new()
+	if not culture.has_culture(religion) or religion.prestige - CultureManager.FEAST_COST < CultureManager.NPC_FEAST_RESERVE:
+		return ""
+	var preachers := PreacherManager.new()
+	var best := ""
+	var best_score := 0.0
+	for province: Province in state.province_graph.provinces_with_owner(religion.id):
+		if culture.feast_block_reason(state, religion.id, province.id) != "":
+			continue
+		var weight := 0.0
+		for effect: Dictionary in culture.feast_effect(state, province.id):
+			var target: Province = state.province_graph.get_province(effect["province_id"])
+			if effect["after"] > effect["before"] and culture.holds(state, religion.id, target) \
+					and not preachers.is_last_province(state, target):
+				weight += 1.0 + target.get_pressure(religion.id) / 100.0
+		var score: float = weight * culture.strength(state, province)["total"]
+		if score > best_score:
+			best_score = score
+			best = province.id
+	return best
+
+# Osobno, żeby testy mogły wyłączyć los.
+func should_feast() -> bool:
+	return rng.randf() < CultureManager.NPC_FEAST_CHANCE
+
 # === Spec 23 etap 9d-2: kataklizmy ===
 # Losy kataklizmów są osobnymi metodami, żeby testy i scenariusze mogły je wyłączyć albo ustawić.
 

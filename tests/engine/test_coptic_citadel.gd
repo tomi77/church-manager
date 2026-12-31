@@ -23,6 +23,9 @@ func before_each() -> void:
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
 	gs.initialize(COPTS, ReligionLoader.with_provinces(
 		ReligionLoader.load_from_file("res://data/religions_historical.json"), graph), graph)
+	# Kultura Religii Arabskich (etap 9e) też zabrałaby Koptom Abisynię: ziem cytadeli nie dosięga obca presja.
+	for id: String in VictoryManager.COPTIC_CITADEL_IDS:
+		gs.province_graph.get_province(id).protected_until = 1000
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	tm = TurnManager.new()

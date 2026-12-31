@@ -24,10 +24,6 @@ static func status(state: Node, religion: Religion) -> String:
 			var army := "Armia: działa, Persepolis jest Twoje." if traits.army_factor(state, religion) > 1.0 \
 					else "Armia: nie działa, Persepolis ma inna religia (%s)." % _owner_name(state, VictoryManager.ZOROASTRIANISM_PERSEPOLIS_ID)
 			return "%s (Twoje prowincje: %d).\n%s" % [pressure, owned, army]
-		TraitManager.TRIBAL_PLURALISM:
-			var sent: int = state.preacher_missions.filter(
-				func(mission: PreacherMission) -> bool: return mission.source_id == religion.id).size()
-			return "Misje w drodze: %d z %d." % [sent, PreacherManager.new().mission_limit(state, religion.id)]
 		TraitManager.APOSTOLIC_SUCCESSION:
 			return "Nowy wasal da Ci %d prestiżu." % traits.vassal_prestige(religion)
 	return "Działa zawsze." if UIConstants.TRAIT_INFO.has(religion.trait_id) else ""
