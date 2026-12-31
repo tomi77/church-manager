@@ -1358,7 +1358,7 @@ Cel: religie pogańskie rozchodzą się inaczej niż monoteizmy. Nie wysyłają 
 **1. Kultura** (każda religia z rodziny `pagan`: Słowianie, Religie Arabskie i ich schizmy; tak samo gracz i NPC)
 - Pogańska religia nie może wysłać kaznodziejów.
 - Do 50 punktów presja rośnie jak bierna: 2 na turę od każdej sąsiedniej prowincji, 1 w górach i na pustyni, razy siła kultury tej prowincji (punkt 2) i odporność celu.
-- Powyżej 50 rośnie dalej, w tempie 30%, i nie opada, dopóki kultura działa. Nawrócenie bez zmian: powyżej 85 przez 3 tury, nigdy ostatnia prowincja.
+- Powyżej 50 rośnie dalej, w tempie 27% (w projekcie 30%, zmienione po pomiarze gotowej gry), i nie opada, dopóki kultura działa. Nawrócenie bez zmian: powyżej 85 przez 3 tury, nigdy ostatnia prowincja.
 - Powyżej 50 kultura nie działa na sojusznika ani na przeciwnika w wojnie; presja opada wtedy do 50, tak jak po odejściu kaznodziejów.
 
 **2. Siła kultury prowincji** (mnożniki)
@@ -1390,8 +1390,29 @@ Cel: religie pogańskie rozchodzą się inaczej niż monoteizmy. Nie wysyłają 
 
 - Bez premii za małą liczbę prowincji Arabowie prawie nie nawracali (0,26 prowincji na partię), a z nią 1,17. Słowianie nawracają 1,56, przed 9e 1,17.
 - Wojujący poganin wygrywa 6 ze 100 partii (zmierzone ze świętem ×2), przed 9e 2 ze 100.
-- Zoroastryzm trzeba sprawdzić na gotowym kodzie na 1400 partiach.
 - **Do etapu 11:** Arabowie dążący do celu wygrywają rzadziej niż przed 9e, przyczyna nieznana.
+
+**Pomiar gotowej gry z 2026-12-31** (zero błędów skryptu)
+
+Bierny gracz, dobór tempa powyżej 50 (po 1400 partii):
+
+| Tempo | Mediana | Słowianie | Zoroastryzm |
+|---|---|---|---|
+| 30% | 105 | 33% | 27% |
+| **27% (przyjęte)** | 113 | 29,8% | 26% |
+| 25% | 119 | 24% | 28% |
+
+Rzadsze święta NPC (10% na turę) nie pomogły: Słowianie 34% (700 partii).
+
+Pozostałe tryby z tempem 27% (po 350 partii, w nawiasie wygrane gracza z 50 partii daną religią):
+
+| Gracz | Mediana | Najczęstszy zwycięzca | Gracz wygrywa |
+|---|---|---|---|
+| bierny, ale świętuje | 115,5 | Zoroastryzm 38% | 18% |
+| wojujący | 103 | Zoroastryzm 45% | 7% (Słowianie 6, Arabowie 7) |
+| dążący do celu | 94,5 | Zoroastryzm 45% | 22% (Słowianie 6, Arabowie 22) |
+
+- **Kultura na początku gry:** nie obowiązuje jej ochrona pierwszych 20 tur, więc bierny gracz traci pierwszą prowincję już około 14–25 tury (6 partii na religię), przed 9e około 27–46. Wariant z kulturą NPC zatrzymaną wobec gracza na 50 przez 20 tur nie psuje balansu: mediana 111, Słowianie 29%, Zoroastryzm 26% (1400 partii). Decyzja użytkownika.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
