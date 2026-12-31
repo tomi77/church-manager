@@ -125,7 +125,7 @@ func trigger_schism(faction: Faction, religion: Religion, state: Node) -> Religi
 	var new_rel := Religion.new()
 	new_rel.id = religion.id + "_" + faction.id + "_schizma"
 	new_rel.parent_religion_id = religion.id
-	new_rel.display_name = faction.display_name + " (Schizma)"
+	new_rel.display_name = "%s (%s)" % [faction.display_name, ActionNames.word(religion.id, "schism")]
 	new_rel.prestige = SCHISM_INITIAL_PRESTIGE
 	new_rel.birth_turn = state.current_turn	# spec 12 §6: schism grace 10 tur od narodzin
 	new_rel.color = religion.color

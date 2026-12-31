@@ -66,7 +66,6 @@ visible = false
 [node name="GrievanceLabel" type="Label" parent="GrievanceBox"]
 unique_name_in_owner = true
 autowrap_mode = 3
-text = "Interdykt"
 
 [node name="CoalitionBox" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -329,7 +328,6 @@ visible = false
 [node name="PickerLabel" type="Label" parent="PickerContainer"]
 unique_name_in_owner = true
 autowrap_mode = 3
-text = "Sobór — wybór:"
 
 [node name="ConfirmDialog" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true

@@ -27,7 +27,6 @@ func _ready() -> void:
 		var slider := _slider(axis)
 		slider.set_poles(UIConstants.AXIS_POLE_NAMES[axis][-1], UIConstants.AXIS_POLE_NAMES[axis][1])
 		slider.direction_chosen.connect(_on_direction_chosen.bind(axis))
-	(%LegendLabel as Label).text += "     [ ]  progi %d i %d" % [DoctrineEffects.LOW, DoctrineEffects.HIGH]
 	_edict_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_EDICT))
 	_council_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_COUNCIL))
 	_imperial_btn.pressed.connect(_on_action_pressed.bind(DoctrineManager.ACTION_IMPERIAL_COUNCIL))
@@ -47,8 +46,13 @@ func refresh() -> void:
 	var dm := DoctrineManager.new()
 	for axis: String in AXES:
 		_refresh_slider(dm, religion, axis)
-	_refresh_action(dm, religion, _edict_btn, DoctrineManager.ACTION_EDICT, "Edykt")
-	_refresh_action(dm, religion, _council_btn, DoctrineManager.ACTION_COUNCIL, "Sobór")
+	_refresh_action(dm, religion, _edict_btn, DoctrineManager.ACTION_EDICT, ActionNames.word(religion.id, "edict"))
+	_refresh_action(dm, religion, _council_btn, DoctrineManager.ACTION_COUNCIL, ActionNames.word(religion.id, "council"))
+	_edict_btn.tooltip_text = ActionNames.tooltip(religion.id, "edict", _edict_btn.tooltip_text)
+	_council_btn.tooltip_text = ActionNames.tooltip(religion.id, "council", _council_btn.tooltip_text)
+	(%LegendLabel as Label).text = "●  teraz     |  na początku gry     ○  po %s     ◆  po %s     [ ]  progi %d i %d" % [
+		ActionNames.word(religion.id, "edict_loc"), ActionNames.word(religion.id, "council_loc"),
+		DoctrineEffects.LOW, DoctrineEffects.HIGH]
 	_imperial_btn.visible = religion.action_id == OwnActionManager.IMPERIAL_COUNCIL
 	_refresh_action(dm, religion, _imperial_btn, DoctrineManager.ACTION_IMPERIAL_COUNCIL, "Sobór cesarski")
 	_clear_forecast()
@@ -66,11 +70,12 @@ func _refresh_slider(dm: DoctrineManager, religion: Religion, axis: String) -> v
 		for kind: String in [DoctrineManager.ACTION_EDICT, DoctrineManager.ACTION_COUNCIL]:
 			after.append(_after(dm, value, kind))
 	var culture := CultureManager.new().has_culture(religion)
-	_slider(axis).set_limits(DoctrineTexts.limits(axis, culture))
+	_slider(axis).set_action_names(religion.id)
+	_slider(axis).set_limits(DoctrineTexts.limits(axis, culture, religion.id))
 	_slider(axis).set_locked(_closed_reason(dm, religion) != "")
 	_slider(axis).show_axis(value, religion.baseline_axes.get(axis, value), direction, after)
-	_slider(axis).show_effects(DoctrineTexts.line(axis, value, culture) if after.is_empty() \
-			else DoctrineTexts.change_line(axis, value, after[0], after[1], culture))
+	_slider(axis).show_effects(DoctrineTexts.line(axis, value, culture, religion.id) if after.is_empty() \
+			else DoctrineTexts.change_line(axis, value, after[0], after[1], culture, religion.id))
 
 func _after(dm: DoctrineManager, value: float, kind: String) -> float:
 	return clampf(value + dm.action_delta(kind) * _direction, 0.0, 100.0)
@@ -107,9 +112,9 @@ func _preview_text(dm: DoctrineManager, religion: Religion) -> String:
 	var council := dm.preview(religion, DoctrineManager.ACTION_COUNCIL, _axis, _direction)
 	var lines: Array[String] = []
 	if edict_reason != "":
-		lines.append("Edykt: %s" % BLOCK_TEXTS[edict_reason])
+		lines.append("%s: %s" % [ActionNames.word(religion.id, "edict"), BLOCK_TEXTS[edict_reason]])
 	if council_reason != "":
-		lines.append("Sobór: %s" % BLOCK_TEXTS[council_reason])
+		lines.append("%s: %s" % [ActionNames.word(religion.id, "council"), BLOCK_TEXTS[council_reason]])
 	var imperial: Array[Dictionary] = []
 	if _imperial_btn.visible:
 		var imperial_reason := dm.block_reason(state, religion, DoctrineManager.ACTION_IMPERIAL_COUNCIL, _axis, _direction)
@@ -127,7 +132,9 @@ func _clear_forecast() -> void:
 
 # Wiersz na frakcję, kolumna na akcję: edykt zmienia tylko tempo, sobór także od razu dodaje napięcia.
 func _fill_forecast(edict: Array[Dictionary], council: Array[Dictionary], imperial: Array[Dictionary]) -> void:
-	var titles: Array[String] = ["Napięcie frakcji", "Edykt", "Sobór"]
+	var religion_id: String = state.player_religion_id
+	var titles: Array[String] = ["Napięcie frakcji", ActionNames.word(religion_id, "edict"),
+		ActionNames.word(religion_id, "council")]
 	if not imperial.is_empty():
 		titles.append("Sobór cesarski")
 	_forecast.columns = titles.size()

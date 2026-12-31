@@ -96,7 +96,8 @@ func _apply_outcome(outcome: GameOutcome) -> void:
 func _apply_player_defeat(religion_id: String, reason: String) -> void:
 	var name_str: String = _religion_display_name(religion_id)
 	_title_label.text = "Przegrałeś — religia %s została pokonana" % name_str
-	_reason_label.text = "Powód: " + str(REASON_LABELS.get(reason, reason))
+	_reason_label.text = "Powód: " + (ActionNames.word(religion_id, "schism_total") if reason == "total_schism" \
+			else str(REASON_LABELS.get(reason, reason)))
 	_turn_label.text = ""
 	_populate_ranking([])
 

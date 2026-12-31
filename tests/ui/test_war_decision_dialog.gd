@@ -540,7 +540,7 @@ func test_condemnation_waits_for_the_peace_offer() -> void:
 	var shell := await _shell(state)
 	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "żąda ziem")
 	_option(shell, 1).emit_signal("pressed")
-	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Potępienie")
+	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Interdykt przeciw")
 	# Po pokoju propozycje idą po kolei, w kolejności interdyktów.
 	for author_id: String in ["western_christianity", "slavic_paganism"]:
 		assert_string_contains(shell._war_dialog.get_node("%BodyLabel").text,
@@ -639,7 +639,7 @@ func test_the_proposal_comes_after_the_condemnation() -> void:
 	_condemnation(state)
 	assert_true(ProposalManager.new().submit(state, "alliance", "coptic_christianity", "eastern_christianity"))
 	var shell := await _shell(state)
-	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Potępienie")
+	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Interdykt przeciw")
 	_option(shell, 1).emit_signal("pressed")
 	assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, "Propozycja sojuszu")
 
@@ -826,7 +826,7 @@ func test_the_call_comes_after_peace_and_before_the_condemnation() -> void:
 	_annexation_offer(state)
 	_support_call(state)
 	var shell := await _shell(state)
-	for title: String in ["żąda ziem", "Wezwanie na pomoc", "Potępienie"]:
+	for title: String in ["żąda ziem", "Wezwanie na pomoc", "Interdykt przeciw"]:
 		assert_string_contains(shell._war_dialog.get_node("%TitleLabel").text, title)
 		_option(shell, 1).emit_signal("pressed")
 	assert_null(shell._war_dialog)
@@ -955,7 +955,7 @@ func test_all_kinds_of_decisions_come_one_after_another() -> void:
 	assert_true(ProposalManager.new().submit(state, "council", "coptic_christianity", "eastern_christianity", "A"))
 	_defeat(state)
 	var shell := await _shell(state)
-	for title: String in ["Klęska w wojnie", "żąda ziem", "Wezwanie na pomoc", "Potępienie", "Koalicja przeciw",
+	for title: String in ["Klęska w wojnie", "żąda ziem", "Wezwanie na pomoc", "Interdykt przeciw", "Koalicja przeciw",
 			"Zaproszenie na sobór"]:
 		assert_not_null(shell._war_dialog, title)
 		if shell._war_dialog == null:

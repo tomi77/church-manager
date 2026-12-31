@@ -44,7 +44,7 @@ func test_lists_every_other_living_religion() -> void:
 	assert_false(ids.has(WEST))
 	assert_false(ids.has("slavic_paganism"))
 	assert_true(panel.get_node("%SendButton").disabled)
-	assert_eq(_info(panel), ScholarPanel.BLOCK_TEXTS["invalid"])
+	assert_eq(_info(panel), ScholarPanel.block_text("islam", "invalid"))
 
 func test_forecast_names_the_axis_and_the_size() -> void:
 	var panel: ScholarPanel = (await _tab(_state())).get_node("%ScholarPanel")
@@ -92,7 +92,7 @@ func test_fallen_target_and_defeated_player() -> void:
 	state.get_religion(ISLAM).defeated_at_turn = 1
 	tab.refresh()
 	assert_eq(panel.get_node("%Targets").get_child_count(), 5)
-	assert_eq(_info(panel), ScholarPanel.BLOCK_TEXTS["invalid"], "upadły cel znika z wyboru")
+	assert_eq(_info(panel), ScholarPanel.block_text("islam", "invalid"), "upadły cel znika z wyboru")
 	state.get_player_religion().defeated_at_turn = 1
 	tab.refresh()
 	assert_eq(_info(panel), ScholarPanel.BLOCK_TEXTS["game_over"])

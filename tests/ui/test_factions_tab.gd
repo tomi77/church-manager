@@ -246,7 +246,7 @@ func test_schism_warning_shown_only_on_imminent_faction():
 	add_child_autofree(state)
 	var t := await _instance_tab(state)
 	assert_true(_warning(t, "Sufici").visible)
-	assert_eq(_warning(t, "Sufici").text, "Schizma w następnej turze!")
+	assert_eq(_warning(t, "Sufici").text, "Rozłam w następnej turze!")
 	assert_false(_warning(t, "Ulema").visible)
 
 func test_schism_warning_hidden_before_first_phase3_turn_ends():

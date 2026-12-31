@@ -82,7 +82,7 @@ func _refresh_faction(player: Religion) -> void:
 	var worst := player.most_tense_faction()
 	_faction_alert.visible = true
 	if splitting != null:
-		_faction_alert.text = "⚠ %s: schizma w następnej turze!" % splitting.display_name
+		_faction_alert.text = "⚠ %s: %s w następnej turze!" % [splitting.display_name, ActionNames.lower(player.id, "schism")]
 	elif worst != null and worst.tension > UIConstants.TENSION_ALERT_THRESHOLD:
 		_faction_alert.text = "⚠ Frakcja %s: napięcie %d" % [worst.display_name, int(worst.tension)]
 	else:
@@ -178,7 +178,8 @@ func _victory_tooltip(entries: Array[Dictionary], player: Religion) -> String:
 	for entry: Dictionary in entries:
 		var who: String = "Ty" if entry["religion_id"] == player.id \
 				else state.get_religion(entry["religion_id"]).display_name
-		var grace: String = " (do tego czasu nie może wygrać: okres ochronny po schizmie)" if entry["in_grace"] else ""
+		var grace: String = " (do tego czasu nie może wygrać: okres ochronny po %s)" \
+				% ActionNames.word(entry["religion_id"], "schism_loc") if entry["in_grace"] else ""
 		lines.append("• %s: %s %d/%d, za %s%s" % [who, GameOverDialog.reason_name(entry["reason"]),
 			entry["turns"], entry["required"], UIConstants.turns_text(entry["turns_left"]), grace])
 		var vassals: String = " Liczą się też ziemie wasali." if entry["reason"] in VictoryManager.UNIQUE_VICTORIES.values() else ""

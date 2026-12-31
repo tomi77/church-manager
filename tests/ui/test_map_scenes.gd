@@ -336,7 +336,7 @@ func test_a_missionary_walks_from_the_sender_to_the_receiver() -> void:
 	assert_eq(MapGeometry.shared().province_at(scene.goal), scene.province_id)
 	assert_eq(_owner(scene.province_id), WEST)
 	assert_eq(scene.other_id, WEST)
-	assert_eq(scene.description, "Misjonarz: Koptyjski Kościół → Chrześcijaństwo Zachodnie")
+	assert_eq(scene.description, "Wymiana posłów: Koptyjski Kościół → Chrześcijaństwo Zachodnie")
 
 func test_a_religion_without_land_has_no_people() -> void:
 	_missionary("judaism", WEST)

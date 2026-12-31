@@ -527,14 +527,14 @@ func test_interdict_against_the_player_is_reported_with_its_supporters() -> void
 	var summary := TurnSummary.build(state)
 	assert_eq(summary["own"], [
 		"Interdykt przeciw Tobie, autor: %s. Szczegóły w oknie Świat." % state.get_religion(WEST).display_name,
-		"Do potępienia Twojej religii dołącza: %s." % state.get_religion(SLAVS).display_name] as Array[String])
+		"Klątwa przeciw Tobie, dołącza: %s." % state.get_religion(SLAVS).display_name] as Array[String])
 	state.turn_events.clear()
 	dm.get_or_create_relation(state, SLAVS, "islam").military_tension = 60.0
 	assert_true(dm.proclaim_interdict(state, WEST, "islam"))
 	assert_eq(state.turn_events.size(), 2)
 	assert_true(TurnSummary.build(state).is_empty(), "cudze interdykty nie trafiają do podsumowania")
 
-# Spec 23 etap 6b: więzi między NPC widać, a ich misjonarzy nie.
+# Spec 23 etap 6b: więzi między NPC widać, a ich wymiany posłów nie.
 func test_diplomacy_between_npcs_is_world_news() -> void:
 	var state := _state(EAST)
 	for kind: String in ["alliance_made", "council_held", "missionaries_sent", "alliance_broken", "vassalage_accepted",
@@ -544,7 +544,7 @@ func test_diplomacy_between_npcs_is_world_news() -> void:
 	var b: String = state.get_religion(WEST).display_name
 	assert_eq(TurnSummary.build(state)["world"], [
 		"Nowy sojusz: %s, %s." % [a, b],
-		"Sobór ekumeniczny: %s, %s." % [a, b],
+		"Wspólna narada: %s, %s." % [a, b],
 		"Zerwany sojusz, zrywa: %s, dawny sojusznik: %s." % [a, b],
 		"Nowy wasal: %s, patron: %s." % [a, b],
 		"Wypowiedziane zwierzchnictwo, dawny wasal: %s, dawny patron: %s." % [a, b],
@@ -558,7 +558,7 @@ func test_the_player_reads_who_acted() -> void:
 			["vassalage_accepted", "Uznajesz zwierzchnictwo, patron: %s.", "Twój nowy wasal: %s."],
 			["vassalage_renounced", "Wypowiadasz zwierzchnictwo, dawny patron: %s.", "Wasal wypowiada Ci zwierzchnictwo: %s."],
 			["vassal_released", "Zwalniasz wasala: %s.", "Patron zwalnia Cię z zależności: %s."],
-			["missionaries_sent", "Wysyłasz misjonarzy: %s.", "Obcy misjonarze zaczynają z Tobą wymianę: %s."]]:
+			["missionaries_sent", "Wysyłasz posłów: %s.", "Przybywają do Ciebie posłowie: %s."]]:
 		state.turn_events.clear()
 		state.record_event(row[0], EAST, WEST)
 		state.record_event(row[0], WEST, EAST)

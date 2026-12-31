@@ -119,7 +119,7 @@ func test_full_loop_npc_interdict_to_rewanz_war():
 	var summary: TurnSummaryDialog = shell._summary_dialog
 	assert_not_null(summary)
 	assert_string_contains(summary.get_node("%OwnLabel").text,
-		"Interdykt przeciw Tobie, autor: %s." % author.display_name)
+		"%s przeciw Tobie, autor: %s." % [ActionNames.word(author.id, "interdict"), author.display_name])
 	summary.get_node("%CloseButton").emit_signal("pressed")
 
 	shell.set_current_tab("world")

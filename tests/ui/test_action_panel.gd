@@ -420,7 +420,8 @@ func test_closed_game_disables_every_action_with_a_reason():
 		for button_name: String in ACTION_BUTTONS:
 			var button: Button = p.get_node("%" + button_name)
 			assert_true(button.disabled, "%s %s" % [reason, button_name])
-			assert_eq(button.tooltip_text, text, "%s %s" % [reason, button_name])
+			assert_eq(button.tooltip_text.get_slice("\n", button.tooltip_text.get_slice_count("\n") - 1), text,
+				"%s %s" % [reason, button_name])
 			button.emit_signal("pressed")
 		assert_false(p.get_node("%ConfirmDialog").visible, reason)
 		assert_false(p.get_node("%PickerContainer").visible, reason)
@@ -470,12 +471,12 @@ func test_interdict_on_a_defeated_religion_is_blocked_with_a_reason():
 	target.interdict_immunity_until = state.current_turn + 3
 	p.refresh()
 	assert_eq(p.get_node("%InterdictButton").tooltip_text,
-		"Religia odporna na interdykt do tury %d." % (state.current_turn + 2))
+		"Działa jak interdykt.\nReligia odporna na potępienie do tury %d." % (state.current_turn + 2))
 	target.interdict_immunity_until = 0
 	state.get_religion("western_christianity").defeated_at_turn = 1
 	p.refresh()
 	assert_true(p.get_node("%InterdictButton").disabled)
-	assert_eq(p.get_node("%InterdictButton").tooltip_text, "Ta religia już przegrała.")
+	assert_eq(p.get_node("%InterdictButton").tooltip_text, "Działa jak interdykt.\nTa religia już przegrała.")
 
 func test_interdict_button_says_when_the_religion_can_be_condemned_again():
 	var state := _make_state()
@@ -488,7 +489,7 @@ func test_interdict_button_says_when_the_religion_can_be_condemned_again():
 	p.get_node("%ConfirmDialog").emit_signal("confirmed")
 	p.get_node("%ConfirmDialog").hide()
 	assert_true(button.disabled)
-	assert_eq(button.tooltip_text, "Tę religię możesz potępić ponownie od tury 15.")
+	assert_eq(button.tooltip_text, "Działa jak interdykt.\nTę religię możesz potępić ponownie od tury 15.")
 	p.set_target("eastern_christianity")
 	assert_false(button.disabled, "inna religia bez limitu")
 	p.set_target("western_christianity")
@@ -527,7 +528,7 @@ func test_interdict_confirmation_warns_about_lost_protection_only_while_it_matte
 		state.provoked_by_player = {"western_christianity": true} if row[1] else {}
 		p.get_node("%InterdictButton").emit_signal("pressed")
 		var dialog: ConfirmPopup = p.get_node("%ConfirmDialog")
-		assert_eq(dialog.dialog_text.contains(ProvinceActions.AGGRESSION_WARNING), row[2], str(row))
+		assert_eq(dialog.dialog_text.contains(ProvinceActions.aggression_text(state, "western_christianity")), row[2], str(row))
 		await get_tree().process_frame
 		var box: Vector2 = dialog.get_node("Center/Panel").size
 		assert_true(box.x <= 1280 and box.y <= 720, "okienko %s" % box)
@@ -713,7 +714,7 @@ func test_actions_are_split_into_available_and_blocked_with_a_text_each() -> voi
 			assert_eq(button.disabled, blocked, button.name)
 			assert_ne(row.get_child(1).text, "", button.name)
 			if blocked:
-				assert_eq(row.get_child(1).text, button.tooltip_text)
+				assert_string_ends_with(button.tooltip_text, row.get_child(1).text)
 		assert_gt(counts[0], 0)
 		assert_gt(counts[1], 0)
 
@@ -732,7 +733,7 @@ func test_bars_show_the_value_and_the_nearest_threshold() -> void:
 	add_child_autofree(state)
 	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", "western_christianity")
 	var p := await _instance(state, "western_christianity")
-	for row: Array in [[15.0, "misjonarze: ponad 30"], [35.0, "sobór: ponad 40"], [45.0, "sojusz: od 50"], [80.0, "sojusz: od 50"]]:
+	for row: Array in [[15.0, "wymiana posłów: ponad 30"], [35.0, "wspólna narada: ponad 40"], [45.0, "sojusz: od 50"], [80.0, "sojusz: od 50"]]:
 		rel.theological_trust = row[0]
 		p.refresh()
 		assert_eq(p.get_node("%TrustBar").get_node("%Bar").value, row[0])
@@ -784,7 +785,7 @@ func test_confirmation_names_the_action_covers_the_game_and_closes_with_escape()
 	p.bind_state(state)
 	p.set_target("western_christianity")
 	var dialog: ConfirmPopup = p.get_node("%ConfirmDialog")
-	for row: Array in [["InterdictButton", "Rzuć interdykt"], ["RewanzButton", "Wypowiedz wojnę"]]:
+	for row: Array in [["InterdictButton", "Ogłoś potępienie"], ["RewanzButton", "Wypowiedz wojnę"]]:
 		InputGuard.expire(p)
 		p.get_node("%" + row[0]).pressed.emit()
 		assert_eq(dialog.get_ok_button().text, row[1])

@@ -275,7 +275,7 @@ func test_unaffordable_council_reason_is_visible_text():
 	state.get_player_religion().prestige = 10
 	_war(state)
 	var s := await _instance(state)
-	assert_string_contains(_details(s), "Sobór Pokojowy: potrzeba 25 prestiżu, masz 10.")
+	assert_string_contains(_details(s), "Szura pokojowa: potrzeba 25 prestiżu, masz 10.")
 
 # === Dwuklik: prawdziwe kliknięcia przez GUI ===
 
@@ -371,7 +371,7 @@ func test_council_label_shows_its_cost():
 	add_child_autofree(state)
 	_war(state)
 	var s := await _instance(state)
-	assert_eq(_button(s, 0).text, "Sobór Pokojowy (%d⚑)" % DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST)
+	assert_eq(_button(s, 0).text, "Szura pokojowa (%d⚑)" % DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST)
 
 # === Wiele wojen: lista się przewija, relacje zostają na ekranie ===
 

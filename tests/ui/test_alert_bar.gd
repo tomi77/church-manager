@@ -73,7 +73,7 @@ func test_alert_prefers_splitting_faction_over_more_tense():
 	_make_sufis_imminent(state, 90.0)
 	state.get_player_religion().get_faction("ulama").tension = 99.0
 	var bar := await _instance_bar(state)
-	assert_eq(bar.get_node("%FactionAlert").text, "⚠ Sufici: schizma w następnej turze!")
+	assert_eq(bar.get_node("%FactionAlert").text, "⚠ Sufici: rozłam w następnej turze!")
 	_calm_turns().process_turn(state)
 	assert_null(state.get_player_religion().get_faction("sufis"))
 
@@ -316,7 +316,7 @@ func test_tooltip_explains_the_schism_grace() -> void:
 	var label: Button = bar.get_node("%RivalVictory")
 	var grace := UIConstants.turns_text(VictoryManager.SCHISM_GRACE_TURNS)
 	assert_eq(label.text, "👑 Za %s wygra: %s" % [grace, child.display_name])
-	assert_string_contains(label.tooltip_text, "za %s (do tego czasu nie może wygrać: okres ochronny po schizmie)" % grace)
+	assert_string_contains(label.tooltip_text, "za %s (do tego czasu nie może wygrać: okres ochronny po rozłamie)" % grace)
 	state.current_turn = child.birth_turn + VictoryManager.SCHISM_GRACE_TURNS
 	bar.refresh()
 	assert_eq(label.text, "👑 Za 5 tur wygra: %s" % child.display_name)

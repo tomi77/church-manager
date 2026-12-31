@@ -6,6 +6,7 @@
 script = ExtResource("1")
 
 [node name="Heading" type="Label" parent="."]
+unique_name_in_owner = true
 text = "Uczeni"
 theme_type_variation = &"Heading"
 

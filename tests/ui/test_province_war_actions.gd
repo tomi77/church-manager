@@ -498,7 +498,7 @@ func test_picker_warns_about_lost_protection_only_while_it_matters() -> void:
 		assert_true(actions.get_node("%CBPicker").visible)
 		assert_eq(warning.visible, row[2], str(row))
 		if row[2]:
-			assert_eq(warning.text, ProvinceActions.AGGRESSION_WARNING)
+			assert_eq(warning.text, ProvinceActions.aggression_text(state, "eastern_christianity"))
 
 # Kto przewinął panel do przycisku, widzi też opis z ostrzeżeniem.
 func test_preach_warning_fits_the_panel_at_1280x720() -> void:
@@ -509,7 +509,7 @@ func test_preach_warning_fits_the_panel_at_1280x720() -> void:
 	await _settle()
 	var info: Label = actions.get_node("%PreachInfoLabel")
 	var button: Button = actions.get_node("%PreachButton")
-	assert_string_contains(info.text, ProvinceActions.AGGRESSION_WARNING)
+	assert_string_contains(info.text, ProvinceActions.aggression_text(state, "eastern_christianity"))
 	var scroll: ScrollContainer = shell.get_node("%MapTab").get_node("%DetailPanel").get_node("%Scroll")
 	scroll.ensure_control_visible(button)
 	await _settle()

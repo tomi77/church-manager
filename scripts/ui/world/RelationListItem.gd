@@ -9,7 +9,7 @@ const MARKER_TEXTS: Dictionary = {
 	"🔗": "sojusz",
 	"↑👑": "Twój wasal",
 	"⛰": "Twój patron",
-	"⚠": "potępiła Cię interdyktem",
+	"⚠": "%s przeciw Tobie",	# nazwa interdyktu tej religii
 }
 
 var religion: Religion = null
@@ -27,7 +27,10 @@ func set_data(r: Religion, marker_text: String, rel: RelationState = null) -> vo
 	text = text.strip_edges()
 	tooltip_text = r.display_name
 	if marker != "":
-		tooltip_text += ": " + MARKER_TEXTS[marker]
+		var described: String = MARKER_TEXTS[marker]
+		if marker == "⚠":
+			described = described % ActionNames.lower(r.id, "interdict")
+		tooltip_text += ": " + described
 	if rel != null:
 		tooltip_text += "\nZaufanie %s, gospodarka %s, napięcie %s" % [rel.theological_trust, rel.economic_cooperation, rel.military_tension].map(UIConstants.format_number)
 

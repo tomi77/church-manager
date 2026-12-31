@@ -18,6 +18,7 @@ signal response_chosen(faction_id: String, action: String)
 @onready var _concession_btn: Button = %ConcessionButton
 
 var _faction: Faction = null
+var _religion_id: String = ""	# od niej zależą nazwy rozłamu
 var _is_dominant: bool = false
 var _can_respond: bool = false
 var _prestige: int = 0
@@ -33,6 +34,11 @@ func bind_faction(faction: Faction, is_dominant: bool) -> void:
 func set_response_state(can_respond: bool, prestige: int) -> void:
 	_can_respond = can_respond
 	_prestige = prestige
+	if is_inside_tree():
+		refresh()
+
+func set_religion(religion_id: String) -> void:
+	_religion_id = religion_id
 	if is_inside_tree():
 		refresh()
 
@@ -67,6 +73,7 @@ func refresh() -> void:
 	_tension_value.text = str(roundi(_faction.tension))
 	_apply_phase()
 	_schism_warning.visible = _schism_imminent
+	_schism_warning.text = "%s w następnej turze!" % ActionNames.word(_religion_id, "schism")
 	_apply_preferences()
 	_apply_style()
 	_apply_responses()
@@ -92,7 +99,8 @@ func _apply_responses() -> void:
 func _apply_phase() -> void:
 	var sm := SchismManager.new()
 	var phase: int = sm.get_phase(_faction)
-	_phase_label.text = UIConstants.FACTION_PHASE_LABELS.get(phase, "")
+	_phase_label.text = ActionNames.word(_religion_id, "schism_phase") if phase == 3 \
+			else UIConstants.FACTION_PHASE_LABELS.get(phase, "")
 	_phase_label.theme_type_variation = &"Warning" if phase >= 2 else &"Caption"
 	_tension_bar.add_theme_stylebox_override("fill", UIConstants.tension_style(phase))
 

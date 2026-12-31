@@ -30,6 +30,7 @@ func refresh() -> void:
 	for i in factions.size():
 		var faction: Faction = factions[i]
 		var card: FactionCard = _cards[faction.id]
+		card.set_religion(religion.id)
 		card.bind_faction(faction, faction == religion.dominant_faction())
 		card.set_response_state(_can_player_respond(religion, faction), religion.prestige)
 		card.set_provoked(TurnManager.raises_tension(religion.opposed_shift(faction)))

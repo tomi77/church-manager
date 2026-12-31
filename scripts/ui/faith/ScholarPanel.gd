@@ -4,9 +4,9 @@ extends VBoxContainer
 signal scholar_sent
 
 const BLOCK_TEXTS: Dictionary = {
-	"invalid": "Wybierz religię, do której pojadą uczeni.",
+	"invalid": "Wybierz religię, do której pojadą %s.",
 	"game_over": "Twoja rozgrywka jest już zakończona.",
-	"in_transit": "Uczeni są już w drodze.",
+	"in_transit": "%s są już w drodze.",
 	"self": "To twoja własna religia.",
 	"target_defeated": "Ta religia już upadła.",
 	"no_difference": "Wasze doktryny są zbyt podobne, więc nie powstałaby nowa idea.",
@@ -41,25 +41,36 @@ func refresh() -> void:
 	var can_choose: bool = not reason in ["game_over", "in_transit"]
 	_targets.visible = can_choose
 	_send_btn.visible = can_choose
-	_send_btn.text = "Wyślij uczonych (%d⚑)" % DoctrineManager.SCHOLAR_PRESTIGE_COST
+	(%Heading as Label).text = ActionNames.word(player.id, "scholars")
+	_send_btn.text = "Wyślij %s (%d⚑)" % [ActionNames.word(player.id, "scholars_acc"), DoctrineManager.SCHOLAR_PRESTIGE_COST]
 	_send_btn.disabled = reason != ""
+	_send_btn.tooltip_text = ActionNames.hint(player.id, "scholars")
 	_info.text = _info_text(dm, player, target, reason)
 
 func _info_text(dm: DoctrineManager, player: Religion, target: Religion, reason: String) -> String:
 	if reason == "in_transit":
 		var mission := dm.scholar_mission_of(state, player.id)
-		return "W drodze: %s. Uczeni wrócą za %s." % [
-			state.get_religion(mission["to_religion_id"]).display_name,
+		return "W drodze: %s. %s wrócą za %s." % [
+			state.get_religion(mission["to_religion_id"]).display_name, ActionNames.word(player.id, "scholars"),
 			UIConstants.turns_text(mission["turns_remaining"])]
 	var lines: Array[String] = []
 	if reason != "":
-		lines.append(BLOCK_TEXTS[reason])
+		lines.append(block_text(player.id, reason))
 	if reason == "" or reason == "prestige":
 		var idea := dm.generate_idea(player.id, target.id, state)
 		lines.append("Przewidywana zmiana: %s." % UIConstants.axis_shift_text(idea.axis, idea.delta))
 		lines.append("Idea powstanie dopiero po powrocie, za %s: może być inna albo nie powstać wcale."
 			% UIConstants.turns_text(DoctrineManager.SCHOLAR_MISSION_TURNS))
 	return "\n".join(lines)
+
+static func block_text(player_id: String, reason: String) -> String:
+	var text: String = BLOCK_TEXTS[reason]
+	match reason:
+		"invalid":
+			return text % ActionNames.lower(player_id, "scholars")
+		"in_transit":
+			return text % ActionNames.word(player_id, "scholars")
+	return text
 
 # Przyciski powstają od nowa tylko wtedy, gdy zmieni się lista żywych religii.
 func _sync_targets(player: Religion) -> void:

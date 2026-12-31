@@ -52,7 +52,6 @@ autowrap_mode = 3
 size_flags_horizontal = 3
 unique_name_in_owner = true
 visible = false
-text = "Schizma w następnej turze!"
 theme_type_variation = &"Warning"
 
 [node name="Tension" type="HBoxContainer" parent="VBox"]

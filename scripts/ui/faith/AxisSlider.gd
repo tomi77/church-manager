@@ -15,6 +15,7 @@ var _value: float = 50.0
 var _baseline: float = 50.0
 var _after: Array[float] = []
 var _direction: int = 0
+var _religion_id: String = ""
 var _limits: String = ""	# skutki obu krańców, do podpowiedzi paska
 
 @onready var _left: Button = %LeftButton
@@ -37,6 +38,10 @@ func set_poles(low: String, high: String) -> void:
 	_left.accessibility_name = _left.tooltip_text
 	_right.accessibility_name = _right.tooltip_text
 
+# Religia gracza: od niej zależą nazwy edyktu i soboru w podpowiedzi.
+func set_action_names(religion_id: String) -> void:
+	_religion_id = religion_id
+
 func set_limits(text: String) -> void:
 	_limits = text
 
@@ -58,7 +63,9 @@ func show_axis(value: float, baseline: float, direction: int, after: Array[float
 	(%ValueLabel as Label).text = DoctrineTexts.axis_value(value)
 	_track.tooltip_text = "Teraz %s, na początku %s." % [DoctrineTexts.axis_value(value), DoctrineTexts.axis_value(baseline)]
 	if not after.is_empty():
-		_track.tooltip_text += " Po edykcie %s, po soborze %s." % [DoctrineTexts.axis_value(after[0]), DoctrineTexts.axis_value(after[1])]
+		_track.tooltip_text += " Po %s %s, po %s %s." % [
+			ActionNames.word(_religion_id, "edict_loc"), DoctrineTexts.axis_value(after[0]),
+			ActionNames.word(_religion_id, "council_loc"), DoctrineTexts.axis_value(after[1])]
 	if _limits != "":
 		_track.tooltip_text += "\n" + _limits
 	_track.queue_redraw()

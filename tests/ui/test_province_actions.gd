@@ -186,7 +186,7 @@ func test_preach_warns_about_lost_protection_only_while_it_matters():
 		state.provoked_by_player = {"eastern_christianity": true} if row[1] else {}
 		pa.refresh()
 		assert_false(pa.get_node("%PreachButton").disabled)
-		assert_eq(info.text.contains(ProvinceActions.AGGRESSION_WARNING), row[2], str(row))
+		assert_eq(info.text.contains(ProvinceActions.aggression_text(state, "eastern_christianity")), row[2], str(row))
 
 # Cecha religii zmienia limit misji i presję, więc teksty nie mogą cytować samych stałych (spec 23, etap 8a).
 func test_preaching_texts_follow_the_traits() -> void:

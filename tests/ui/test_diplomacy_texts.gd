@@ -112,7 +112,7 @@ func test_refusals_of_the_npc_say_what_is_missing() -> void:
 	east.factions.clear()
 	council_rel.council_turn = 1
 	state.current_turn = 10
-	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Kolejny sobór z tą religią od tury 11.")
+	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "Wspólna narada z tą religią znowu od tury 11.")
 	state.current_turn = 11
 	assert_eq(DiplomacyTexts.council(state, "islam", EAST), "")
 
@@ -147,13 +147,13 @@ func test_panel_shows_terms_and_real_costs_before_the_click() -> void:
 	assert_string_contains(_info(panel, "Alliance"), "(jest 49.9)")
 	dm.get_or_create_relation(state, "islam", EAST).theological_trust = 60.0
 	panel.set_target("western_christianity")
-	assert_string_contains(_terms(panel), "Brak kontaktu: sojusz, sobór i misjonarze kosztują więcej (×1.5).")
+	assert_string_contains(_terms(panel), "Brak kontaktu: sojusz, wspólna narada i wymiana posłów kosztują więcej (×1.5).")
 	assert_eq(panel.get_node("%AllianceButton").text, "🔗 Sojusz (30⚑)")
-	assert_eq(panel.get_node("%EcuCouncilButton").text, "⚖ Sobór ekum. (45⚑)")
-	assert_eq(panel.get_node("%MissionariesButton").text, "📜 Misjonarze (15⚑)")
+	assert_eq(panel.get_node("%EcuCouncilButton").text, "⚖ Wspólna narada (45⚑)")
+	assert_eq(panel.get_node("%MissionariesButton").text, "📜 Wymiana posłów (15⚑)")
 	dm.get_or_create_relation(state, "islam", "western_christianity").alliance_active = true
 	panel.refresh()
-	assert_string_contains(_terms(panel), "Brak kontaktu: sobór i misjonarze kosztują więcej (×1.5).")
+	assert_string_contains(_terms(panel), "Brak kontaktu: wspólna narada i wymiana posłów kosztują więcej (×1.5).")
 	assert_eq(panel.get_node("%BreakAllianceButton").text, "💔 Zerwij sojusz (−10⚑)")
 	assert_eq(panel.get_node("%RenounceButton").text, "⛓ Wypowiedz zwierzchnictwo (−10⚑)")
 
@@ -182,12 +182,12 @@ func test_interdict_and_vassal_council_reasons_are_visible_text() -> void:
 	assert_string_contains(_info(panel, "VassalCouncil"), "Przesuwasz wybraną oś wasala.")
 	assert_string_contains(_info(panel, "Interdict"), "Tę religię możesz potępić ponownie od tury %d." % (
 		state.current_turn + DiplomacyManager.INTERDICT_REPEAT_TURNS))
-	assert_eq(panel.get_node("%VassalCouncilButton").text, "⚖↓ Sobór wasalski (30⚑)")
+	assert_eq(panel.get_node("%VassalCouncilButton").text, "⚖↓ Szura wasalska (30⚑)")
 	panel.set_target(EAST)
 	assert_false(panel.get_node("%VassalCouncilButton").is_visible_in_tree(), "nie jest naszym wasalem")
 	dm.get_or_create_relation(state, "islam", COPTS).vassal_council_cooldown_until = 5
 	state.current_turn = 5
-	assert_eq(DiplomacyTexts.vassal_council(state, "islam", COPTS), "Kolejny sobór wasalski od tury 6.")
+	assert_eq(DiplomacyTexts.vassal_council(state, "islam", COPTS), "Szura wasalska: znowu od tury 6.")
 	state.current_turn = 6
 	assert_eq(DiplomacyTexts.vassal_council(state, "islam", COPTS), "")
 
@@ -197,7 +197,7 @@ func test_a_running_exchange_is_announced() -> void:
 	var panel := _panel(state, EAST)
 	panel.get_node("%MissionariesButton").emit_signal("pressed")
 	assert_true(panel.get_node("%MissionariesButton").disabled)
-	assert_string_contains(_info(panel, "Missionaries"), "Wymiana misjonarzy z tą religią już trwa.")
+	assert_string_contains(_info(panel, "Missionaries"), "Wymiana posłów z tą religią już trwa.")
 	# Limit obejmuje tylko wymiany wysłane przez gracza.
 	state.missionary_missions.clear()
 	for i in DiplomacyManager.MISSIONARIES_MAX_EXCHANGES:
@@ -206,7 +206,7 @@ func test_a_running_exchange_is_announced() -> void:
 	for i in DiplomacyManager.MISSIONARIES_MAX_EXCHANGES:
 		_add_mission(state, "islam", COPTS)
 	assert_eq(DiplomacyTexts.missionaries(state, "islam", EAST),
-		"Twoje misje w toku: 3. Więcej naraz nie wyślesz.")
+		"Twoje trwające wymiany: 3. Więcej naraz nie rozpoczniesz.")
 
 # === Spec 23 etap 7b: koalicje i pomoc sojusznika ===
 
@@ -224,7 +224,7 @@ func test_the_coalition_button_shows_the_reason_and_who_agrees() -> void:
 	var button: Button = panel.get_node("%ConveneButton")
 	assert_eq(button.text, "🔻 Zwołaj koalicję (20⚑)")
 	assert_false(button.disabled)
-	var call_text := "cel jest potępiony interdyktem. Zgodzą się: %s." % state.get_religion(COPTS).display_name
+	var call_text := "cel jest potępiony. Zgodzą się: %s." % state.get_religion(COPTS).display_name
 	assert_string_contains(_info(panel, "Convene"), call_text.left(1).to_upper() + call_text.substr(1))
 	button.emit_signal("pressed")
 	assert_string_contains(panel.get_node("%ConfirmDialog").dialog_text, "Powód: " + call_text)
@@ -378,7 +378,7 @@ func test_a_double_click_on_the_dialog_does_not_start_another_action() -> void:
 		panel.get_node("%InterdictButton").emit_signal("pressed")
 		panel.get_node("%ConfirmDialog").hide()
 		if confirms:
-			panel._pending_action = ""	# sama blokada, bez skutków interdyktu
+			panel._pending_action = ""	# sama blokada, bez skutków potępienia
 			panel._on_confirmed()
 		else:
 			panel._on_confirm_canceled()

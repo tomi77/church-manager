@@ -9,7 +9,7 @@ const CouncilAxisPickerScene := preload("res://scenes/ui/world/CouncilAxisPicker
 
 # Przycisk potwierdzenia nazywa akcję, zamiast mówić „OK”.
 const CONFIRM_NAMES: Dictionary = {
-	"interdykt": "Rzuć interdykt",
+	"interdykt": ActionNames.CHRISTIAN["interdict_cast"],	# u innych religii inna nazwa z ActionNames
 	"rewanz": "Wypowiedz wojnę",
 	"break_alliance": "Zerwij sojusz",
 	"convene": "Zwołaj koalicję",
@@ -127,7 +127,7 @@ func refresh() -> void:
 	var trust_change := DiplomacyTexts.trust_change(state, rel)
 	(%TrustChangeLabel as Label).text = trust_change
 	(%TrustChangeLabel as Label).visible = trust_change != ""
-	(%TrustBar as RelationBar).show_value(rel.theological_trust, DiplomacyTexts.trust_mark(rel.theological_trust))
+	(%TrustBar as RelationBar).show_value(rel.theological_trust, DiplomacyTexts.trust_mark(rel.theological_trust, player.id))
 	(%EconomyBar as RelationBar).show_value(rel.economic_cooperation, DiplomacyTexts.economy_mark())
 	(%TensionBar as RelationBar).show_value(rel.military_tension, DiplomacyTexts.tension_mark(rel.military_tension))
 	_trait_label.text = TraitTexts.line(target)
@@ -243,7 +243,8 @@ func _refresh_grievance(player: Religion, target: Religion) -> void:
 		status = "Casus belli Rewanż jest teraz zablokowane: %s" % blocked
 	elif blocked != "":
 		status = "Casus belli Rewanż przepada po turze %d, a teraz jest zablokowane: %s" % [last_turn, blocked]
-	_grievance_label.text = "⚠ Interdykt przeciw Tobie, autor: %s.\n%s" % [target.display_name, status]
+	_grievance_label.text = "⚠ %s przeciw Tobie, autor: %s.\n%s" % [
+		ActionNames.word(target.id, "interdict"), target.display_name, status]
 
 func _rewanz_block_reason(player: Religion, target: Religion) -> String:
 	return WarManager.new().declare_block_reason(player.id, target.id, "rewanz", state)
@@ -284,13 +285,13 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	_refresh_action(_alliance_btn, "🔗 Sojusz", DiplomacyTexts.alliance(state, player.id, target.id),
 		"Zgodzi się. Napięcie spada o %d." % int(DiplomacyManager.ALLIANCE_TENSION_DROP),
 		dm.action_cost(state, DiplomacyManager.ALLIANCE_PRESTIGE_COST, player.id, target.id))
-	_refresh_action(_ecu_council_btn, "⚖ Sobór ekum.", DiplomacyTexts.council(state, player.id, target.id),
+	_refresh_action(_ecu_council_btn, "⚖ " + ActionNames.word(player.id, "joint_short"), DiplomacyTexts.council(state, player.id, target.id),
 		"Zgodzi się. Zbliżacie się na wybranej osi, a zaufanie rośnie.",
 		dm.action_cost(state, DiplomacyManager.COUNCIL_PRESTIGE_COST, player.id, target.id))
-	_refresh_action(_missionaries_btn, "📜 Misjonarze", DiplomacyTexts.missionaries(state, player.id, target.id),
+	_refresh_action(_missionaries_btn, "📜 " + ActionNames.word(player.id, "exchange"), DiplomacyTexts.missionaries(state, player.id, target.id),
 		"Zaufanie wzrośnie za %s." % UIConstants.turns_text(DiplomacyManager.MISSIONARIES_TURNS),
 		dm.action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player.id, target.id))
-	_refresh_action(_interdict_btn, "⛔ Interdykt", DiplomacyTexts.interdict(state, player.id, target.id),
+	_refresh_action(_interdict_btn, "⛔ " + ActionNames.word(player.id, "interdict"), DiplomacyTexts.interdict(state, player.id, target.id),
 		"Zaufanie spada o %d, a napięcie rośnie o %d." % [
 			int(DiplomacyManager.INTERDICT_TRUST_DECREASE), int(DiplomacyManager.INTERDICT_TENSION_INCREASE)],
 		DiplomacyManager.INTERDICT_PRESTIGE_COST)
@@ -313,8 +314,12 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	if not _vassal_client_btn.disabled:
 		_vassal_client_btn.tooltip_text = PATRON_VICTORY_NOTE
 	_vassal_council_btn.visible = target.suzerain_id == player.id
-	_refresh_action(_vassal_council_btn, "⚖↓ Sobór wasalski", DiplomacyTexts.vassal_council(state, player.id, target.id),
+	_refresh_action(_vassal_council_btn, "⚖↓ " + ActionNames.word(player.id, "vassal"), DiplomacyTexts.vassal_council(state, player.id, target.id),
 		"Przesuwasz wybraną oś wasala.", DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST)
+
+	for row: Array in [[_ecu_council_btn, "joint"], [_missionaries_btn, "exchange"], [_interdict_btn, "interdict"],
+			[_vassal_council_btn, "vassal"]]:
+		row[0].tooltip_text = ActionNames.tooltip(player.id, row[1], row[0].tooltip_text)
 
 	# Wyjścia z więzi zawsze można użyć; skutki rozwija okienko potwierdzenia.
 	_break_alliance_btn.visible = rel.alliance_active
@@ -336,7 +341,9 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 	if rel.alliance_active:
 		notes.append(DiplomacyTexts.ally_help(state, player.id, target.id))
 	if not dm.has_contact(state, player.id, target.id):
-		var pricier := "sobór i misjonarze" if rel.alliance_active else "sojusz, sobór i misjonarze"
+		var pricier := "%s i %s" % [ActionNames.word(player.id, "joint_brief"), ActionNames.lower(player.id, "exchange")]
+		if not rel.alliance_active:
+			pricier = "sojusz, " + pricier
 		notes.append("Brak kontaktu: %s kosztują więcej (×%.1f)." % [pricier, DiplomacyManager.NO_CONTACT_COST_MULTIPLIER])
 	_terms_label.text = "\n".join(notes)
 	_terms_label.visible = _closed_text() == "" and not notes.is_empty()
@@ -402,7 +409,7 @@ func _show_picker(kind: String) -> void:
 		_refresh_council_picker()
 	else:
 		_picker.reset()
-		_picker_label.text = "Sobór wasalski — wybór ustępstwa:"
+		_picker_label.text = "%s — wybór ustępstwa:" % ActionNames.word(state.player_religion_id, "vassal")
 	_picker_container.visible = true
 	_reveal_picker()
 
@@ -422,7 +429,8 @@ func _reveal_picker() -> void:
 
 func _refresh_council_picker() -> void:
 	_council_picker.show_axes(state, state.player_religion_id, target_id)
-	_picker_label.text = "Sobór ekumeniczny: wybierz oś, na której obie religie zbliżą się do siebie. Płacisz %d prestiżu, potem obie strony zyskują po %d." % [
+	_picker_label.text = "%s: wybierz oś, na której obie religie zbliżą się do siebie. Płacisz %d prestiżu, potem obie strony zyskują po %d." % [
+		ActionNames.word(state.player_religion_id, "joint"),
 		DiplomacyManager.new().action_cost(state, DiplomacyManager.COUNCIL_PRESTIGE_COST, state.player_religion_id, target_id),
 		DiplomacyManager.COUNCIL_PRESTIGE_GAIN]
 
@@ -458,12 +466,13 @@ func _request_confirm(kind: String) -> void:
 	var name: String = target.display_name if target != null else target_id
 	_confirm_dialog.hint = DiplomacyTexts.army_breakdown(state, target_id) if kind == "rewanz" else ""
 	if kind == "interdykt":
-		_confirm_dialog.dialog_text = "Rzucić Interdykt na %s? Kosztuje %d prestiżu i podnosi napięcie." % [
-			name, DiplomacyManager.INTERDICT_PRESTIGE_COST]
+		_confirm_dialog.dialog_text = "%s? Cel: %s. Koszt %d prestiżu, a napięcie wzrośnie." % [
+			ActionNames.word(state.player_religion_id, "interdict_ask"), name, DiplomacyManager.INTERDICT_PRESTIGE_COST]
 		var joiners := DiplomacyManager.new().condemnation_joiners(state, state.player_religion_id, target_id).map(
 			func(id: String) -> String: return state.get_religion(id).display_name)
 		if not joiners.is_empty():
-			_confirm_dialog.dialog_text += "\nDo potępienia dołączą: %s." % ", ".join(joiners)
+			_confirm_dialog.dialog_text += "\nDo %s dołączą: %s." % [
+				ActionNames.word(state.player_religion_id, "interdict_joined_gen"), ", ".join(joiners)]
 		var warning := ProvinceActions.aggression_warning(state, target_id)
 		if warning != "":
 			_confirm_dialog.dialog_text += "\n" + warning
@@ -497,7 +506,7 @@ func _request_confirm(kind: String) -> void:
 		var countdown := VictoryManager.new().own_victory_countdown(state.get_player_religion(), state)
 		_confirm_dialog.dialog_text = "Zostać wasalem? Patron: %s.\nOdliczanie do własnego zwycięstwa (%s, %d/%d) przepadnie.\n%s" % [
 			name, GameOverDialog.reason_name(countdown["reason"]), countdown["turns"], countdown["required"], PATRON_VICTORY_NOTE]
-	_open_confirm(CONFIRM_NAMES[kind])
+	_open_confirm(ActionNames.word(state.player_religion_id, "interdict_cast") if kind == "interdykt" else CONFIRM_NAMES[kind])
 
 func _patronage_break_text() -> String:
 	return "Do patronatu możecie wrócić od tury %d." % (state.current_turn + DiplomacyManager.VASSALAGE_REPEAT_TURNS)

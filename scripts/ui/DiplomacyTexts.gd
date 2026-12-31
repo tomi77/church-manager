@@ -15,16 +15,20 @@ const COMMON: Dictionary = {
 const COALITION_REASONS: Dictionary = {
 	"offensive_war": "prowadzi wojnę, którą sam wypowiedział",
 	"annexation": "niedawno zabrał ziemię w wojnie, którą sam wypowiedział",
-	"condemned": "jest potępiony interdyktem",
+	"condemned": "jest potępiony",
 }
 
-# Powody zmiany zaufania (RelationState.last_trust_reason).
+# Powody zmiany zaufania (RelationState.last_trust_reason): klucz nazwy z ActionNames; "" = nazwa wspólna.
 const TRUST_REASONS: Dictionary = {
-	"interdict": "interdykt",
-	"council": "sobór ekumeniczny",
-	"missionaries": "misjonarze",
-	"legate": "legat papieski",
+	"interdict": "interdict",
+	"council": "joint",
+	"missionaries": "exchange",
+	"legate": "",
 }
+
+static func trust_reason(reason: String, actor_id: String) -> String:
+	var key: String = TRUST_REASONS[reason]
+	return "legat papieski" if key == "" else ActionNames.lower(actor_id, key)
 
 static func alliance(state: Node, player_id: String, target_id: String) -> String:
 	var dm := DiplomacyManager.new()
@@ -56,7 +60,8 @@ static func council(state: Node, player_id: String, target_id: String) -> String
 		"trust":
 			return _trust(rel, DiplomacyManager.COUNCIL_TRUST_THRESHOLD)
 		"repeat":
-			return "Kolejny sobór z tą religią od tury %d." % (rel.council_turn + DiplomacyManager.COUNCIL_REPEAT_TURNS)
+			return "%s z tą religią znowu od tury %d." % [
+				ActionNames.word(player_id, "joint"), rel.council_turn + DiplomacyManager.COUNCIL_REPEAT_TURNS]
 		"npc_tension":
 			return _npc_tension(rel)
 		"axis_gap":
@@ -94,9 +99,9 @@ static func missionaries(state: Node, player_id: String, target_id: String) -> S
 	var reason := dm.missionaries_block_reason(state, player_id, target_id)
 	match reason:
 		"pair_active":
-			return "Wymiana misjonarzy z tą religią już trwa."
+			return ActionNames.word(player_id, "exchange_running")
 		"limit":
-			return "Twoje misje w toku: %d. Więcej naraz nie wyślesz." % DiplomacyManager.MISSIONARIES_MAX_EXCHANGES
+			return "Twoje trwające wymiany: %d. Więcej naraz nie rozpoczniesz." % DiplomacyManager.MISSIONARIES_MAX_EXCHANGES
 		"exclusivity":
 			return "Twój Ekskluzywizm blokuje (Synkretyzm <%d)." % int(DiplomacyManager.MISSIONARIES_EXCLUSIVITY_BLOCK)
 		"tension":
@@ -145,8 +150,8 @@ static func vassal_council(state: Node, player_id: String, client_id: String) ->
 		"hierarchy":
 			return "Wymaga Hierarchii >%d." % int(DiplomacyManager.VASSAL_COUNCIL_HIERARCHIA_THRESHOLD)
 		"cooldown":
-			return "Kolejny sobór wasalski od tury %d." % (
-				dm.get_or_create_relation(state, player_id, client_id).vassal_council_cooldown_until + 1)
+			return "%s: znowu od tury %d." % [ActionNames.word(player_id, "vassal"),
+				dm.get_or_create_relation(state, player_id, client_id).vassal_council_cooldown_until + 1]
 		"prestige":
 			return _prestige(DiplomacyManager.VASSAL_COUNCIL_PRESTIGE_COST)
 	return _common(reason)
@@ -155,7 +160,8 @@ static func interdict(state: Node, player_id: String, target_id: String) -> Stri
 	var reason := DiplomacyManager.new().interdict_block_reason(state, player_id, target_id)
 	match reason:
 		"immune":
-			return "Religia odporna na interdykt do tury %d." % (state.get_religion(target_id).interdict_immunity_until - 1)
+			return "Religia odporna na %s do tury %d." % [
+				ActionNames.word(player_id, "interdict_acc"), state.get_religion(target_id).interdict_immunity_until - 1]
 		"repeat":
 			return "Tę religię możesz potępić ponownie od tury %d." % (
 				int(state.get_religion(player_id).last_interdicts[target_id]) + DiplomacyManager.INTERDICT_REPEAT_TURNS)
@@ -368,7 +374,7 @@ static func trust_change(state: Node, rel: RelationState) -> String:
 			else String(state.get_religion(rel.last_trust_actor_id).display_name)
 	return "Ostatnia zmiana: %s%s (%s, autor: %s, tura %d)." % [
 		"+" if rel.last_trust_change > 0.0 else "−", UIConstants.format_number(absf(rel.last_trust_change)),
-		TRUST_REASONS[rel.last_trust_reason], actor, rel.last_trust_turn]
+		trust_reason(rel.last_trust_reason, rel.last_trust_actor_id), actor, rel.last_trust_turn]
 
 # „napastnik – obrońca” dla każdej wojny.
 static func war_names(state: Node, wars: Array[War]) -> String:
@@ -389,8 +395,9 @@ static func _npc_tension(rel: RelationState) -> String:
 		UIConstants.format_number(rel.military_tension), int(DiplomacyManager.CONSENT_TENSION_LIMIT)]
 
 # Najbliższy próg miary relacji: {"at": próg, "text": co się przy nim zmienia}.
-static func trust_mark(value: float) -> Dictionary:
-	for row: Array in [[DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD, "misjonarze"], [DiplomacyManager.COUNCIL_TRUST_THRESHOLD, "sobór"]]:
+static func trust_mark(value: float, player_id: String) -> Dictionary:
+	for row: Array in [[DiplomacyManager.MISSIONARIES_TRUST_THRESHOLD, ActionNames.lower(player_id, "exchange")],
+			[DiplomacyManager.COUNCIL_TRUST_THRESHOLD, ActionNames.word(player_id, "joint_brief")]]:
 		if value <= row[0]:
 			return {"at": row[0], "text": "%s: ponad %d" % [row[1], int(row[0])]}
 	return {"at": DiplomacyManager.ALLIANCE_TRUST_THRESHOLD, "text": "sojusz: od %d" % int(DiplomacyManager.ALLIANCE_TRUST_THRESHOLD)}

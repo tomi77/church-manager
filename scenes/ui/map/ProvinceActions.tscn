@@ -26,7 +26,7 @@ unique_name_in_owner = true
 
 [node name="MissionButton" type="Button" parent="."]
 unique_name_in_owner = true
-text = "📜 Wyślij misjonarza"
+text = "📜 Wyślij posłów"
 
 [node name="MissionReasonLabel" type="Label" parent="."]
 unique_name_in_owner = true

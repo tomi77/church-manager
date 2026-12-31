@@ -108,8 +108,9 @@ func show_support_call(offer: Dictionary) -> void:
 func show_condemnation(offer: Dictionary) -> void:
 	var dm := DiplomacyManager.new()
 	var rel := dm.get_or_create_relation(_state, _state.player_religion_id, offer["target_id"])
-	_title.text = "Potępienie: %s" % _state.get_religion(offer["target_id"]).display_name
-	_body.text = "Interdykt rzuca: %s. Możesz dołączyć.\nZyskasz %d prestiżu, a napięcie z potępionym wzrośnie o %d (teraz %d). Nie daje mu to prawa do Rewanżu przeciw Tobie." % [
+	_title.text = "%s przeciw: %s" % [
+		ActionNames.word(offer["from_id"], "interdict"), _state.get_religion(offer["target_id"]).display_name]
+	_body.text = "Autor: %s. Możesz dołączyć.\nZyskasz %d prestiżu, a napięcie z potępionym wzrośnie o %d (teraz %d). Nie daje mu to prawa do Rewanżu przeciw Tobie." % [
 		_state.get_religion(offer["from_id"]).display_name, DiplomacyManager.CONDEMNATION_JOIN_PRESTIGE,
 		int(DiplomacyManager.CONDEMNATION_JOIN_TENSION_INCREASE), int(rel.military_tension)]
 	_add_option("Dołącz", func() -> void: dm.answer_condemnation(_state, offer, true))
@@ -157,7 +158,7 @@ func show_proposal(offer: Dictionary) -> void:
 					int(DiplomacyManager.ALLIANCE_TENSION_DROP), relation],
 				"Koszt ponosi druga strona. Odmowa nic nie kosztuje."]
 		"council":
-			_title.text = "Zaproszenie na sobór: %s" % sender
+			_title.text = "Zaproszenie na %s: %s" % [ActionNames.word(sender_id, "joint_acc"), sender]
 			lines = [DiplomacyTexts.council_forecast(_state, _state.player_religion_id, sender_id, offer["axis"]),
 				"Obie strony zyskają po %d prestiżu, zaufanie wzrośnie o %s, a napięcie spadnie o %d. %s" % [
 					DiplomacyManager.COUNCIL_PRESTIGE_GAIN,

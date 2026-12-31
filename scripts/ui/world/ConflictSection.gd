@@ -102,8 +102,10 @@ func _build_row(war: War, player_id: String) -> VBoxContainer:
 
 	var closed := _closed_text()
 	var council_cost := DiplomacyManager.PEACE_COUNCIL_PRESTIGE_COST
-	var council := _add_button(buttons, "Sobór Pokojowy (%d⚑)" % council_cost, _on_peace_council_pressed.bind(war))
+	var council := _add_button(buttons, "%s (%d⚑)" % [ActionNames.word(state.player_religion_id, "peace"), council_cost],
+		_on_peace_council_pressed.bind(war))
 	council.disabled = closed != "" or player.prestige < council_cost
+	council.tooltip_text = ActionNames.hint(player_id, "peace")
 
 	var lines: Array[String] = ["Bitwy wygrane: Ty %d, oni %d · zmęczenie: Ty %d, oni %d" % [
 		war.battles_won if is_attacker else war.battles_lost, war.battles_lost if is_attacker else war.battles_won,
@@ -130,7 +132,7 @@ func _build_row(war: War, player_id: String) -> VBoxContainer:
 	if closed != "":
 		lines.append(closed)
 	elif council.disabled:
-		lines.append("Sobór Pokojowy: potrzeba %d prestiżu, masz %d." % [council_cost, player.prestige])
+		lines.append("%s: potrzeba %d prestiżu, masz %d." % [ActionNames.word(player.id, "peace"), council_cost, player.prestige])
 	_add_peace_button(buttons, wm, war, "Biały pokój", {}, lines, closed != "")
 	_add_peace_button(buttons, wm, war, "Pokój z aneksją", wm.annexation_terms(war, state), lines, closed != "")
 

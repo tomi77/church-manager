@@ -138,18 +138,19 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 			if event["third_id"] == CultureManager.CONVERSION_TAG:
 				return "Tracisz prowincję, przyjęła obcą kulturę: %s (przejmuje: %s)." % [province, other]
 			return "Tracisz prowincję przez nawrócenie: %s (przejmuje: %s)." % [province, other]
-		"schism": return "Schizma w Twojej religii. Nowa religia: %s.%s" % [other, _seceded(event["to_id"], state)]
+		"schism": return "%s w Twojej religii. Nowa religia: %s.%s" % [
+			ActionNames.word(event["from_id"], "schism"), other, _seceded(event["to_id"], state)]
 		"peace_offer": return "Proponujesz pokój: %s." % other
 		"vassal_revolt": return "Zrywasz zależność wasalną, dawny patron: %s." % other
 		"preachers_sent": return "Wysyłasz kaznodziejów: %s." % province
 		"preachers_suppressed": return "Wypędzasz obcych kaznodziejów: %s (wysłał: %s)." % [province, other]
-		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
-		"interdict": return "Rzucasz interdykt: %s%s." % [other, _trust_note(event)]
-		"condemnation_joined": return "Dołączasz do potępienia: %s." % other
+		"scholar_returned", "scholar_fruitless": return _scholar_text(event, state.player_religion_id, other)
+		"interdict": return "%s: %s%s." % [ActionNames.word(event["from_id"], "interdict_you_cast"), other, _trust_note(event)]
+		"condemnation_joined": return "Dołączasz do %s: %s." % [ActionNames.word(event["from_id"], "interdict_joined_gen"), other]
 		"alliance_made": return "Zawierasz sojusz: %s." % other
 		"alliance_broken": return "Zrywasz sojusz: %s." % other
-		"council_held": return "Sobór ekumeniczny z Twoim udziałem: %s." % other
-		"missionaries_sent": return "Wysyłasz misjonarzy: %s." % other
+		"council_held": return "%s z Twoim udziałem: %s." % [ActionNames.word(event["from_id"], "joint"), other]
+		"missionaries_sent": return "%s: %s." % [ActionNames.word(event["from_id"], "exchange_you_send"), other]
 		"vassalage_accepted": return "Uznajesz zwierzchnictwo, patron: %s." % other
 		"vassalage_renounced": return "Wypowiadasz zwierzchnictwo, dawny patron: %s." % other
 		"vassal_released": return "Zwalniasz wasala: %s." % other
@@ -191,13 +192,14 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"vassal_revolt": return "Bunt wasala, koniec zależności od Ciebie: %s." % other
 		"preachers_sent": return "Obcy kaznodzieje na Twojej ziemi: %s (wysyła: %s)." % [province, other]
 		"preachers_suppressed": return "Twoi kaznodzieje wypędzeni: %s (właściciel: %s)." % [province, other]
-		"scholar_returned", "scholar_fruitless": return _scholar_text(event, other)
-		"interdict": return "Interdykt przeciw Tobie, autor: %s%s. Szczegóły w oknie Świat." % [other, _trust_note(event)]
-		"condemnation_joined": return "Do potępienia Twojej religii dołącza: %s." % other
+		"scholar_returned", "scholar_fruitless": return _scholar_text(event, state.player_religion_id, other)
+		"interdict": return "%s przeciw Tobie, autor: %s%s. Szczegóły w oknie Świat." % [
+			ActionNames.word(event["from_id"], "interdict"), other, _trust_note(event)]
+		"condemnation_joined": return "%s przeciw Tobie, dołącza: %s." % [ActionNames.word(event["from_id"], "interdict"), other]
 		"alliance_made": return "Zawierasz sojusz: %s." % other
 		"alliance_broken": return "Sojusz z Tobą zrywa: %s." % other
-		"council_held": return "Sobór ekumeniczny z Twoim udziałem: %s." % other
-		"missionaries_sent": return "Obcy misjonarze zaczynają z Tobą wymianę: %s." % other
+		"council_held": return "%s z Twoim udziałem: %s." % [ActionNames.word(event["from_id"], "joint"), other]
+		"missionaries_sent": return "%s: %s." % [ActionNames.word(event["from_id"], "exchange_arrive"), other]
 		"vassalage_accepted": return "Twój nowy wasal: %s." % other
 		"vassalage_renounced": return "Wasal wypowiada Ci zwierzchnictwo: %s." % other
 		"vassal_released": return "Patron zwalnia Cię z zależności: %s." % other
@@ -254,10 +256,12 @@ static func _temple_text(event: Dictionary, state: Node) -> String:
 	return "%s %s: %s." % [UIConstants.capitalized(names["name"]),
 		names["done" if event["kind"] == "temple_built" else "lost"], _province(event, state)]
 
-static func _scholar_text(event: Dictionary, target: String) -> String:
+# Uczeni są zawsze gracza.
+static func _scholar_text(event: Dictionary, player_id: String, target: String) -> String:
+	var scholars := ActionNames.word(player_id, "scholars")
 	if event["kind"] == "scholar_returned":
-		return "Uczeni wrócili z ideą: %s. Decyzja czeka w oknie Wiara." % target
-	return "Uczeni wrócili bez idei: %s." % target
+		return "%s wrócili z ideą: %s. Decyzja czeka w oknie Wiara." % [scholars, target]
+	return "%s wrócili bez idei: %s." % [scholars, target]
 
 static func _world_text(event: Dictionary, state: Node) -> String:
 	var from_name := _religion(event["from_id"], state)
@@ -268,7 +272,7 @@ static func _world_text(event: Dictionary, state: Node) -> String:
 		"converted": return "Nawrócenie, %s: %s → %s." % [_province(event, state), from_name, to_name]
 		"alliance_made": return "Nowy sojusz: %s, %s." % [from_name, to_name]
 		"alliance_broken": return "Zerwany sojusz, zrywa: %s, dawny sojusznik: %s." % [from_name, to_name]
-		"council_held": return "Sobór ekumeniczny: %s, %s." % [from_name, to_name]
+		"council_held": return "%s: %s, %s." % [ActionNames.word(event["from_id"], "joint"), from_name, to_name]
 		"vassalage_accepted": return "Nowy wasal: %s, patron: %s." % [from_name, to_name]
 		"vassalage_renounced": return "Wypowiedziane zwierzchnictwo, dawny wasal: %s, dawny patron: %s." % [from_name, to_name]
 		"vassal_released": return "Zwolniony wasal: %s, dawny patron: %s." % [to_name, from_name]
@@ -279,7 +283,8 @@ static func _world_text(event: Dictionary, state: Node) -> String:
 		"support_given": return "Wsparcie w wojnie, pomaga: %s, wspierana strona: %s, przeciwnik: %s." % [from_name, to_name, _third(event, state)]
 		"support_refused": return "Odmowa pomocy w wojnie: %s, wezwanie od: %s, przeciwnik: %s." % [from_name, to_name, _third(event, state)]
 		"support_ended": return "Koniec wsparcia ze zmęczenia: %s, wspierana strona: %s, przeciwnik: %s." % [from_name, to_name, _third(event, state)]
-		"schism": return "Schizma, %s. Nowa religia: %s.%s" % [from_name, to_name, _seceded(event["to_id"], state)]
+		"schism": return "%s, %s. Nowa religia: %s.%s" % [
+			ActionNames.word(event["from_id"], "schism"), from_name, to_name, _seceded(event["to_id"], state)]
 	return _unknown_kind(event)
 
 # Skład bierze z trwającej koalicji; w tej samej turze mogła się już rozpaść.

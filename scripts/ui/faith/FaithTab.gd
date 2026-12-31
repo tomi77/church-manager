@@ -65,7 +65,9 @@ func refresh() -> void:
 	_idea_inbox.refresh()
 	_prayer_card.refresh()
 	var items := DoctrineManager.new().inbox_items(state, state.get_player_religion())
-	_page_buttons[Page.SCHOLARS].text = "Uczeni i idee" + (" (%d)" % items.size() if not items.is_empty() else "")
+	_page_buttons[Page.SCHOLARS].text = ActionNames.word(state.player_religion_id, "scholars") + " i idee" \
+			+ (" (%d)" % items.size() if not items.is_empty() else "")
+	_page_buttons[Page.SCHOLARS].tooltip_text = ActionNames.hint(state.player_religion_id, "scholars")
 	# Nowa idea sama odsłania swoją kartę, bo przepada po kilku turach.
 	# Sama liczba nie wystarczy: w jednej turze jedna idea może przepaść, a druga przyjść.
 	for item: Variant in items:

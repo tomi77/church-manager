@@ -37,9 +37,9 @@ const PREACH_BLOCK_TEXTS: Dictionary = {
 	"last_province": "To ostatnia prowincja tej religii: nie da się jej nawrócić.",
 	"prestige": "Za mało prestiżu: kaznodzieje kosztują %d." % PreacherManager.PRESTIGE_COST,
 }
-const AGGRESSION_WARNING: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów, rzucać interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
+const AGGRESSION_WARNING: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów, %s i wypowiedzieć Ci wojnę."
 # Pogańska religia nie ma kaznodziejów, więc nimi nie grozi.
-const AGGRESSION_WARNING_CULTURE: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d nawracać Twoje ziemie kulturą, rzucać interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
+const AGGRESSION_WARNING_CULTURE: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d nawracać Twoje ziemie kulturą, %s i wypowiedzieć Ci wojnę."
 
 var state: Node = null
 var province_id: String = ""
@@ -211,19 +211,20 @@ func _attack_block_text(wm: WarManager, war: War) -> String:
 
 func _refresh_mission_button(player: Religion, target: Religion) -> void:
 	var text := _mission_block_text(player, target)
+	_mission_btn.text = "📜 " + ActionNames.word(player.id, "exchange_send")
 	_mission_btn.disabled = text != ""
 	_mission_reason.text = text
 	_mission_reason.visible = text != ""
 	var cost := DiplomacyManager.new().action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player.id, target.id)
-	_mission_btn.tooltip_text = text if text != "" \
-			else "Wyślij misjonarza do %s (koszt %d prestiżu)" % [target.display_name, cost]
+	_mission_btn.tooltip_text = ActionNames.tooltip(player.id, "exchange", text if text != "" \
+			else "%s: %s (koszt %d prestiżu)" % [ActionNames.word(player.id, "exchange"), target.display_name, cost])
 
 func _mission_block_text(player: Religion, target: Religion) -> String:
 	var closed := _closed_text(player)
 	if closed != "":
 		return closed
 	var text := DiplomacyTexts.missionaries(state, player.id, target.id)
-	return "" if text == "" else "Misjonarze: " + text.left(1).to_lower() + text.substr(1)
+	return "" if text == "" else "%s: %s" % [ActionNames.word(player.id, "exchange"), text.left(1).to_lower() + text.substr(1)]
 
 # Wspólne z interdyktem w oknie Świat. "" = krok nic już nie zmienia: ochrona minęła albo gracz ją zdjął wcześniej.
 static func aggression_warning(game: Node, religion_id: String) -> String:
@@ -231,8 +232,13 @@ static func aggression_warning(game: Node, religion_id: String) -> String:
 			and not game.provoked_by_player.has(religion_id)
 	if not protected:
 		return ""
-	return AGGRESSION_WARNING_CULTURE if CultureManager.new().has_culture(game.get_religion(religion_id)) \
+	return aggression_text(game, religion_id)
+
+# Treść ostrzeżenia; czynność nazywa się tak, jak u religii, która by ją wykonała.
+static func aggression_text(game: Node, religion_id: String) -> String:
+	var template := AGGRESSION_WARNING_CULTURE if CultureManager.new().has_culture(game.get_religion(religion_id)) \
 			else AGGRESSION_WARNING
+	return template % [TurnManager.NPC_GRACE_TURNS + 1, ActionNames.word(religion_id, "interdict_cast_many")]
 
 # Skutek i ostrzeżenie stoją nad przyciskiem, żeby przeczytać je przed kliknięciem; powód blokady pod nim, jak u reszty.
 func _place_info(info: Label, button: Button) -> void:

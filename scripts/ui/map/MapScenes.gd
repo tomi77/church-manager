@@ -155,7 +155,8 @@ func _add_missionary(mission: MissionaryMission) -> void:
 	scene.goal = scene.at	# naucza na wolnym miejscu obok miasta celu
 	scene.at = MapGeometry.shared().town(pair[0])
 	scene.other_id = mission.target_id
-	scene.description = "Misjonarz: %s → %s" % [_name(mission.source_id), _name(mission.target_id)]
+	scene.description = "%s: %s → %s" % [
+		ActionNames.word(mission.source_id, "exchange"), _name(mission.source_id), _name(mission.target_id)]
 
 # Święto: ludzie przy ognisku, u gracza i u NPC.
 func _add_feasts() -> void:

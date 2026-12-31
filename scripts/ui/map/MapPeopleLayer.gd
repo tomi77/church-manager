@@ -7,7 +7,7 @@ extends Node2D
 const MIN_SCALE := 0.85			# rozmiar ludzika na ekranie: z daleka i z bliska
 const MAX_SCALE := 1.9
 const SCALE_PER_ZOOM := 0.7
-const WALK_SPEED := 16.0		# misjonarz, jednostki mapy na sekundę
+const WALK_SPEED := 16.0		# poseł z wymiany, jednostki mapy na sekundę
 const TEACH_SECONDS := 9.0
 const STEP_SECONDS := 0.22
 const HELPER_SPACING := 9.0		# o tyle każdy wspierający poszerza swoją stronę bitwy
