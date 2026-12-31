@@ -221,27 +221,53 @@ func weariness_per_turn(religion: Religion) -> float:
 	return WEARINESS_PER_TURN * DoctrineEffects.new().weariness_factor(religion)
 
 func compute_army_strength(religion: Religion, target_province: Province, war: War, state: Node) -> float:
-	var owned: Array[Province] = state.province_graph.provinces_with_owner(religion.id)
-	var pop_total := 0
-	for p: Province in owned:
-		pop_total += p.population
-	var prestige := maxi(0, religion.prestige - war.unpaid_prestige) if religion.id == war.attacker_id else religion.prestige
-	prestige += OwnActionManager.new().army_prestige(state, religion)
-	var base := float(pop_total) * BASE_POPULATION_FACTOR + float(prestige) * BASE_PRESTIGE_FACTOR
+	# Napastnikowi w prognozie odejmujemy koszt wypowiedzenia, którego jeszcze nie zapłacił.
+	var is_attacker := religion.id == war.attacker_id
+	var prestige := maxi(0, religion.prestige - war.unpaid_prestige) if is_attacker else religion.prestige
+	var factors := _army_factors(religion, state, prestige)
 	# Powód wojny wzmacnia tylko napastnika (spec 23, etap 9b)
 	var cb_modifier: float = CB_BONUS.get(war.casus_belli, 0.0) if religion.id == war.attacker_id else 0.0
+	var strength := _army_power(factors, cb_modifier)
+	# Teren pomaga stronie, która trzyma prowincję: właścicielowi albo okupantowi (spec 23)
+	if target_province != null and religion.id == _holder_id(war, target_province, state):
+		var terrain_bonus: float = TERRAIN_DEFENDER_MODIFIERS.get(target_province.terrain, 0.0)
+		strength *= (1.0 + terrain_bonus)
+	return strength
+
+# Siła armii bez konkretnej wojny (spec 23, etap 9c-1): bez powodu wojny, terenu i pomocników, rozłożona
+# na składniki, które sumują się do "total". "bonus" to cecha, Wezwanie Ummy i łaska z modlitwy.
+func army_breakdown(religion: Religion, state: Node) -> Dictionary:
+	var factors := _army_factors(religion, state, religion.prestige)
+	var base: float = factors["population"] + factors["prestige"]
+	var with_doctrine: float = base * factors["doctrine"]
+	var rested: float = with_doctrine * (1.0 - factors["weariness"])
+	var total := _army_power(factors, 0.0)
+	return {"population": factors["population"], "prestige": factors["prestige"], "doctrine": with_doctrine - base,
+		"weariness": rested - with_doctrine, "bonus": total - rested, "total": total}
+
+# own_prestige: prestiż, z którego liczy się armia (w prognozie napastnika już bez kosztu wypowiedzenia).
+func _army_factors(religion: Religion, state: Node, own_prestige: int) -> Dictionary:
+	var pop_total := 0
+	for p: Province in state.province_graph.provinces_with_owner(religion.id):
+		pop_total += p.population
+	var prestige := own_prestige + OwnActionManager.new().army_prestige(state, religion)
 	var weariness_penalty := 0.0
 	for rule: Dictionary in WEARINESS_PENALTIES:
 		if religion.war_weariness >= rule["min"]:
 			weariness_penalty = rule["penalty"]
 			break  # WEARINESS_PENALTIES posortowane od max do min
-	var strength := base * DoctrineEffects.new().army_factor(religion) * (1.0 + cb_modifier) * (1.0 - weariness_penalty)
-	strength *= TraitManager.new().army_factor(state, religion) * OwnActionManager.new().army_factor(state, religion)
-	strength *= PrayerManager.new().army_factor(state, religion)
-	# Teren pomaga stronie, która trzyma prowincję: właścicielowi albo okupantowi (spec 23)
-	if target_province != null and religion.id == _holder_id(war, target_province, state):
-		var terrain_bonus: float = TERRAIN_DEFENDER_MODIFIERS.get(target_province.terrain, 0.0)
-		strength *= (1.0 + terrain_bonus)
+	return {"population": float(pop_total) * BASE_POPULATION_FACTOR,
+		"prestige": float(prestige) * BASE_PRESTIGE_FACTOR,
+		"doctrine": DoctrineEffects.new().army_factor(religion), "weariness": weariness_penalty,
+		"trait_action": TraitManager.new().army_factor(state, religion) * OwnActionManager.new().army_factor(state, religion),
+		"prayer": PrayerManager.new().army_factor(state, religion)}
+
+# Kolejność mnożeń jest częścią wyniku (zaokrąglenia), więc wspólna.
+func _army_power(factors: Dictionary, cb_modifier: float) -> float:
+	var base: float = factors["population"] + factors["prestige"]
+	var strength: float = base * factors["doctrine"] * (1.0 + cb_modifier) * (1.0 - factors["weariness"])
+	strength *= factors["trait_action"]
+	strength *= factors["prayer"]
 	return strength
 
 func _holder_id(war: War, province: Province, state: Node) -> String:

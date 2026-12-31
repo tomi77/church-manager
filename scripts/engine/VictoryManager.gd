@@ -8,6 +8,7 @@ extends RefCounted
 # === Stałe uniwersalne — kalibracja do mapy historycznej (26 prowincji po Plan 17) ===
 
 const TURN_LIMIT := 200								# hard cap; po tym tura wygrywa religia z najwyższym prestiżem
+const TURN_LIMIT_WARNING_TURNS := 20				# od tylu tur przed końcem gra to zapowiada (spec 23, 9c-1)
 const DOMINATION_PROVINCE_SHARE := 0.5				# ≥50% wszystkich prowincji
 const DOMINATION_TURNS_REQUIRED := 3				# kolejnych tur ze spełnionym progiem dominacji
 const PRESTIGE_HEGEMONY_RATIO := 2.0				# prestiż ≥ 2× drugiej najwyższej
@@ -229,6 +230,35 @@ func _turns_to_defeat(religion: Religion, state: Node) -> int:
 			var required: int = counter["required"]
 			result = mini(result, maxi(1, required - turns))
 	return result
+
+# Tylko odczyt, dla UI: porażki, do których religia teraz odlicza, od najbliższej. turns_left = ile zakończeń
+# tury do porażki, jeśli nic się nie zmieni. Bez total_schism: odliczanie jest niepewne (patrz _turns_to_defeat).
+func defeat_countdowns(state: Node, religion: Religion) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if state.is_game_over() or religion.defeated_at_turn != -1:
+		return result
+	# Flagę ever_owned_province ustawia dopiero check, więc przed pierwszą turą liczą się też obecne ziemie.
+	if not religion.ever_owned_province and _owned_count(religion, state) == 0:
+		return result
+	var progress: Dictionary = state.defeat_progress.get(religion.id, {})
+	for counter: Dictionary in DEFEAT_COUNTERS:
+		if counter["reason"] != "total_schism" and _defeat_condition_met(counter["reason"], religion, state):
+			result.append({"reason": counter["reason"],
+				"turns_left": maxi(1, counter["required"] - progress.get(counter["counter"], 0))})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["turns_left"] < b["turns_left"])
+	return result
+
+# Ile zakończeń tury do limitu (check porównuje z TURN_LIMIT turę już po przejściu dalej).
+func turns_to_limit(state: Node) -> int:
+	return maxi(1, TURN_LIMIT - state.current_turn)
+
+# Miejsce religii w rankingu od 1; 0 = nie ma jej w nim.
+func rank_of(state: Node, religion_id: String) -> int:
+	var ranking := compute_ranking(state, true)
+	for i in ranking.size():
+		if ranking[i]["religion_id"] == religion_id:
+			return i + 1
+	return 0
 
 # Warunek zwycięstwa z tych samych stałych, które sprawdza silnik: _condition_met dla liczników,
 # _*_satisfied dla zwycięstw bez licznika. Zmieniasz któryś? Popraw też opis tutaj.

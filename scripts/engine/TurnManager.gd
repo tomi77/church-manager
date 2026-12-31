@@ -214,9 +214,13 @@ func _update_faction_tensions(state: Node) -> void:
 static func next_tension(religion: Religion, faction: Faction) -> float:
 	return tension_step(religion, faction.tension, religion.opposed_shift(faction))
 
+# Czy przesunięcie doktryny przeciw frakcji (Religion.opposed_shift) podnosi napięcie; wspólne z kartą frakcji.
+static func raises_tension(shift: float) -> bool:
+	return shift > 0.0
+
 # `axes` to osie po zapowiadanej zmianie doktryny; puste = obecne.
 static func tension_step(religion: Religion, tension: float, shift: float, axes: Dictionary = {}) -> float:
-	if shift > 0.0:
+	if raises_tension(shift):
 		var growth := minf(TENSION_MAX_GROWTH, shift * TENSION_PER_OPPOSED_POINT)
 		return clampf(tension + growth * TraitManager.new().tension_growth_factor(religion) \
 				* DoctrineEffects.new().tension_growth_factor(religion, axes), 0.0, 100.0)

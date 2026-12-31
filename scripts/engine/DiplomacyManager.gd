@@ -265,12 +265,12 @@ func proclaim_interdict(state: Node, source_id: String, target_id: String) -> bo
 	if source_id == state.player_religion_id:
 		state.provoked_by_player[target_id] = true	# jak wojna i kaznodzieje
 	rel.military_tension = clampf(rel.military_tension + INTERDICT_TENSION_INCREASE, 0.0, 100.0)
-	rel.theological_trust = clampf(rel.theological_trust - INTERDICT_TRUST_DECREASE, 0.0, 100.0)
+	var trust_change := rel.change_trust(-INTERDICT_TRUST_DECREASE, "interdict", source_id, state.current_turn)
 	# Nowa uraza zastępuje poprzednią; daje CB Rewanż przeciw autorowi.
 	target.interdict_grievance_from_id = source_id
 	target.interdict_grievance_until = state.current_turn + GRIEVANCE_WINDOW_TURNS + 1
 	target.condemned_until = state.current_turn + CONDEMNATION_TURNS
-	state.record_event("interdict", source_id, target_id)
+	state.record_event("interdict", source_id, target_id, "", roundi(trust_change))
 	for joiner_id: String in condemnation_joiners(state, source_id, target_id):
 		if joiner_id == state.player_religion_id:
 			state.pending_condemnations.append({"from_id": source_id, "target_id": target_id})
@@ -444,7 +444,7 @@ func ecumenical_council(state: Node, source_id: String, target_id: String, axis:
 	target.shift_axis(axis, -shift)
 	for religion: Religion in [source, target]:
 		religion.add_prestige(COUNCIL_PRESTIGE_GAIN)
-	rel.theological_trust = clampf(rel.theological_trust + trust_gain, 0.0, 100.0)
+	rel.change_trust(trust_gain, "council", source_id, state.current_turn)
 	rel.military_tension = clampf(rel.military_tension - COUNCIL_TENSION_DROP, 0.0, 100.0)
 	rel.council_turn = state.current_turn
 	state.record_event("council_held", source_id, target_id)
@@ -496,7 +496,7 @@ func send_missionaries(state: Node, source_id: String, target_id: String) -> boo
 	m2.turns_remaining = MISSIONARIES_TURNS
 	state.missionary_missions.append(m2)
 	var gain := MISSIONARIES_TRUST_GAIN * gain_modifier
-	rel.theological_trust = clampf(rel.theological_trust + gain, 0.0, 100.0)
+	rel.change_trust(gain, "missionaries", source_id, state.current_turn)
 	state.record_event("missionaries_sent", source_id, target_id)
 	return true
 

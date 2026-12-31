@@ -12,3 +12,20 @@ extends Resource
 @export var council_turn: int = -1			# tura ostatniego soboru ekumenicznego tej pary, kto by nie zwoływał; -1 = nie było
 @export var vassalage_ended_turn: int = -1	# tura końca ostatniego patronatu w tej parze, kto by nie był patronem; -1 = nie było
 @export var alliance_ended_turn: int = -1	# tura zerwania ostatniego sojuszu tej pary, kto by nie zrywał; -1 = nie było
+# Ostatnia jednorazowa zmiana zaufania (spec 23, etap 9c-1); dryf i wspólna wojna się tu nie liczą.
+@export var last_trust_change: float = 0.0
+@export var last_trust_reason: String = ""		# "interdict" | "council" | "missionaries" | "legate"
+@export var last_trust_actor_id: String = ""
+@export var last_trust_turn: int = -1			# -1 = nie było
+
+# Zwraca faktyczną zmianę po obcięciu do 0–100; zmiana o 0 niczego nie zapisuje.
+func change_trust(delta: float, reason: String, actor_id: String, turn: int) -> float:
+	var before := theological_trust
+	theological_trust = clampf(theological_trust + delta, 0.0, 100.0)
+	var change := theological_trust - before
+	if change != 0.0:
+		last_trust_change = change
+		last_trust_reason = reason
+		last_trust_actor_id = actor_id
+		last_trust_turn = turn
+	return change

@@ -77,9 +77,8 @@ func use(state: Node, religion: Religion, target_id: String = "") -> bool:
 				state.record_event("umma_call", religion.id, enemy_id)
 		PAPAL_LEGATE:
 			var rel := DiplomacyManager.new().get_or_create_relation(state, religion.id, target_id)
-			var before := rel.theological_trust
-			rel.theological_trust = legate_trust(state, religion, target_id)
-			state.record_event("legate_sent", religion.id, target_id, "", roundi(rel.theological_trust - before))
+			var change := rel.change_trust(LEGATE_TRUST, "legate", religion.id, state.current_turn)
+			state.record_event("legate_sent", religion.id, target_id, "", roundi(change))
 		SACRED_FIRE:
 			_light_fire(state, religion, state.province_graph.get_province(target_id))
 		DESERT_FATHER:
