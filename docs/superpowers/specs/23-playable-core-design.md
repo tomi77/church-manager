@@ -1482,6 +1482,19 @@ Gotowy kod: bierny gracz (700 partii) mediana 117, Bizancjum 24%, Słowianie 23%
 
 Krótkie efekty bez muzyki, wygenerowane własnym skryptem, więc bez cudzej licencji: kliknięcie, koniec tury, wypowiedzenie wojny, wygrana i przegrana bitwa, nawrócenie, kataklizm, koniec gry (zwycięstwo i porażka to dwa warianty). W menu gry: głośność i wyciszenie, zapisywane razem z ustawieniem okna powitalnego.
 
+## Etap 9f: pomoc przy kataklizmie (projekt przyjęty 2026-12-31)
+
+Pomysł użytkownika: wysłani ludzie naprawdę ubywają u wysyłającego, zostają na miejscu i zwiększają presję jego religii.
+
+- **Akcja „Wyślij pomoc”** w panelu cudzej prowincji z trwającym kataklizmem. Bez kosztu w prestiżu, raz na kataklizm i religię, nie w czasie wojny z właścicielem.
+- **Ludzie:** 50 wiernych z najbliższej własnej prowincji, którą na to stać (zostaje co najmniej połowa stanu ze startu). Tylu samo przybywa u celu, na stałe.
+- **Presja** wysyłającego u celu rośnie o udział przybyszów w liczbie mieszkańców po przybyciu, najwyżej o 15. Prowincja chroniona Świętym Ogniem nie przyjmuje presji.
+- **Zaufanie +8, napięcie −10.** Odmowy nie ma. Kataklizm trwa tyle samo.
+- **NPC** też pomagają, sobie i graczowi; podsumowanie tury mówi, kto i ilu przysłał.
+- **Mapa:** grupka ludzi idzie do miasta celu i tam zostaje.
+
+Do sprawdzenia pomiarem: czy przez dodatkowe zaufanie nie ubywa wojen i czy Słowianie nie są za mocni.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.
