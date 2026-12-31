@@ -1,6 +1,6 @@
 # religion-manager
 
-Turowa gra strategiczna o religiach VII wieku. Prowadzisz jedną z siedmiu religii: ustalasz doktrynę, pilnujesz frakcji, nawracasz sąsiadów, zawierasz sojusze i toczysz wojny. Gra jest w budowie, a interfejs jest po polsku.
+Turowa gra strategiczna o religiach VII wieku. Prowadzisz jedną z siedmiu religii: ustalasz doktrynę, pilnujesz frakcji, przeciągasz sąsiadów na swoją wiarę, zawierasz sojusze i toczysz wojny. Gra jest w budowie, a interfejs jest po polsku.
 
 **Zagraj w przeglądarce:** https://tomi77.github.io/religion-manager/
 
@@ -32,10 +32,10 @@ Partia nie jest zapisywana, więc zamknięcie karty ją kończy.
 - Wybierasz religię na mapie. Pozostałymi sześcioma kieruje komputer według tych samych zasad.
 - W swojej turze robisz, co chcesz i na co Cię stać, a potem klikasz „Zakończ turę”. Wtedy działają przeciwnicy i rozlicza się cały świat.
 - Prawie wszystko kosztuje **prestiż** (⚑), główną walutę gry.
-- Przez **pierwsze 20 tur** przeciwnicy nie zaczynają wojen, nie wysyłają kaznodziejów i nie rzucają interdyktów. Jeśli zaatakujesz któregoś pierwszy (wojną, kaznodziejami albo interdyktem), ten może odpowiedzieć od razu.
+- Przez **pierwsze 20 tur** przeciwnicy nie zaczynają wojen, nie wysyłają kaznodziejów i nie rzucają interdyktów. Jeśli zaatakujesz któregoś pierwszy (wojną, kaznodziejami albo interdyktem), ten może odpowiedzieć od razu. Kultura pogan i ich święta działają od pierwszej tury.
 - Wygrywa ten, kto pierwszy spełni jeden z warunków zwycięstwa. Po 200 turach decyduje prestiż.
 
-**Na początek:** sprawdź własne zwycięstwo swojej religii, bo wskazuje, których prowincji potrzebujesz. W spokojnych turach buduj świątynie i poprawiaj relacje, a na cudze ziemie wysyłaj kaznodziejów. Wojna się opłaca, gdy masz przewagę i nie jesteś zmęczony.
+**Na początek:** sprawdź własne zwycięstwo swojej religii, bo wskazuje, których prowincji potrzebujesz. W spokojnych turach buduj świątynie i poprawiaj relacje, a na cudze ziemie wysyłaj kaznodziejów. Słowianie i Arabowie zamiast tego przyciągają sąsiadów [kulturą](#kultura-pogan) i urządzają święta. Wojna się opłaca, gdy masz przewagę i nie jesteś zmęczony.
 
 ## Religie
 
@@ -64,7 +64,7 @@ Cecha działa stale i nic nie kosztuje.
 | Chrześcijaństwo Wschodnie | Cezaropapizm | Napięcie frakcji rośnie co turę o 25% wolniej. |
 | Koptyjski Kościół | Pamięć Pustynna | Obca presja rośnie w jego prowincjach o 25% wolniej. |
 | Zoroastryzm | Zmartwychwstanie Saszańskie | Poniżej 5 prowincji: dwa razy silniejsza presja z sąsiedztwa. Z Persepolis: armia silniejsza o 10%. |
-| Religie Arabskie | Pluralizm Plemienny | Jedna misja kaznodziejów więcej naraz. |
+| Religie Arabskie | Pluralizm Plemienny | [Kultura](#kultura-pogan) przyciąga sąsiadów o 50% mocniej. |
 | Religie Słowiańskie | Ziemia i Krew | Kto atakuje ich prowincję, jest słabszy o 10%. |
 
 ### Własne akcje
@@ -143,7 +143,7 @@ Doktryna to cztery osie. Skutki działają tylko **na krańcach**: od 65 w gór�
 
 | Oś | Wysoka (co najmniej 65) | Niska (najwyżej 35) |
 |---|---|---|
-| Mistycyzm ↔ **Dogmatyzm** | obca presja −25%, ale własni kaznodzieje też −25% | obca presja +25%, własni kaznodzieje +25% |
+| Mistycyzm ↔ **Dogmatyzm** | obca presja −25%, ale własni kaznodzieje (u pogan kultura) też −25% | obca presja +25%, własni kaznodzieje (u pogan kultura) +25% |
 | Równouprawnienie ↔ **Hierarchia** | sojusze, misjonarze i sobory tańsze o 20%, ale napięcie frakcji rośnie o 25% szybciej | dyplomacja droższa o 20%, napięcie rośnie o 25% wolniej |
 | Ekskluzywizm ↔ **Synkretyzm** | sobory i misjonarze dają o 20% więcej zaufania, ale armia słabsza o 15% | o 20% mniej zaufania, armia silniejsza o 15% |
 | Doczesność ↔ **Transcendencja** | +2 ⚑ na turę, ale zmęczenie wojną rośnie o 25% szybciej | −2 ⚑ na turę, zmęczenie rośnie o 25% wolniej |
@@ -214,7 +214,7 @@ W schizmie odchodzi tylko frakcja z wpływami co najmniej 30%, a religia musi mi
 
 - **Wierni przybywają w pokoju:** 1% na turę w każdej prowincji, co najmniej 2, do 150% stanu z początku gry.
 - **Wzrost staje,** gdy prowadzisz wojnę, pomagasz w cudzej albo w prowincji panuje głód lub zaraza.
-- **Od wiernych zależy siła armii.**
+- **Od wiernych zależy siła armii,** a u pogan także siła kultury.
 
 **Świątynia** (kościół, meczet, sanktuarium, święty gaj albo świątynia ognia):
 
@@ -257,19 +257,59 @@ Kosztuje 15 ⚑, jedna na turę. Możesz prosić o ratunek dla dotkniętej prowi
 
 ## Nawracanie
 
-Każda prowincja ma presję obcych religii od 0 do 100. Gdy presja przekracza **85 przez 3 kolejne tury**, prowincja zmienia wiarę i właściciela. Ostatniej prowincji religii nie da się nawrócić.
+Każda prowincja ma presję obcych religii od 0 do 100. Gdy presja przekracza **85 przez 3 kolejne tury**, prowincja zmienia wiarę i właściciela (przejmuje ją religia z największą presją). Ostatniej prowincji religii nie da się nawrócić.
 
-- **Sąsiedztwo:** każda sąsiednia prowincja innej religii dodaje 2 na turę, a w górach i na pustyni 1. Tak presja urośnie najwyżej do 50.
-- **Kaznodzieje:** 20 ⚑, 6 tur po 8 punktów presji, bez limitu 50. Napięcie z właścicielem rośnie o 10. Możesz prowadzić dwie misje naraz, a przeciwnicy po jednej (Religie Arabskie o jedną więcej).
+Religie dzielą się tu na dwie grupy: **pogańskie** (Słowianie, Arabowie i religie powstałe z nich w schizmie) przyciągają sąsiadów kulturą, a wszystkie pozostałe wysyłają kaznodziejów.
+
+### Sąsiedztwo i kaznodzieje
+
+- **Sąsiedztwo:** każda sąsiednia prowincja innej, niepogańskiej religii dodaje 2 na turę, a w górach i na pustyni 1. Tak presja urośnie najwyżej do 50.
+- **Kaznodzieje:** 20 ⚑, 6 tur po 8 punktów presji, bez limitu 50. Napięcie z właścicielem rośnie o 10. Możesz prowadzić dwie misje naraz, a przeciwnicy po jednej.
 - **Po odejściu kaznodziejów** presja powyżej 50 spada o 2 na turę.
 
-Kaznodziejów wyślesz tylko do prowincji graniczącej z Twoją. Nie wyślesz ich do sojusznika, do religii, z którą jesteś w wojnie, ani do ostatniej prowincji religii.
+Kaznodziejów wyślesz tylko do prowincji graniczącej z Twoją. Nie wyślesz ich do sojusznika, do religii, z którą jesteś w wojnie, ani do ostatniej prowincji religii. Religie pogańskie nie wysyłają ich wcale.
 
-**Obrona własnej prowincji** (od presji powyżej 50, raz na turę w prowincji):
+### Kultura pogan
+
+Kultura działa sama i nic nie kosztuje. Każda Twoja prowincja przyciąga wiernych z każdej sąsiedniej obcej prowincji, a siły kilku Twoich prowincji się dodają.
+
+**Podstawa** to 2 punkty presji na turę, a gdy przyciągana prowincja to góry albo pustynia, 1 punkt. Mnożą ją:
+
+| Od czego zależy | Mnożnik |
+|---|---|
+| Liczba Twoich prowincji | 7 podzielone przez ich liczbę, najwyżej 3,5 (mała kultura jest silniejsza) |
+| Wierni w przyciągającej prowincji | stosunek obecnych do stanu z początku gry |
+| Świątynia w przyciągającej prowincji | ×1,5 |
+| Pluralizm Plemienny (Religie Arabskie) | ×1,5 |
+| Dogmatyzm na krańcu | niski ×1,25, wysoki ×0,75 |
+| Święto w przyciągającej prowincji | ×3 |
+| Odporność celu (jego Dogmatyzm i Pamięć Pustynna) | tak samo jak wobec innej presji |
+
+- **Do 50** presja rośnie w pełnym tempie, a **powyżej 50** wolniej: liczy się 27% przyrostu.
+- **Powyżej 50 kultura staje,** gdy z właścicielem prowincji walczysz albo masz sojusz, gdy tracisz z nią wspólną granicę albo gdy w żadnej z Twoich sąsiednich prowincji nie ma wiernych. Presja spada wtedy o 2 na turę do 50. Do 50 wojna i sojusz nie przeszkadzają.
+- **Święty Ogień** nie wpuszcza do prowincji żadnej nowej presji.
+- **Ostatnia prowincja** religii może zbierać presję, ale nie zmieni wiary.
+- **Okres ochronny** pierwszych 20 tur nie wstrzymuje kultury.
+
+### Święto pogan
+
+Religia pogańska może urządzić święto we własnej prowincji (Słowianie: Dożynki, Arabowie: Święto plemion).
+
+- Kosztuje **20 ⚑** i przez **5 tur** mnoży kulturę tej prowincji przez 3.
+- Naraz może trwać jedno święto w religii.
+- Nie da się go zacząć, gdy żadnemu sąsiadowi nic by nie dało.
+- Nie podnosi napięcia i nie znosi okresu ochronnego.
+- Kończy się, gdy prowincja zmieni właściciela.
+
+To coś innego niż Święto Kupały, czyli własna akcja Słowian.
+
+### Obrona
+
+**Obrona własnej prowincji** działa tak samo na kaznodziejów i na kulturę (od presji powyżej 50, raz na turę w prowincji):
 
 | Reakcja | Koszt | Skutek |
 |---|---|---|
-| Stłum | 15 ⚑ | presja −25, koniec misji kaznodziejów, napięcie z tą religią +10 |
+| Stłum | 15 ⚑ | presja −25, koniec misji kaznodziejów (jeśli trwa), napięcie z tą religią +10 |
 | Dialoguj | 5 ⚑ | presja −10, Synkretyzm +2 |
 
 ## Dyplomacja
@@ -380,7 +420,8 @@ Komputer płaci tyle samo co Ty i ma te same zakazy. Najważniejsze progi:
 | Decyzja | Kiedy |
 |---|---|
 | Wojna | wspólna granica, napięcie co najmniej 70 i szansa w najlepszym ataku co najmniej 35%; wtedy 20% na turę |
-| Kaznodzieje | co najmniej 50 ⚑; 15% na turę |
+| Kaznodzieje | tylko religie niepogańskie; co najmniej 50 ⚑; 15% na turę |
+| Święto | tylko religie pogańskie; co najmniej 80 ⚑, czyli koszt i 60 zapasu, gdy sąsiadom coś da; 20% na turę, także w pierwszych 20 turach |
 | Obrona przed nawróceniem | presja co najmniej 70; 25% na turę |
 | Interdykt | napięcie co najmniej 50 oraz Twoi kaznodzieje na jego ziemi albo wojna w ostatnich 10 turach; 25% na turę |
 | Koalicja | napięcie co najmniej 50 i powód; 20% na turę |
@@ -442,8 +483,6 @@ Testy:
 ```bash
 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
 ```
-
-**W przygotowaniu:** religie pogańskie zamiast wysyłać kaznodziejów będą przyciągać sąsiadów kulturą.
 
 Projekty zmian są w `docs/superpowers/specs/`, a zasady pracy z kodem w `CLAUDE.md`. Liczby z tego opisu są stałymi w `scripts/engine/`, a dane startowe leżą w `data/`.
 

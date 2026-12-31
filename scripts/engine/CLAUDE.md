@@ -2,7 +2,7 @@
 
 Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zasady są w głównym `CLAUDE.md`.
 
-- **`TurnManager.process_turn(state)`** — orchestrates the end-of-turn pipeline in fixed order: clear `pending_peace_offers`, `pending_condemnations`, `pending_proposals`, `pending_coalition_invites`, refuse unanswered `pending_support_calls`, clear `turn_events` (świeże zdarzenia z `PLAYER_TURN_KINDS` zostają) → idea expiry → NPC own actions → NPC prayers → passive pressure → province prestige (holy sites, cecha Umma) → faction tensions → NPC faction responses → schisms → preachers (missions, pressure decay, NPC defence, conversion) → NPC scholar dispatch → NPC preacher dispatch → scholar missions → believer exodus → disasters (losses, spread, new one) → believer growth → temples (prestige, completion) → NPC temples → war weariness decay → peace prestige → active wars → NPC defeat resolution → NPC strikes (attacker, then defender) → NPC peace offers → NPC war declarations → NPC interdicts → NPC coalitions → NPC diplomacy → missionaries → diplomacy → resources → vassal revolts → `state.advance_turn()` → VictoryManager.check. Loaders (`ReligionLoader`, `ProvinceLoader`) parse JSON fixtures from `data/` (e.g. `provinces_historical.json` — 26 provinces with neighbors; shapes live in `map_geometry.json`).
+- **`TurnManager.process_turn(state)`** — orchestrates the end-of-turn pipeline in fixed order: clear `pending_peace_offers`, `pending_condemnations`, `pending_proposals`, `pending_coalition_invites`, refuse unanswered `pending_support_calls`, clear `turn_events` (świeże zdarzenia z `PLAYER_TURN_KINDS` zostają) → idea expiry → NPC own actions → NPC prayers → NPC feasts → passive pressure (z kulturą pogan) → province prestige (holy sites, cecha Umma) → faction tensions → NPC faction responses → schisms → preachers (missions, pressure decay, NPC defence, conversion) → NPC scholar dispatch → NPC preacher dispatch → scholar missions → believer exodus → disasters (losses, spread, new one) → believer growth → temples (prestige, completion) → NPC temples → war weariness decay → peace prestige → active wars → NPC defeat resolution → NPC strikes (attacker, then defender) → NPC peace offers → NPC war declarations → NPC interdicts → NPC coalitions → NPC diplomacy → missionaries → diplomacy → resources → vassal revolts → `state.advance_turn()` → VictoryManager.check. Loaders (`ReligionLoader`, `ProvinceLoader`) parse JSON fixtures from `data/` (e.g. `provinces_historical.json` — 26 provinces with neighbors; shapes live in `map_geometry.json`).
 
 ## Zasady wspólne (spec 23)
 
@@ -169,6 +169,15 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Losowanie idzie przez `AIManager` (`should_strike_disaster`, `should_pray_grace`). Test na wiele tur, który liczy wiernych albo prestiż, musi je wyłączyć (`CalmAI`); przez pierwsze `QUIET_TURNS` tur kataklizmów i tak nie ma.
 - Politeizm to `religious_family == "pagan"`. Schizma nie dziedziczy licznika niewysłuchanych ani łaski.
 - Zdarzenia `prayer_heard`/`prayer_unheard` powstają tylko dla gracza. Z modlitw NPC gracz widzi tylko siłę przeciwnika w swojej wojnie (`grace_granted`); wymodlonej, zanim wojna z nim wybuchła, nie widać.
+
+## Etap 9e: kultura pogan i święto
+
+- `CultureManager` ma liczby i zasady: kto ma kulturę (`religious_family == "pagan"`, także schizmy), siłę ze składnikami (`strength`), przyrost (`gain_per_turn`), powód zatrzymania (`stop_reason`) i święto. Rozliczenie, AI i UI liczą tymi samymi metodami.
+- Pogańska religia nie wysyła kaznodziejów (`PreacherManager.block_reason` = "culture") i nie dodaje biernej presji: jej przyrost liczy `_apply_passive_pressure` przez `gain_per_turn`, raz na parę prowincja–religia, ze wszystkich sąsiednich prowincji razem.
+- Do 50 przyrost idzie w pełnym tempie, nadwyżka w `OVER_CAP_RATE`. `stop_reason` ("no_border", "no_believers", "war", "alliance" i inne) zatrzymuje tylko część powyżej 50 i wtedy `PreacherManager` pozwala presji opadać. Święty Ogień zatrzymuje przyrost, ale nie podtrzymuje ani nie zrzuca presji.
+- Okres ochronny (`NPC_GRACE_TURNS`) nie dotyczy kultury ani świąt, także NPC.
+- Zdarzenie `converted` z kultury ma `third_id == CONVERSION_TAG`; o kulturze decyduje religia, która wygrała, nie to, skąd przyszła presja.
+- Święto to `Province.festival_until`; `change_owner` je kasuje, jedno naraz w religii. NPC wybiera prowincję w `AIManager.choose_feast_province`, los w `should_feast`. Test, który po `process_turn` sprawdza prestiż, presję albo listę zdarzeń, musi wyłączyć `should_feast`.
 
 ## Historia planów 13–22
 
