@@ -1,7 +1,8 @@
 class_name GameMenu
 extends Control
 
-# Menu gry: powrót, „Pierwsze kroki”, zakończenie partii i wyjście (spec 26). Pyta w tym samym okienku, bo partii nie da się odzyskać.
+# Menu gry: powrót, „Pierwsze kroki”, ekran startowy i wyjście (spec 26 i 27).
+# Pyta w tym samym okienku tylko wtedy, gdy partia przepadnie, bo nie jest zapisana.
 
 signal resumed
 signal first_steps_chosen
@@ -12,7 +13,8 @@ signal quit_chosen
 # W przeglądarce quit() zatrzymuje grę, ale karta zostaje otwarta z martwym obrazem.
 static var quit_available: bool = not OS.has_feature("web")
 
-var needs_confirmation: bool = true	# rozstrzygnięta partia nie ma czego stracić
+var needs_confirmation: bool = true	# rozstrzygnięta i zapisana partia nie ma czego stracić
+var save_text: String = ""
 var first_steps_available: bool = true	# po końcu gry i po klęsce nie ma listy
 
 var _chosen: String = ""	# sygnał, który wyśle przycisk potwierdzenia
@@ -30,11 +32,13 @@ var _dragging: bool = false
 
 func _ready() -> void:
 	%VersionLabel.text = UIConstants.version_text(ProjectSettings.get_setting(UIConstants.VERSION_SETTING, ""))
+	%SaveLabel.text = save_text
+	%SaveLabel.visible = save_text != ""
 	%BackgroundDim.color = UIConstants.COLOR_MODAL_DIM
 	_resume.pressed.connect(func() -> void: emit_signal("resumed"))
 	%FirstStepsButton.pressed.connect(func() -> void: emit_signal("first_steps_chosen"))
 	%FirstStepsButton.visible = first_steps_available
-	%EndGameButton.pressed.connect(_choose.bind("end_game_chosen", "Zakończyć partię?", %EndGameButton.text))
+	%EndGameButton.pressed.connect(_choose.bind("end_game_chosen", "Wrócić na ekran startowy?", %EndGameButton.text))
 	%QuitButton.pressed.connect(_choose.bind("quit_chosen", "Wyjść z gry?", %QuitButton.text))
 	%QuitButton.visible = quit_available
 	_confirm.pressed.connect(func() -> void: emit_signal(_chosen))

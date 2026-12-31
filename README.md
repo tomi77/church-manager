@@ -4,7 +4,7 @@ Turowa gra strategiczna o religiach VII wieku. Prowadzisz jedną z siedmiu relig
 
 **Zagraj w przeglądarce:** https://tomi77.github.io/religion-manager/
 
-Partia nie jest zapisywana, więc zamknięcie karty ją kończy. Zapisują się tylko ustawienia: głośność, wyciszenie i to, czy pokazywać samouczek.
+Partia zapisuje się sama po każdym ruchu, na Twoim komputerze (w przeglądarce w jej pamięci). Wyczyszczenie danych strony albo tryb prywatny ją skasuje.
 
 > Ten opis dotyczy najnowszego kodu. Wersja w przeglądarce bywa starsza, więc część zasad i liczb może się w niej różnić.
 
@@ -539,7 +539,8 @@ Propozycje sojuszu, soboru i patronatu dostajesz najwyżej raz na 10 tur.
 - **Mapa:** przeciąganie myszą albo strzałki przesuwają, kółko myszy albo klawisze `+` i `-` przybliżają. Kliknij prowincję, żeby zobaczyć szczegóły i akcje.
 - **Zakładki:** Wiara (doktryna, uczeni, własna akcja, modlitwa), Świat (dyplomacja i wojny), Frakcje.
 - **Esc:** zamyka otwarte okno, a gdy nic nie jest otwarte, pokazuje menu gry.
-- **Menu gry** (Esc albo „☰”): „Pierwsze kroki”, zakończenie partii, wyjście (nie w przeglądarce), głośność i wyciszenie.
+- **Menu gry** (Esc albo „☰”): „Pierwsze kroki”, powrót na ekran startowy, wyjście (nie w przeglądarce), głośność i wyciszenie.
+- **Twoje partie:** są trzy miejsca, a każda partia zapisuje się sama i tylko w swoim. Na ekranie startowym można ją kontynuować albo usunąć. Wcześniejszej tury nie da się wczytać, a po zwycięstwie albo porażce miejsce się zwalnia.
 
 ### Samouczek
 

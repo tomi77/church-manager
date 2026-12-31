@@ -1,8 +1,8 @@
 class_name FirstSteps
 extends PanelContainer
 
-# Lista „Pierwsze kroki” nad mapą (spec 23, etap 9c-2). Postęp należy do jednej partii i żyje tylko tutaj:
-# bind_state zaczyna od zera. Zadania i teksty są w TutorialTexts.
+# Lista „Pierwsze kroki” nad mapą (spec 23, etap 9c-2). Postęp należy do jednej partii: bind_state
+# zaczyna od zera, a zapis partii przechowuje go przez progress i restore. Zadania i teksty są w TutorialTexts.
 
 signal task_chosen(task: Dictionary)
 signal dismissed
@@ -61,6 +61,19 @@ func _add_row(id: String) -> void:
 	_rows.add_child(box)
 	UIConstants.compact_button(button)
 	_rows_by_id[id] = {"box": box, "button": button, "why": why}
+
+func progress() -> Dictionary:
+	return {"done": done.keys(), "closed": closed, "collapsed": collapsed}
+
+# Dane z pliku zapisu; czego w nich nie ma, zostaje bez zmian.
+func restore(saved: Dictionary) -> void:
+	var ids: Variant = saved.get("done")
+	if ids is Array:
+		for id: Variant in ids:
+			if _rows_by_id.has(id):
+				done[id] = true
+	closed = saved.get("closed", closed) == true
+	collapsed = saved.get("collapsed", collapsed) == true
 
 # Odhacza to, co widać w stanie gry. Po ostatnim zadaniu lista znika sama, ale tylko raz.
 func observe() -> void:

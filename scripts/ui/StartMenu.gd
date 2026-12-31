@@ -6,8 +6,11 @@ extends Control
 signal religion_selected(id: String)
 
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const SlotsDialogScene := preload("res://scenes/ui/dialogs/SlotsDialog.tscn")
 
 var _preview: Node = null	# stan tylko dla mapy; prawdziwa gra zaczyna się w _start_game
+var _slot: int = 0	# dokąd trafi nowa partia (spec 27)
+var _slots: SlotsDialog = null
 
 @onready var _map: ReligionMap = %ReligionMap
 @onready var _card: ReligionCard = %Card
@@ -27,6 +30,10 @@ func _ready() -> void:
 	_card.start_pressed.connect(_on_start_pressed)
 	_map.bind_state(_preview)
 	_map.grab_focus()	# Tab przechodzi stąd po nazwach religii
+	%SlotsButton.pressed.connect(_open_slots)
+	%SlotsButton.visible = SaveSlots.any_used()
+	if SaveSlots.any_used():
+		_open_slots()
 
 func _load_graph() -> ProvinceGraph:
 	return ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
@@ -55,7 +62,42 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		close_card()
 		get_viewport().set_input_as_handled()
 
+func _open_slots() -> void:
+	if _slots != null:
+		return
+	close_card()
+	_set_background_focus(false)
+	_slots = SlotsDialogScene.instantiate()
+	add_child(_slots)
+	_slots.continue_chosen.connect(_on_continue_chosen)
+	_slots.new_game_chosen.connect(_on_new_game_chosen)
+	_slots.quit_chosen.connect(_quit_game)
+
+# Przyciemnienie zatrzymuje tylko mysz.
+func _set_background_focus(usable: bool) -> void:
+	for child: Node in get_children():
+		if child is Control and child != _slots:
+			child.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if usable \
+					else Control.FOCUS_BEHAVIOR_DISABLED
+
+func _on_new_game_chosen(slot: int) -> void:
+	_slot = slot
+	_slots.queue_free()
+	remove_child(_slots)
+	_slots = null
+	%SlotsButton.visible = SaveSlots.any_used()
+	_set_background_focus(true)
+	_map.grab_focus()
+
+func _on_continue_chosen(slot: int) -> void:
+	var error := SaveSlots.load_into(GameState, slot)
+	if error == "":
+		_open_game()
+	else:
+		_slots.show_error(slot, error)
+
 func _on_start_pressed() -> void:
+	SaveSlots.begin(_slot)
 	_start_game(_card.religion_id)
 	_open_game()
 

@@ -135,7 +135,7 @@ func test_escape_goes_back_from_the_question_and_then_to_the_game() -> void:
 	assert_eq(_shell.starts + _shell.quits, 0)
 
 func test_both_ways_out_ask_first() -> void:
-	for way: Array in [["EndGameButton", "Zakończ partię"], ["QuitButton", "Wyjdź z gry"]]:
+	for way: Array in [["EndGameButton", "Wróć na ekran startowy"], ["QuitButton", "Wyjdź z gry"]]:
 		await _open()
 		await _ask(way[0])
 		assert_eq(_focused(), _button("CancelButton"), way[1])

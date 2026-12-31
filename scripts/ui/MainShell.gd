@@ -51,6 +51,7 @@ var _focus_ring: bool = false	# przed przejściem ramka fokusu była widoczna, c
 var _keyboard_used: bool = false	# ostatnio wciśnięto klawisz, a nie przycisk myszy
 var _events_heard: int = 0	# tyle zdarzeń tury miało już szansę zabrzmieć
 var _end_sounded: bool = false
+var _save_queued: bool = false
 
 func _ready() -> void:
 	_tab_bar.tab_changed.connect(_on_tab_changed)
@@ -106,6 +107,9 @@ func bind_state(s: Node) -> void:
 		_world_tab.bind_state(s)
 	_first_steps.bind_state(s)
 	_first_steps.closed = UserSettings.first_steps_hidden()	# zostaje w menu gry; postęp i tak się liczy
+	var saved_steps: Variant = SaveSlots.restored_extras.get("first_steps")
+	if saved_steps is Dictionary:
+		_first_steps.restore(saved_steps)
 	refresh()
 	_welcome_new_game()
 
@@ -322,7 +326,36 @@ func _show_player_defeat_dialog(player: Religion) -> void:
 	_active_dialog.new_game_pressed.connect(_on_new_game_pressed)
 	_active_dialog.closed.connect(_on_dialog_closed)
 
+# ---------- zapis partii (spec 27) ----------
+
+# Jeden zapis na klatkę, choć jeden ruch odświeża powłokę kilka razy.
+func _queue_save() -> void:
+	if _save_queued or state == null or SaveSlots.current == -1:
+		return
+	_save_queued = true
+	_save.call_deferred()
+
+# Rozstrzygnięta partia zwalnia miejsce.
+func _save() -> void:
+	_save_queued = false
+	if state == null or SaveSlots.current == -1:
+		return
+	if _is_decided():
+		SaveSlots.erase(SaveSlots.current)
+		SaveSlots.leave()
+		return
+	var worked_before := SaveSlots.last_save_ok
+	if not SaveSlots.save_current(state, {"first_steps": _first_steps.progress()}) and worked_before:
+		_turn_banner.show_text("Nie udało się zapisać partii", "Możesz grać dalej, ale po wyjściu z gry partia przepadnie.",
+			size.x - _map_tab.covered_right())
+
+func _on_quit_chosen() -> void:
+	_save()
+	_quit_game()
+
 func _on_new_game_pressed() -> void:
+	_save()
+	SaveSlots.leave()	# przed reset(), żeby pusty stan nie zastąpił partii
 	if state != null and state.has_method("reset"):
 		state.reset()
 	_open_start_screen()
@@ -342,15 +375,21 @@ func _open_menu() -> void:
 	_focus_before_menu = get_viewport().gui_get_focus_owner()
 	_map_tab.release_press()	# Esc przy wciśniętym przycisku: puszczenie nie otworzy prowincji pod menu
 	_menu = GameMenuScene.instantiate()
-	_menu.needs_confirmation = not _is_decided()
+	_menu.needs_confirmation = not _is_decided() and not SaveSlots.is_safe()
+	_menu.save_text = _save_text()
 	_menu.first_steps_available = not _is_decided()
 	add_child(_menu)
 	_menu.resumed.connect(_close_menu)
 	_menu.first_steps_chosen.connect(_on_first_steps_chosen)
 	_menu.page_changed.connect(_block_input_briefly)
 	_menu.end_game_chosen.connect(_on_new_game_pressed)
-	_menu.quit_chosen.connect(_quit_game)
+	_menu.quit_chosen.connect(_on_quit_chosen)
 	_update_keyboard_lock()
+
+func _save_text() -> String:
+	if _is_decided():
+		return ""
+	return "Partia zapisuje się sama." if SaveSlots.is_safe() else "Ta partia nie jest zapisana."
 
 func _close_menu() -> void:
 	_menu.queue_free()
@@ -388,6 +427,7 @@ func _refresh_first_steps() -> void:
 	if state == null or state.get_player_religion() == null:
 		return
 	_first_steps.observe()
+	_queue_save()	# każda zmiana stanu, okna i prowincji przechodzi tędy
 	_first_steps.set_blocked(_window.visible or _map_tab.has_open_province() or _is_decided())
 
 func _on_task_chosen(task: Dictionary) -> void:

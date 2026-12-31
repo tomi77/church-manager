@@ -13,7 +13,7 @@ User-facing text, comments, commit messages, and specs are in **Polish**. Code i
 Test runner (GUT — Godot Unit Testing addon at `addons/gut/`):
 
 ```bash
-# Full suite (currently 2123 tests)
+# Full suite (currently 2143 tests)
 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
 
 # Single test file (use res:// absolute path; z -gdir ruszyłby cały katalog)
@@ -39,7 +39,7 @@ Drugi autoload to `Sounds` (`scripts/ui/Sounds.gd`): efekty dźwiękowe, które 
 
 ### Stateless Manager pattern
 
-The engine layer is split into **data classes** (resources/data containers — `Religion`, `Province`, `Faction`, `War`, `RelationState`, `Coalition`, `MissionaryMission`, `Idea`, `DefeatEvent`, `PeaceOffer`, `PreacherMission`, `ProvinceGraph`) and **stateless Manager classes** (`TurnManager`, `WarManager`, `DiplomacyManager`, `DoctrineManager`, `SchismManager`, `VictoryManager`, `PreacherManager`, `ProposalManager`, `SupportManager`, `CoalitionManager`, `TraitManager`, `OwnActionManager`, `DoctrineEffects`, `LandManager`, `DisasterManager`, `PrayerManager`, `CultureManager`, `AidManager`). Managers extend `RefCounted`, hold no state, and are instantiated per call (`var wm := WarManager.new()`). They take `state: Node` (GameState) as their first parameter and mutate it (`TraitManager` and `DoctrineEffects` only read).
+The engine layer is split into **data classes** (resources/data containers — `Religion`, `Province`, `Faction`, `War`, `RelationState`, `Coalition`, `MissionaryMission`, `Idea`, `DefeatEvent`, `PeaceOffer`, `PreacherMission`, `ProvinceGraph`) and **stateless Manager classes** (`TurnManager`, `WarManager`, `DiplomacyManager`, `DoctrineManager`, `SchismManager`, `VictoryManager`, `PreacherManager`, `ProposalManager`, `SupportManager`, `CoalitionManager`, `TraitManager`, `OwnActionManager`, `DoctrineEffects`, `LandManager`, `DisasterManager`, `PrayerManager`, `CultureManager`, `AidManager`, `SaveManager`). Managers extend `RefCounted`, hold no state, and are instantiated per call (`var wm := WarManager.new()`). They take `state: Node` (GameState) as their first parameter and mutate it (`TraitManager` and `DoctrineEffects` only read).
 
 - `TurnManager.process_turn(state)` rozlicza turę w stałej kolejności; pełna lista kroków jest w `scripts/engine/CLAUDE.md`.
 - **Engine constants are tunable knobs** in each manager (`DiplomacyManager.ALLIANCE_PRESTIGE_COST`, `MISSIONARIES_EXCLUSIVITY_BLOCK`, etc.). Tests and UI **reference these constants directly** rather than hardcoding values — when thresholds shift, the dependent code stays correct.

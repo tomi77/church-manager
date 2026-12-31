@@ -73,7 +73,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Umowy wymagające zgody idą przez `ProposalManager.submit`: między NPC od razu, do gracza przez `GameState.pending_proposals` i okienko.
 - Do gracza trafia najwyżej jedna propozycja na `INTERVAL_TURNS` tur, licząc wszystkie NPC razem; religia, której odmówił, czeka 2 × `INTERVAL_TURNS` tur od swojej propozycji; między NPC limitu nie ma.
 - Wygaśnięcie to nie odmowa.
-- Nowe pole `GameState` musi czyścić `reset()`.
+- Nowe pole `GameState` musi czyścić `reset()`. Do zapisu partii (`SaveManager`, spec 27) trafia samo, ale nową klasę stanu trzeba dopisać do `SaveManager.CLASSES`, a zmiana znaczenia albo typu istniejącego pola psuje zapisy graczy: wtedy podnieś `SaveSlots.FORMAT`.
 - `process_turn` na początku opróżnia tylko propozycje ważne do End Turn (`pending_peace_offers`, `pending_condemnations`, `pending_proposals`, od etapu 7b także `pending_coalition_invites`), nigdy terminów (`next_proposal_turn`, `proposal_refused_until`, `coalition_invite_after`); `pending_ideas` wygasają według `expires_turn`, a `pending_defeat_events` czekają na rozstrzygnięcie.
 - Każdy koniec patronatu musi przejść przez `DiplomacyManager.end_vassalage` (przerwa `VASSALAGE_REPEAT_TURNS` tur dla pary).
 - Religia z patronem nie przyjmuje wasali.
