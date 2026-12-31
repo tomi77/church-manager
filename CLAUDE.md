@@ -13,7 +13,7 @@ User-facing text, comments, commit messages, and specs are in **Polish**. Code i
 Test runner (GUT — Godot Unit Testing addon at `addons/gut/`):
 
 ```bash
-# Full suite (currently 2023 tests)
+# Full suite (currently 2077 tests)
 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
 
 # Single test file (use res:// absolute path; z -gdir ruszyłby cały katalog)
@@ -34,6 +34,8 @@ Godot resolves `class_name` declarations via `.godot/global_script_class_cache.c
 ### Single source of truth: GameState autoload
 
 `scripts/engine/GameState.gd` is registered as an autoload in `project.godot` (`GameState`). Holds all mutable game data: `current_turn`, `player_religion_id`, `province_graph`, religions dict, `active_wars`, `relations`, `active_coalitions`, `missionary_missions`, `pending_defeat_events`, `pending_peace_offers`, `pending_support_calls`, `pending_coalition_invites`. The UI **only reads** GameState; mutations go through manager classes.
+
+Drugi autoload to `Sounds` (`scripts/ui/Sounds.gd`): efekty dźwiękowe, które trwają przez zmianę sceny.
 
 ### Stateless Manager pattern
 

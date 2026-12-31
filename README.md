@@ -4,7 +4,7 @@ Turowa gra strategiczna o religiach VII wieku. Prowadzisz jedną z siedmiu relig
 
 **Zagraj w przeglądarce:** https://tomi77.github.io/religion-manager/
 
-Partia nie jest zapisywana, więc zamknięcie karty ją kończy.
+Partia nie jest zapisywana, więc zamknięcie karty ją kończy. Zapisują się tylko ustawienia: głośność, wyciszenie i to, czy pokazywać samouczek.
 
 > Ten opis dotyczy najnowszego kodu. Wersja w przeglądarce bywa starsza, więc część zasad i liczb może się w niej różnić.
 
@@ -522,6 +522,19 @@ Propozycje sojuszu, soboru i patronatu dostajesz najwyżej raz na 10 tur.
 - **Mapa:** przeciąganie myszą albo strzałki przesuwają, kółko myszy albo klawisze `+` i `-` przybliżają. Kliknij prowincję, żeby zobaczyć szczegóły i akcje.
 - **Zakładki:** Wiara (doktryna, uczeni, własna akcja, modlitwa), Świat (dyplomacja i wojny), Frakcje.
 - **Esc:** zamyka otwarte okno, a gdy nic nie jest otwarte, pokazuje menu gry.
+- **Menu gry** (Esc albo „☰”): „Pierwsze kroki”, zakończenie partii, wyjście (nie w przeglądarce), głośność i wyciszenie.
+
+### Samouczek
+
+- **Okno powitalne** w pierwszej turze mówi, kim jesteś, czego brakuje Ci do własnego zwycięstwa i co Ci zagraża.
+- **Lista „Pierwsze kroki”** nad mapą to 5–6 zadań bez nagród, w dowolnej kolejności; kliknięcie prowadzi na miejsce. Można ją zwinąć, zamknąć i otworzyć z menu gry.
+- Pole **„Nie pokazuj w następnych partiach”** w oknie powitalnym wyłącza w kolejnych partiach okno i samoczynne pojawianie się listy. Lista zostaje w menu gry.
+
+### Dźwięki i ustawienia
+
+- Krótkie efekty, bez muzyki: kliknięcie, koniec tury, wypowiedzenie wojny (i dołączenie do cudzej), wygrana i przegrana bitwa, nawrócenie, kataklizm, zwycięstwo i porażka.
+- Po turze słychać jeden dźwięk, najważniejszy dla Ciebie: koniec gry, wojna przeciw Tobie, kataklizm u Ciebie, nawrócenie z Twoim udziałem, a w ciszy koniec tury.
+- Głośność na start to 70%. Ustawienia zapisują się na Twoim komputerze (w przeglądarce w jej pamięci). Przeglądarka może milczeć do pierwszego kliknięcia.
 
 ## Uruchomienie ze źródeł
 
