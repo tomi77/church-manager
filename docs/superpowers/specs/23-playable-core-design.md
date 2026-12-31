@@ -1414,6 +1414,44 @@ Pozostałe tryby z tempem 27% (po 350 partii, w nawiasie wygrane gracza z 50 par
 
 - **Kultura na początku gry (decyzja użytkownika z 2026-12-31):** przez pierwsze 20 tur kultura NPC zatrzymuje się na ziemiach gracza na 50, chyba że gracz zaatakuje tę religię pierwszy. Bez tego bierny gracz tracił pierwszą prowincję już około 14–25 tury (6 partii na religię), przed 9e około 27–46. Pomiar z ochroną (1400 biernych partii): mediana 111, Słowianie 29%, Zoroastryzm 26%. Pozostałe tryby zmierzono bez ochrony.
 
+## Etap 9c: pierwsze tury (projekt 9c-1 przyjęty 2026-12-31)
+
+Zasady gry się nie zmieniają, więc etap nie wymaga prototypu ani strojenia. Dwie części:
+
+- **9c-1. Gra tłumaczy, co się dzieje:** opisana niżej.
+- **9c-2. Samouczek i dźwięki:** osobny projekt po 9c-1, bo samouczek ma opisywać gotowe okna. Przyjęta forma: krótkie okno na początku (kim jesteś, jak wygrasz, co Ci zagraża), potem na mapie lista „Pierwsze kroki” z 5–6 zadaniami dobranymi do religii. Kliknięcie prowadzi we właściwe miejsce, wykonane zadanie się odhacza, listę można zamknąć i otworzyć ponownie z menu gry.
+
+Przegląd kodu z 2026-12-31: odliczanie do zwycięstw, szansa najlepszego ataku z listą pomocników, suma wiernych, potwierdzenie wyjścia ze zwierzchnictwa oraz blokada kliknięcia po sojuszu, wymianie i wasalstwie już działają.
+
+### 9c-1: co widzi gracz
+
+1. **Siła armii.** Okno Świat przy każdej religii: „Siła armii: Ty 420, oni 610”, a w dymku składniki (wierni, prestiż, doktryna, zmęczenie, premie). To samo przy szansie ataku przed wypowiedzeniem wojny. Bez pomocników, terenu i premii za powód wojny, bo te są już w szansie ataku.
+2. **Frakcje.** Zdanie zamiast samych strzałek, np. „Zadowoli ich: więcej Hierarchii, mniej Synkretyzmu”, i informacja, czy obecna doktryna ich drażni.
+3. **Zmiany zaufania.** Podsumowanie tury podaje przy interdykcie, o ile spadło zaufanie. W oknie Świat przy zaufaniu widać ostatnią jednorazową zmianę: ile, dlaczego, kto i w której turze. Powolny dryf i zaufanie za wspólną wojnę się tu nie liczą. Relacja zapamiętuje tę zmianę; to jedyny dodatek w silniku.
+4. **Kaznodzieje.** Przy przycisku: sojusze między innymi religiami nie przeszkadzają, blokuje tylko własny sojusz albo wojna z właścicielem.
+5. **Ostrzeżenia nad mapą.** Zbliżająca się porażka gracza przez brak prowincji albo zbyt długie wasalstwo, z liczbą tur i przyczyną. Od 20 tur przed limitem: za ile koniec gry, że wygrywa najwyższy prestiż, i miejsce gracza. Totalna schizma zostaje przy ostrzeżeniu o frakcjach, bo jej odliczanie jest niepewne.
+6. **Kilka klęsk naraz.** Tytuł okienka mówi „1 z 2”. Decyzje zostają osobne, bo każda zmienia doktrynę.
+7. **Nazwy czynności** według tabeli.
+
+### Nazwy czynności
+
+| Chrześcijanie i Koptowie | Słowianie | Religie Arabskie | Islam | Zoroastryzm |
+|---|---|---|---|---|
+| Edykt | Zmiana obyczaju | Zmiana obyczaju | Fatwa | Orędzie magów |
+| Sobór | Wiec | Rada plemion | Szura | Rada magów |
+| Sobór ekumeniczny | Wspólny wiec | Wspólna rada | Wspólna narada | Wspólna narada |
+| Wymiana posłów (dawniej Misjonarze) | Goście z darami | Goście z darami | Wymiana posłów | Wymiana posłów |
+| Interdykt | Klątwa | Klątwa | Potępienie | Potępienie |
+| Uczeni | Żercy | Wieszczowie | Uczeni | Magowie |
+| Schizma | Rozłam | Rozłam | Rozłam | Rozłam |
+
+- Zasady i koszty są te same. Dymek przycisku podaje, czemu nazwa odpowiada („działa jak sobór”).
+- Nazwa zależy od tego, kto działa: interdykt Zachodu wobec Słowian to interdykt, a Słowian wobec Zachodu klątwa. Przy schizmie liczy się religia, która się dzieli.
+- Religia ze schizmy używa nazw macierzystej.
+- „Misjonarze” znikają z całej gry, bo mylili się z kaznodziejami, którzy nawracają.
+- Sobór Pokojowy i sobór wasalski biorą nazwę od soboru, np. „Wiec pokojowy”. „Sobór cesarski” to własna akcja Bizancjum i zostaje.
+- Identyfikatory w kodzie się nie zmieniają.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.
