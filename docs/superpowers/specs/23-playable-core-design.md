@@ -1478,7 +1478,9 @@ Gotowy kod: bierny gracz (700 partii) mediana 117, Bizancjum 24%, Słowianie 23%
    - zmień doktrynę pod swój cel (Arabowie, Koptowie) → okno Wiara.
 3. Lista znika po wykonaniu wszystkiego, można ją zwinąć, zamknąć i otworzyć ponownie z menu gry.
 
-Dźwięki: do ustalenia.
+### 9c-2: dźwięki (przyjęte 2026-12-31)
+
+Krótkie efekty bez muzyki, wygenerowane własnym skryptem, więc bez cudzej licencji: kliknięcie, koniec tury, wypowiedzenie wojny, wygrana i przegrana bitwa, nawrócenie, kataklizm, koniec gry (zwycięstwo i porażka to dwa warianty). W menu gry: głośność i wyciszenie, zapisywane razem z ustawieniem okna powitalnego.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
