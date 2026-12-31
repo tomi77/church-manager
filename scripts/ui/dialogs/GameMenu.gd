@@ -29,6 +29,7 @@ var _dragging: bool = false
 @onready var _mute: CheckBox = %MuteCheck
 
 func _ready() -> void:
+	%VersionLabel.text = UIConstants.version_text(ProjectSettings.get_setting(UIConstants.VERSION_SETTING, ""))
 	%BackgroundDim.color = UIConstants.COLOR_MODAL_DIM
 	_resume.pressed.connect(func() -> void: emit_signal("resumed"))
 	%FirstStepsButton.pressed.connect(func() -> void: emit_signal("first_steps_chosen"))

@@ -54,6 +54,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -330.0
 
+[node name="VersionLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 224.0
+offset_bottom = 58.0
+theme = ExtResource("5")
+vertical_alignment = 1
+
 [node name="QuitButton" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 1

@@ -265,3 +265,11 @@ func test_the_quit_button_leaves_the_game_and_stays_clear_of_the_card() -> void:
 	assert_true(Rect2(0, 0, 1280, 720).encloses(quit.get_global_rect()))
 	_click(m, quit.get_global_rect().get_center())
 	assert_eq(m.quits, 1)
+
+func test_the_version_is_shown() -> void:
+	assert_eq(UIConstants.version_text("0.4.1"), "Wersja 0.4.1")
+	assert_eq(UIConstants.version_text(""), "Wersja robocza")
+	var m := await _instance_menu()
+	var label: Label = m.get_node("%VersionLabel")
+	assert_true(label.is_visible_in_tree())
+	assert_ne(label.text, "")

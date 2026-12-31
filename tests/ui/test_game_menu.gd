@@ -280,3 +280,9 @@ func test_the_keyboard_stays_in_the_menu() -> void:
 	for code: Key in [KEY_TAB, KEY_TAB, KEY_TAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
 		_key(code)
 		assert_true(_shell._menu.is_ancestor_of(_focused()), OS.get_keycode_string(code))
+
+func test_the_menu_shows_the_version_and_still_fits() -> void:
+	await _open()
+	var label: Label = _shell._menu.get_node("%VersionLabel")
+	assert_string_starts_with(label.text, "Wersja ")
+	assert_true(Rect2(0, 0, 1280, 720).encloses(label.get_global_rect()))

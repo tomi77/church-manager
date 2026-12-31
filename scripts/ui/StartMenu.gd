@@ -14,6 +14,7 @@ var _preview: Node = null	# stan tylko dla mapy; prawdziwa gra zaczyna się w _s
 @onready var _close_button: Button = %CloseButton
 
 func _ready() -> void:
+	%VersionLabel.text = UIConstants.version_text(ProjectSettings.get_setting(UIConstants.VERSION_SETTING, ""))
 	_preview = GameStateScript.new()
 	add_child(_preview)
 	var graph := _load_graph()

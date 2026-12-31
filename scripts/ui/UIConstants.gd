@@ -290,3 +290,9 @@ static func compact_button(button: Button) -> void:
 		style.content_margin_top = 1.0
 		style.content_margin_bottom = 1.0
 		button.add_theme_stylebox_override(style_name, style)
+
+# Numer wpisuje dopiero publikacja, z tagu; gra uruchomiona ze źródeł go nie ma.
+const VERSION_SETTING := "application/config/version"
+
+static func version_text(version: String) -> String:
+	return "Wersja robocza" if version == "" else "Wersja %s" % version

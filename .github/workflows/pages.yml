@@ -49,6 +49,13 @@ jobs:
       - name: Testy
         run: godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
 
+      # Gra pokazuje ten numer na ekranie startowym i w menu.
+      - name: Wpisz numer wersji z tagu
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sed -i "/^config\/name=/a config/version=\"$version\"" project.godot
+          grep -Fx "config/version=\"$version\"" project.godot
+
       - name: Eksportuj wersję webową
         run: |
           mkdir -p build/web
