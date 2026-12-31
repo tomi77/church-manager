@@ -120,6 +120,7 @@ func test_escape_closes_a_confirmation_before_the_window_and_the_menu() -> void:
 func test_escape_goes_back_from_the_question_and_then_to_the_game() -> void:
 	_bar_button("EndTurnButton").grab_focus()
 	_key(KEY_ESCAPE)
+	await _settle()	# bez układu klik trafiłby w przypadkowy przycisk
 	await _ask("EndGameButton")
 	_key(KEY_ESCAPE)
 	assert_true(_button("ResumeButton").is_visible_in_tree())
@@ -158,9 +159,10 @@ func test_the_web_version_has_no_way_to_quit() -> void:
 	await _open()
 	GameMenu.quit_available = true
 	assert_false(_button("QuitButton").is_visible_in_tree())
-	for i in 3:
+	for i in 5:
 		_key(KEY_TAB)
-		assert_true(_focused() in [_button("ResumeButton"), _button("FirstStepsButton"), _button("EndGameButton")])
+		assert_true(_focused() in [_button("ResumeButton"), _button("FirstStepsButton"), _button("EndGameButton"),
+			_shell._menu.get_node("%VolumeSlider"), _button("MuteCheck")], String(_focused().name))
 	await _ask("EndGameButton")
 	_click(_button("ConfirmButton"))
 	assert_eq([_shell.quits, _shell.starts], [0, 1])

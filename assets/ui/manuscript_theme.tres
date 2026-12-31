@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=29 format=3]
+[gd_resource type="Theme" load_steps=30 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/Gelasio.ttf" id="gelasio"]
 [ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="symbols"]
@@ -136,6 +136,22 @@ corner_radius_bottom_right = 3
 [sub_resource type="StyleBoxFlat" id="fill"]
 bg_color = Color(0.60392, 0.45490, 0.18824, 1)
 border_color = Color(0.60392, 0.45490, 0.18824, 1)
+border_width_left = 0
+content_margin_left = 0.0
+border_width_top = 0
+content_margin_top = 6.0
+border_width_right = 0
+content_margin_right = 0.0
+border_width_bottom = 0
+content_margin_bottom = 6.0
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="fill_active"]
+bg_color = Color(0.47843, 0.18431, 0.10980, 1)
+border_color = Color(0.47843, 0.18431, 0.10980, 1)
 border_width_left = 0
 content_margin_left = 0.0
 border_width_top = 0
@@ -339,6 +355,9 @@ Panel/styles/panel = SubResource("panel")
 ScrollContainer/styles/focus = SubResource("focus")
 ProgressBar/styles/background = SubResource("track")
 ProgressBar/styles/fill = SubResource("fill")
+HSlider/styles/slider = SubResource("track")
+HSlider/styles/grabber_area = SubResource("fill")
+HSlider/styles/grabber_area_highlight = SubResource("fill_active")
 HSeparator/styles/separator = SubResource("separator")
 HSeparator/constants/separation = 12
 VBoxContainer/constants/separation = 10

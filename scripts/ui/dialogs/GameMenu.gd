@@ -16,6 +16,7 @@ var needs_confirmation: bool = true	# rozstrzygnięta partia nie ma czego straci
 var first_steps_available: bool = true	# po końcu gry i po klęsce nie ma listy
 
 var _chosen: String = ""	# sygnał, który wyśle przycisk potwierdzenia
+var _dragging: bool = false
 
 @onready var _menu_page: Control = %MenuPage
 @onready var _confirm_page: Control = %ConfirmPage
@@ -23,6 +24,9 @@ var _chosen: String = ""	# sygnał, który wyśle przycisk potwierdzenia
 @onready var _confirm: Button = %ConfirmButton
 @onready var _cancel: Button = %CancelButton
 @onready var _resume: Button = %ResumeButton
+@onready var _volume: HSlider = %VolumeSlider
+@onready var _volume_label: Label = %VolumeLabel
+@onready var _mute: CheckBox = %MuteCheck
 
 func _ready() -> void:
 	%BackgroundDim.color = UIConstants.COLOR_MODAL_DIM
@@ -36,6 +40,28 @@ func _ready() -> void:
 	_cancel.pressed.connect(_show_page.bind(_menu_page))
 	_menu_page.visible = true
 	_confirm_page.visible = false
+	_wire_sound()
+
+# Dźwięk działa i zapisuje się od razu; próbka gra po puszczeniu suwaka albo po zmianie klawiaturą.
+func _wire_sound() -> void:
+	_volume.min_value = UserSettings.MIN_VOLUME
+	_volume.max_value = UserSettings.MAX_VOLUME
+	_volume.set_value_no_signal(Sounds.volume)
+	_mute.set_pressed_no_signal(Sounds.muted)
+	_show_volume()
+	_volume.value_changed.connect(func(value: float) -> void:
+		Sounds.set_volume(int(value))
+		_show_volume()
+		if not _dragging:
+			Sounds.play(Sounds.SAMPLE))
+	_volume.drag_started.connect(func() -> void: _dragging = true)
+	_volume.drag_ended.connect(func(_changed: bool) -> void:
+		_dragging = false
+		Sounds.play(Sounds.SAMPLE))
+	_mute.toggled.connect(Sounds.set_muted)
+
+func _show_volume() -> void:
+	_volume_label.text = "%d%%" % int(_volume.value)
 
 func focus_default_button() -> void:
 	(_cancel if _confirm_page.visible else _resume).grab_focus()

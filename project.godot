@@ -18,6 +18,7 @@ run/main_scene="res://scenes/Main.tscn"
 [autoload]
 
 GameState="*res://scripts/engine/GameState.gd"
+Sounds="*res://scripts/ui/Sounds.gd"
 
 [display]
 

@@ -48,6 +48,8 @@ var _refocus_end_turn: bool = false
 var _focus_after_guard: Control = null	# dokąd wraca fokus po przejściu do okna albo prowincji
 var _focus_ring: bool = false	# przed przejściem ramka fokusu była widoczna, czyli gracz używa klawiatury
 var _keyboard_used: bool = false	# ostatnio wciśnięto klawisz, a nie przycisk myszy
+var _events_heard: int = 0	# tyle zdarzeń tury miało już szansę zabrzmieć
+var _end_sounded: bool = false
 
 func _ready() -> void:
 	_tab_bar.tab_changed.connect(_on_tab_changed)
@@ -91,6 +93,7 @@ func _ready() -> void:
 func bind_state(s: Node) -> void:
 	state = s
 	_defeat_total = 0
+	_events_heard = s.turn_events.size()
 	_header.bind_state(s)
 	_tab_bar.bind_state(s)
 	_alert_bar.bind_state(s)
@@ -122,6 +125,11 @@ func refresh() -> void:
 func _refresh_game_over_state() -> void:
 	if state == null:
 		return
+	# Koniec gry brzmi raz, także gdy przyszedł poza turą.
+	var end := Sounds.end_sound(state)
+	if end != "" and not _end_sounded:
+		_end_sounded = true
+		Sounds.play(end)
 	# 1) Sprawdź game_outcome (wygrana / cap turowy)
 	if state.game_outcome != null and not _shown_outcome_modal:
 		_shown_outcome_modal = true
@@ -234,6 +242,7 @@ func _close_war_dialog() -> void:
 
 func _on_war_decision_resolved() -> void:
 	_close_war_dialog()
+	_hear_war()
 	refresh()
 	# Po refresh(), żeby blokada leżała nad nowo otwartym okienkiem.
 	_block_input_briefly()
@@ -513,13 +522,27 @@ func _on_turn_ended() -> void:
 	# Przed refresh(): tekst opisuje samą turę, bez tego, co gracz zrobi potem.
 	_pending_summary = TurnSummary.build(state)
 	_refocus_end_turn = _header.end_turn_has_focus()
+	_events_heard = state.turn_events.size()
+	var ended_before := _end_sounded
 	refresh()
+	if ended_before or not _end_sounded:	# turę kończącą grę słychać tylko jako koniec gry
+		Sounds.play(Sounds.turn_sound(state.turn_events, state.player_religion_id))
 	# Także po cichej turze: drugi klik ani drugi Enter nie mogą zakończyć następnej.
 	_block_input_briefly()
 
 func _on_world_state_changed() -> void:
+	_hear_war()	# przed refresh(): koniec gry jest ważniejszy
 	refresh()
 	_keep_focus_in_window.call_deferred()	# po odświeżeniu samego okna, które może schować wciśnięty przycisk
+
+# Wypowiedzenie wojny i dołączenie do cudzej brzmią od razu, którąkolwiek drogą gracz to zrobił.
+func _hear_war() -> void:
+	if state == null:
+		return
+	var events: Array = state.turn_events.slice(_events_heard)
+	_events_heard = state.turn_events.size()
+	if Sounds.started_war(events, state.player_religion_id):
+		Sounds.play("war")
 
 # Akcja schowała swój przycisk: klawiatura zostaje w oknie albo panelu prowincji, zamiast wrócić na mapę.
 func _keep_focus_in_window() -> void:

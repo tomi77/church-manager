@@ -20,8 +20,11 @@ var muted: bool = false
 static func file_path() -> String:
 	if path_override != "":
 		return path_override
+	return "" if tool_run() else DEFAULT_PATH
+
+static func tool_run() -> bool:
 	var loop := Engine.get_main_loop()
-	return "" if is_tool_run(loop != null and loop.get_script() != null, OS.get_cmdline_args()) else DEFAULT_PATH
+	return is_tool_run(loop != null and loop.get_script() != null, OS.get_cmdline_args())
 
 static func is_tool_run(scripted_loop: bool, args: PackedStringArray) -> bool:
 	return scripted_loop or Array(args).any(func(arg: String) -> bool: return "addons/gut" in arg)
