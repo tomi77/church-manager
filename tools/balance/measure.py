@@ -5,11 +5,13 @@ Przykłady:
     python3 tools/balance/measure.py passive builder pious both feasting helping active goal
     python3 tools/balance/measure.py goal --religion islam
 Domyślnie 50 ziaren na każdą z 7 religii gracza, czyli 350 partii na tryb.
-NPC nie losują ze stałego ziarna, więc kolejne pomiary różnią się od siebie.
+Ten sam kod i te same ziarna dają te same partie; poznasz to po takim samym odcisku.
+Po zmianie zasad partie toczą się inaczej od pierwszej różnicy, więc porównuj wyniki z wielu partii, a nie pojedyncze ziarna.
 Kod wyjścia 1: partii jest mniej, niż powinno być, albo był błąd skryptu.
 """
 import argparse
 import collections
+import hashlib
 import os
 import statistics
 import subprocess
@@ -49,6 +51,7 @@ def report(mode, games, errors, expected):
         print("  !", error)
     if len(games) < 2:
         return
+    print("  odcisk:", hashlib.sha256("\n".join(sorted("|".join(game) for game in games)).encode()).hexdigest()[:12])
     # religia gracza, ziarno, zwycięzca, powód, tura, czy własne, zabici stron, zabici pomagających, świątynie, utracone,
     # kataklizmy, zmarli w nich, modlitwy, wysłuchane, przywróceni, pomoce, nawrócenia i święta
     turns = [int(game[4]) for game in games]

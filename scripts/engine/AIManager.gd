@@ -53,7 +53,7 @@ func _init(injected_rng: RandomNumberGenerator = null) -> void:
 		rng = injected_rng
 	else:
 		rng = RandomNumberGenerator.new()
-		rng.randomize()
+		rng.seed = randi()	# ze wspólnego losowania, żeby seed() powtarzał całą partię (testy, tools/balance)
 
 func decide_accept_idea(religion: Religion, idea: Idea) -> bool:
 	# Plan 18 §4.1: faction-weighted sum > 0 → accept.

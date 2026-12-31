@@ -1510,6 +1510,17 @@ Wojen nie ubywa, Słowianie nie są za mocni. Do etapu 11: Bizancjum przy dąż�
 
 **Gotowa gra** (350 partii na tryb, zero błędów): bierny mediana 117, Bizancjum 26%; bierny, który pomaga, 114,5, Bizancjum 26%; wojujący 114,5, Zoroastryzm 33%; dążący 103, Zoroastryzm 31%, Bizancjum 22%. Pomocy na partię: 14, z pomagającym graczem 31.
 
+### Pomiar odniesienia do etapu 11 (2026-12-31)
+
+Od tego pomiaru ziarno wyznacza całą partię, więc ten sam kod daje te same wyniki (ten sam odcisk). Wcześniejsze tabele powstały bez tego. Po 350 partii, zero błędów:
+
+| Gracz | Mediana końca | Najczęstszy zwycięzca | Gracz wygrywa | Odcisk |
+|---|---|---|---|---|
+| bierny | 117 | Słowianie 26% | 23% | `6c5c8ecca4ca` |
+| dążący do celu | 100,5 | Zoroastryzm 33% | 28% | `ce2fea25a67b` |
+
+Dążący gracz wygrywa na 50 partii: Zoroastryzm 32, Arabowie 29, Zachód 21, Koptowie 8, Islam 3, Bizancjum 3, Słowianie 2.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.

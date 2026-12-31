@@ -37,7 +37,7 @@ const ARABIAN_FACTION_TENSION := 70.0
 const DEFENSIVE := "islam"
 
 var _gs: Node
-var _ai := AIManager.new()
+var _ai: AIManager	# nowy w każdej partii, żeby jej wynik zależał tylko od ziarna
 var _wars := WarManager.new()
 var _preachers := PreacherManager.new()
 var _prayers := PrayerManager.new()
@@ -77,6 +77,7 @@ func _run() -> void:
 
 func _play(mode: String, player_id: String, game_seed: int) -> void:
 	seed(game_seed * 1000 + hash(player_id) % 997)
+	_ai = AIManager.new()
 	_gs.reset()
 	var graph := ProvinceLoader.load_graph_from_file("res://data/provinces_historical.json")
 	_gs.initialize(player_id, ReligionLoader.with_provinces(

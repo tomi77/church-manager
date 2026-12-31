@@ -151,7 +151,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Religia z patronem nie nalicza własnego zwycięstwa; po odejściu od patrona zaczyna od zera.
 - Warunki siedmiu własnych zwycięstw stoją w `VictoryManager.UNIQUE_GOALS`, a `goal_gaps` mówi, czego brakuje; liczy tym licznik i samouczek. Zmiana warunku to wpis w tabeli (nowy rodzaj warunku także w `goal_gaps`, `victory_rule` i `TutorialTexts.missing_text`).
 - Islam zaczyna w Arabii Północnej, Mezopotamia należy do Zoroastryzmu. Test, który potrzebuje dawnego układu, woła `tests/old_start.gd`.
-- Po zmianie liczb albo zachowania NPC zmierz balans: `python3 tools/balance/measure.py passive pious builder both active goal` (350 partii na tryb, około minuty każdy). Cele są w specu 23, „9b-2: zgrubne strojenie”, ostatni pomiar w „Etap 9d-2”. Jeden pomiar waha się o ok. 2,5 punktu procentowego, więc wariantów różniących się o mniej nie porównuj bez `--seeds 100`; medianę blisko granicy celu rozstrzygaj na `--seeds 200` (waha się o kilka tur).
+- Po zmianie liczb albo zachowania NPC zmierz balans: `python3 tools/balance/measure.py passive pious builder both active goal` (350 partii na tryb, około minuty każdy). Cele są w specu 23, „9b-2: zgrubne strojenie”, ostatni pomiar w „Etap 9d-2”. Ziarno wyznacza całą partię: ten sam kod daje ten sam odcisk, a losowość w silniku musi pochodzić z `AIManager.rng` albo globalnego `randf()`, nigdy z `randomize()`. Pomiar odniesienia: spec 23, „Pomiar odniesienia do etapu 11”. Po zmianie zasad wynik nadal waha się o ok. 2,5 punktu procentowego, więc wariantów różniących się o mniej nie porównuj bez `--seeds 100`; medianę blisko granicy celu rozstrzygaj na `--seeds 200` (waha się o kilka tur).
 
 ## Etap 9d-1: własne ziemie
 
