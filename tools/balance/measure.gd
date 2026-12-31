@@ -1,14 +1,16 @@
 extends SceneTree
 
-# Partie z testowym graczem do pomiaru balansu (spec 23, etapy 9b-2, 9d-1, 9d-2 i 11). Uruchamia go measure.py.
+# Partie z testowym graczem do pomiaru balansu (spec 23, etapy 9b-2, 9d-1, 9d-2, 9e i 11). Uruchamia go measure.py.
 # Ręcznie: godot --headless --path . -s res://tools/balance/measure.gd -- TRYB RELIGIA ZIARNO_OD ZIARNO_DO
 # Tryby: passive (gracz tylko kończy turę), builder (bierny, ale buduje świątynie), pious (bierny, ale modli się, gdy tylko może),
-# both (modli się i buduje), active (kaznodzieje i wojny), goal (dąży do własnego zwycięstwa). Active i goal modlą się jak NPC.
+# both (modli się i buduje), feasting (bierny, ale świętuje, gdy tylko może), active (kaznodzieje i wojny),
+# goal (dąży do własnego zwycięstwa). Active i goal modlą się i świętują jak NPC; dążące Religie Arabskie nie świętują.
 # Jedna partia to wiersz: G|religia gracza|ziarno|zwycięzca|powód|tura|1, gdy to własne zwycięstwo zwycięzcy|
 # wierni stron zabici w bitwach|wierni pomagających|świątynie zbudowane|świątynie utracone|
-# kataklizmy (z przejściami zarazy)|zmarli w nich|modlitwy|wysłuchane|wierni przywróceni modlitwą (wszystkie religie).
+# kataklizmy (z przejściami zarazy)|zmarli w nich|modlitwy|wysłuchane|wierni przywróceni modlitwą (wszystkie religie)|
+# religia:nawrócone prowincje:w tym przez kulturę:święta, po przecinku (schizmy razem jako "schism").
 
-const MODES: Array[String] = ["passive", "builder", "pious", "both", "active", "goal"]
+const MODES: Array[String] = ["passive", "builder", "pious", "both", "feasting", "active", "goal"]
 const MAX_TURNS := VictoryManager.TURN_LIMIT + 60	# zapas: partia bez wyniku to błąd silnika
 
 # Gracze aktywny i dążący.
@@ -41,6 +43,8 @@ var _saved_up := false	# Religie Arabskie uzbierały już prestiż w tej partii
 # Suma zdarzeń partii, w kolejności kolumn wiersza.
 const TALLY_KINDS: Array[String] = ["battle_losses", "support_losses", "temple_built", "temple_lost"]
 var _tally := {}
+const SCHISMS := "schism"	# wspólna nazwa religii ze schizm w kolumnie nawróceń i świąt
+var _spread := {}	# religia -> [nawrócone, w tym przez kulturę, święta]
 # Kolumny kataklizmów i modlitwy.
 const PRAYER_COLUMNS: Array[String] = ["disasters", "disaster_dead", "prayers", "heard", "restored"]
 
@@ -61,7 +65,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 4 or not MODES.has(args[0]) or not VictoryManager.UNIQUE_VICTORIES.has(args[1]):
-		printerr("użycie: -- passive|builder|pious|both|active|goal RELIGIA ZIARNO_OD ZIARNO_DO")
+		printerr("użycie: -- passive|builder|pious|both|feasting|active|goal RELIGIA ZIARNO_OD ZIARNO_DO")
 		quit(1)
 		return
 	_gs = root.get_node("GameState")
@@ -79,12 +83,13 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 	_saved_up = false
 	for kind: String in TALLY_KINDS + PRAYER_COLUMNS:
 		_tally[kind] = 0
+	_spread.clear()
 	var turns := TurnManager.new()
 	var watcher := RescueWatcher.new()
 	turns.set_ai_override(watcher)
 	while _gs.game_outcome == null and _gs.current_turn < MAX_TURNS:
 		var me: Religion = _gs.get_player_religion()
-		if mode not in ["passive", "pious"] and me.defeated_at_turn == -1:
+		if mode not in ["passive", "pious", "feasting"] and me.defeated_at_turn == -1:
 			_build_temple(me, "builder" if mode == "both" else mode)
 		if mode in ["pious", "both"]:
 			_pray_whenever_possible(me)
@@ -101,20 +106,32 @@ func _play(mode: String, player_id: String, game_seed: int) -> void:
 				if not goal or me.id != DEFENSIVE:
 					_start_war(me, goal)
 			_fight(me, goal)
+		if mode == "feasting":
+			_feast_whenever_possible(me)
+		elif mode == "active" or (mode == "goal" and me.id != ARABIAN):
+			_feast_like_npc(me)
 		if mode in ["active", "goal"]:
 			_resolve_defeats(player_id)
 		turns.process_turn(_gs)
-		_count_events()
+		_count_events(player_id)
 		_count_npc_prayers(player_id, watcher)
 	var outcome: GameOutcome = _gs.game_outcome
 	var winner: String = outcome.winner_id if outcome else "-"
 	var reason: String = outcome.reason if outcome else "-"
-	print("G|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % ([player_id, game_seed, winner, reason,
+	var spread: Array = _spread.keys().map(func(id: String) -> String: return "%s:%d:%d:%d" % ([id] + _spread[id]))
+	print("G|%s|%d|%s|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%s" % ([player_id, game_seed, winner, reason,
 		outcome.end_turn if outcome else MAX_TURNS, int(VictoryManager.UNIQUE_VICTORIES.get(winner, "") == reason)]
-		+ (TALLY_KINDS + PRAYER_COLUMNS).map(func(kind: String) -> int: return _tally[kind])))
+		+ (TALLY_KINDS + PRAYER_COLUMNS).map(func(kind: String) -> int: return _tally[kind]) + [",".join(spread)]))
 
-func _count_events() -> void:
+func _count_events(player_id: String) -> void:
 	for event: Dictionary in _gs.turn_events:
+		if event["kind"] == "converted":
+			var row := _spread_row(event["to_id"])
+			row[0] += 1
+			row[1] += int(event["third_id"] == CultureManager.CONVERSION_TAG)
+		# Święto gracza liczy _feast, bo jego zdarzenie nie przetrwa czyszczenia na początku rozliczenia.
+		elif event["kind"] == CultureManager.FEAST_EVENT and event["from_id"] != player_id:
+			_spread_row(event["from_id"])[2] += 1
 		if _tally.has(event["kind"]):
 			_tally[event["kind"]] += event["amount"] if event["kind"].ends_with("_losses") else 1
 		if event["kind"] in ["disaster_started", "plague_spread"]:
@@ -122,6 +139,32 @@ func _count_events() -> void:
 			_tally["disaster_dead"] += event["amount"]
 		elif event["kind"] == "disaster_losses":
 			_tally["disaster_dead"] += event["amount"]
+
+func _spread_row(religion_id: String) -> Array:
+	var religion: Religion = _gs.get_religion(religion_id)
+	var key := SCHISMS if religion != null and religion.parent_religion_id != "" else religion_id
+	if not _spread.has(key):
+		_spread[key] = [0, 0, 0]
+	return _spread[key]
+
+# Świętujący bierny gracz robi to, gdy tylko może: prowincję wybiera silnik jak dla NPC, ale bez zapasu
+# prestiżu i bez losu.
+func _feast_whenever_possible(me: Religion) -> void:
+	var prestige := me.prestige
+	me.prestige += CultureManager.NPC_FEAST_RESERVE	# tylko na czas wyboru, żeby zapas nie blokował
+	var province_id := _ai.choose_feast_province(_gs, me)
+	me.prestige = prestige
+	_feast(me, province_id)
+
+# Aktywny i dążący gracz świętują tak jak NPC (TurnManager._npc_feast); religia bez kultury nie ma gdzie.
+func _feast_like_npc(me: Religion) -> void:
+	var province_id := _ai.choose_feast_province(_gs, me)
+	if province_id != "" and _ai.should_feast():
+		_feast(me, province_id)
+
+func _feast(me: Religion, province_id: String) -> void:
+	if province_id != "" and CultureManager.new().start_feast(_gs, me.id, province_id):
+		_spread_row(me.id)[2] += 1
 
 # Po rozliczeniu: kto się w nim modlił i czy został wysłuchany (wtedy licznik niewysłuchanych jest zerem).
 func _count_npc_prayers(player_id: String, watcher: RescueWatcher) -> void:
