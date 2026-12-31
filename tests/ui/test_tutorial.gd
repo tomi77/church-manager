@@ -387,6 +387,66 @@ func test_the_list_stays_clear_of_alerts_map_buttons_and_the_screen_edge() -> vo
 		var scroll: ScrollContainer = _list().get_node("%Scroll")
 		assert_lte(_list().get_node("%Rows").size.y, scroll.size.y + 0.5, religion_id + ": bez przewijania")
 
+# --- miejsce pod listą ---
+
+const TOWN_HALF := Vector2(18, 16)
+
+func _map() -> MapView:
+	return _shell.get_node("%MapTab").get_node("%MapView")
+
+func _town_rect(id: String) -> Rect2:
+	var at := _map().global_position + _map().to_view(MapGeometry.shared().town(id))
+	return Rect2(at - TOWN_HALF, TOWN_HALF * 2.0)
+
+func _view() -> Array:
+	return [_map().zoom, _map().to_view(Vector2.ZERO)]
+
+func test_the_list_stands_off_the_left_edge() -> void:
+	await _start("islam")
+	assert_eq(_list().global_position.x, FirstSteps.MARGIN)
+
+func test_no_town_hides_under_the_list() -> void:
+	for religion_id: String in TASKS:
+		await _start(religion_id)
+		var rect := _list().get_global_rect()
+		assert_almost_eq(_map().free_room().position.x, rect.end.x, 1.0, religion_id)
+		for province: Province in _state.province_graph.provinces_with_owner(religion_id):
+			assert_false(rect.intersects(_town_rect(province.id)), "%s, start: %s" % [religion_id, province.id])
+		for province: Province in _state.province_graph.all_provinces():
+			_map().get_node_for_id(province.id).get_node("%ClickArea").grab_focus()
+			assert_false(_list().get_global_rect().intersects(_town_rect(province.id)),
+				"%s, fokus: %s" % [religion_id, province.id])
+		_map().show_home()
+		for province: Province in _state.province_graph.provinces_with_owner(religion_id):
+			assert_false(rect.intersects(_town_rect(province.id)), "%s, Moje ziemie: %s" % [religion_id, province.id])
+
+func test_collapsing_and_closing_the_list_leave_the_map_alone() -> void:
+	for button: String in ["CollapseButton", "CloseButton"]:
+		await _start("islam")
+		# Gracz przesuwa mapę do końca w prawo, więc lewy brzeg świata leży tuż za listą.
+		_map().pan(Vector2(5000, 0))
+		var view := _view()
+		assert_gt(_map().to_view(Vector2.ZERO).x, 1.0, "warunek testu: pas pod listą")
+		_click(_list().get_node("%" + button))
+		await InputGuard.wait_out(_shell)
+		assert_eq(_map().free_room().position.x, 0.0, button)
+		_shell.refresh()
+		await _settle()
+		assert_eq(_view(), view, button)
+		# Odsunięty z powrotem pas już nie wraca.
+		_map().pan(Vector2(-5000, 0))
+		_map().pan(Vector2(5000, 0))
+		assert_almost_eq(_map().to_view(Vector2.ZERO).x, 0.0, 0.5, button)
+
+func test_the_list_takes_no_room_when_it_is_hidden() -> void:
+	await _start("islam")
+	_shell.set_current_tab("faith")
+	assert_eq(_map().free_room().position.x, 0.0)
+	_shell.set_current_tab("map")
+	assert_gt(_map().free_room().position.x, 0.0)
+	_shell.get_node("%MapTab").open_province("mekka")
+	assert_eq(_map().free_room().position.x, 0.0)
+
 # --- menu gry ---
 
 func test_the_menu_reopens_the_list_with_its_progress() -> void:
@@ -434,7 +494,9 @@ func test_the_welcome_window_tells_who_how_and_what_threatens() -> void:
 	var vm := VictoryManager.new()
 	assert_string_contains(text.call("GoalLabel"), vm.victory_rule("slavic_sacred_groves", _state))
 	assert_string_contains(text.call("GoalLabel"), str(VictoryManager.UNIQUE_VICTORY_TURNS_REQUIRED))
-	assert_string_contains(text.call("MissingLabel"), "7 z %d" % VictoryManager.SLAVIC_PROVINCES_REQUIRED)
+	assert_string_contains(text.call("MissingLabel"),
+		"ziem: masz 7 prowincji z %d" % VictoryManager.SLAVIC_PROVINCES_REQUIRED)
+	assert_string_contains(text.call("MissingLabel"), TutorialTexts.OTHER_VICTORIES)
 	for number: int in [TurnManager.NPC_GRACE_TURNS, VictoryManager.ELIMINATION_TURNS_REQUIRED,
 			VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED, VictoryManager.TURN_LIMIT - 1]:
 		assert_string_contains(text.call("ThreatsLabel"), str(number))
@@ -445,7 +507,8 @@ func test_the_missing_part_of_the_goal_follows_the_state() -> void:
 	assert_string_contains(TutorialTexts.missing_text(state), mecca.display_name)
 	mecca.change_owner("islam")
 	assert_false(mecca.display_name in TutorialTexts.missing_text(state))
-	assert_string_contains(TutorialTexts.missing_text(state), "2 z %d" % VictoryManager.ISLAM_PROVINCES_REQUIRED)
+	assert_string_contains(TutorialTexts.missing_text(state),
+		"ziem: masz 2 prowincje z %d" % VictoryManager.ISLAM_PROVINCES_REQUIRED)
 
 func test_only_a_new_game_on_turn_one_is_welcomed() -> void:
 	UserSettings.path_override = PATH

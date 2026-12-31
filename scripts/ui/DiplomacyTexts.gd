@@ -110,19 +110,21 @@ static func missionaries(state: Node, player_id: String, target_id: String) -> S
 			return "Napięcie za wysokie (>%d)." % int(DiplomacyManager.BLOCK_TENSION_FOR_DIALOGUE)
 		"refused":
 			return "Odmówili, a napięcie wzrosło o %d. Kolejna próba od tury %d." % [int(DiplomacyManager.MISSIONARIES_REFUSAL_TENSION),
-				dm.get_or_create_relation(state, player_id, target_id).envoy_turn + DiplomacyManager.MISSIONARIES_RETRY_TURNS]
+				dm.get_or_create_relation(state, player_id, target_id).envoy_refused_turns[player_id]
+					+ DiplomacyManager.MISSIONARIES_RETRY_TURNS]
 		"prestige":
 			return _prestige(dm.missionaries_cost(state, player_id, target_id))
 	return _common(reason)
 
-# Co może się stać po wysłaniu posłów; procenty zawsze sumują się do 100.
+# Co może się stać po wysłaniu posłów; procenty zawsze sumują się do 100. Dopóki przyjęcie nie jest pewne,
+# zaokrąglenie nie może tego udawać: nieufność i odmowa mają wtedy co najmniej po 1%.
 static func missionaries_effect(state: Node, player_id: String, target_id: String) -> String:
 	var dm := DiplomacyManager.new()
 	var odds := dm.missionaries_odds(dm.get_or_create_relation(state, player_id, target_id).theological_trust)
-	var trusted := roundi(odds["trusted"] * 100.0)
-	if trusted >= 100:
+	if odds["trusted"] >= 1.0:
 		return "Zaufanie rośnie od razu, a za %s mogą przyjść idee." % UIConstants.turns_text(DiplomacyManager.MISSIONARIES_TURNS)
-	var refused := roundi(odds["refused"] * 100.0)
+	var trusted := mini(roundi(odds["trusted"] * 100.0), 98)
+	var refused := maxi(roundi(odds["refused"] * 100.0), 1)
 	return "Zaufają: %d%%. Przyjmą podejrzliwie, bez zmiany zaufania: %d%%. Odmówią: %d%% (napięcie +%d)." % [
 		trusted, 100 - trusted - refused, refused, int(DiplomacyManager.MISSIONARIES_REFUSAL_TENSION)]
 

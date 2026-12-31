@@ -190,6 +190,11 @@ func show_home() -> void:
 	zoom = clampf(minf(usable.x / box.size.x, usable.y / box.size.y), min_zoom(), min_zoom() * MAX_ZOOM_RATIO * 0.5)
 	_offset = box.get_center() - room.get_center() / zoom
 	_apply_view()
+	at_home = true
+
+func _on_left_grew() -> void:
+	if at_home and state != null:
+		show_home()
 
 func _ensure_home_view() -> void:
 	if size.x > 0.0 and size.y > 0.0 and _view_owner != state.player_religion_id:

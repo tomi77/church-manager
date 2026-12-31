@@ -21,6 +21,8 @@ extends Resource
 @export var envoy_outcome: String = ""			# "" = nie było | "trusted" | "wary" | "refused"
 @export var envoy_sender_id: String = ""
 @export var envoy_turn: int = -1
+# Tura ostatniej odmowy według wysyłającego: odpowiedź drugiej strony nie kasuje mu przerwy.
+@export var envoy_refused_turns: Dictionary = {}	# id religii → tura
 
 # Zwraca faktyczną zmianę po obcięciu do 0–100; zmiana o 0 niczego nie zapisuje.
 func change_trust(delta: float, reason: String, actor_id: String, turn: int) -> float:

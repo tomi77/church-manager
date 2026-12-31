@@ -385,8 +385,8 @@ Posłów (u pogan gości z darami) można wysłać przy każdym zaufaniu. To pod
 
 | Zaufanie | Koszt* | Zaufają: zaufanie +10 | Podejrzliwi: zaufanie bez zmian, wymiana trwa | Odmówią: napięcie +5, koszt przepada |
 |---|---|---|---|---|
-| 5 | 23 ⚑ | 41% | 29,5% | 29,5% |
-| 20 | 15 ⚑ | 61% | 19,5% | 19,5% |
+| 5 | 23 ⚑ | 42% | 29% | 29% |
+| 20 | 15 ⚑ | 61% | 19% | 20% |
 | 30 | 10 ⚑ | 74% | 13% | 13% |
 | 50 i więcej | 10 ⚑ | 100% | – | – |
 

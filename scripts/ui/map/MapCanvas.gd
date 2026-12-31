@@ -33,6 +33,18 @@ var covered_right: float = 0.0:	# szerokość okna, które zasłania prawy brzeg
 		covered_right = value
 		if not area_ids().is_empty():
 			_apply_view()
+var covered_left: float = 0.0:	# szerokość listy, która zasłania lewy brzeg
+	set(value):
+		if is_equal_approx(value, covered_left):
+			return
+		var grew := value > covered_left
+		if not grew:	# mapy ustawionej przez gracza nie cofamy: pas po liście zostaje, dopóki sam go nie zsunie
+			_left_slack = maxf(_left_slack, -_offset.x * zoom)
+		covered_left = value
+		if not area_ids().is_empty():
+			if grew:
+				_on_left_grew()
+			_apply_view()
 var covered_top: float = 0.0:	# wysokość paska, który zasłania górny brzeg
 	set(value):
 		covered_top = value
@@ -50,6 +62,8 @@ var alerts_height: float = 0.0:	# ostrzeżenia pod paskiem: mapa sięga pod nie,
 
 var fill_alpha: float = 0.27	# krycie koloru właściciela na terenie
 
+var at_home: bool = false	# widok startowy, którego gracz jeszcze nie ruszył
+var _left_slack: float = 0.0	# pusty pas po schowanej liście, w punktach widoku
 var _offset := Vector2.ZERO		# punkt mapy w lewym górnym rogu widoku
 var _pressed_at := Vector2.INF
 var _clicked_at := Vector2.INF	# punkt widoku, tylko na czas wyboru obszaru myszą
@@ -164,19 +178,22 @@ func min_zoom() -> float:
 
 # Część widoku, której nic nie zasłania.
 func free_room() -> Rect2:
-	return Rect2(0.0, covered_top, size.x - covered_right, size.y - covered_top)
+	return Rect2(covered_left, covered_top, size.x - covered_left - covered_right, size.y - covered_top)
 
 func zoom_at(point: Vector2, factor: float) -> void:
+	at_home = at_home and factor == 1.0
 	var anchor := to_map(point)
 	zoom = clampf(zoom * factor, min_zoom(), min_zoom() * MAX_ZOOM_RATIO)
 	_offset = anchor - point / zoom
 	_apply_view()
 
 func pan(by: Vector2) -> void:
+	at_home = at_home and by == Vector2.ZERO
 	_offset -= by / zoom
 	_apply_view()
 
 func show_whole_map() -> void:
+	at_home = false
 	zoom = min_zoom()
 	var room := Rect2(0.0, covered_top, size.x, size.y - covered_top)
 	_offset = MapGeometry.shared().size * 0.5 - room.get_center() / zoom
@@ -223,8 +240,9 @@ func _apply_view() -> void:
 	var room := free_room()
 	# Spod ostrzeżeń mapę wysuwa się tylko dla miasta obok panelu; po jego zamknięciu nie zostaje pusty pas.
 	var slack := alerts_height if covered_right > 0.0 else 0.0
-	var first := -(room.position + Vector2(0.0, slack)) / zoom
+	var first := -Vector2(maxf(covered_left, _left_slack), room.position.y + slack) / zoom
 	_offset = _offset.clamp(first, (MapGeometry.shared().size - room.end / zoom).max(first))
+	_left_slack = clampf(-_offset.x * zoom, 0.0, _left_slack)
 	_content.scale = Vector2.ONE * zoom
 	_content.position = -_offset * zoom
 	# Grubość linii zmienia się skokami, żeby nie rysować mapy od nowa przy każdym ruchu kółka.
@@ -238,6 +256,10 @@ func _apply_view() -> void:
 	_near_symbols.visible = near > 0.0
 	_people.peace_alpha = near
 	_on_view_changed(near)
+
+# Lista nad mapą urosła; MapView ustawia wtedy od nowa nietknięty widok startowy.
+func _on_left_grew() -> void:
+	pass
 
 # ---------- wejście ----------
 

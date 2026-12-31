@@ -73,6 +73,7 @@ func _ready() -> void:
 	_header.turn_ended.connect(_on_turn_ended)
 	_header.menu_requested.connect(_open_menu)
 	_first_steps.task_chosen.connect(_on_task_chosen)
+	_first_steps.layout_changed.connect(func() -> void: _map_tab.set_covered_left(_first_steps.covered_width()))
 	# Pod zamkniętą listą leży mapa.
 	_first_steps.dismissed.connect(func() -> void: _block_input_to(_tab_bar.buttons()[0]))
 	_faith_tab.state_changed.connect(_on_world_state_changed)

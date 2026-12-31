@@ -6,8 +6,10 @@ extends PanelContainer
 
 signal task_chosen(task: Dictionary)
 signal dismissed
+signal layout_changed	# zmieniło się to, ile mapy zasłania
 
 const WIDTH: float = 340.0
+const MARGIN: float = 12.0	# od lewej krawędzi ekranu
 
 var state: Node = null
 var done: Dictionary = {}	# id zadania → true; raz odhaczone zostaje
@@ -103,6 +105,10 @@ func default_button() -> Button:
 			return row["button"]
 	return _close
 
+# Pas mapy od lewej krawędzi, którego nie widać spod rozwiniętej listy.
+func covered_width() -> float:
+	return MARGIN + size.x if visible and not collapsed else 0.0
+
 # Miejsce pod ostrzeżeniami i nad przyciskami mapy.
 func fit(top: float, bottom: float) -> void:
 	_top = top
@@ -112,6 +118,7 @@ func fit(top: float, bottom: float) -> void:
 func _render() -> void:
 	visible = state != null and not _rows_by_id.is_empty() and not closed and not _blocked
 	if not visible:
+		emit_signal("layout_changed")
 		return
 	_title.text = "Pierwsze kroki (%d/%d)" % [done.size(), _rows_by_id.size()]
 	_collapse.text = "▸" if collapsed else "▾"
@@ -138,9 +145,11 @@ func _fit() -> void:
 	var head: float = get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
 	var content: float = _rows.get_combined_minimum_size().y
 	_scroll.custom_minimum_size.y = 0.0 if collapsed else clampf(_bottom - _top - head, 0.0, content)
+	offset_left = MARGIN
 	offset_top = _top
 	offset_bottom = _top
 	size = Vector2(WIDTH, 0.0)
+	emit_signal("layout_changed")
 
 func _toggle() -> void:
 	collapsed = not collapsed

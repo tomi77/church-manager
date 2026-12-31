@@ -17,6 +17,7 @@ const NO_PROVINCE_TASK: Array[String] = ["arabian_paganism"]
 const DOCTRINE_TASK: Array[String] = ["arabian_paganism", "coptic_christianity"]
 
 const SHORT_OF_PRESTIGE := "Brakuje prestiżu: wróć, gdy go uzbierasz."
+const OTHER_VICTORIES := "Inne zwycięstwa, dla każdego: dominacja terytorialna, hegemonia prestiżu i Święta Ziemia."
 
 static func task_ids(state: Node) -> Array[String]:
 	var player: Religion = state.get_player_religion()
@@ -102,7 +103,7 @@ static func _province_task(state: Node, player: Religion) -> Dictionary:
 		return _task("Obejrzyj prowincję", "Przy Twoich ziemiach nie ma teraz obcej prowincji.", 0, "")
 	var province: Province = state.province_graph.get_province(wanted[0])
 	var gaps := VictoryManager.new().goal_gaps(VictoryManager.UNIQUE_VICTORIES[player.id], player, state)
-	var why := "Bez niej nie wygrasz."
+	var why := "Potrzebna do Twojego zwycięstwa."
 	if not province.id in gaps["missing"]:
 		var short: int = gaps["total"] - gaps["lands"]
 		why = "Do zwycięstwa brakuje Ci jeszcze %d prowincji. Tu, przy granicy, jest najmniej wiernych." % short \
@@ -145,7 +146,7 @@ static func _envoy_task(state: Node, player: Religion) -> Dictionary:
 		var why := "Nie ma teraz do kogo." if blocked == null \
 				else "%s. %s" % [blocked.display_name, DiplomacyTexts.missionaries(state, player.id, blocked.id)]
 		return _task(title, why, 0, "")
-	return _placed(title, "%s. Przyjęcie podnosi zaufanie, a bez niego nie ma sojuszu." % best.display_name,
+	return _placed(title, "%s. Przyjęcie podnosi zaufanie, a ono otwiera drogę do sojuszu." % best.display_name,
 			best_cost, player, "religion", best.id)
 
 # Wolimy prowincję potrzebną do zwycięstwa, potem tę z najmniejszą liczbą wiernych.
@@ -267,7 +268,7 @@ static func welcome(state: Node) -> Dictionary:
 		"trait": TraitTexts.line(player),
 		"goal": "Utrzymaj przez %d tur: %s. Liczą się też ziemie Twoich wasali." \
 				% [vm.victory_turns_required(reason), vm.victory_rule(reason, state)],
-		"missing": missing_text(state),
+		"missing": "%s\n%s" % [missing_text(state), OTHER_VICTORIES],
 		"threats": threats_text(state),
 	}
 
@@ -282,7 +283,7 @@ static func missing_text(state: Node) -> String:
 	if not gaps["missing"].is_empty():
 		lines.append("prowincji: %s" % UIConstants.province_names(gaps["missing"], state))
 	if gaps["lands"] < gaps["total"]:
-		lines.append("łącznej liczby prowincji: masz %d z %d" % [gaps["lands"], gaps["total"]])
+		lines.append("ziem: masz %s z %d" % [_provinces(gaps["lands"]), gaps["total"]])
 	if not gaps["axes"].is_empty():
 		lines.append("doktryny: %s" % ", ".join(gaps["axes"].map(func(axis: Array) -> String:
 			return "%s (masz %s)" % [_axis_text(axis), UIConstants.format_number(player.get_axis(axis[0]))])))
@@ -303,7 +304,7 @@ static func threats_text(state: Node) -> String:
 		attacks.append("kaznodzieje")
 	attacks.append(ActionNames.lower(player.id, "interdict"))
 	return "\n".join([
-		"• Przez pierwsze %d tur nikt nie wypowie Ci wojny ani nie zacznie nawracać Twoich ziem. Ochronę u danej religii kończy Twój atak na nią (%s)." \
+		"• Przez pierwsze %d tur nikt nie wypowie Ci wojny ani nie nawróci Twoich ziem. Ochronę u danej religii kończy Twój atak na nią (%s)." \
 				% [TurnManager.NPC_GRACE_TURNS, ", ".join(attacks)],
 		"• Przegrasz po %d turach bez żadnej prowincji, po %d turach z patronem albo gdy trzy frakcje naraz buntują się przez %d tury." \
 				% [VictoryManager.ELIMINATION_TURNS_REQUIRED, VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED,
@@ -311,7 +312,7 @@ static func threats_text(state: Node) -> String:
 		"• Rywale też mają swoje cele. Po turze %d wygrywa najwyższy prestiż." % (VictoryManager.TURN_LIMIT - 1),
 	])
 
-# „Masz 1 prowincję / 4 prowincje / 7 prowincji”.
+# „1 prowincję / 4 prowincje / 7 prowincji”, po „masz”.
 static func _provinces(n: int) -> String:
 	var teen := n % 100 >= 12 and n % 100 <= 14
 	if n == 1:

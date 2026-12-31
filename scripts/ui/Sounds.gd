@@ -21,12 +21,18 @@ var _queued: String = ""
 var _click_player := AudioStreamPlayer.new()
 var _effect_player := AudioStreamPlayer.new()
 
+# Scena główna wchodzi do drzewa zaraz po autoloadach, jeszcze przed ich _ready: nasłuch musi ruszyć już tutaj,
+# a przyciski, które są w drzewie wcześniej, trzeba przejść osobno.
+func _enter_tree() -> void:
+	get_tree().node_added.connect(_on_node_added)
+	for node: Node in get_tree().root.find_children("*", "BaseButton", true, false):
+		_on_node_added(node)
+
 func _ready() -> void:
 	_silent = UserSettings.tool_run()
 	add_child(_click_player)
 	add_child(_effect_player)
 	reload()
-	get_tree().node_added.connect(_on_node_added)
 
 func reload() -> void:
 	var settings := UserSettings.load_settings()

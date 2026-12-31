@@ -79,6 +79,31 @@ func test_a_refusal_costs_prestige_and_tension_and_blocks_the_sender_for_3_turns
 	gs.current_turn = 4
 	assert_eq(dm.missionaries_block_reason(gs, SLAVS, WEST), "")
 
+func test_each_side_keeps_its_own_pause_after_a_refusal() -> void:
+	assert_true(dm.send_missionaries(gs, SLAVS, WEST, _rng_for("refused")))
+	gs.current_turn = 2
+	assert_true(dm.send_missionaries(gs, WEST, SLAVS, _rng_for("trusted")))
+	gs.missionary_missions.clear()
+	assert_eq(dm.missionaries_block_reason(gs, SLAVS, WEST), "refused", "cudzy posłowie nie kasują przerwy")
+	assert_eq(DiplomacyTexts.missionaries(gs, SLAVS, WEST), "Odmówili, a napięcie wzrosło o 5. Kolejna próba od tury 4.")
+	rel.theological_trust = 20.0
+	assert_true(dm.send_missionaries(gs, WEST, SLAVS, _rng_for("refused")))
+	gs.current_turn = 4
+	assert_eq(dm.missionaries_block_reason(gs, SLAVS, WEST), "")
+	assert_eq(dm.missionaries_block_reason(gs, WEST, SLAVS), "refused")
+	assert_string_ends_with(DiplomacyTexts.missionaries(gs, WEST, SLAVS), "od tury 5.")
+
+# Pewne przyjęcie tylko przy pełnej szansie; inaczej każdy wynik ma co najmniej 1%.
+func test_the_effect_text_is_certain_only_when_the_odds_are() -> void:
+	rel.theological_trust = 49.7
+	assert_eq(DiplomacyTexts.missionaries_effect(gs, SLAVS, WEST),
+		"Zaufają: 98%. Przyjmą podejrzliwie, bez zmiany zaufania: 1%. Odmówią: 1% (napięcie +5).")
+	rel.theological_trust = 50.0
+	assert_string_starts_with(DiplomacyTexts.missionaries_effect(gs, SLAVS, WEST), "Zaufanie rośnie od razu")
+	rel.theological_trust = 5.0
+	assert_string_starts_with(DiplomacyTexts.missionaries_effect(gs, SLAVS, WEST), "Zaufają: 42%.")
+	assert_string_contains(DiplomacyTexts.missionaries_effect(gs, SLAVS, WEST), "zaufania: 29%. Odmówią: 29%")
+
 func test_the_summary_tells_how_the_player_received_envoys() -> void:
 	gs.record_event("missionaries_wary", WEST, SLAVS)
 	gs.record_event("missionaries_refused", WEST, SLAVS, "", 5)

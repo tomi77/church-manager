@@ -51,6 +51,10 @@ func set_covered_top(height: float) -> void:
 func set_covered_right(width: float) -> void:
 	_map_view.covered_right = width
 
+# Lista „Pierwsze kroki” nad lewym brzegiem mapy.
+func set_covered_left(width: float) -> void:
+	_map_view.covered_left = width
+
 # Religia wybrana w oknie Świat; "" = okno zamknięte.
 func show_religion(religion_id: String) -> void:
 	_map_view.show_religion(religion_id)

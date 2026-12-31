@@ -477,8 +477,7 @@ func missionaries_block_reason(state: Node, source_id: String, target_id: String
 	var rel := get_or_create_relation(state, source_id, target_id)
 	if rel.military_tension > BLOCK_TENSION_FOR_DIALOGUE:
 		return "tension"
-	if rel.envoy_outcome == "refused" and rel.envoy_sender_id == source_id \
-			and state.current_turn < rel.envoy_turn + MISSIONARIES_RETRY_TURNS:
+	if state.current_turn < rel.envoy_refused_turns.get(source_id, -MISSIONARIES_RETRY_TURNS) + MISSIONARIES_RETRY_TURNS:
 		return "refused"
 	return "prestige" if source.prestige < missionaries_cost(state, source_id, target_id) else ""
 
@@ -514,6 +513,7 @@ func send_missionaries(state: Node, source_id: String, target_id: String, rng: R
 	rel.envoy_sender_id = source_id
 	rel.envoy_turn = state.current_turn
 	if outcome == "refused":
+		rel.envoy_refused_turns[source_id] = state.current_turn
 		rel.military_tension = clampf(rel.military_tension + MISSIONARIES_REFUSAL_TENSION, 0.0, 100.0)
 		state.record_event("missionaries_refused", source_id, target_id, "", roundi(MISSIONARIES_REFUSAL_TENSION))
 		return true

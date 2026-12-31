@@ -141,6 +141,16 @@ func test_a_button_added_during_the_game_clicks_and_a_disabled_one_is_silent() -
 	await _settle()
 	assert_eq(Sounds.play_count, 0)
 
+# Scena główna jest w drzewie, zanim autoload jest gotowy.
+func test_a_button_that_was_there_first_clicks_too() -> void:
+	var button := Button.new()
+	add_child_autofree(button)
+	var late: Node = SoundsScript.new()
+	add_child_autofree(late)
+	button.pressed.emit()
+	await _settle()
+	assert_eq([late.last_played, late.play_count], ["click", 1])
+
 func test_mute_and_zero_volume_are_silence() -> void:
 	Sounds.set_muted(true)
 	Sounds.play("war")
