@@ -7,4 +7,4 @@
 - [x] **Teksty:** podsumowanie tury (tylko pomoc dla gracza), powód zmiany zaufania w oknie Świat.
 - [x] **Mapa:** scenka `aid`, grupka idzie z miasta do miasta i nie wraca.
 - [x] **Pomiar i dokumenty:** tryb `helping` w `tools/balance`, README, `CLAUDE.md`.
-- [ ] **Na końcu:** zrzuty z okna gry, pomiar gotowej gry, jedna recenzja.
+- [x] **Na końcu:** zrzuty z okna gry, pomiar gotowej gry, jedna recenzja.

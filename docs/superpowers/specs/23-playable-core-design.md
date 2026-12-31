@@ -1508,6 +1508,8 @@ NPC pomaga, gdy ufa właścicielowi powyżej 20, z szansą 25% na turę i prowin
 
 Wojen nie ubywa, Słowianie nie są za mocni. Do etapu 11: Bizancjum przy dążącym graczu 24% zamiast 17%.
 
+**Gotowa gra** (350 partii na tryb, zero błędów): bierny mediana 117, Bizancjum 26%; bierny, który pomaga, 114,5, Bizancjum 26%; wojujący 114,5, Zoroastryzm 33%; dążący 103, Zoroastryzm 31%, Bizancjum 22%. Pomocy na partię: 14, z pomagającym graczem 31.
+
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 
 Zmiana z 2026-12-29: stroimy dwa razy, zgrubnie na końcu 9b i dokładnie w 11, po testach z ludźmi. Ogłoszenia (pozycja 7) powstają w 9c, po zgrubnym strojeniu.
