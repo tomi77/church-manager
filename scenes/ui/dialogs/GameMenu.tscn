@@ -32,6 +32,10 @@ unique_name_in_owner = true
 text = "Wróć do gry"
 theme_type_variation = &"PrimaryButton"
 
+[node name="FirstStepsButton" type="Button" parent="Center/Panel/MenuPage"]
+unique_name_in_owner = true
+text = "Pierwsze kroki"
+
 [node name="EndGameButton" type="Button" parent="Center/Panel/MenuPage"]
 unique_name_in_owner = true
 text = "Zakończ partię"

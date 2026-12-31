@@ -1,9 +1,10 @@
 class_name GameMenu
 extends Control
 
-# Menu gry: powrót, zakończenie partii i wyjście (spec 26). Pyta w tym samym okienku, bo partii nie da się odzyskać.
+# Menu gry: powrót, „Pierwsze kroki”, zakończenie partii i wyjście (spec 26). Pyta w tym samym okienku, bo partii nie da się odzyskać.
 
 signal resumed
+signal first_steps_chosen
 signal page_changed	# pod kursorem leżą teraz inne przyciski
 signal end_game_chosen
 signal quit_chosen
@@ -12,6 +13,7 @@ signal quit_chosen
 static var quit_available: bool = not OS.has_feature("web")
 
 var needs_confirmation: bool = true	# rozstrzygnięta partia nie ma czego stracić
+var first_steps_available: bool = true	# po końcu gry i po klęsce nie ma listy
 
 var _chosen: String = ""	# sygnał, który wyśle przycisk potwierdzenia
 
@@ -25,6 +27,8 @@ var _chosen: String = ""	# sygnał, który wyśle przycisk potwierdzenia
 func _ready() -> void:
 	%BackgroundDim.color = UIConstants.COLOR_MODAL_DIM
 	_resume.pressed.connect(func() -> void: emit_signal("resumed"))
+	%FirstStepsButton.pressed.connect(func() -> void: emit_signal("first_steps_chosen"))
+	%FirstStepsButton.visible = first_steps_available
 	%EndGameButton.pressed.connect(_choose.bind("end_game_chosen", "Zakończyć partię?", %EndGameButton.text))
 	%QuitButton.pressed.connect(_choose.bind("quit_chosen", "Wyjść z gry?", %QuitButton.text))
 	%QuitButton.visible = quit_available

@@ -1,0 +1,39 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/map/FirstSteps.gd" id="1"]
+
+[node name="FirstSteps" type="PanelContainer"]
+script = ExtResource("1")
+offset_left = 12.0
+offset_right = 352.0
+theme_type_variation = &"MapPanel"
+
+[node name="Frame" type="VBoxContainer" parent="."]
+
+[node name="TitleRow" type="HBoxContainer" parent="Frame"]
+
+[node name="TitleLabel" type="Label" parent="Frame/TitleRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 18
+
+[node name="CollapseButton" type="Button" parent="Frame/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 28)
+
+[node name="CloseButton" type="Button" parent="Frame/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 28)
+tooltip_text = "Zamknij listę (wrócisz do niej z menu gry)"
+text = "×"
+
+[node name="Scroll" type="ScrollContainer" parent="Frame"]
+unique_name_in_owner = true
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Rows" type="VBoxContainer" parent="Frame/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 6

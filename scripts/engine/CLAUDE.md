@@ -79,7 +79,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 - Religia z patronem nie przyjmuje wasali.
 - Limit misjonarzy liczy wymiany według `MissionaryMission.initiator_id`.
 - Od etapu 9c-2 zaufanie nie blokuje wymiany posłów: koszt daje `missionaries_cost`, szanse `missionaries_odds`, a wynik (`trusted` / `wary` / `refused`) zostaje w `RelationState.envoy_outcome`. `send_missionaries` zwraca true także przy odmowie. Od zaufania 50 wynik jest pewny, więc test, który nie bada losu, ustawia co najmniej tyle. NPC wysyła dopiero powyżej `AIManager.AI_ENVOY_MIN_TRUST`; bez tego balans się psuje (pomiar w specu 23).
-- Do własnego zwycięstwa liczą się ziemie bezpośrednich, niepokonanych wasali (`VictoryManager._holds_lands`), nie liczba wasali.
+- Do własnego zwycięstwa liczą się ziemie bezpośrednich, niepokonanych wasali (`VictoryManager.goal_gaps`), nie liczba wasali.
 - Nowe zdarzenie w podsumowaniu wymaga tekstu w `TurnSummary._text_from_player` i `_text_to_player`; jeśli powstaje w turze gracza, także wpisu w `PLAYER_TURN_KINDS` (inaczej zniknie przy czyszczeniu); jeśli ma być widoczne między NPC, wpisu w `WORLD_KINDS` i tekstu w `_world_text`.
 - Test z całymi turami, który bada więzi albo zaufanie, wyłącza inicjatywę NPC przez `set_ai_override` (wzór: `NoDiplomacyAI` w `test_diplomacy_manager.gd`).
 
@@ -149,6 +149,7 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 
 - Siedem własnych zwycięstw idzie przez `VICTORY_COUNTERS` i jedną stałą `UNIQUE_VICTORY_TURNS_REQUIRED` (10 tur). Warunki to ziemia (wymienione prowincje i łączna liczba), u części religii także osie, prestiż albo frakcje; wygrana wojna ani liczba wasali nic nie dają.
 - Religia z patronem nie nalicza własnego zwycięstwa; po odejściu od patrona zaczyna od zera.
+- Warunki siedmiu własnych zwycięstw stoją w `VictoryManager.UNIQUE_GOALS`, a `goal_gaps` mówi, czego brakuje; liczy tym licznik i samouczek. Zmiana warunku to wpis w tabeli (nowy rodzaj warunku także w `goal_gaps`, `victory_rule` i `TutorialTexts.missing_text`).
 - Islam zaczyna w Arabii Północnej, Mezopotamia należy do Zoroastryzmu. Test, który potrzebuje dawnego układu, woła `tests/old_start.gd`.
 - Po zmianie liczb albo zachowania NPC zmierz balans: `python3 tools/balance/measure.py passive pious builder both active goal` (350 partii na tryb, około minuty każdy). Cele są w specu 23, „9b-2: zgrubne strojenie”, ostatni pomiar w „Etap 9d-2”. Jeden pomiar waha się o ok. 2,5 punktu procentowego, więc wariantów różniących się o mniej nie porównuj bez `--seeds 100`; medianę blisko granicy celu rozstrzygaj na `--seeds 200` (waha się o kilka tur).
 

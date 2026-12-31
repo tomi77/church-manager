@@ -34,6 +34,7 @@ const ISLAM_MEKKA_ID := "mekka"
 const ISLAM_JERUSALEM_ID := "jerozolima"
 
 const EAST_CHRISTIANITY_IDS: Array[String] = ["konstantynopol", "lewant", "jerozolima", "aleksandria", "rzym"]
+const EAST_CHRISTIANITY_REQUIRED := 5				# wszystkie wymienione
 
 const MANICHAEISM_AXIS_C_REQUIRED := 90.0
 const MANICHAEISM_DISTINCT_SOURCES_REQUIRED := 4
@@ -62,6 +63,7 @@ const COPTIC_CITADEL_IDS: Array[String] = [COPTIC_ALEKSANDRIA_ID, COPTIC_EGIPT_I
 const COPTIC_PROVINCES_REQUIRED := 5					# święte trzy i dwie inne
 const COPTIC_AXIS_D_REQUIRED := 85.0					# axis D (Transcendencja) — Coptic startuje 70, lift +15
 const COPTIC_FACTION_TENSION_MAX := 50.0				# wszystkie 3 frakcje < 50 (poniżej phase 1)
+const COPTIC_FACTIONS_REQUIRED := 3
 
 # === Plan 16: unikalne warunki — Arabian Paganism (Przyjęcie Islamu) ===
 const ARABIAN_MEKKA_ID := "mekka"
@@ -76,6 +78,26 @@ const SLAVIC_SACRED_GROVES_IDS: Array[String] = ["arkona", "gnieszno", "morawy",
 const SLAVIC_PROVINCES_REQUIRED := 11					# siedem gajów i cztery inne
 const SLAVIC_AXIS_A_MAX := 30.0							# anti-dogmatism preserved (start 20, próg 30)
 const SLAVIC_AXIS_B_MAX := 30.0							# anti-hierarchy preserved (start 25, próg 30)
+
+# === Spec 23 etap 9c-2: warunki siedmiu własnych zwycięstw ===
+# "lands" to wymienione prowincje, "total" łączna liczba razem z nimi, "axes" to [oś, próg, czy „co najmniej”].
+# Liczy je goal_gaps, dla licznika i dla samouczka.
+const UNIQUE_GOALS: Dictionary = {
+	"zoroastrianism_renaissance": {"lands": [ZOROASTRIANISM_PERSEPOLIS_ID], "total": ZOROASTRIANISM_PROVINCES_REQUIRED},
+	"coptic_citadel": {"lands": COPTIC_CITADEL_IDS, "total": COPTIC_PROVINCES_REQUIRED,
+		"axes": [["D", COPTIC_AXIS_D_REQUIRED, true]], "factions": COPTIC_FACTIONS_REQUIRED,
+		"tension_below": COPTIC_FACTION_TENSION_MAX},
+	"arabian_submission": {"lands": [ARABIAN_MEKKA_ID], "total": 1,
+		"axes": [["A", ARABIAN_AXIS_A_REQUIRED, true], ["B", ARABIAN_AXIS_B_REQUIRED, true],
+			["C", ARABIAN_AXIS_C_MAX, false], ["D", ARABIAN_AXIS_D_REQUIRED, true]],
+		"factions": ARABIAN_ACTIVE_FACTIONS_REQUIRED},
+	"slavic_sacred_groves": {"lands": SLAVIC_SACRED_GROVES_IDS, "total": SLAVIC_PROVINCES_REQUIRED,
+		"axes": [["A", SLAVIC_AXIS_A_MAX, false], ["B", SLAVIC_AXIS_B_MAX, false]]},
+	"islam_caliphate": {"lands": [ISLAM_MEKKA_ID, ISLAM_JERUSALEM_ID], "total": ISLAM_PROVINCES_REQUIRED},
+	"east_christianity_pentarchy": {"lands": EAST_CHRISTIANITY_IDS, "total": EAST_CHRISTIANITY_REQUIRED},
+	"western_reformation": {"lands": [WESTERN_ROME_ID], "total": WESTERN_PROVINCES_REQUIRED,
+		"prestige": WESTERN_PRESTIGE_REQUIRED},
+}
 
 # === Spec 23 etap 3c: liczniki utrzymania ===
 # Wszystkie liczniki z victory_progress; religion_id == "" oznacza każdą religię.
@@ -416,26 +438,42 @@ func _condition_met(reason: String, religion: Religion, state: Node) -> bool:
 			return renown > 0 and renown >= PRESTIGE_HEGEMONY_RATIO * float(_second_highest_renown(state))
 		"holy_land":
 			return _holds_holy_land(religion, state)
-		"zoroastrianism_renaissance":
-			return _holds_lands(religion, [ZOROASTRIANISM_PERSEPOLIS_ID], ZOROASTRIANISM_PROVINCES_REQUIRED, state)
 		"hindu_dharma":
 			return _owned_count(religion, state) >= HINDU_PROVINCES_REQUIRED
-		"islam_caliphate":
-			return _holds_lands(religion, [ISLAM_MEKKA_ID, ISLAM_JERUSALEM_ID], ISLAM_PROVINCES_REQUIRED, state)
-		"western_reformation":
-			return religion.prestige >= WESTERN_PRESTIGE_REQUIRED \
-					and _holds_lands(religion, [WESTERN_ROME_ID], WESTERN_PROVINCES_REQUIRED, state)
-		"east_christianity_pentarchy":
-			return _holds_lands(religion, EAST_CHRISTIANITY_IDS, EAST_CHRISTIANITY_IDS.size(), state)
-		"coptic_citadel":
-			return _holds_citadel(religion, state)
-		"arabian_submission":
-			return _holds_submission(religion, state)
-		"slavic_sacred_groves":
-			return _holds_lands(religion, SLAVIC_SACRED_GROVES_IDS, SLAVIC_PROVINCES_REQUIRED, state) \
-					and religion.get_axis("A") <= SLAVIC_AXIS_A_MAX \
-					and religion.get_axis("B") <= SLAVIC_AXIS_B_MAX
-	return false
+	return UNIQUE_GOALS.has(reason) and goal_gaps(reason, religion, state)["met"]
+
+# Czego religii brakuje teraz do własnego zwycięstwa; reason musi być w UNIQUE_GOALS. Klucze: "met", "patron",
+# "missing" (wymienione prowincje, których nie ma), "lands" i "total" (ile liczy się ziem i ile trzeba), "axes" (tylko
+# niespełnione wpisy z UNIQUE_GOALS), "prestige", "factions" i "tension_below" (wymagana wartość, 0 = spełnione).
+# Ziemie liczą się własne oraz bezpośrednich, niepokonanych wasali (spec 23, 9b-2). Kto sam ma patrona, niczego nie
+# nalicza, więc jednej ziemi nie liczą dwie religie.
+func goal_gaps(reason: String, religion: Religion, state: Node) -> Dictionary:
+	var goal: Dictionary = UNIQUE_GOALS[reason]
+	var lands := _realm_lands(religion, state)
+	# Prowincja spoza mapy nie trafi na listę, więc warunek z nią jest niespełniony.
+	var missing: Array[String] = []
+	for id: String in goal["lands"]:
+		if not id in lands:
+			missing.append(id)
+	var axes: Array = goal.get("axes", []).filter(func(axis: Array) -> bool:
+		var value := religion.get_axis(axis[0])
+		return value < axis[1] if axis[2] else value > axis[1])
+	var tension_below: float = goal.get("tension_below", 0.0)
+	var calm: bool = tension_below == 0.0 \
+			or religion.factions.all(func(f: Faction) -> bool: return f.tension < tension_below)
+	var gaps := {
+		"patron": religion.suzerain_id != "",
+		"missing": missing,
+		"lands": lands.size(),
+		"total": goal["total"],
+		"axes": axes,
+		"prestige": 0 if religion.prestige >= goal.get("prestige", 0) else goal["prestige"],
+		"factions": 0 if religion.factions.size() >= goal.get("factions", 0) else goal["factions"],
+		"tension_below": 0.0 if calm else tension_below,
+	}
+	gaps["met"] = not gaps["patron"] and missing.is_empty() and gaps["lands"] >= gaps["total"] and axes.is_empty() \
+			and gaps["prestige"] == 0 and gaps["factions"] == 0 and calm
+	return gaps
 
 func _defeat_condition_met(reason: String, religion: Religion, state: Node) -> bool:
 	match reason:
@@ -462,12 +500,7 @@ func _second_highest_renown(state: Node) -> int:
 	prestiges.sort()
 	return prestiges[-2] if prestiges.size() >= 2 else 0
 
-# Ziemie do własnego zwycięstwa: własne oraz bezpośrednich, niepokonanych wasali (spec 23, 9b-2).
-# Kto sam ma patrona, niczego nie nalicza, więc jednej ziemi nie liczą dwie religie.
-# Prowincja spoza mapy nie trafi na listę, więc warunek z nią jest niespełniony.
-func _holds_lands(religion: Religion, required_ids: Array, total: int, state: Node) -> bool:
-	if religion.suzerain_id != "":
-		return false
+func _realm_lands(religion: Religion, state: Node) -> Array[String]:
 	var owners: Array[String] = [religion.id]
 	for other: Religion in state.all_religions():
 		if other.suzerain_id == religion.id and other.defeated_at_turn == -1:
@@ -476,23 +509,7 @@ func _holds_lands(religion: Religion, required_ids: Array, total: int, state: No
 	for province: Province in state.province_graph.all_provinces():
 		if province.owner in owners:
 			lands.append(province.id)
-	return lands.size() >= total and required_ids.all(func(id: String) -> bool: return id in lands)
-
-# Plan 14 §5.5.
-func _holds_citadel(religion: Religion, state: Node) -> bool:
-	return _holds_lands(religion, COPTIC_CITADEL_IDS, COPTIC_PROVINCES_REQUIRED, state) \
-			and religion.get_axis("D") >= COPTIC_AXIS_D_REQUIRED \
-			and religion.factions.size() >= 3 \
-			and religion.factions.all(func(f: Faction) -> bool: return f.tension < COPTIC_FACTION_TENSION_MAX)
-
-# Plan 16 §4.5: Mekka, osie islamskie, komplet frakcji.
-func _holds_submission(religion: Religion, state: Node) -> bool:
-	return _holds_lands(religion, [ARABIAN_MEKKA_ID], 1, state) \
-			and religion.get_axis("A") >= ARABIAN_AXIS_A_REQUIRED \
-			and religion.get_axis("B") >= ARABIAN_AXIS_B_REQUIRED \
-			and religion.get_axis("C") <= ARABIAN_AXIS_C_MAX \
-			and religion.get_axis("D") >= ARABIAN_AXIS_D_REQUIRED \
-			and religion.factions.size() >= ARABIAN_ACTIVE_FACTIONS_REQUIRED
+	return lands
 
 func _ensure_progress_entry(dict: Dictionary, key: String, default: Dictionary) -> void:
 	if not dict.has(key):

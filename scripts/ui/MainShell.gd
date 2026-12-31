@@ -5,6 +5,7 @@ const GameOverDialogScene := preload("res://scenes/ui/dialogs/GameOverDialog.tsc
 const WarDecisionDialogScene := preload("res://scenes/ui/dialogs/WarDecisionDialog.tscn")
 const TurnSummaryDialogScene := preload("res://scenes/ui/dialogs/TurnSummaryDialog.tscn")
 const GameMenuScene := preload("res://scenes/ui/dialogs/GameMenu.tscn")
+const WelcomeDialogScene := preload("res://scenes/ui/dialogs/WelcomeDialog.tscn")
 # Po decyzji pod kursorem ląduje następne okienko albo przycisk okna, a po turze
 # okienko dostaje fokus, więc drugie kliknięcie ani drugi Enter nie mogą w nie trafić.
 const DECISION_CLOSE_GUARD_SEC: float = 0.4
@@ -13,6 +14,7 @@ const WINDOW_MIN_WIDTH: float = 620.0
 const WINDOW_MAX_WIDTH: float = 720.0
 const WINDOW_TITLES: Dictionary = {"faith": "Wiara", "world": "Świat", "factions": "Frakcje"}
 const ALERT_MARGIN: float = 12.0
+const MAP_CONTROLS_HEIGHT: float = 60.0	# przyciski mapy w lewym dolnym rogu (MapView/Controls)
 
 @onready var _header: Header = %Header
 @onready var _tab_bar: UITabBar = %TabBar
@@ -25,6 +27,7 @@ const ALERT_MARGIN: float = 12.0
 @onready var _faith_tab: FaithTab = %FaithTab
 @onready var _world_tab: WorldTab = %WorldTab
 @onready var _factions_tab: FactionsTab = %FactionsTab
+@onready var _first_steps: FirstSteps = %FirstSteps
 
 var state: Node = null
 
@@ -36,6 +39,7 @@ var _war_dialog: WarDecisionDialog = null
 var _defeat_total: int = 0	# ile klęsk gracza było w obecnej serii; 0 = nie ma serii
 var _summary_dialog: TurnSummaryDialog = null
 var _menu: GameMenu = null
+var _welcome: WelcomeDialog = null
 var _focus_before_menu: Control = null
 var _pending_summary: Dictionary = {}	# czeka, aż gracz rozstrzygnie decyzje wojenne
 var _click_blocker: Control = null
@@ -66,6 +70,9 @@ func _ready() -> void:
 	_map_tab.province_defended.connect(func() -> void: _block_input_to(_map_tab.close_button()))
 	_header.turn_ended.connect(_on_turn_ended)
 	_header.menu_requested.connect(_open_menu)
+	_first_steps.task_chosen.connect(_on_task_chosen)
+	# Pod zamkniętą listą leży mapa.
+	_first_steps.dismissed.connect(func() -> void: _block_input_to(_tab_bar.buttons()[0]))
 	_faith_tab.state_changed.connect(_on_world_state_changed)
 	# Pod kursorem ląduje następna idea, a decyzji nie da się cofnąć.
 	_faith_tab.idea_decided.connect(func() -> void: _block_input_to(_faith_tab.page_button()))
@@ -92,7 +99,9 @@ func bind_state(s: Node) -> void:
 	_factions_tab.bind_state(s)
 	if _world_tab.has_method("bind_state"):
 		_world_tab.bind_state(s)
+	_first_steps.bind_state(s)
 	refresh()
+	_welcome_new_game()
 
 func refresh() -> void:
 	_header.refresh()
@@ -107,6 +116,7 @@ func refresh() -> void:
 		_world_tab.refresh()
 	_refresh_game_over_state()
 	_refresh_war_decision()
+	_refresh_first_steps()
 
 func _refresh_game_over_state() -> void:
 	if state == null:
@@ -133,6 +143,7 @@ func _refresh_war_decision() -> void:
 	if _is_decided():
 		_close_war_dialog()
 		_close_summary_dialog()
+		_close_welcome()
 		_pending_summary = {}
 	elif _war_dialog == null:
 		_show_next_war_decision(player)
@@ -153,6 +164,8 @@ func _update_keyboard_lock() -> void:
 	var modal: Control = _active_dialog if _active_dialog != null else _war_dialog
 	if modal == null:
 		modal = _summary_dialog if _summary_dialog != null else _menu
+	if modal == null:
+		modal = _welcome
 	for child: Node in get_children():
 		var control := child as Control
 		if control == null or control == _click_blocker:
@@ -171,8 +184,10 @@ func _update_keyboard_lock() -> void:
 		_war_dialog.focus_first_option()
 	elif _summary_dialog != null:
 		_summary_dialog.focus_close_button()
-	else:
+	elif _menu != null:
 		_menu.focus_default_button()
+	else:
+		_welcome.focus_default_button()
 
 func _show_next_war_decision(player: Religion) -> void:
 	var defeats: Array = state.pending_defeat_events.filter(
@@ -264,7 +279,7 @@ func _on_input_guard_timeout() -> void:
 	_restore_focus()
 
 func _restore_focus() -> void:
-	if _war_dialog != null or _summary_dialog != null:
+	if _war_dialog != null or _summary_dialog != null or _welcome != null:
 		return
 	if _active_dialog == null:
 		if _refocus_end_turn:
@@ -310,14 +325,16 @@ func _quit_game() -> void:
 
 func _open_menu() -> void:
 	if state == null or _click_blocker != null or _active_dialog != null or _war_dialog != null \
-			or _summary_dialog != null or _menu != null:
+			or _summary_dialog != null or _menu != null or _welcome != null:
 		return
 	_focus_before_menu = get_viewport().gui_get_focus_owner()
 	_map_tab.release_press()	# Esc przy wciśniętym przycisku: puszczenie nie otworzy prowincji pod menu
 	_menu = GameMenuScene.instantiate()
 	_menu.needs_confirmation = not _is_decided()
+	_menu.first_steps_available = not _is_decided()
 	add_child(_menu)
 	_menu.resumed.connect(_close_menu)
+	_menu.first_steps_chosen.connect(_on_first_steps_chosen)
 	_menu.page_changed.connect(_block_input_briefly)
 	_menu.end_game_chosen.connect(_on_new_game_pressed)
 	_menu.quit_chosen.connect(_quit_game)
@@ -327,6 +344,63 @@ func _close_menu() -> void:
 	_menu.queue_free()
 	_menu = null
 	_block_input_to(_focus_before_menu)	# pod „Wróć do gry” leży mapa
+
+# ---------- samouczek (spec 23, etap 9c-2) ----------
+
+# Okno powitalne tylko w pierwszej turze nowej partii i dopóki gracz go nie wyłączy.
+func _welcome_new_game() -> void:
+	if state == null or _welcome != null or state.get_player_religion() == null or state.current_turn != 1 \
+			or _is_decided() or not UserSettings.load_settings().show_welcome:
+		return
+	_welcome = WelcomeDialogScene.instantiate()
+	add_child(_welcome)
+	_welcome.bind_state(state)
+	_welcome.closed.connect(_on_welcome_closed)
+	_block_input_briefly()	# drugi klik z ekranu wyboru religii nie może go zamknąć
+
+func _close_welcome() -> void:
+	if _welcome != null:
+		_welcome.queue_free()
+		_welcome = null
+
+func _on_welcome_closed(hide_next: bool) -> void:
+	if hide_next:
+		var settings := UserSettings.load_settings()
+		settings.show_welcome = false
+		settings.save()
+	_close_welcome()
+	_block_input_to(_tab_bar.buttons()[0])	# pod oknem leży mapa
+
+# Lista jest tylko na samej mapie: okno i panel prowincji ją chowają, a po rozstrzygnięciu znika.
+func _refresh_first_steps() -> void:
+	if state == null or state.get_player_religion() == null:
+		return
+	_first_steps.observe()
+	_first_steps.set_blocked(_window.visible or _map_tab.has_open_province() or _is_decided())
+
+func _on_task_chosen(task: Dictionary) -> void:
+	match task["target"]:
+		"province":
+			_go_to(_map_tab.open_province.bind(task["target_id"]), _map_tab.close_button())
+		"religion":
+			_on_navigate_to_diplomacy(task["target_id"])
+		"factions":
+			_go_to(set_current_tab.bind("factions"), _window_close)
+		"faith":
+			_go_to(func() -> void:
+				_faith_tab.show_page(FaithTab.Page.DOCTRINE)
+				set_current_tab("faith"), _window_close)
+
+func _on_first_steps_chosen() -> void:
+	_menu.queue_free()
+	_menu = null
+	_update_keyboard_lock()
+	set_current_tab(UITabBar.MAP)
+	if _map_tab.has_open_province():
+		_map_tab.close_panel()
+	_first_steps.reopen()
+	_refresh_first_steps()
+	_block_input_to(_first_steps.default_button())
 
 func _close_game_over_dialog() -> void:
 	if _active_dialog != null:
@@ -368,6 +442,9 @@ func _on_tab_changed(tab_id: String) -> void:
 	_cover_map()
 	if _world_tab.visible:
 		_map_tab.reveal_religion(_world_tab.shown_religion())
+	if state != null and state.get_player_religion() != null:
+		_first_steps.note_window(tab_id)
+	_refresh_first_steps()
 
 func _on_religion_shown(religion_id: String) -> void:
 	if _world_tab.visible:
@@ -402,6 +479,8 @@ func _place_alerts() -> void:
 	_alert_bar.offset_right = -_map_tab.covered_right() - ALERT_MARGIN
 	var height := _alert_bar.needed_height()
 	_map_tab.set_alerts_height(height + 2.0 * ALERT_MARGIN if height > 0.0 else 0.0)
+	var top := _alert_bar.offset_top + (height + ALERT_MARGIN if height > 0.0 else 0.0)
+	_first_steps.fit(top, size.y - MAP_CONTROLS_HEIGHT)
 
 func _close_window() -> void:
 	var closed: String = _tab_bar.current_tab
@@ -476,10 +555,14 @@ func _block_input_to(focus: Control) -> void:
 func _on_province_opened() -> void:
 	set_current_tab(UITabBar.MAP)
 	_wire_keyboard()
+	if state != null:
+		_first_steps.note_province_opened(_map_tab.open_province_id())
+	_refresh_first_steps()
 
 func _on_province_closed() -> void:
 	_wire_keyboard()
 	_place_alerts()
+	_refresh_first_steps()
 
 func set_current_tab(tab_id: String) -> void:
 	_tab_bar.set_current_tab(tab_id)

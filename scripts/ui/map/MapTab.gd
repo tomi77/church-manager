@@ -76,6 +76,9 @@ func focus_map() -> void:
 func has_open_province() -> bool:
 	return _detail_panel.visible
 
+func open_province_id() -> String:
+	return _detail_panel.current_province_id
+
 func open_province(province_id: String) -> void:
 	_map_view.set_selected_id(province_id)
 	_on_province_selected(province_id)
