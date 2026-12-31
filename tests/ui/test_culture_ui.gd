@@ -305,6 +305,7 @@ func test_second_click_of_a_double_click_costs_nothing() -> void:
 
 func test_threat_from_a_culture_is_named_so() -> void:
 	var state := _state(EAST)
+	state.current_turn = TurnManager.NPC_GRACE_TURNS + 1	# po ochronie początku gry
 	var province := _province(state, "tracja")
 	province.pressure[SLAVS] = 62.0
 	var info := _text(_panel(state, province.id).get_node("%Defense"), "%InfoLabel")
@@ -312,6 +313,14 @@ func test_threat_from_a_culture_is_named_so() -> void:
 	assert_string_contains(info, "%s na turę" % CultureTexts.gain(_culture.gain_per_turn(state, SLAVS, province)))
 	assert_false(info.contains("kaznodziej"), info)
 	assert_false(info.contains("przerywa misję"), info)
+
+func test_early_protection_is_explained_on_the_players_land() -> void:
+	var state := _state(EAST)
+	state.current_turn = 1
+	var province := _province(state, "tracja")
+	province.pressure[SLAVS] = Province.PASSIVE_PRESSURE_CAP
+	assert_eq(CultureTexts.stop_text(state, SLAVS, province),
+		"Do tury %d chroni Cię początek gry: kultura zatrzyma się na 50." % TurnManager.NPC_GRACE_TURNS)
 
 # ---------- mapa ----------
 
@@ -388,6 +397,7 @@ func test_aggression_against_pagans_does_not_threaten_with_preachers() -> void:
 	var state := _state(EAST)
 	assert_false(ProvinceActions.aggression_warning(state, SLAVS).contains("kaznodz"))
 	assert_string_contains(ProvinceActions.aggression_warning(state, SLAVS), "wypowiedzieć Ci wojnę")
+	assert_string_contains(ProvinceActions.aggression_warning(state, SLAVS), "nawracać Twoje ziemie kulturą")
 	assert_string_contains(ProvinceActions.aggression_warning(state, WEST), "kaznodziejów")
 
 # ---------- układ 1280x720 i klawiatura ----------

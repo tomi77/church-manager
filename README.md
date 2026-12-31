@@ -32,7 +32,7 @@ Partia nie jest zapisywana, więc zamknięcie karty ją kończy.
 - Wybierasz religię na mapie. Pozostałymi sześcioma kieruje komputer według tych samych zasad.
 - W swojej turze robisz, co chcesz i na co Cię stać, a potem klikasz „Zakończ turę”. Wtedy działają przeciwnicy i rozlicza się cały świat.
 - Prawie wszystko kosztuje **prestiż** (⚑), główną walutę gry.
-- Przez **pierwsze 20 tur** przeciwnicy nie zaczynają wojen, nie wysyłają kaznodziejów i nie rzucają interdyktów. Jeśli zaatakujesz któregoś pierwszy (wojną, kaznodziejami albo interdyktem), ten może odpowiedzieć od razu. Kultura pogan i ich święta działają od pierwszej tury.
+- Przez **pierwsze 20 tur** przeciwnicy nie zaczynają wojen, nie wysyłają kaznodziejów i nie rzucają interdyktów. Jeśli zaatakujesz któregoś pierwszy (wojną, kaznodziejami albo interdyktem), ten może odpowiedzieć od razu. Kultura pogan działa od pierwszej tury, ale w tym czasie nie nawróci Twoich ziem.
 - Wygrywa ten, kto pierwszy spełni jeden z warunków zwycięstwa. Po 200 turach decyduje prestiż.
 
 **Na początek:** sprawdź własne zwycięstwo swojej religii, bo wskazuje, których prowincji potrzebujesz. W spokojnych turach buduj świątynie i poprawiaj relacje, a na cudze ziemie wysyłaj kaznodziejów. Słowianie i Arabowie zamiast tego przyciągają sąsiadów [kulturą](#kultura-pogan) i urządzają święta. Wojna się opłaca, gdy masz przewagę i nie jesteś zmęczony.
@@ -289,7 +289,7 @@ Kultura działa sama i nic nie kosztuje. Każda Twoja prowincja przyciąga wiern
 - **Powyżej 50 kultura staje,** gdy z właścicielem prowincji walczysz albo masz sojusz, gdy tracisz z nią wspólną granicę albo gdy w żadnej z Twoich sąsiednich prowincji nie ma wiernych. Presja spada wtedy o 2 na turę do 50. Do 50 wojna i sojusz nie przeszkadzają.
 - **Święty Ogień** nie wpuszcza do prowincji żadnej nowej presji.
 - **Ostatnia prowincja** religii może zbierać presję, ale nie zmieni wiary.
-- **Okres ochronny** pierwszych 20 tur nie wstrzymuje kultury.
+- **Przez pierwsze 20 tur** kultura przeciwnika zatrzymuje się na Twoich ziemiach na 50, chyba że zaatakujesz go pierwszy.
 
 ### Święto pogan
 

@@ -84,6 +84,8 @@ static func stop_text(state: Node, religion_id: String, target: Province) -> Str
 			text = "Brak wspólnej granicy: %s." % decay if value > cap else "Brak wspólnej granicy."
 		"no_believers":
 			text = "Brak wiernych po sąsiedzku: %s." % decay if value > cap else "Brak wiernych po sąsiedzku."
+		"early":
+			text = "Do tury %d chroni Cię początek gry: kultura zatrzyma się na %d." % [TurnManager.NPC_GRACE_TURNS, cap]
 	if not target.is_protected(state.current_turn):
 		return text
 	# Pod Świętym Ogniem nic nie przybywa, ale zatrzymana kultura i tak traci presję powyżej 50.

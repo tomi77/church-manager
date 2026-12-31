@@ -65,7 +65,7 @@ func gain_per_turn(state: Node, religion_id: String, target: Province, feast_id:
 	return minf(gain, 100.0 - now)
 
 # Co zatrzymuje kulturę powyżej 50: "" (działa) | "no_culture" | "defeated" | "no_border" | "no_believers" (żadna
-# sąsiednia prowincja nie ma wiernych) | "war" | "alliance".
+# sąsiednia prowincja nie ma wiernych) | "war" | "alliance" | "early" (ochrona gracza na początku gry).
 # Gdy nie "", presja powyżej 50 opada. Ostatnia prowincja nie zatrzymuje przyrostu, tylko nawrócenie
 # (PreacherManager.is_last_province).
 func stop_reason(state: Node, religion_id: String, target: Province) -> String:
@@ -83,7 +83,15 @@ func stop_reason(state: Node, religion_id: String, target: Province) -> String:
 		return "war"
 	if DiplomacyManager.new().get_or_create_relation(state, religion_id, target.owner).alliance_active:
 		return "alliance"
+	if _is_early_protection(state, religion_id, target):
+		return "early"
 	return ""
+
+# Ochrona początku gry jak przy kaznodziejach: kultura NPC nie nawraca ziem gracza przez pierwsze tury, chyba że
+# gracz sam zaatakował tę religię.
+func _is_early_protection(state: Node, religion_id: String, target: Province) -> bool:
+	return target.owner == state.player_religion_id and state.current_turn <= TurnManager.NPC_GRACE_TURNS \
+			and not state.provoked_by_player.has(religion_id)
 
 # Czy kultura podtrzymuje presję powyżej 50.
 func holds(state: Node, religion_id: String, target: Province) -> bool:

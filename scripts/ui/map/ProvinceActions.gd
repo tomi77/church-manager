@@ -39,7 +39,7 @@ const PREACH_BLOCK_TEXTS: Dictionary = {
 }
 const AGGRESSION_WARNING: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d wysyłać do Ciebie kaznodziejów, rzucać interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
 # Pogańska religia nie ma kaznodziejów, więc nimi nie grozi.
-const AGGRESSION_WARNING_CULTURE: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d rzucać do Ciebie interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
+const AGGRESSION_WARNING_CULTURE: String = "⚠ Ten krok znosi ochronę początkową: ta religia będzie mogła już przed turą %d nawracać Twoje ziemie kulturą, rzucać interdykty i wypowiedzieć Ci wojnę." % (TurnManager.NPC_GRACE_TURNS + 1)
 
 var state: Node = null
 var province_id: String = ""

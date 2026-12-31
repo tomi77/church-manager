@@ -1412,7 +1412,7 @@ Pozostałe tryby z tempem 27% (po 350 partii, w nawiasie wygrane gracza z 50 par
 | wojujący | 103 | Zoroastryzm 45% | 7% (Słowianie 6, Arabowie 7) |
 | dążący do celu | 94,5 | Zoroastryzm 45% | 22% (Słowianie 6, Arabowie 22) |
 
-- **Kultura na początku gry:** nie obowiązuje jej ochrona pierwszych 20 tur, więc bierny gracz traci pierwszą prowincję już około 14–25 tury (6 partii na religię), przed 9e około 27–46. Wariant z kulturą NPC zatrzymaną wobec gracza na 50 przez 20 tur nie psuje balansu: mediana 111, Słowianie 29%, Zoroastryzm 26% (1400 partii). Decyzja użytkownika.
+- **Kultura na początku gry (decyzja użytkownika z 2026-12-31):** przez pierwsze 20 tur kultura NPC zatrzymuje się na ziemiach gracza na 50, chyba że gracz zaatakuje tę religię pierwszy. Bez tego bierny gracz tracił pierwszą prowincję już około 14–25 tury (6 partii na religię), przed 9e około 27–46. Pomiar z ochroną (1400 biernych partii): mediana 111, Słowianie 29%, Zoroastryzm 26%. Pozostałe tryby zmierzono bez ochrony.
 
 ## Strojenie balansu na końcu (decyzja z 2026-12-25)
 

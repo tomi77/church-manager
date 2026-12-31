@@ -174,8 +174,8 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 
 - `CultureManager` ma liczby i zasady: kto ma kulturę (`religious_family == "pagan"`, także schizmy), siłę ze składnikami (`strength`), przyrost (`gain_per_turn`), powód zatrzymania (`stop_reason`) i święto. Rozliczenie, AI i UI liczą tymi samymi metodami.
 - Pogańska religia nie wysyła kaznodziejów (`PreacherManager.block_reason` = "culture") i nie dodaje biernej presji: jej przyrost liczy `_apply_passive_pressure` przez `gain_per_turn`, raz na parę prowincja–religia, ze wszystkich sąsiednich prowincji razem.
-- Do 50 przyrost idzie w pełnym tempie, nadwyżka w `OVER_CAP_RATE`. `stop_reason` ("no_border", "no_believers", "war", "alliance" i inne) zatrzymuje tylko część powyżej 50 i wtedy `PreacherManager` pozwala presji opadać. Święty Ogień zatrzymuje przyrost, ale nie podtrzymuje ani nie zrzuca presji.
-- Okres ochronny (`NPC_GRACE_TURNS`) nie dotyczy kultury ani świąt, także NPC.
+- Do 50 przyrost idzie w pełnym tempie, nadwyżka w `OVER_CAP_RATE`. `stop_reason` ("no_border", "no_believers", "war", "alliance", "early" i inne) zatrzymuje tylko część powyżej 50 i wtedy `PreacherManager` pozwala presji opadać. Święty Ogień zatrzymuje przyrost, ale nie podtrzymuje ani nie zrzuca presji.
+- Przez `NPC_GRACE_TURNS` tur kultura NPC zatrzymuje się na ziemiach gracza na 50 (`stop_reason` = "early"), chyba że gracz sprowokował tę religię (`provoked_by_player`). Ziem NPC, kultury gracza i samych świąt to nie dotyczy.
 - Zdarzenie `converted` z kultury ma `third_id == CONVERSION_TAG`; o kulturze decyduje religia, która wygrała, nie to, skąd przyszła presja.
 - Święto to `Province.festival_until`; `change_owner` je kasuje, jedno naraz w religii. NPC wybiera prowincję w `AIManager.choose_feast_province`, los w `should_feast`. Test, który po `process_turn` sprawdza prestiż, presję albo listę zdarzeń, musi wyłączyć `should_feast`.
 

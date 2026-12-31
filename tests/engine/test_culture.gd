@@ -348,6 +348,7 @@ func test_owner_change_ends_the_feast() -> void:
 func test_feast_lasts_exactly_its_turns_for_the_player_and_an_npc() -> void:
 	for player_id: String in [SLAVS, EAST]:
 		var gs := _state(CultureManager.REFERENCE_PROVINCES, player_id)
+		gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1	# po ochronie początku gry
 		var ai := CalmAI.new()
 		gs.get_religion(SLAVS).prestige = CultureManager.FEAST_COST + CultureManager.NPC_FEAST_RESERVE
 		if player_id == SLAVS:
@@ -370,6 +371,7 @@ func test_feast_lasts_exactly_its_turns_for_the_player_and_an_npc() -> void:
 
 func test_npc_keeps_a_reserve_and_the_player_is_not_played_for() -> void:
 	var gs := _state(CultureManager.REFERENCE_PROVINCES, EAST)
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1	# po ochronie początku gry
 	var slavs: Religion = gs.get_religion(SLAVS)
 	var ai := AIManager.new()
 	slavs.prestige = CultureManager.FEAST_COST + CultureManager.NPC_FEAST_RESERVE - 1
@@ -384,6 +386,7 @@ func test_npc_keeps_a_reserve_and_the_player_is_not_played_for() -> void:
 
 func test_npc_picks_the_best_province_and_skips_last_provinces() -> void:
 	var gs := _state(CultureManager.REFERENCE_PROVINCES, EAST)
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1	# po ochronie początku gry
 	var graph: ProvinceGraph = gs.province_graph
 	graph.add_edge("zaplecze", "dom1")
 	_p(gs, "dom1").temple = true
@@ -485,3 +488,30 @@ func test_annexation_ends_the_feast() -> void:
 	assert_eq(_p(gs, "dom0").owner, EAST)
 	assert_eq(_p(gs, "dom0").festival_until, 0)
 	assert_null(culture.festival_province(gs, SLAVS))
+
+# === Ochrona początku gry ===
+
+func test_early_protection_keeps_npc_culture_at_50_on_the_players_land() -> void:
+	var gs := _state(CultureManager.REFERENCE_PROVINCES, EAST)
+	var target := _p(gs, "cel")
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS
+	target.pressure[SLAVS] = CAP - 1.0
+	assert_eq(culture.stop_reason(gs, SLAVS, target), "early")
+	assert_almost_eq(culture.gain_per_turn(gs, SLAVS, target), 1.0, 0.001, "do 50 działa")
+	target.pressure[SLAVS] = CAP
+	assert_eq(culture.gain_per_turn(gs, SLAVS, target), 0.0)
+	gs.current_turn = TurnManager.NPC_GRACE_TURNS + 1
+	assert_eq(culture.stop_reason(gs, SLAVS, target), "")
+	assert_gt(culture.gain_per_turn(gs, SLAVS, target), 0.0, "po ochronie rusza")
+
+func test_early_protection_ends_for_a_provoked_religion_and_never_covers_npcs() -> void:
+	var gs := _state(CultureManager.REFERENCE_PROVINCES, EAST)
+	gs.current_turn = 1
+	var target := _p(gs, "cel")
+	gs.provoked_by_player[SLAVS] = true
+	assert_eq(culture.stop_reason(gs, SLAVS, target), "", "gracz zaatakował pierwszy")
+	gs.provoked_by_player.clear()
+	gs.player_religion_id = WEST
+	assert_eq(culture.stop_reason(gs, SLAVS, target), "", "ziemia NPC")
+	gs.player_religion_id = SLAVS
+	assert_eq(culture.stop_reason(gs, SLAVS, target), "", "kultura gracza")
