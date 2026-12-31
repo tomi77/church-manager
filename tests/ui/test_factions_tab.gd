@@ -376,6 +376,7 @@ func test_three_cards_fit_the_smallest_window() -> void:
 		func(religion: Religion) -> String: return religion.id)
 	assert_eq(ids.size(), 7)
 	var warnings := 0
+	var provoked := 0
 	for id: String in ids:
 		var state := _make_state(id)
 		add_child(state)
@@ -387,7 +388,8 @@ func test_three_cards_fit_the_smallest_window() -> void:
 		shell.set_current_tab("factions")
 		var tab: FactionsTab = shell.get_node("%FactionsTab")
 		var bar: VScrollBar = tab.get_node("Scroll").get_v_scroll_bar()
-		var factions: Array = state.get_player_religion().factions
+		var religion: Religion = state.get_player_religion()
+		var factions: Array = religion.factions
 		for tense: Faction in factions:
 			# [napięcie, tury w fazie 3]: odpowiedzi w fazie 2 i ostrzeżenie o schizmie.
 			for c: Array in [[70.0, 0], [90.0, 1]]:
@@ -402,9 +404,40 @@ func test_three_cards_fit_the_smallest_window() -> void:
 				for card: FactionCard in _cards(tab):
 					if card.get_node("%SchismWarningLabel").visible:
 						warnings += 1
+				# Spec 23, etap 9c-1: ocena drażniącej doktryny nie może wypchnąć kart poza okno.
+				var axes: Dictionary = religion.axes.duplicate()
+				for axis: String in ["A", "B", "C", "D"]:
+					for shift: float in [5.0, -5.0]:
+						religion.shift_axis(axis, shift)
+						shell.refresh()
+						for i in 4:
+							await get_tree().process_frame
+						assert_lte(bar.max_value, bar.page,
+							"%s, %s, napięcie %d, oś %s %+d" % [id, tense.id, int(c[0]), axis, int(shift)])
+						for card: FactionCard in _cards(tab):
+							if card.get_node("%MoodLabel").theme_type_variation == &"Warning":
+								provoked += 1
+						religion.axes = axes.duplicate()
+		# Najdłuższe zdanie o preferencjach: cztery osie, po kolei u każdej frakcji (w danych ma je jedna na religię),
+		# także u tej z odpowiedziami i ostrzeżeniem.
+		var four: Array = [{"axis": "D", "direction": 1}, {"axis": "B", "direction": 1},
+			{"axis": "C", "direction": -1}, {"axis": "A", "direction": 1}]
+		for faction: Faction in factions:
+			var preferences: Array = faction.axis_preferences
+			faction.axis_preferences = four
+			for tense: Faction in factions:
+				for other: Faction in factions:
+					other.tension = 90.0 if other == tense else 20.0
+					other.turns_in_phase3 = 1 if other == tense else 0
+				shell.refresh()
+				for i in 4:
+					await get_tree().process_frame
+				assert_lte(bar.max_value, bar.page, "%s, cztery preferencje: %s, napięta %s" % [id, faction.id, tense.id])
+			faction.axis_preferences = preferences
 		shell.free()
 		state.free()
 	assert_gt(warnings, 0, "żaden stan nie pokazał ostrzeżenia o schizmie")
+	assert_gt(provoked, 0, "żaden stan nie pokazał drażniącej doktryny")
 
 # Spec 23, etap 9c-1: zdanie o preferencjach i ocena obecnej doktryny, ta sama reguła, co przy napięciu.
 func test_every_faction_has_a_sentence_and_a_mood() -> void:
@@ -415,7 +448,7 @@ func test_every_faction_has_a_sentence_and_a_mood() -> void:
 		var t := await _instance_tab(state)
 		for card: FactionCard in _cards(t):
 			assert_string_starts_with(card.get_node("%PreferencesList").text, "Zadowoli ich: ")
-			assert_eq(card.get_node("%MoodLabel").text, "Doktryna ich nie drażni.")
+			assert_eq(card.get_node("%MoodLabel").text, "Doktryna ich nie drażni")
 
 func test_the_card_tells_when_the_doctrine_provokes_the_faction() -> void:
 	var state := _make_state("islam")
@@ -428,8 +461,8 @@ func test_the_card_tells_when_the_doctrine_provokes_the_faction() -> void:
 	for card: FactionCard in _cards(t):
 		var shown: Faction = card._faction
 		assert_eq(card.get_node("%MoodLabel").text,
-			"Doktryna ich drażni: napięcie rośnie." if TurnManager.raises_tension(religion.opposed_shift(shown))
-			else "Doktryna ich nie drażni.", shown.id)
+			"Doktryna ich drażni" if TurnManager.raises_tension(religion.opposed_shift(shown))
+			else "Doktryna ich nie drażni", shown.id)
 	var mine: FactionCard = _cards(t).filter(func(c: FactionCard) -> bool: return c._faction == faction)[0]
-	assert_string_contains(mine.get_node("%MoodLabel").text, "drażni: napięcie")
+	assert_string_contains(mine.get_node("%MoodLabel").text, "ich drażni")
 	assert_eq(mine.get_node("%MoodLabel").theme_type_variation, &"Warning")

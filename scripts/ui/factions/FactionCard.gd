@@ -114,8 +114,7 @@ func _apply_preferences() -> void:
 			continue
 		parts.append("%s %s" % ["więcej" if direction > 0 else "mniej", UIConstants.AXIS_NAMES_GENITIVE[axis]])
 	_preferences_list.text = "" if parts.is_empty() else "Zadowoli ich: %s" % ", ".join(parts)
-	_mood_label.text = "Doktryna ich drażni: napięcie rośnie." if _provoked \
-			else "Doktryna ich nie drażni."
+	_mood_label.text = "Doktryna ich drażni" if _provoked else "Doktryna ich nie drażni"
 	_mood_label.theme_type_variation = &"Warning" if _provoked else &"Caption"
 
 func _apply_style() -> void:

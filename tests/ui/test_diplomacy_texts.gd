@@ -135,7 +135,8 @@ func test_panel_shows_terms_and_real_costs_before_the_click() -> void:
 	dm.get_or_create_relation(state, "islam", EAST).theological_trust = 60.0
 	var panel := _panel(state, EAST)
 	for row: Array in [["Alliance", "Zgodzi się. Napięcie spada o 15."], ["EcuCouncil", "Zgodzi się. "],
-			["Missionaries", "Zaufanie wzrośnie za 3 tury."], ["VassalClient", "Ta religia zostaje Twoim patronem"],
+			["Missionaries", "Zaufanie rośnie od razu, a za %s mogą przyjść idee." % UIConstants.turns_text(
+				DiplomacyManager.MISSIONARIES_TURNS)], ["VassalClient", "Ta religia zostaje Twoim patronem"],
 			["VassalPatron", "Nie zgodzi się: masz za mało prowincji"]]:
 		assert_string_starts_with(_info(panel, row[0]), row[1])
 	assert_false(panel.get_node("%TermsLabel").visible, "w kontakcie nie ma uwagi o cenach")

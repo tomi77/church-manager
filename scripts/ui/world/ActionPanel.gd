@@ -289,7 +289,7 @@ func _refresh_buttons(player: Religion, target: Religion, rel: RelationState) ->
 		"Zgodzi się. Zbliżacie się na wybranej osi, a zaufanie rośnie.",
 		dm.action_cost(state, DiplomacyManager.COUNCIL_PRESTIGE_COST, player.id, target.id))
 	_refresh_action(_missionaries_btn, "📜 " + ActionNames.word(player.id, "exchange"), DiplomacyTexts.missionaries(state, player.id, target.id),
-		"Zaufanie wzrośnie za %s." % UIConstants.turns_text(DiplomacyManager.MISSIONARIES_TURNS),
+		"Zaufanie rośnie od razu, a za %s mogą przyjść idee." % UIConstants.turns_text(DiplomacyManager.MISSIONARIES_TURNS),
 		dm.action_cost(state, DiplomacyManager.MISSIONARIES_PRESTIGE_COST, player.id, target.id))
 	_refresh_action(_interdict_btn, "⛔ " + ActionNames.word(player.id, "interdict"), DiplomacyTexts.interdict(state, player.id, target.id),
 		"Zaufanie spada o %d, a napięcie rośnie o %d." % [

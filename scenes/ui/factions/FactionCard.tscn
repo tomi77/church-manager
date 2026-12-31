@@ -7,7 +7,7 @@ script = ExtResource("1")
 size_flags_horizontal = 3
 
 [node name="VBox" type="VBoxContainer" parent="."]
-theme_override_constants/separation = 5
+theme_override_constants/separation = 2
 
 [node name="Title" type="HBoxContainer" parent="VBox"]
 
@@ -17,10 +17,6 @@ unique_name_in_owner = true
 size_flags_horizontal = 3
 text = "(brak)"
 theme_type_variation = &"Heading"
-
-[node name="MoodLabel" type="Label" parent="VBox/Title"]
-unique_name_in_owner = true
-theme_type_variation = &"Caption"
 
 [node name="InfluenceLabel" type="Label" parent="VBox/Title"]
 unique_name_in_owner = true
@@ -47,9 +43,12 @@ unique_name_in_owner = true
 text = ""
 theme_type_variation = &"Caption"
 
-[node name="SchismWarningLabel" type="Label" parent="VBox/State"]
+[node name="MoodLabel" type="Label" parent="VBox/State"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+
+[node name="SchismWarningLabel" type="Label" parent="VBox"]
 autowrap_mode = 3
-size_flags_horizontal = 3
 unique_name_in_owner = true
 visible = false
 theme_type_variation = &"Warning"

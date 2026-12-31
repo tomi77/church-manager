@@ -187,7 +187,7 @@ func test_turn_summary_names_the_action_after_the_actor() -> void:
 			["interdict", WEST, SLAVS, "Rzucasz interdykt: "], ["interdict", SLAVS, WEST, "Klątwa przeciw Tobie, autor: "],
 			["interdict", ISLAM, WEST, "Potępienie przeciw Tobie, autor: "],
 			["condemnation_joined", WEST, SLAVS, "Dołączasz do potępienia: "],
-			["condemnation_joined", SLAVS, WEST, "Klątwa przeciw Tobie, dołącza: "],
+			["condemnation_joined", SLAVS, WEST, "Do potępienia Twojej religii dołącza: "],
 			["council_held", WEST, SLAVS, "Sobór ekumeniczny z Twoim udziałem: "],
 			["council_held", ISLAM, WEST, "Wspólna narada z Twoim udziałem: "],
 			["council_held", ARABS, ISLAM, "Wspólna rada: "],
@@ -200,6 +200,8 @@ func test_turn_summary_names_the_action_after_the_actor() -> void:
 	for row: Array in [
 			["interdict", SLAVS, WEST, "Rzucasz klątwę: "], ["interdict", WEST, SLAVS, "Interdykt przeciw Tobie, autor: "],
 			["missionaries_sent", SLAVS, WEST, "Wysyłasz gości z darami: "],
+			["condemnation_joined", SLAVS, WEST, "Dołączasz do potępienia: "],
+			["condemnation_joined", WEST, SLAVS, "Do potępienia Twojej religii dołącza: "],
 			["missionaries_sent", ISLAM, SLAVS, "Przybywają do Ciebie posłowie: "],
 			["schism", SLAVS, ISLAM, "Rozłam w Twojej religii."]]:
 		assert_string_starts_with(_record(state, row[0], row[1], row[2]), row[3])
@@ -249,6 +251,22 @@ func test_map_people_name_the_exchange_after_the_sender() -> void:
 			func(scene: MapScene) -> bool: return scene.kind == "missionary")
 		assert_eq(scenes.size(), 1)
 		assert_string_starts_with(scenes[0].description, row[1])
+
+# Obie połówki jednej wymiany nazywa jej inicjator.
+func test_both_halves_of_an_exchange_have_one_name() -> void:
+	var state := _state(ISLAM)
+	for pair: Array in [[SLAVS, ISLAM], [ISLAM, SLAVS]]:
+		var mission := MissionaryMission.new()
+		mission.initiator_id = SLAVS
+		mission.source_id = pair[0]
+		mission.target_id = pair[1]
+		mission.turns_remaining = 3
+		state.missionary_missions.append(mission)
+	var scenes := MapScenes.build(state).filter(
+		func(scene: MapScene) -> bool: return scene.kind == "missionary")
+	assert_eq(scenes.size(), 2)
+	for scene: MapScene in scenes:
+		assert_string_starts_with(scene.description, "Goście z darami: ")
 
 # ---------- przegląd ----------
 

@@ -192,6 +192,35 @@ func test_no_countdown_in_a_safe_game() -> void:
 	var state := _state()
 	assert_eq(VictoryManager.new().defeat_countdowns(state, state.get_player_religion()), [] as Array[Dictionary])
 
+func test_a_defeat_the_turn_limit_comes_first_is_not_announced() -> void:
+	var state := _state()
+	state.current_turn = VictoryManager.TURN_LIMIT - VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED + 1
+	state.get_player_religion().suzerain_id = "eastern_christianity"
+	assert_eq(VictoryManager.new().defeat_countdowns(state, state.get_player_religion()), [] as Array[Dictionary])
+
+# check ustala porażki przed limitem, więc porażka w tej samej turze jest prawdziwa.
+func test_a_defeat_on_the_last_turn_is_announced_and_happens() -> void:
+	var state := _state()
+	state.current_turn = VictoryManager.TURN_LIMIT - VictoryManager.ELIMINATION_TURNS_REQUIRED
+	_lose_all_lands(state)
+	assert_eq(VictoryManager.new().turns_to_limit(state), VictoryManager.ELIMINATION_TURNS_REQUIRED)
+	_assert_defeat_after_countdown(state, "elimination")
+
+func test_only_the_nearer_defeat_is_announced() -> void:
+	var state := _state()
+	_lose_all_lands(state)
+	state.get_player_religion().suzerain_id = "eastern_christianity"
+	_assert_defeat_after_countdown(state, "elimination")
+
+func test_nearer_vassalage_hides_the_elimination() -> void:
+	var state := _state()
+	_lose_all_lands(state)
+	var player: Religion = state.get_player_religion()
+	player.suzerain_id = "eastern_christianity"
+	player.ever_owned_province = true
+	state.defeat_progress[player.id] = {"vassalage_turns": VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED - 1}
+	_assert_defeat_after_countdown(state, "long_vassalage")
+
 func test_turns_to_limit_matches_the_end_of_the_game() -> void:
 	var state := _state()
 	state.current_turn = VictoryManager.TURN_LIMIT - 3

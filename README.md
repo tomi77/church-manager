@@ -144,7 +144,7 @@ U religii innych niż chrześcijańskie totalna schizma nazywa się „Totalny R
 
 ### Ostrzeżenia nad mapą
 
-- **Porażka przez brak prowincji albo długie wasalstwo:** gdy licznik biegnie, widać, za ile tur przegrasz i dlaczego. Kliknięcie ostrzeżenia o wasalstwie prowadzi do patrona.
+- **Porażka przez brak prowincji albo długie wasalstwo:** gdy licznik biegnie, widać, za ile tur przegrasz i dlaczego. Pokazuje się tylko bliższa z tych porażek i tylko wtedy, gdy wypada przed końcem gry. Kliknięcie ostrzeżenia o wasalstwie prowadzi do patrona.
 - **Limit tur:** od tury 180 (20 tur przed końcem) widać, za ile tur koniec, że wygra najwyższy prestiż i które masz miejsce.
 - **Totalna schizma** nie ma odliczania. Przed schizmą ostrzega napis o frakcjach.
 
@@ -299,7 +299,7 @@ Religie dzielą się tu na dwie grupy: **pogańskie** (Słowianie, Arabowie i re
 - **Kaznodzieje:** 20 ⚑, 6 tur po 8 punktów presji, bez limitu 50. Napięcie z właścicielem rośnie o 10. Możesz prowadzić dwie misje naraz, a przeciwnicy po jednej.
 - **Po odejściu kaznodziejów** presja powyżej 50 spada o 2 na turę.
 
-Kaznodziejów wyślesz tylko do prowincji graniczącej z Twoją. Nie wyślesz ich do sojusznika, do religii, z którą jesteś w wojnie, ani do ostatniej prowincji religii. Religie pogańskie nie wysyłają ich wcale. Sojusze między innymi religiami nie przeszkadzają: blokuje tylko Twój sojusz albo wojna z właścicielem.
+Kaznodziejów wyślesz tylko do prowincji graniczącej z Twoją. Nie wyślesz ich do sojusznika, do religii, z którą jesteś w wojnie, ani do ostatniej prowincji religii. Religie pogańskie nie wysyłają ich wcale. Sojusze między innymi religiami nie przeszkadzają: blokuje tylko Twój sojusz z właścicielem albo wojna z nim.
 
 ### Kultura pogan
 
@@ -352,7 +352,7 @@ Każdą parę religii opisują trzy liczby od 0 do 100:
 - **Zaufanie:** samo rośnie o 0,5 na turę, ale tylko do 35 w tej samej rodzinie religii, do 20 w spokrewnionej i do 5 w obcej. Rodziny to abrahamowa (islam i trzy Kościoły), irańska (Zoroastryzm) i pogańska. Irańska jest spokrewniona z obiema.
 - **Współpraca gospodarcza:** na starcie 20. Bez wojny rośnie o 0,5 na turę, do 30 przy długiej granicy (co najmniej 3 pary sąsiednich prowincji), do 15 przy krótkiej i do 5 bez granicy.
 
-Okno Świat pokazuje przy zaufaniu **ostatnią jednorazową zmianę**: ile, z jakiego powodu (interdykt, sobór ekumeniczny, wymiana posłów albo legat papieski), kto i w której turze. Powolny wzrost i zaufanie za wspólną wojnę się w niej nie liczą. Przy interdykcie, który rzucasz albo który spada na Ciebie, spadek zaufania podaje też podsumowanie tury.
+Okno Świat pokazuje przy zaufaniu **ostatnią jednorazową zmianę**: ile, z jakiego powodu (interdykt, sobór ekumeniczny, wymiana posłów albo legat papieski), kto i w której turze. Powolny wzrost i zaufanie za wspólną wojnę się w niej nie liczą, a zmiana mniejsza niż 0,1 się nie pokazuje. Przy interdykcie, który rzucasz albo który spada na Ciebie, spadek zaufania podaje też podsumowanie tury.
 
 ### Relacje na początku gry (napięcie / zaufanie)
 
@@ -371,7 +371,7 @@ Okno Świat pokazuje przy zaufaniu **ostatnią jednorazową zmianę**: ile, z ja
 | Akcja | Koszt | Warunki | Skutek |
 |---|---|---|---|
 | Sojusz | 20 ⚑* | napięcie poniżej 50 oraz: zaufanie co najmniej 50, współpraca co najmniej 60 albo zaufanie co najmniej 35 i wspólny wróg | napięcie −15; brak wojny między wami; sojusznik jest wzywany, gdy ktoś Cię zaatakuje |
-| Wymiana posłów | 10 ⚑* | zaufanie powyżej 30, napięcie najwyżej 85, Synkretyzm co najmniej 20 | zaufanie +10; po 3 turach obie strony dostają ideę; najwyżej 3 wymiany naraz |
+| Wymiana posłów | 10 ⚑* | zaufanie powyżej 30, napięcie najwyżej 85, Synkretyzm co najmniej 20 | zaufanie +10 od razu; po 3 turach każda strona może dostać ideę; najwyżej 3 wymiany naraz |
 | Sobór ekumeniczny | 30 ⚑* | zaufanie powyżej 40, Synkretyzm co najmniej 35, różnica na osi co najmniej 6, napięcie poniżej 50 | obie strony zbliżają się na osi (każda najwyżej o 8); zaufanie +15, napięcie −10, po +15 ⚑; ta sama para co 10 tur |
 | Interdykt | 15 ⚑ | tę samą religię raz na 10 tur | napięcie +20, zaufanie −25; cel jest potępiony przez 10 tur |
 | Patronat | 0 ⚑ | zaufanie powyżej 40, Dogmatyzm wasala poniżej 80 | patron: +20 ⚑; współpraca +20; brak wojny między wami |
@@ -415,7 +415,7 @@ Wojny nie wypowiesz sojusznikowi, patronowi, wasalowi ani członkowi tej samej k
 
 **Szansa na wygraną = Twoja siła ÷ suma sił obu stron**, razem z pomocą sojuszników i koalicji. Gra pokazuje ją przy ataku.
 
-**Siłę obu stron** („Siła armii: Ty 420, oni 610”) widać w oknie Świat przy wybranej religii i przy wyborze powodu wojny. W dymku są składniki: wierni, prestiż, doktryna, zmęczenie i premie (cecha, własna akcja, łaska siły). Ta liczba nie obejmuje pomocników, terenu ani premii za powód wojny, bo te uwzględnia dopiero szansa ataku.
+**Siłę obu stron** („Siła armii: Ty 420, oni 610”) widać w oknie Świat przy wybranej religii i przy wyborze powodu wojny. W dymku widać, ile siły pochodzi z wiernych i z prestiżu, a ile dodaje albo odejmuje doktryna, zmęczenie i premie (cecha, własna akcja, łaska siły). Ta liczba nie obejmuje pomocników, terenu ani premii za powód wojny, bo te uwzględnia dopiero szansa ataku.
 
 ### Przebieg
 

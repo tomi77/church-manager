@@ -35,6 +35,7 @@ func _preacher(source: String, province_id: String, pressure: float) -> void:
 
 func _missionary(source: String, target: String) -> void:
 	var mission := MissionaryMission.new()
+	mission.initiator_id = source
 	mission.source_id = source
 	mission.target_id = target
 	_state.missionary_missions.append(mission)

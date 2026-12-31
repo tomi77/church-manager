@@ -13,7 +13,7 @@ const NPC_GRACE_TURNS := 20	# do tej tury włącznie NPC nie zaczynają wojen, k
 const PLAYER_TURN_KINDS: Array[String] = ["war_prestige", "alliance_made", "alliance_broken", "council_held",
 	"vassalage_accepted", "vassalage_renounced", "vassal_released", "support_given", "support_refused",
 	"coalition_formed", "coalition_joined", "coalition_left", "coalition_dissolved", "battle_losses", "support_losses", "temple_lost",
-	"prayer_heard", "prayer_unheard", "interdict"]
+	"prayer_heard", "prayer_unheard", "interdict", "condemnation_joined"]
 
 # Plan 18: AI override dla test isolation.
 # Produkcja: _get_ai zwraca świeży AIManager (jak inne managery — per-step).

@@ -231,8 +231,9 @@ func _turns_to_defeat(religion: Religion, state: Node) -> int:
 			result = mini(result, maxi(1, required - turns))
 	return result
 
-# Tylko odczyt, dla UI: porażki, do których religia teraz odlicza, od najbliższej. turns_left = ile zakończeń
-# tury do porażki, jeśli nic się nie zmieni. Bez total_schism: odliczanie jest niepewne (patrz _turns_to_defeat).
+# Tylko odczyt, dla UI: najbliższa porażka, do której religia teraz odlicza (pusta lista = żadna). turns_left = ile
+# zakończeń tury do porażki, jeśli nic się nie zmieni. Porażka po limicie tur się nie liczy, bo gra skończy się
+# wcześniej. Bez total_schism: odliczanie jest niepewne (patrz _turns_to_defeat).
 func defeat_countdowns(state: Node, religion: Religion) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if state.is_game_over() or religion.defeated_at_turn != -1:
@@ -241,11 +242,16 @@ func defeat_countdowns(state: Node, religion: Religion) -> Array[Dictionary]:
 	if not religion.ever_owned_province and _owned_count(religion, state) == 0:
 		return result
 	var progress: Dictionary = state.defeat_progress.get(religion.id, {})
+	# Równa limitowi zostaje, bo check ustala porażki przed limitem. Przy remisie wygrywa wcześniejsza
+	# w DEFEAT_COUNTERS, w tej samej kolejności co evaluate_defeat.
+	var nearest := turns_to_limit(state) + 1
 	for counter: Dictionary in DEFEAT_COUNTERS:
-		if counter["reason"] != "total_schism" and _defeat_condition_met(counter["reason"], religion, state):
-			result.append({"reason": counter["reason"],
-				"turns_left": maxi(1, counter["required"] - progress.get(counter["counter"], 0))})
-	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["turns_left"] < b["turns_left"])
+		if counter["reason"] == "total_schism" or not _defeat_condition_met(counter["reason"], religion, state):
+			continue
+		var turns_left := maxi(1, counter["required"] - progress.get(counter["counter"], 0))
+		if turns_left < nearest:
+			nearest = turns_left
+			result.assign([{"reason": counter["reason"], "turns_left": turns_left}])
 	return result
 
 # Ile zakończeń tury do limitu (check porównuje z TURN_LIMIT turę już po przejściu dalej).

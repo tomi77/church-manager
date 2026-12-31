@@ -146,7 +146,8 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"preachers_suppressed": return "Wypędzasz obcych kaznodziejów: %s (wysłał: %s)." % [province, other]
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, state.player_religion_id, other)
 		"interdict": return "%s: %s%s." % [ActionNames.word(event["from_id"], "interdict_you_cast"), other, _trust_note(event)]
-		"condemnation_joined": return "Dołączasz do %s: %s." % [ActionNames.word(event["from_id"], "interdict_joined_gen"), other]
+		# Zdarzenie nie zna autora potępienia, więc słowo jest jedno dla wszystkich religii.
+		"condemnation_joined": return "Dołączasz do potępienia: %s." % other
 		"alliance_made": return "Zawierasz sojusz: %s." % other
 		"alliance_broken": return "Zrywasz sojusz: %s." % other
 		"council_held": return "%s z Twoim udziałem: %s." % [ActionNames.word(event["from_id"], "joint"), other]
@@ -195,7 +196,7 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"scholar_returned", "scholar_fruitless": return _scholar_text(event, state.player_religion_id, other)
 		"interdict": return "%s przeciw Tobie, autor: %s%s. Szczegóły w oknie Świat." % [
 			ActionNames.word(event["from_id"], "interdict"), other, _trust_note(event)]
-		"condemnation_joined": return "%s przeciw Tobie, dołącza: %s." % [ActionNames.word(event["from_id"], "interdict"), other]
+		"condemnation_joined": return "Do potępienia Twojej religii dołącza: %s." % other
 		"alliance_made": return "Zawierasz sojusz: %s." % other
 		"alliance_broken": return "Sojusz z Tobą zrywa: %s." % other
 		"council_held": return "%s z Twoim udziałem: %s." % [ActionNames.word(event["from_id"], "joint"), other]

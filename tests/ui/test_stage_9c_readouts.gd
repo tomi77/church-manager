@@ -53,7 +53,7 @@ func test_world_window_compares_army_strength() -> void:
 	assert_true(label.is_visible_in_tree())
 	assert_eq(label.text, "Siła armii: Ty %d, oni %d" % [_strength(state, "islam"), _strength(state, WEST)])
 	assert_ne(label.mouse_filter, Control.MOUSE_FILTER_IGNORE, "dymek musi działać")
-	for word: String in ["Ty:", "Oni:", "wierni", "prestiż", "doktryna", "zmęczenie", "premie"]:
+	for word: String in ["Ty:", "Oni:", "z wiernych", "z prestiżu", "z doktryny", "ze zmęczenia", "z premii"]:
 		assert_string_contains(label.tooltip_text, word)
 
 func test_strength_parts_in_the_tooltip_add_up() -> void:
@@ -118,6 +118,18 @@ func test_world_window_shows_the_last_trust_change() -> void:
 	panel.refresh()
 	assert_eq(label.text, "Ostatnia zmiana: +5.5 (legat papieski, autor: Ty, tura 12).")
 
+# Zmiana mniejsza niż wyświetlana dokładność byłaby napisem „+0”.
+func test_a_change_that_rounds_to_zero_is_not_shown() -> void:
+	var state := _state()
+	var panel := _world(_shell(state), WEST)
+	var rel := DiplomacyManager.new().get_or_create_relation(state, "islam", WEST)
+	rel.theological_trust = 50.0
+	for delta: float in [0.04, -0.04]:
+		rel.change_trust(delta, "legate", "islam", 1)
+		panel.refresh()
+		assert_false((panel.get_node("%TrustChangeLabel") as Label).visible, str(delta))
+		assert_eq(DiplomacyTexts.trust_change(state, rel), "")
+
 func test_every_trust_reason_has_a_name() -> void:
 	for reason: String in ["interdict", "council", "missionaries", "legate"]:
 		assert_true(DiplomacyTexts.TRUST_REASONS.has(reason), reason)
@@ -152,6 +164,17 @@ func test_interdict_without_a_trust_drop_and_condemnation_say_nothing_about_trus
 	assert_string_contains(_own_lines(state), "potępienia")
 	assert_false(_own_lines(state).contains("zaufanie"))
 
+# Własne dołączenie pada w turze gracza; pokazuje je jedno podsumowanie, to po jej zakończeniu.
+func test_own_condemnation_join_is_in_one_summary() -> void:
+	var state := _state()
+	assert_true(DiplomacyManager.new().join_condemnation(state, "islam", WEST, "zoroastrianism"))
+	var turns := TurnManager.new()
+	turns.set_ai_override(load("res://tests/engine/test_stage_9c_readouts.gd").QuietAI.new())
+	turns.process_turn(state)
+	assert_eq(_own_lines(state).count("Dołączasz do potępienia: "), 1)
+	turns.process_turn(state)
+	assert_false(_own_lines(state).contains("Dołączasz do potępienia"))
+
 # ---------- kaznodzieje ----------
 
 func test_preach_button_explains_which_bonds_block() -> void:
@@ -161,7 +184,8 @@ func test_preach_button_explains_which_bonds_block() -> void:
 	actions.bind(state, "lewant")
 	var rule: Label = actions.get_node("%PreachRuleLabel")
 	assert_true(rule.visible)
-	assert_string_contains(rule.text, "Cudze sojusze nie przeszkadzają")
+	assert_eq(rule.text,
+		"Cudze sojusze nie przeszkadzają. Z sojuszy blokuje tylko Twój z właścicielem, blokuje też wojna z nim.")
 	var owner: String = state.province_graph.get_province("lewant").owner
 	DiplomacyManager.new().get_or_create_relation(state, "islam", owner).alliance_active = true
 	actions.bind(state, "lewant")
@@ -184,11 +208,17 @@ func test_defeat_warnings_name_the_turns_and_the_cause() -> void:
 	var bar: AlertBar = shell.get_node("%AlertBar")
 	for name_: String in ["%DefeatAlert", "%VassalageAlert", "%LimitAlert"]:
 		assert_false(bar.get_node(name_).visible, name_)
+	var lands: Array = state.province_graph.provinces_with_owner(state.player_religion_id)
 	_lose_all_lands(state)
 	state.get_player_religion().suzerain_id = EAST
 	shell.refresh()
 	assert_eq(bar.get_node("%DefeatAlert").text, "⚠ Porażka za %s: nie masz prowincji"
 		% UIConstants.turns_text(VictoryManager.ELIMINATION_TURNS_REQUIRED))
+	assert_false(bar.get_node("%VassalageAlert").visible, "tylko bliższa porażka")
+	state.get_player_religion().ever_owned_province = true
+	lands[0].owner = state.player_religion_id
+	shell.refresh()
+	assert_false(bar.get_node("%DefeatAlert").visible)
 	assert_eq(bar.get_node("%VassalageAlert").text, "⚠ Porażka za %s: za długie wasalstwo"
 		% UIConstants.turns_text(VictoryManager.VASSAL_DEFEAT_TURNS_REQUIRED))
 	assert_string_contains(bar.get_node("%VassalageAlert").tooltip_text, state.get_religion(EAST).display_name)
@@ -236,37 +266,39 @@ func test_no_warnings_after_the_game_or_the_defeat() -> void:
 		for name_: String in ["%DefeatAlert", "%VassalageAlert", "%LimitAlert"]:
 			assert_false(bar.get_node(name_).visible, ending + name_)
 
-# Komplet ostrzeżeń przy otwartym oknie, u każdej religii.
+# Komplet ostrzeżeń przy otwartym oknie, u każdej religii. Porażka jest jedna naraz, więc oba jej rodzaje osobno.
 func test_all_new_alerts_fit_the_smallest_window_for_every_religion() -> void:
 	for id: String in _playable():
-		var state := _state(id)
-		var player: Religion = state.get_player_religion()
-		var patron := EAST if id != EAST else WEST
-		player.ever_owned_province = true
-		player.suzerain_id = patron
-		player.factions[0].tension = 90.0
-		_lose_all_lands(state)
-		state.current_turn = VictoryManager.TURN_LIMIT - VictoryManager.TURN_LIMIT_WARNING_TURNS
-		var rival := "islam" if id != "islam" else WEST
-		state.victory_progress[rival] = {"domination_turns": 1, "holy_land_turns": 1}
-		var shell := _shell(state)
-		shell.set_current_tab("world")
-		await _frames()
-		var bar: AlertBar = shell.get_node("%AlertBar")
-		var window_x: float = shell.get_node("%GameWindow").global_position.x
-		var taken: Array[Rect2] = []
-		for name_: String in ["%DefeatAlert", "%VassalageAlert", "%FactionAlert", "%RivalVictory", "%LimitAlert"]:
-			var chip: Control = bar.get_node(name_)
-			assert_true(chip.visible, id + name_)
-			var rect := chip.get_global_rect()
-			assert_lte(rect.end.x, window_x, "%s %s pod oknem" % [id, name_])
-			assert_lte(rect.end.y, 720.0, id + name_)
-			assert_false(taken.any(func(other: Rect2) -> bool: return other.intersects(rect)), id + name_)
-			taken.append(rect)
-			if name_ in ["%DefeatAlert", "%VassalageAlert", "%LimitAlert"]:
-				assert_gte(chip.size.x, UIConstants.text_width(chip) + chip.get_theme_stylebox("normal").get_minimum_size().x,
-					"%s %s przycięty" % [id, name_])
-		assert_almost_eq(bar.needed_height(), bar.get_combined_minimum_size().y, 0.5, id)
+		for defeat: String in ["%DefeatAlert", "%VassalageAlert"]:
+			var state := _state(id)
+			var player: Religion = state.get_player_religion()
+			var patron := EAST if id != EAST else WEST
+			player.ever_owned_province = true
+			player.suzerain_id = patron
+			player.factions[0].tension = 90.0
+			if defeat == "%DefeatAlert":
+				_lose_all_lands(state)
+			state.current_turn = VictoryManager.TURN_LIMIT - VictoryManager.TURN_LIMIT_WARNING_TURNS
+			var rival := "islam" if id != "islam" else WEST
+			state.victory_progress[rival] = {"domination_turns": 1, "holy_land_turns": 1}
+			var shell := _shell(state)
+			shell.set_current_tab("world")
+			await _frames()
+			var bar: AlertBar = shell.get_node("%AlertBar")
+			var window_x: float = shell.get_node("%GameWindow").global_position.x
+			var taken: Array[Rect2] = []
+			for name_: String in [defeat, "%FactionAlert", "%RivalVictory", "%LimitAlert"]:
+				var chip: Control = bar.get_node(name_)
+				assert_true(chip.visible, id + name_)
+				var rect := chip.get_global_rect()
+				assert_lte(rect.end.x, window_x, "%s %s pod oknem" % [id, name_])
+				assert_lte(rect.end.y, 720.0, id + name_)
+				assert_false(taken.any(func(other: Rect2) -> bool: return other.intersects(rect)), id + name_)
+				taken.append(rect)
+				if name_ in [defeat, "%LimitAlert"]:
+					assert_gte(chip.size.x, UIConstants.text_width(chip) + chip.get_theme_stylebox("normal").get_minimum_size().x,
+						"%s %s przycięty" % [id, name_])
+			assert_almost_eq(bar.needed_height(), bar.get_combined_minimum_size().y, 0.5, id)
 
 func test_world_window_rows_fit_for_every_religion() -> void:
 	for id: String in _playable():

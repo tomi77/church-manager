@@ -363,12 +363,12 @@ static func _army_parts(who: String, state: Node, religion_id: String) -> String
 		var before := roundi(sum)
 		sum += parts[key]
 		shown.append((roundi(parts["total"]) if key == "bonus" else roundi(sum)) - before)
-	return "%s: %d = wierni %d, prestiż %d, doktryna %+d, zmęczenie %+d, premie %+d" % (
+	return "%s: %d = z wiernych %d, z prestiżu %d, z doktryny %+d, ze zmęczenia %+d, z premii %+d" % (
 		[who, roundi(parts["total"])] + shown)
 
-# „” = w tej relacji nie było jeszcze jednorazowej zmiany zaufania.
+# „” = w tej relacji nie było jeszcze jednorazowej zmiany zaufania albo na ekranie wyszłaby jako zero.
 static func trust_change(state: Node, rel: RelationState) -> String:
-	if rel.last_trust_turn < 0:
+	if rel.last_trust_turn < 0 or UIConstants.format_number(absf(rel.last_trust_change)) == "0":
 		return ""
 	var actor := "Ty" if rel.last_trust_actor_id == state.player_religion_id \
 			else String(state.get_religion(rel.last_trust_actor_id).display_name)

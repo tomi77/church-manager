@@ -181,12 +181,12 @@ Przeczytaj przed zmianą w `scripts/engine/` albo w testach silnika. Ogólne zas
 
 ## Etap 9c-1: gra tłumaczy, co się dzieje
 
-- Nazwy czynności zależą od religii, która działa (`scripts/ui/ActionNames.gd`, jedyne miejsce z tabelą). Nowa czynność albo nowy tekst z nazwą czynności idzie przez `ActionNames` z identyfikatorem działającej religii; nie wpisuj nazwy na stałe. Także `SchismManager` bierze stąd „Schizma” / „Rozłam”.
+- Nazwy czynności zależą od religii, która działa (`scripts/ui/ActionNames.gd`, jedyne miejsce z tabelą). Nowa czynność albo nowy tekst z nazwą czynności idzie przez `ActionNames` z identyfikatorem działającej religii; nie wpisuj nazwy na stałe. `SchismManager` bierze stąd „Schizma” / „Rozłam” do nazwy nowej religii: to świadomy i jedyny wyjątek od reguły, że silnik nie sięga do `scripts/ui/`, bo `ActionNames` to czysta tabela bez scen i stanu.
 - W kodzie zostają identyfikatory `missionaries`, `council` i `interdict`; w grze to „Wymiana posłów” (nie „misjonarze”) i nazwy z tabeli.
 - Jednorazową zmianę zaufania rób przez `RelationState.change_trust(delta, powód, kto, tura)`: zwraca faktyczną zmianę po obcięciu i zapamiętuje ją dla okna Świat (zmiana o 0 niczego nie zapisuje). Nowy powód wymaga wpisu w `DiplomacyTexts.TRUST_REASONS`. Dryf i zaufanie za wspólną wojnę zapisują `theological_trust` bez niej.
 - Siłę armii poza konkretną bitwą bierz tylko z `WarManager.army_breakdown` (składniki sumują się do `total`); liczy z tych samych czynników co `compute_army_strength`, więc nowy mnożnik dodaj w `_army_factors` i `_army_power`.
 - Czy przesunięcie doktryny drażni frakcję, mówi `TurnManager.raises_tension`, wspólnie dla rozliczenia i karty frakcji.
-- Ostrzeżenia o porażce i limicie tur czytają `VictoryManager.defeat_countdowns`, `turns_to_limit` i `rank_of`; liczby tur muszą zgadzać się z tym, kiedy `check` kończy grę. Nowy licznik porażki w `DEFEAT_COUNTERS` wymaga też tekstu w `AlertBar._refresh_defeat` (totalnej schizmy tam nie ma, bo jej odliczanie jest niepewne).
+- Ostrzeżenia o porażce i limicie tur czytają `VictoryManager.defeat_countdowns`, `turns_to_limit` i `rank_of`; liczby tur muszą zgadzać się z tym, kiedy `check` kończy grę. `defeat_countdowns` podaje tylko najbliższą porażkę i pomija te, które wypadłyby po limicie tur. Nowy licznik porażki w `DEFEAT_COUNTERS` wymaga też tekstu w `AlertBar._refresh_defeat` (totalnej schizmy tam nie ma, bo jej odliczanie jest niepewne).
 
 ## Historia planów 13–22
 

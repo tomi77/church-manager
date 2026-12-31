@@ -28,6 +28,7 @@ func _with_war() -> Node:
 func _with_missionary(source := "coptic_christianity", target := "western_christianity") -> Node:
 	var gs := _make_state()
 	var mission := MissionaryMission.new()
+	mission.initiator_id = source
 	mission.source_id = source
 	mission.target_id = target
 	gs.missionary_missions.append(mission)

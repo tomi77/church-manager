@@ -51,7 +51,7 @@ text = "📖 Wyślij kaznodziejów"
 unique_name_in_owner = true
 autowrap_mode = 3
 theme_type_variation = &"Caption"
-text = "Cudze sojusze nie przeszkadzają: blokuje tylko Twój sojusz albo wojna z właścicielem."
+text = "Cudze sojusze nie przeszkadzają. Z sojuszy blokuje tylko Twój z właścicielem, blokuje też wojna z nim."
 
 [node name="OwnActionInfoLabel" type="Label" parent="."]
 unique_name_in_owner = true
