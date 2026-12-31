@@ -72,7 +72,10 @@ func _refresh_progress(player: Religion, province: Province) -> void:
 			lines.append("Powyżej %d tempo %d%%." % [int(Province.PASSIVE_PRESSURE_CAP),
 				roundi(CultureManager.OVER_CAP_RATE * 100.0)])
 		var pm := PreacherManager.new()
-		if not last and value > PreacherManager.CONVERSION_PRESSURE and pm.top_threat(state, province) == player.id:
+		var threat := pm.top_threat(state, province)
+		if threat != "" and province.get_pressure(threat) > maxf(value, PreacherManager.CONVERSION_PRESSURE):
+			lines.append("Silniejszą presję ma: %s." % state.get_religion(threat).display_name)
+		if not last and value > PreacherManager.CONVERSION_PRESSURE and threat == player.id:
 			lines.append("Przejdzie do Ciebie za %s, jeśli presja zostanie powyżej %d." % [
 				UIConstants.turns_text(pm.turns_to_conversion(province, player.id)), threshold])
 		if borders:
@@ -106,7 +109,7 @@ func _refresh_feast(player: Religion, province: Province) -> void:
 		var change := CultureTexts.gain(effect["after"])
 		if left == 0:
 			change = "%s → %s" % [CultureTexts.gain(effect["before"]), change] if effect["after"] > effect["before"] \
-					else "bez zmian (%s)" % CultureTexts.unchanged_reason(state, player.id, target)
+					else "bez zmian (%s)" % CultureTexts.unchanged_reason(state, player.id, province, target)
 		var note := " (ostatnia, nie zmieni wiary)" if pm.is_last_province(state, target) else ""
 		lines.append("%s: %s%s" % [target.display_name, change, note])
 	_info.visible = true

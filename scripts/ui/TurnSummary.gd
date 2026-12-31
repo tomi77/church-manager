@@ -133,7 +133,7 @@ static func _text_from_player(event: Dictionary, state: Node) -> String:
 		"recaptured": return "Tracisz okupowaną prowincję: %s (odbija: %s)." % [province, other]
 		"converted":
 			if event["third_id"] == CultureManager.CONVERSION_TAG:
-				return "Tracisz prowincję: %s przyjmuje obcą kulturę (przejmuje: %s)." % [province, other]
+				return "Tracisz prowincję, przyjęła obcą kulturę: %s (przejmuje: %s)." % [province, other]
 			return "Tracisz prowincję przez nawrócenie: %s (przejmuje: %s)." % [province, other]
 		"schism": return "Schizma w Twojej religii. Nowa religia: %s.%s" % [other, _seceded(event["to_id"], state)]
 		"peace_offer": return "Proponujesz pokój: %s." % other
@@ -181,7 +181,7 @@ static func _text_to_player(event: Dictionary, state: Node) -> String:
 		"recaptured": return "Odbijasz prowincję: %s (okupował: %s)." % [province, other]
 		"converted":
 			if event["third_id"] == CultureManager.CONVERSION_TAG:
-				return "%s sama przyjmuje Twoją wiarę (tracący: %s)." % [province, other]
+				return "Prowincja sama przyjmuje Twoją wiarę: %s (tracący: %s)." % [province, other]
 			return "Zdobywasz prowincję przez nawrócenie: %s (tracący: %s)." % [province, other]
 		"schism": return "Odłączasz się od: %s." % other
 		"peace_offer": return "Propozycja pokoju: %s." % other

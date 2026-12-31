@@ -66,32 +66,39 @@ static func _differs(value: float) -> bool:
 
 # Dlaczego kultura stoi albo nie przejdzie dalej niż 50; "" = działa bez przeszkód.
 static func stop_text(state: Node, religion_id: String, target: Province) -> String:
-	if target.is_protected(state.current_turn):
-		return "Chroni ją Święty Ogień."
 	var reason := CultureManager.new().stop_reason(state, religion_id, target)
 	var value := target.get_pressure(religion_id)
 	var cap := int(Province.PASSIVE_PRESSURE_CAP)
 	var decay := "presja opada o %d na turę do %d" % [int(PreacherManager.PRESSURE_DECAY), cap]
+	var text := ""
 	match reason:
 		"war", "alliance":
 			var name := "Wojna" if reason == "war" else "Sojusz"
 			if value > cap:
-				return "%s zatrzymuje kulturę: %s." % [name, decay]
-			if value == cap:
-				return "%s zatrzymuje kulturę na %d." % [name, cap]
-			return "%s: powyżej %d kultura nie przejdzie." % [name, cap]
+				text = "%s zatrzymuje kulturę: %s." % [name, decay]
+			elif value == cap:
+				text = "%s zatrzymuje kulturę na %d." % [name, cap]
+			else:
+				text = "%s: powyżej %d kultura nie przejdzie." % [name, cap]
 		"no_border":
-			return "Brak wspólnej granicy: %s." % decay if value > cap else "Brak wspólnej granicy."
-	return ""
+			text = "Brak wspólnej granicy: %s." % decay if value > cap else "Brak wspólnej granicy."
+		"no_believers":
+			text = "Brak wiernych po sąsiedzku: %s." % decay if value > cap else "Brak wiernych po sąsiedzku."
+	if not target.is_protected(state.current_turn):
+		return text
+	# Pod Świętym Ogniem nic nie przybywa, ale zatrzymana kultura i tak traci presję powyżej 50.
+	return "Chroni ją Święty Ogień." + (" " + text if value > cap and text != "" else "")
 
 # „+4 na turę” albo „stoi”.
 static func rate(value: float) -> String:
 	return "%s na turę" % gain(value) if value > 0.0 else "stoi"
 
-# Skąd różnica 0 w skutku święta.
-static func unchanged_reason(state: Node, religion_id: String, target: Province) -> String:
+# Skąd różnica 0 w skutku święta w prowincji source.
+static func unchanged_reason(state: Node, religion_id: String, source: Province, target: Province) -> String:
 	if target.is_protected(state.current_turn):
 		return "Święty Ogień"
+	if CultureManager.new().strength(state, source)["believers"] <= 0.0:
+		return "brak wiernych"
 	match CultureManager.new().stop_reason(state, religion_id, target):
 		"war":
 			return "wojna"

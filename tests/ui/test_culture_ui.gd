@@ -13,18 +13,8 @@ const WEST := "western_christianity"
 
 var _culture := CultureManager.new()
 
-# Bez świąt, kataklizmów i akcji NPC, żeby prognoza była porównywalna z rozliczeniem.
-class QuietAI extends AIManager:
-	func should_feast() -> bool:
-		return false
-	func should_use_own_action() -> bool:
-		return false
-	func should_strike_disaster() -> bool:
-		return false
-	func should_pray_grace() -> bool:
-		return false
-	func should_build_temple() -> bool:
-		return false
+# Bez inicjatyw NPC, żeby prognoza była porównywalna z rozliczeniem.
+const QuietAI := preload("res://tests/engine/test_culture.gd").CalmAI
 
 func _state(player_id: String = SLAVS) -> Node:
 	var gs: Node = GameStateScript.new()
@@ -193,6 +183,67 @@ func test_monotheist_sees_the_preachers_and_no_culture() -> void:
 	assert_true(panel.get_node("%Actions").get_node("%PreachButton").visible)
 	assert_false(_section(_panel(state, "tracja")).visible)
 
+func test_sacred_fire_keeps_saying_why_the_pressure_falls() -> void:
+	for reason: String in ["war", "alliance", "no_border"]:
+		var state := _state()
+		var id := "jemen" if reason == "no_border" else "tracja"
+		var target := _province(state, id)
+		target.pressure[SLAVS] = 70.0
+		target.protected_until = state.current_turn + 3
+		if reason == "war":
+			_war(state, SLAVS, EAST)
+		elif reason == "alliance":
+			DiplomacyManager.new().get_or_create_relation(state, SLAVS, EAST).alliance_active = true
+		var info := _text(_section(_panel(state, id)), "%InfoLabel")
+		var cause: String = {"war": "Wojna zatrzymuje kulturę", "alliance": "Sojusz zatrzymuje kulturę",
+			"no_border": "Brak wspólnej granicy"}[reason]
+		assert_string_contains(info, "Chroni ją Święty Ogień. %s: presja opada o %d na turę do %d." % [cause,
+			int(PreacherManager.PRESSURE_DECAY), int(Province.PASSIVE_PRESSURE_CAP)])
+
+func test_stronger_pressure_of_another_religion_is_named() -> void:
+	var state := _state()
+	var target := _province(state, "tracja")
+	var line := "Silniejszą presję ma: %s." % state.get_religion(WEST).display_name
+	target.pressure[SLAVS] = 60.0
+	target.pressure[WEST] = PreacherManager.CONVERSION_PRESSURE
+	assert_false(_text(_section(_panel(state, target.id)), "%InfoLabel").contains("Silniejszą"), "poniżej progu")
+	target.pressure[WEST] = PreacherManager.CONVERSION_PRESSURE + 5.0
+	assert_string_contains(_text(_section(_panel(state, target.id)), "%InfoLabel"), line)
+	target.pressure[SLAVS] = PreacherManager.CONVERSION_PRESSURE + 9.0
+	assert_false(_text(_section(_panel(state, target.id)), "%InfoLabel").contains("Silniejszą"), "gracz silniejszy")
+
+func _empty_slavs(state: Node) -> void:
+	for province: Province in state.province_graph.provinces_with_owner(SLAVS):
+		province.population = 0
+
+func test_no_believers_next_door_is_the_reason() -> void:
+	var state := _state()
+	_empty_slavs(state)
+	var target := _province(state, "tracja")
+	var section := _section(_panel(state, target.id))
+	assert_string_contains(_text(section, "%HeadLabel"), "stoi")
+	assert_string_contains(_text(section, "%InfoLabel"), "Brak wiernych po sąsiedzku.")
+	target.pressure[SLAVS] = 70.0
+	assert_string_contains(_text(_section(_panel(state, target.id)), "%InfoLabel"),
+		"Brak wiernych po sąsiedzku: presja opada o %d na turę do %d." % [
+		int(PreacherManager.PRESSURE_DECAY), int(Province.PASSIVE_PRESSURE_CAP)])
+	var own := _text(_section(_panel(state, "panonia")), "%InfoLabel")
+	assert_string_contains(own, "bez zmian (brak wiernych)")
+	assert_false(own.contains("pełna presja"), own)
+
+func test_empty_feast_province_is_named_even_when_other_neighbours_pull() -> void:
+	var state := _state()
+	_province(state, "panonia").population = 0
+	var info := _text(_section(_panel(state, "panonia")), "%InfoLabel")
+	assert_string_contains(info, "bez zmian (brak wiernych)")
+	assert_false(info.contains("pełna presja"), info)
+
+func test_slowed_rate_is_read_from_the_constant() -> void:
+	var state := _state()
+	_province(state, "tracja").pressure[SLAVS] = 60.0
+	assert_string_contains(_text(_section(_panel(state, "tracja")), "%InfoLabel"), "Powyżej %d tempo %d%%." % [
+		int(Province.PASSIVE_PRESSURE_CAP), roundi(CultureManager.OVER_CAP_RATE * 100.0)])
+
 # ---------- święto ----------
 
 func test_own_border_province_offers_the_feast() -> void:
@@ -284,12 +335,22 @@ func test_summary_of_culture_conversions_and_feasts() -> void:
 	var state := _state()
 	var tag := CultureManager.CONVERSION_TAG
 	state.record_event("converted", EAST, SLAVS, "tracja", 0, tag)
-	assert_eq(TurnSummary.build(state)["own"], ["Tracja sama przyjmuje Twoją wiarę (tracący: %s)." %
+	assert_eq(TurnSummary.build(state)["own"], ["Prowincja sama przyjmuje Twoją wiarę: Tracja (tracący: %s)." %
 		state.get_religion(EAST).display_name])
 	var east := _state(EAST)
 	east.record_event("converted", EAST, SLAVS, "tracja", 0, tag)
-	assert_eq(TurnSummary.build(east)["own"], ["Tracisz prowincję: Tracja przyjmuje obcą kulturę (przejmuje: %s)." %
+	assert_eq(TurnSummary.build(east)["own"], ["Tracisz prowincję, przyjęła obcą kulturę: Tracja (przejmuje: %s)." %
 		east.get_religion(SLAVS).display_name])
+	# Nazwy w innym rodzaju i liczbie nie psują zdań.
+	for id: String in ["egipt", "morawy"]:
+		var name := _province(state, id).display_name
+		for row: Array in [[state, "Prowincja sama przyjmuje Twoją wiarę: %s (tracący: %s)." % [name,
+				state.get_religion(EAST).display_name]], [east,
+				"Tracisz prowincję, przyjęła obcą kulturę: %s (przejmuje: %s)." % [name,
+				east.get_religion(SLAVS).display_name]]]:
+			row[0].turn_events.clear()
+			row[0].record_event("converted", EAST, SLAVS, id, 0, tag)
+			assert_eq(TurnSummary.build(row[0])["own"], [row[1]])
 	east.turn_events.clear()
 	east.record_event(CultureManager.FEAST_EVENT, SLAVS, "", "panonia")
 	assert_eq(TurnSummary.build(east)["own"], ["Tuż obok Twoich ziem święto: Dożynki, Panonia (%s)." %

@@ -625,6 +625,10 @@ func test_double_click_on_recapture_strikes_in_one_war_only() -> void:
 	var actions := await _select(await _viewport_shell(state), "panonia")
 	await _settle()
 	var button: Button = actions.get_node("%AttackButton")
+	# Po pierwszym kliknięciu treść panelu się zmienia: przycisk ma wtedy zapas od krawędzi.
+	var scroll: ScrollContainer = actions.find_parent("DetailPanel").get_node("%Scroll")
+	scroll.ensure_control_visible(button)
+	await _settle()
 	var position := _center(button)
 	# Odświeżenie trwa dłużej niż blokada: musi zostać ustawiona jeszcze raz, po nim.
 	var during_refresh: Array[int] = []

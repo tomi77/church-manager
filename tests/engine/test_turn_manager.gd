@@ -80,6 +80,8 @@ class NoSpendingAI extends NoScholarAI:
 		return false
 	func should_start_diplomacy() -> bool:
 		return false
+	func should_feast() -> bool:
+		return false
 
 func test_holy_site_owner_gains_prestige() -> void:
 	var tm := TurnManager.new()

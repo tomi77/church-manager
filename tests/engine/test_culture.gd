@@ -45,13 +45,17 @@ class CalmAI extends AIManager:
 
 # `home` prowincji Słowian wokół celu "cel"; każda religia ma też zaplecze, żeby "cel" nie był ostatni.
 func _state(home: int = CultureManager.REFERENCE_PROVINCES, player_id: String = SLAVS,
-		terrain: String = "plains", sender: String = SLAVS) -> Node:
+		terrain: String = "plains", sender: String = SLAVS, third: String = "") -> Node:
 	var graph := ProvinceGraph.new()
 	_add(graph, "cel", EAST, terrain)
 	_add(graph, "zaplecze", EAST)
 	for i in home:
 		_add(graph, "dom%d" % i, sender)
 	graph.add_edge("cel", "dom0")
+	if third != "":
+		_add(graph, "zachod", third)
+		_add(graph, "zachod2", third)
+		graph.add_edge("cel", "zachod")
 	var gs: Node = GameStateScript.new()
 	autofree(gs)
 	gs.initialize(player_id, ReligionLoader.with_provinces(
@@ -400,3 +404,84 @@ func test_npc_feasts_with_its_chance() -> void:
 	var ai := AIManager.new(rng)
 	for i in 50:
 		assert_eq(ai.should_feast(), reference.randf() < CultureManager.NPC_FEAST_CHANCE)
+
+# === Kultura bez wiernych ===
+
+func test_culture_without_believers_stands_and_falls() -> void:
+	var gs := _state()
+	var target := _p(gs, "cel")
+	_p(gs, "dom0").base_population = 100
+	_p(gs, "dom0").population = 0
+	assert_eq(culture.stop_reason(gs, SLAVS, target), "no_believers")
+	assert_eq(_gain(gs), 0.0)
+	target.pressure[SLAVS] = CAP + 10.0
+	_turn(gs)
+	assert_eq(target.get_pressure(SLAVS), CAP + 10.0 - PreacherManager.PRESSURE_DECAY)
+	# Wystarczy jeden sąsiad z wiernymi.
+	gs.province_graph.add_edge("cel", "dom1")
+	assert_eq(culture.stop_reason(gs, SLAVS, target), "")
+	assert_gt(_gain(gs), 0.0)
+
+# === Kultura i kaznodzieje w jednej prowincji ===
+
+# Obok kultury Słowian kaznodzieje Zachodu z prowincji "zachod".
+func _two_pushers() -> Node:
+	return _state(CultureManager.REFERENCE_PROVINCES, SLAVS, "plains", SLAVS, WEST)
+
+func test_culture_and_preachers_of_another_religion_add_up_and_decay_apart() -> void:
+	var gs := _two_pushers()
+	var target := _p(gs, "cel")
+	var pm := PreacherManager.new()
+	target.pressure[SLAVS] = CAP
+	target.pressure[WEST] = CAP
+	assert_true(pm.dispatch(gs, WEST, "cel"))
+	var cultural := _gain(gs)
+	var preached := pm.pressure_per_turn(gs, WEST, target)
+	_turn(gs)
+	assert_almost_eq(target.get_pressure(SLAVS), CAP + cultural, 0.001, "kultura")
+	assert_almost_eq(target.get_pressure(WEST), CAP + preached, 0.001, "kaznodzieje, bierna stoi na 50")
+	gs.preacher_missions.clear()
+	_war(gs)
+	_turn(gs)
+	assert_almost_eq(target.get_pressure(SLAVS), maxf(CAP, CAP + cultural - PreacherManager.PRESSURE_DECAY), 0.001,
+		"wojna zatrzymuje kulturę")
+	assert_almost_eq(target.get_pressure(WEST), CAP + preached - PreacherManager.PRESSURE_DECAY, 0.001,
+		"bez misji opada")
+
+func test_conversion_is_credited_to_the_stronger_of_culture_and_preachers() -> void:
+	for winner: String in [SLAVS, WEST]:
+		var gs := _two_pushers()
+		var target := _p(gs, "cel")
+		for id: String in [SLAVS, WEST]:
+			target.pressure[id] = PreacherManager.CONVERSION_PRESSURE + (10.0 if id == winner else 1.0)
+			target.conversion_turns[id] = PreacherManager.CONVERSION_TURNS - 1
+		PreacherManager.new().process(gs, CalmAI.new())
+		var event: Dictionary = gs.turn_events[-1]
+		assert_eq([event["kind"], event["from_id"], event["to_id"], event["third_id"]],
+			["converted", EAST, winner, CultureManager.CONVERSION_TAG if winner == SLAVS else ""], winner)
+		assert_eq(target.owner, winner)
+
+# === Święto a zmiana właściciela w grze ===
+
+func test_schism_ends_the_feast_in_the_provinces_that_leave() -> void:
+	var gs := _state()
+	for province: Province in gs.province_graph.provinces_with_owner(SLAVS):
+		province.festival_until = gs.current_turn + CultureManager.FEAST_TURNS
+	var slavs: Religion = gs.get_religion(SLAVS)
+	var born := SchismManager.new().trigger_schism(slavs.dominant_faction(), slavs, gs)
+	var left: Array = gs.province_graph.provinces_with_owner(born.id)
+	assert_gt(left.size(), 0)
+	for province: Province in left:
+		assert_eq(province.festival_until, 0, province.id)
+	assert_null(culture.festival_province(gs, born.id))
+
+func test_annexation_ends_the_feast() -> void:
+	var gs := _state()
+	assert_true(culture.start_feast(gs, SLAVS, "dom0"))
+	var war := _war(gs)
+	war.contested_provinces = ["dom0"]
+	var wm := WarManager.new()
+	assert_true(wm.conclude_peace(war, wm.annexation_terms(war, gs), gs))
+	assert_eq(_p(gs, "dom0").owner, EAST)
+	assert_eq(_p(gs, "dom0").festival_until, 0)
+	assert_null(culture.festival_province(gs, SLAVS))

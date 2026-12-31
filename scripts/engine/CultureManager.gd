@@ -3,7 +3,7 @@ extends RefCounted
 
 # Kultura pogan i święto (spec 23, etap 9e). Pogańska religia nie wysyła kaznodziejów: sąsiadów przyciąga
 # jej kultura. Te same reguły dla gracza i NPC; rozliczenie i UI liczą tymi samymi metodami.
-const OVER_CAP_RATE := 0.3		# tempo przyrostu powyżej Province.PASSIVE_PRESSURE_CAP
+const OVER_CAP_RATE := 0.27		# tempo przyrostu powyżej Province.PASSIVE_PRESSURE_CAP
 const REFERENCE_PROVINCES := 7	# przy tylu prowincjach siła 1; rozległa kultura jest słabsza
 const MAX_SIZE_FACTOR := 3.5
 const TEMPLE_BONUS := 0.5
@@ -31,7 +31,7 @@ func strength(state: Node, source: Province, with_feast: bool = false) -> Dictio
 	var parts := {
 		"provinces": count,
 		"size": minf(MAX_SIZE_FACTOR, float(REFERENCE_PROVINCES) / maxi(1, count)),
-		"believers": float(source.population) / source.base_population if source.base_population > 0 else 1.0,
+		"believers": _believers(source),
 		"temple": 1.0 + TEMPLE_BONUS if source.temple else 1.0,
 		"trait": TraitManager.new().culture_factor(religion),
 		"doctrine": DoctrineEffects.new().preacher_factor(religion),
@@ -40,6 +40,10 @@ func strength(state: Node, source: Province, with_feast: bool = false) -> Dictio
 	parts["total"] = parts["size"] * parts["believers"] * parts["temple"] * parts["trait"] * parts["doctrine"] \
 			* parts["feast"]
 	return parts
+
+# Obecni wierni wobec stanu początkowego.
+func _believers(source: Province) -> float:
+	return float(source.population) / source.base_population if source.base_population > 0 else 1.0
 
 # O ile w najbliższym rozliczeniu wzrośnie presja tej religii w prowincji, od wszystkich sąsiednich razem:
 # do 50 w pełnym tempie, nadwyżka w OVER_CAP_RATE, a gdy stop_reason != "" tylko do 50.
@@ -60,7 +64,8 @@ func gain_per_turn(state: Node, religion_id: String, target: Province, feast_id:
 		gain += (raw - gain) * OVER_CAP_RATE
 	return minf(gain, 100.0 - now)
 
-# Co zatrzymuje kulturę powyżej 50: "" (działa) | "no_culture" | "defeated" | "no_border" | "war" | "alliance".
+# Co zatrzymuje kulturę powyżej 50: "" (działa) | "no_culture" | "defeated" | "no_border" | "no_believers" (żadna
+# sąsiednia prowincja nie ma wiernych) | "war" | "alliance".
 # Gdy nie "", presja powyżej 50 opada. Ostatnia prowincja nie zatrzymuje przyrostu, tylko nawrócenie
 # (PreacherManager.is_last_province).
 func stop_reason(state: Node, religion_id: String, target: Province) -> String:
@@ -69,8 +74,11 @@ func stop_reason(state: Node, religion_id: String, target: Province) -> String:
 		return "no_culture"
 	if religion.defeated_at_turn != -1:
 		return "defeated"
-	if target.owner == religion_id or _sources(state, religion_id, target).is_empty():
+	var sources := _sources(state, religion_id, target)
+	if target.owner == religion_id or sources.is_empty():
 		return "no_border"
+	if sources.all(func(source: Province) -> bool: return _believers(source) <= 0.0):
+		return "no_believers"
 	if WarManager.new().find_war(religion_id, target.owner, state) != null:
 		return "war"
 	if DiplomacyManager.new().get_or_create_relation(state, religion_id, target.owner).alliance_active:
