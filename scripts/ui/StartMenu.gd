@@ -97,6 +97,9 @@ func _on_continue_chosen(slot: int) -> void:
 		_slots.show_error(slot, error)
 
 func _on_start_pressed() -> void:
+	if SaveSlots.is_used(_slot):	# zajęło je drugie okno gry
+		_open_slots()
+		return
 	SaveSlots.begin(_slot)
 	_start_game(_card.religion_id)
 	_open_game()

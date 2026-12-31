@@ -83,7 +83,7 @@ unique_name_in_owner = true
 theme_type_variation = &"Heading"
 
 [node name="ConfirmBody" type="Label" parent="Center/Panel/ConfirmPage"]
-text = "Partia przepadnie, bo nie jest zapisana."
+text = "Nie udało się zapisać partii. Stracisz wszystko od ostatniego udanego zapisu."
 autowrap_mode = 3
 
 [node name="ConfirmButton" type="Button" parent="Center/Panel/ConfirmPage"]

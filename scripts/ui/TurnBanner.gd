@@ -14,11 +14,8 @@ var _tween: Tween = null
 
 # room: szerokość odsłoniętej mapy od lewej krawędzi.
 func show_turn(turn: int, prestige: int, faithful: int, room: float) -> void:
-	show_text("Tura %d" % turn, "Spokojna tura. Prestiż %+d, wierni %+d." % [prestige, faithful], room)
-
-func show_text(title: String, text: String, room: float) -> void:
-	_title.text = title
-	_text.text = text
+	_title.text = "Tura %d" % turn
+	_text.text = "Spokojna tura. Prestiż %+d, wierni %+d." % [prestige, faithful]
 	modulate.a = 1.0
 	show()
 	reset_size()

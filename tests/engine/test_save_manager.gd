@@ -54,7 +54,10 @@ func test_every_class_of_the_state_can_be_saved_with_changed_fields() -> void:
 				TYPE_STRING: object.set(field, "zmienione")
 				_: continue
 			changed += 1
-		var decoded := manager._decode(manager._encode(object, {}), {})
+		var made := {}
+		var data: Variant = manager._encode(object, {})
+		assert_true(manager._make_objects(data, made), name_)
+		var decoded := manager._decode(data, made)
 		assert_true(decoded[0], name_)
 		assert_eq(manager._encode(decoded[1], {}), manager._encode(object, {}), name_)
 		assert_true(changed > 0 or name_ == "ProvinceGraph", name_)
@@ -87,6 +90,25 @@ func test_an_older_save_without_a_field_gets_its_default() -> void:
 	var loaded: Node = autofree(manager.from_data(data))
 	assert_eq(loaded.next_proposal_turn, 0)
 	assert_eq(loaded.get_religion("islam").unheard_prayers, 0)
+
+# Pola w skrypcie mogą zmienić kolejność albo zniknąć, a w zapisie obiekt stoi tylko w pierwszym z nich.
+func test_shared_objects_survive_a_changed_order_and_a_removed_field() -> void:
+	var state := _game()
+	var war := War.new()
+	war.attacker_id = "islam"
+	state.active_wars.append(war)
+	var offer := PeaceOffer.new()
+	offer.war = war
+	state.pending_peace_offers.append(offer)
+	for removed: bool in [false, true]:
+		var data := manager.to_data(state)
+		var wars: Array = data["active_wars"]
+		data["active_wars"] = [{"@ref": wars[0]["@id"]}]
+		data["dawne_pole" if removed else "pending_ideas_dawniej"] = wars
+		var loaded: Node = autofree(manager.from_data(data))
+		assert_not_null(loaded)
+		assert_eq(loaded.active_wars[0].attacker_id, "islam")
+		assert_same(loaded.pending_peace_offers[0].war, loaded.active_wars[0])
 
 func test_bad_data_gives_no_state() -> void:
 	var good := manager.to_data(_game())

@@ -10,20 +10,24 @@ const CLASS_KEY := "@class"
 const ID_KEY := "@id"
 const REF_KEY := "@ref"	# ten sam obiekt drugi raz, np. wojna w propozycji pokoju
 const FIELDS_KEY := "fields"
+const FAILED := "@failed"
 static var CLASSES: Dictionary = {	# klasa nie jest wyrażeniem stałym
 	"Coalition": Coalition, "DefeatEvent": DefeatEvent, "Faction": Faction, "GameOutcome": GameOutcome, "Idea": Idea,
 	"MissionaryMission": MissionaryMission, "PeaceOffer": PeaceOffer, "PreacherMission": PreacherMission,
 	"Province": Province, "ProvinceGraph": ProvinceGraph, "RelationState": RelationState, "Religion": Religion, "War": War,
 }
 
+# {} = stan ma obiekt klasy spoza CLASSES, więc zapisu nie dałoby się wczytać.
 func to_data(state: Node) -> Dictionary:
-	return _encode_fields(state, {})
+	var seen := {}
+	var data := _encode_fields(state, seen)
+	return {} if seen.has(FAILED) else data
 
 # Nowy stan z zapisu albo null, gdy dane do niczego się nie nadają. Węzeł zwalnia wołający.
 func from_data(data: Dictionary) -> Node:
 	var state: Node = GameStateScript.new()
 	var made := {}
-	if _fill(state, data, made) and _is_playable(state):
+	if _make_objects(data, made) and _fill(state, data, made) and _is_playable(state):
 		return state
 	state.free()
 	return null
@@ -70,7 +74,25 @@ func _encode(value: Variant, seen: Dictionary) -> Variant:
 	var name_: String = value.get_script().get_global_name()
 	if not CLASSES.has(name_):
 		push_error("SaveManager: klasa %s nie jest w CLASSES" % name_)
+		seen[FAILED] = true
 	return {CLASS_KEY: name_, ID_KEY: id, FIELDS_KEY: _encode_fields(value, seen)}
+
+# Najpierw wszystkie obiekty, także z pól, których już nie ma: kolejność pól w skryptach może być inna niż w zapisie.
+func _make_objects(data: Variant, made: Dictionary) -> bool:
+	var fields := {}
+	_collect(data, made, fields)
+	return fields.keys().all(func(id: Variant) -> bool: return _fill(made[id], fields[id], made))
+
+func _collect(value: Variant, made: Dictionary, fields: Dictionary) -> void:
+	if value is Array:
+		for item: Variant in value:
+			_collect(item, made, fields)
+	elif value is Dictionary:
+		if value.has(CLASS_KEY) and CLASSES.has(value[CLASS_KEY]) and value.get(FIELDS_KEY) is Dictionary:
+			made[value.get(ID_KEY)] = CLASSES[value[CLASS_KEY]].new()
+			fields[value.get(ID_KEY)] = value[FIELDS_KEY]
+		for item: Variant in value.values():
+			_collect(item, made, fields)
 
 # Zapis pochodzi z pliku, więc zły typ to nie błąd gry, tylko nieczytelny zapis.
 func _fill(object: Object, data: Dictionary, made: Dictionary) -> bool:
@@ -116,14 +138,9 @@ func _decode(value: Variant, made: Dictionary) -> Array:
 		return [true, items]
 	if not value is Dictionary:
 		return [not value is Object, value]
-	if value.has(REF_KEY):
-		return [made.has(value[REF_KEY]), made.get(value[REF_KEY])]
-	if value.has(CLASS_KEY):
-		if not CLASSES.has(value[CLASS_KEY]) or not value.get(FIELDS_KEY) is Dictionary:
-			return [false, null]
-		var object: Object = CLASSES[value[CLASS_KEY]].new()
-		made[value.get(ID_KEY)] = object
-		return [_fill(object, value[FIELDS_KEY], made), object]
+	if value.has(REF_KEY) or value.has(CLASS_KEY):
+		var id: Variant = value.get(REF_KEY, value.get(ID_KEY))
+		return [made.has(id), made.get(id)]
 	var result := {}
 	for key: Variant in value:
 		var decoded := _decode(value[key], made)

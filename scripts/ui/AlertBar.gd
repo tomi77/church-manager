@@ -39,6 +39,7 @@ func refresh() -> void:
 	var player: Religion = state.get_player_religion()
 	if player == null:
 		return
+	%SaveAlert.visible = SaveSlots.current != -1 and not SaveSlots.last_save_ok
 	_refresh_defeat(player)
 	_refresh_limit(player)
 	_refresh_faction(player)

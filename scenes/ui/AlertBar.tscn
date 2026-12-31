@@ -8,6 +8,16 @@ mouse_filter = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
 
+[node name="SaveAlert" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"AlertLabel"
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 1
+text = "⚠ Partia się nie zapisuje"
+tooltip_text = "Możesz grać dalej, ale po zamknięciu gry stracisz wszystko od ostatniego udanego zapisu."
+
 [node name="DefeatAlert" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false

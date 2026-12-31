@@ -20,7 +20,7 @@ func _shell(state: Node) -> MainShell:
 	shell.size = Vector2(1280, 720)
 	await get_tree().process_frame
 	shell.bind_state(state)
-	await get_tree().process_frame
+	await InputGuard.wait_out(shell)	# partia wczytana z czekającą decyzją (spec 27)
 	return shell
 
 # Słowianie okupują Trację i żądają jej od gracza (Bizancjum).
@@ -239,6 +239,7 @@ func _viewport_shell(state: Node) -> MainShell:
 	viewport.add_child(shell)
 	shell.bind_state(state)
 	shell.set_current_tab("map")
+	await InputGuard.wait_out(shell)	# partia wczytana z czekającą decyzją (spec 27)
 	await _settle()
 	return shell
 

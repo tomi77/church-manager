@@ -228,7 +228,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
+		const start = () => engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
@@ -244,6 +244,19 @@ const engine = new Engine(GODOT_CONFIG);
 		}).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
+		// Każda karta ma własną kopię zapisów i przy zapisie zastąpiłaby partie z drugiej.
+		if (navigator.locks) {
+			navigator.locks.request('religion-manager', { ifAvailable: true }, (lock) => {
+				if (lock === null) {
+					displayFailureNotice('Gra jest już otwarta w innej karcie.\nZamknij tamtą kartę i odśwież tę stronę.');
+					return null;
+				}
+				start();
+				return new Promise(() => {}); // blokada trwa do zamknięcia karty
+			});
+		} else {
+			start();
+		}
 	}
 }());
 		</script>

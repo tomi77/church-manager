@@ -53,14 +53,16 @@ static func save_current(state: Node, extras: Dictionary) -> bool:
 	if current == -1:
 		return false
 	var player: Religion = state.get_player_religion()
-	last_save_ok = _write(current, {
+	var encoded := SaveManager.new().to_data(state)
+	# Przeglądarka bez trwałej pamięci przyjmie plik, ale zgubi go z zamknięciem karty.
+	last_save_ok = not encoded.is_empty() and OS.is_userfs_persistent() and _write(current, {
 		"format": FORMAT,
 		"game_version": ProjectSettings.get_setting(UIConstants.VERSION_SETTING, ""),
 		"religion": player.display_name,
 		"turn": state.current_turn,
 		"saved_at": Time.get_unix_time_from_system(),
 		"extras": extras,
-		"state": SaveManager.new().to_data(state)})
+		"state": encoded})
 	return last_save_ok
 
 # {} = puste miejsce | {"error"} | {"religion", "turn", "saved_at"}
@@ -80,15 +82,20 @@ static func load_into(target: Node, slot: int) -> String:
 	var manager := SaveManager.new()
 	var loaded := manager.from_data(data["state"])
 	if loaded == null:
-		return DAMAGED
+		return OTHER_VERSION	# suma kontrolna się zgadza, więc plik jest cały
 	manager.copy_into(target, loaded)
 	loaded.free()
 	begin(slot, data["extras"])
 	return ""
 
 static func erase(slot: int) -> void:
-	if is_used(slot):
-		DirAccess.remove_absolute(path(slot))
+	if not is_used(slot):
+		return
+	# W przeglądarce trwałą pamięć odświeża dopiero zamknięcie pliku otwartego do zapisu, a nie samo usunięcie.
+	var file := FileAccess.open(path(slot), FileAccess.WRITE)
+	if file != null:
+		file.close()
+	DirAccess.remove_absolute(path(slot))
 
 # Suma kontrolna i zamiana gotowego pliku: przerwany zapis nie psuje poprzedniego.
 static func _write(slot: int, data: Dictionary) -> bool:
@@ -101,13 +108,20 @@ static func _write(slot: int, data: Dictionary) -> bool:
 		return false
 	file.store_64(hash(bytes))
 	file.store_buffer(bytes)
+	file.flush()
 	var error := file.get_error()
 	file.close()
+	if error == OK and not _is_whole(temporary, bytes):	# np. pełny dysk
+		error = ERR_FILE_CANT_WRITE
 	if error == OK:
 		error = DirAccess.rename_absolute(temporary, path(slot))
 	if error != OK:
 		push_warning("Nie udało się zapisać partii: %s" % error_string(error))
 	return error == OK
+
+static func _is_whole(file_path: String, bytes: PackedByteArray) -> bool:
+	var written := FileAccess.get_file_as_bytes(file_path)
+	return written.size() == bytes.size() + 8 and written.slice(8) == bytes
 
 static func _read(slot: int) -> Dictionary:
 	var file := FileAccess.open(path(slot), FileAccess.READ)

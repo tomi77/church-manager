@@ -38,8 +38,8 @@ func _ready() -> void:
 	_resume.pressed.connect(func() -> void: emit_signal("resumed"))
 	%FirstStepsButton.pressed.connect(func() -> void: emit_signal("first_steps_chosen"))
 	%FirstStepsButton.visible = first_steps_available
-	%EndGameButton.pressed.connect(_choose.bind("end_game_chosen", "Wrócić na ekran startowy?", %EndGameButton.text))
-	%QuitButton.pressed.connect(_choose.bind("quit_chosen", "Wyjść z gry?", %QuitButton.text))
+	%EndGameButton.pressed.connect(ask.bind("end_game_chosen"))
+	%QuitButton.pressed.connect(ask.bind("quit_chosen"))
 	%QuitButton.visible = quit_available
 	_confirm.pressed.connect(func() -> void: emit_signal(_chosen))
 	_cancel.pressed.connect(_show_page.bind(_menu_page))
@@ -71,13 +71,14 @@ func _show_volume() -> void:
 func focus_default_button() -> void:
 	(_cancel if _confirm_page.visible else _resume).grab_focus()
 
-func _choose(signal_name: String, question: String, action_name: String) -> void:
+func ask(signal_name: String) -> void:
 	if not needs_confirmation:
 		emit_signal(signal_name)
 		return
 	_chosen = signal_name
-	_confirm_title.text = question
-	_confirm.text = action_name
+	var quitting := signal_name == "quit_chosen"
+	_confirm_title.text = "Wyjść z gry?" if quitting else "Wrócić na ekran startowy?"
+	_confirm.text = (%QuitButton if quitting else %EndGameButton).text
 	_show_page(_confirm_page)
 
 func _show_page(page: Control) -> void:

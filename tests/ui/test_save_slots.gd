@@ -5,6 +5,7 @@ extends GutTest
 const StartMenuScene := preload("res://scenes/ui/StartMenu.tscn")
 const MainShellScene := preload("res://scenes/ui/MainShell.tscn")
 const GameStateScript := preload("res://scripts/engine/GameState.gd")
+const InputGuard := preload("res://tests/ui/input_guard.gd")
 const DIRECTORY := "user://test_saves"
 
 class QuietMenu extends StartMenu:
@@ -198,10 +199,69 @@ func test_a_failed_save_is_announced_and_leaving_asks() -> void:
 	file.close()
 	SaveSlots.begin(0)
 	var shell := await _shell(_game("islam", 7))
-	assert_true(shell.get_node("%TurnBanner").visible)
+	var alert: Control = shell.get_node("%AlertBar").get_node("%SaveAlert")
+	assert_true(alert.visible)
 	shell._open_menu()
 	assert_true(shell._menu.needs_confirmation)
 	assert_eq(shell._menu.get_node("%SaveLabel").text, "Ta partia nie jest zapisana.")
+	DirAccess.remove_absolute(DIRECTORY)
+	shell._save()
+	assert_false(alert.visible, "zapis znowu działa")
+
+func test_a_failed_last_save_stops_the_way_out() -> void:
+	for way: Array in [["%QuitButton", "quits"], ["%EndGameButton", "starts"]]:
+		_clean()
+		SaveSlots.begin(0)
+		var shell := await _shell(_game("islam", 7))
+		shell._open_menu()
+		assert_false(shell._menu.needs_confirmation)
+		_clean()
+		var file := FileAccess.open(DIRECTORY, FileAccess.WRITE)
+		file.close()
+		shell._menu.get_node(way[0]).emit_signal("pressed")
+		assert_eq(shell.get(way[1]), 0)
+		assert_eq(shell.state.current_turn, 7, "stan zostaje")
+		assert_true(shell._menu.get_node("%ConfirmButton").is_visible_in_tree())
+		shell._menu.get_node("%ConfirmButton").emit_signal("pressed")
+		assert_eq(shell.get(way[1]), 1)
+		SaveSlots.leave()
+
+func test_a_loaded_game_with_a_decision_waits_a_moment() -> void:
+	var state := _game("islam", 7)
+	var defeat := DefeatEvent.new()
+	defeat.religion_id = "islam"
+	defeat.opponent_id = "zoroastrianism"
+	defeat.options = [{"label": "Pokuta", "axis": "A", "delta": 10.0}]
+	state.pending_defeat_events.append(defeat)
+	SaveSlots.begin(0)
+	SaveSlots.save_current(state, {"first_steps": {}})
+	assert_eq(SaveSlots.load_into(GameState, 0), "")
+	var shell := await _shell(GameState)
+	assert_not_null(shell._war_dialog)
+	assert_not_null(shell._click_blocker)
+	assert_null(shell.get_viewport().gui_get_focus_owner(), "Enter też jeszcze nie działa")
+	await InputGuard.wait_out(shell)
+	assert_true(shell._war_dialog.is_ancestor_of(shell.get_viewport().gui_get_focus_owner()), "klawiatura wraca do okienka")
+
+func test_the_welcome_window_does_not_come_back_with_a_loaded_game() -> void:
+	UserSettings.path_override = "user://test_saves_settings.cfg"
+	var state := _game("islam", 1)
+	SaveSlots.begin(0)
+	var first := await _shell(state)
+	assert_not_null(first._welcome)
+	assert_eq(SaveSlots.load_into(state, 0), "")
+	var again := await _shell(state)
+	UserSettings.path_override = ""
+	assert_null(again._welcome)
+
+func test_a_slot_taken_by_another_window_is_not_overwritten() -> void:
+	var menu: QuietMenu = await _add(StartMenuScene, QuietMenu)
+	_save_in(0, "slavic_paganism", 34)
+	menu._on_religion_selected("islam")
+	menu._on_start_pressed()
+	assert_eq(menu.opened, 0)
+	assert_not_null(menu._slots)
+	assert_eq(SaveSlots.info(0)["turn"], 34)
 
 func test_a_decided_game_frees_its_slot() -> void:
 	SaveSlots.begin(0)

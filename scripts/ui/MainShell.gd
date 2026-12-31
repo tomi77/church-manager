@@ -75,6 +75,7 @@ func _ready() -> void:
 	_header.turn_ended.connect(_on_turn_ended)
 	_header.menu_requested.connect(_open_menu)
 	_first_steps.task_chosen.connect(_on_task_chosen)
+	_first_steps.progress_changed.connect(_queue_save)
 	_first_steps.layout_changed.connect(func() -> void: _map_tab.set_covered_left(_first_steps.covered_width()))
 	# Pod zamkniętą listą leży mapa.
 	_first_steps.dismissed.connect(func() -> void: _block_input_to(_tab_bar.buttons()[0]))
@@ -111,6 +112,8 @@ func bind_state(s: Node) -> void:
 	if saved_steps is Dictionary:
 		_first_steps.restore(saved_steps)
 	refresh()
+	if _war_dialog != null:	# wczytana partia czeka na decyzję, a gracz mógł kliknąć „Kontynuuj” dwa razy
+		_block_input_briefly()
 	_welcome_new_game()
 
 func refresh() -> void:
@@ -345,16 +348,26 @@ func _save() -> void:
 		SaveSlots.leave()
 		return
 	var worked_before := SaveSlots.last_save_ok
-	if not SaveSlots.save_current(state, {"first_steps": _first_steps.progress()}) and worked_before:
-		_turn_banner.show_text("Nie udało się zapisać partii", "Możesz grać dalej, ale po wyjściu z gry partia przepadnie.",
-			size.x - _map_tab.covered_right())
+	if SaveSlots.save_current(state, {"first_steps": _first_steps.progress()}) != worked_before:
+		_alert_bar.refresh()
+		_place_alerts()
+
+# Ostatni zapis przed wyjściem. false = nie udał się, a gracz jeszcze nie zgodził się na stratę: menu pyta.
+func _saved_or_accepted(signal_name: String) -> bool:
+	_save()
+	if _menu == null or _menu.needs_confirmation or _is_decided() or SaveSlots.is_safe():
+		return true
+	_menu.needs_confirmation = true
+	_menu.ask(signal_name)
+	return false
 
 func _on_quit_chosen() -> void:
-	_save()
-	_quit_game()
+	if _saved_or_accepted("quit_chosen"):
+		_quit_game()
 
 func _on_new_game_pressed() -> void:
-	_save()
+	if not _saved_or_accepted("end_game_chosen"):
+		return
 	SaveSlots.leave()	# przed reset(), żeby pusty stan nie zastąpił partii
 	if state != null and state.has_method("reset"):
 		state.reset()
@@ -400,6 +413,8 @@ func _close_menu() -> void:
 
 # Okno powitalne tylko w pierwszej turze nowej partii i dopóki gracz go nie wyłączy.
 func _welcome_new_game() -> void:
+	if not SaveSlots.restored_extras.is_empty():
+		return
 	if state == null or _welcome != null or state.get_player_religion() == null or state.current_turn != 1 \
 			or _is_decided() or not UserSettings.load_settings().show_welcome:
 		return

@@ -6,6 +6,7 @@ extends PanelContainer
 
 signal task_chosen(task: Dictionary)
 signal dismissed
+signal progress_changed	# zwinięcie i zamknięcie, których powłoka inaczej nie zauważy
 signal layout_changed	# zmieniło się to, ile mapy zasłania
 
 const WIDTH: float = 340.0
@@ -167,8 +168,10 @@ func _fit() -> void:
 func _toggle() -> void:
 	collapsed = not collapsed
 	_render()
+	emit_signal("progress_changed")
 
 func _on_close() -> void:
 	closed = true
 	_render()
+	emit_signal("progress_changed")
 	emit_signal("dismissed")
